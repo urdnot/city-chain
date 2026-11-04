@@ -1,0 +1,101 @@
+*.iml
+.gradle
+/local.properties
+/.idea/caches
+/.idea/libraries
+/.idea/modules.xml
+/.idea/workspace.xml
+/.idea/navEditor.xml
+/.idea/assetWizardSettings.xml
+.DS_Store
+/build
+/captures
+.externalNativeBuild
+.cxx
+local.properties
+
+# =========================
+# Android / Gradle
+# =========================
+.gradle/
+.kotlin/
+**/build/
+!gradle/wrapper/gradle-wrapper.jar
+
+# Local machine configuration
+local.properties
+*.local
+
+# =========================
+# Android Studio / IntelliJ
+# =========================
+.idea/
+*.iml
+*.ipr
+*.iws
+out/
+
+# =========================
+# Android generated files
+# =========================
+.externalNativeBuild/
+.cxx/
+captures/
+.navigation/
+*.apk
+*.aab
+*.ap_
+*.dex
+
+# =========================
+# OS generated files
+# =========================
+.DS_Store
+Thumbs.db
+Desktop.ini
+*~
+*.swp
+*.swo
+
+# =========================
+# Secrets / Credentials
+# =========================
+.env
+.env.*
+!.env.example
+*.jks
+*.keystore
+*.pem
+*.p12
+*.p8
+secrets.properties
+keystore.properties
+google-services.local.json
+
+# =========================
+# Logs / Temporary files
+# =========================
+*.log
+*.tmp
+*.bak
+tmp/
+temp/
+
+# =========================
+# Codex / AI Agents
+# =========================
+codex_artifacts/
+.agents/cache/
+.agents/tmp/
+.agents/logs/
+
+# =========================
+# OpenSpec
+# =========================
+# Keep openspec/ tracked
+
+# =========================
+# AI generated local files
+# =========================
+.ai-cache/
+.ai-temp/

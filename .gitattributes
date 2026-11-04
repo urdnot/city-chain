@@ -1,0 +1,36 @@
+# Default text files
+* text=auto
+
+# Kotlin / Java
+*.kt text eol=lf
+*.kts text eol=lf
+*.java text eol=lf
+
+# Gradle / XML
+*.gradle text eol=lf
+*.xml text eol=lf
+*.properties text eol=lf
+
+# Configuration
+*.json text eol=lf
+*.md text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+*.gitignore text eol=lf
+
+# Shell scripts
+*.sh text eol=lf
+gradlew text eol=lf
+
+# Windows scripts
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# Binary files
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.jar binary
+*.keystore binary
+*.jks binary
