@@ -23,4 +23,14 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "CityGame"
-include(":app")
+val coreOnly = providers.gradleProperty("coreOnly").orNull?.let { value ->
+    require(value == "true" || value == "false") {
+        "coreOnly must be true or false, but was '$value'"
+    }
+    value.toBoolean()
+} ?: false
+
+if (!coreOnly) {
+    include(":app")
+}
+include(":game-core")
