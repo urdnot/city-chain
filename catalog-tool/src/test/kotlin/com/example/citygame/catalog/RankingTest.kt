@@ -34,8 +34,9 @@ class RankingTest {
         assertEquals(.2875, model.calculate(city()).rank, 1e-15)
     }
     @Test fun allDifficultyBoundariesAndNeighbors() {
-        listOf(0.0 to 4, Math.nextDown(.1) to 4, .1 to 3, Math.nextUp(.1) to 3,
-            Math.nextDown(.4) to 3, .4 to 2, Math.nextUp(.4) to 2,
+        listOf(0.0 to 4, Math.nextDown(.288127) to 4, .288127 to 3, Math.nextUp(.288127) to 3,
+            Math.nextDown(.4585) to 3, .4585 to 2, Math.nextUp(.4585) to 2,
+            .1 to 4, .4 to 3,
             Math.nextDown(.6) to 2, .6 to 1, Math.nextUp(.6) to 1, 1.0 to 1).forEach { (f,d) -> assertEquals("F=$f",d,model.difficulty(f)) }
         listOf(Double.NaN, Double.POSITIVE_INFINITY, -.1, 1.1).forEach { value -> assertThrows(IllegalArgumentException::class.java) { model.difficulty(value) } }
     }

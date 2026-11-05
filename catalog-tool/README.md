@@ -56,8 +56,18 @@ $bin = Join-Path $root 'catalog-tool/build/install/catalog-tool/bin'
 `P=clamp(ln(N/5000)/ln(2000),0,1)`.
 S: PPLC=1, PPLA=.75, PPLA2=.50, PPLA3=.35, PPLA4=.30, PPL=.25,
 остальные (включая PPLA5) = .25. Берётся ближайший центр языка.
-Difficulty: 1 [0.6,1]; 2 [0.4,0.6); 3 [0.1,0.4); 4 [0,0.1).
+Difficulty: 1 [0.6,1]; 2 [0.4585,0.6); 3 [0.288127,0.4585); 4 [0,0.288127).
 Классификация по исходному Double, без округления.
+
+Эти пороги заменяют прежние 0.4/0.1 согласно `correct-difficulty-ranges`.
+Калибровка выполнена по базовому stage3-v1: канонические ru-имена сортируются
+по убыванию familiarityRank, по одному на город, без алиасов. После первых
+595 городов (F>=0.6) границы выбраны после позиций 2995 и 12995.
+Распределение: 595 / 2400 / 10000 / 20396 городов. На других данных оно может
+измениться: квоты автоматически не поддерживаются, одинаковые F не разделяются.
+Выпуск с этими порогами: `build/catalog/stage3-difficulty-v1/cities-ru.sqlite`;
+его создают командой recalculate из stage3-v1 с новым catalog-version.
+Исторические базы и отчёты stage3-v1/v2 описывают прежние настройки.
 
 После изменения центров или модели выпустить новую базу:
 
@@ -136,6 +146,41 @@ output-dir `stage3-v1-repeat`. Перед пересчётом для этой �
 веса или центры; проверка требует фактически изменённых оценок. Она сравнит
 все города/имена и стабильные metadata двух сборок, неизменяемые поля и
 происхождение пересчёта, SHA-256 файлов выпусков и отсутствие WAL/journal.
+
+## Просмотр крайних городов сложности
+
+Три отдельных теста `CitiesDbHumanSanityCheckTest.difficulty1`, `difficulty2`
+и `difficulty3` печатают по 50 городов с наибольшим и 50 с наименьшим
+familiarityRank внутри соответствующей сложности. Используются canonical
+ru-имена без алиасов, равные оценки упорядочены по cityId. В выводе есть
+путь/версия базы, название, код страны, ID и сохранённая оценка без округления.
+
+Подготовьте SQLite заранее. Стандартный путь от корня проекта:
+`catalog-tool/build/catalog/stage3-difficulty-v1/cities-ru.sqlite`.
+Из корня проекта в PowerShell с JDK 21:
+
+```powershell
+$env:JAVA_HOME = 'C:\Program Files\Android\Android Studio\jbr'
+.\gradlew.bat -PcoreOnly=true :catalog-tool:catalogSanityTest --console=plain
+.\gradlew.bat -PcoreOnly=true :catalog-tool:catalogSanityTest --tests '*CitiesDbHumanSanityCheckTest.difficulty1' --console=plain
+.\gradlew.bat -PcoreOnly=true :catalog-tool:catalogSanityTest --tests '*CitiesDbHumanSanityCheckTest.difficulty2' --console=plain
+.\gradlew.bat -PcoreOnly=true :catalog-tool:catalogSanityTest --tests '*CitiesDbHumanSanityCheckTest.difficulty3' --console=plain
+```
+
+Другую базу можно выбрать явно (относительный путь — от корня проекта):
+
+```powershell
+.\gradlew.bat -PcoreOnly=true '-PcatalogDb=C:/path/to/cities-ru.sqlite' :catalog-tool:catalogSanityTest --console=plain
+```
+
+Задача выполняется при каждом вызове и показывает stdout успешных тестов.
+Все списки доступны также в `build/reports/tests/catalogSanityTest/index.html`
+и `build/test-results/catalogSanityTest/` внутри catalog-tool. Обычный `test`
+эти три проверки не запускает. Если файл отсутствует, схема не подходит или
+в уровне меньше 50 городов, запрошенный тест завершается ошибкой с причиной;
+каталог автоматически не создаётся. База открывается только для чтения.
+Оценка того, насколько естественно выглядят города, выполняется человеком;
+assertions проверяют размер, уровень, уникальность и порядок выборок.
 
 Источник: [GeoNames](https://www.geonames.org/),
 [описание TSV](https://download.geonames.org/export/dump/readme.txt).

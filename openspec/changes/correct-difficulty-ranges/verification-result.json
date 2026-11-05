@@ -1,0 +1,11 @@
+{
+  "city_distribution": [595,2400,10000,20396],
+  "cities_equal": true,
+  "names_and_exact_familiarity_rank_equal": true,
+  "all_names_classified_correctly": true,
+  "alias_difficulty_equal": true,
+  "source_hashes_centers_and_other_model_parameters_preserved": true,
+  "baseline_sha256": "5a5111feab179c3e98e9a8eac17f427ffe0a3edb5ce4bb8fb8c4b807bfcf9b90",
+  "updated_sha256": "96ae16677e03906cb5052a2a8f0535464ec1a832624bc3c47e1c3d4a3df89211",
+  "changed_name_difficulties": 22242
+}

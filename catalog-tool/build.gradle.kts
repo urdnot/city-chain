@@ -28,4 +28,28 @@ distributions {
         }
     }
 }
-tasks.test { workingDir = rootProject.projectDir }
+val sanityTestClass = "**/CitiesDbHumanSanityCheckTest.class"
+tasks.test {
+    workingDir = rootProject.projectDir
+    exclude(sanityTestClass)
+}
+
+tasks.register<Test>("catalogSanityTest") {
+    description = "Prints the top/bottom 50 cities of difficulties 1, 2 and 3 from an existing catalog."
+    group = "verification"
+    testClassesDirs = sourceSets.test.get().output.classesDirs
+    classpath = sourceSets.test.get().runtimeClasspath
+    include(sanityTestClass)
+    useJUnit()
+    workingDir = rootProject.projectDir
+    systemProperty("catalogDb", rootProject.file(providers.gradleProperty("catalogDb")
+        .getOrElse("catalog-tool/build/catalog/stage3-difficulty-v1/cities-ru.sqlite")).absolutePath)
+    systemProperty("file.encoding", "UTF-8")
+    maxParallelForks = 1
+    testLogging {
+        showStandardStreams = true
+        exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+    }
+    outputs.upToDateWhen { false }
+    outputs.doNotCacheIf("Human review requires fresh console output") { true }
+}
