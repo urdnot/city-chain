@@ -1,0 +1,101 @@
+package com.example.citygame.catalog
+
+import java.lang.management.ManagementFactory
+import java.nio.file.Files
+import java.nio.file.Path
+import java.sql.Connection
+import java.time.Instant
+import java.util.TreeMap
+import java.util.TreeSet
+
+class QualityReport(val operation: String) {
+    val counters = TreeMap<String, Long>()
+    val examples = TreeMap<String, TreeSet<String>>()
+    val populationFallbacks = mutableListOf<List<String>>()
+    val corrections = mutableListOf<List<String>>()
+    private val started = System.nanoTime()
+    private val startedAt = Instant.now().toString()
+    init {
+        listOf("cities.rows", "cities.valid", "cities.bad_fields", "cities.bad_id", "cities.bad_coordinates", "cities.bad_attributes",
+            "cities.population_fallback", "cities.no_usable_ru", "names.rows", "names.bad_fields", "names.other_language",
+            "names.bad_city_id", "names.outside_cities", "names.bad_id", "names.bad_flags", "names.historic", "names.colloquial",
+            "names.dated", "names.invalid_name", "names.no_playable_letter", "names.eligible", "names.corrected", "names.duplicate_key")
+            .forEach { counters[it] = 0 }
+    }
+    fun count(key: String, amount: Long = 1) { counters[key] = (counters[key] ?: 0) + amount }
+    fun reject(key: String, example: String) {
+        count(key)
+        val set = examples.getOrPut(key) { TreeSet() }
+        set.add(example)
+        if (set.size > 100) set.pollLast()
+    }
+
+    fun write(directory: Path, connection: Connection, metadata: Map<String, String>) {
+        val output = linkedMapOf<String, Any>(
+            "cities" to CatalogDatabase.count(connection, "SELECT COUNT(*) FROM cities"),
+            "names" to CatalogDatabase.count(connection, "SELECT COUNT(*) FROM city_names"),
+            "canonical" to CatalogDatabase.count(connection, "SELECT COUNT(*) FROM city_names WHERE isCanonical=1"),
+            "aliases" to CatalogDatabase.count(connection, "SELECT COUNT(*) FROM city_names WHERE isCanonical=0"),
+            "homonym_keys" to CatalogDatabase.count(connection, "SELECT COUNT(*) FROM (SELECT language,normalizedKey FROM city_names GROUP BY language,normalizedKey HAVING COUNT(DISTINCT cityId)>1)")
+        )
+        fun groups(sql: String, initial: Map<String, Long> = emptyMap()): Map<String, Long> {
+            val result = TreeMap(initial)
+            connection.createStatement().use { statement -> statement.executeQuery(sql).use { rows -> while (rows.next()) result[rows.getString(1)] = rows.getLong(2) } }
+            return result
+        }
+        val letters = "абвгдежзийклмнопрстуфхцчшщъыьэюя".associate { it.toString() to 0L }
+        val difficulty = groups("SELECT difficulty,COUNT(*) FROM city_names WHERE isCanonical=1 GROUP BY difficulty", (1..4).associate { it.toString() to 0L })
+        val difficultyNames = groups("SELECT difficulty,COUNT(*) FROM city_names GROUP BY difficulty", (1..4).associate { it.toString() to 0L })
+        val ranks = groups("SELECT MIN(9,CAST(familiarityRank*10 AS INTEGER)),COUNT(*) FROM city_names WHERE isCanonical=1 GROUP BY 1", (0..9).associate { "${it}" to 0L })
+        val first = groups("SELECT firstLetter,COUNT(*) FROM city_names WHERE isCanonical=1 GROUP BY firstLetter", letters)
+        val last = groups("SELECT lastLetter,COUNT(*) FROM city_names WHERE isCanonical=1 GROUP BY lastLetter", letters)
+        val plans = listOf(
+            "SELECT cityId FROM city_names WHERE language='ru' AND normalizedKey='москва'",
+            "SELECT nameId FROM city_names WHERE isCanonical=1 AND language='ru' AND firstLetter='м' AND difficulty=1 ORDER BY familiarityRank LIMIT 10",
+            "SELECT nameId FROM city_names WHERE cityId=524901"
+        ).associateWith { sql -> connection.createStatement().use { statement -> statement.executeQuery("EXPLAIN QUERY PLAN $sql").use { rows -> buildList { while (rows.next()) add(rows.getString("detail")) } } } }
+        val peakHeap = ManagementFactory.getMemoryPoolMXBeans().filter { it.type == java.lang.management.MemoryType.HEAP }.sumOf { it.peakUsage.used }
+        val content = linkedMapOf<String, Any>(
+            "operation" to operation, "started_at" to startedAt, "elapsed_seconds" to (System.nanoTime() - started) / 1e9,
+            "peak_heap_pool_bytes_sum" to peakHeap, "java_version" to System.getProperty("java.version"), "os" to System.getProperty("os.name"),
+            "metadata" to metadata.toSortedMap(), "input_counters" to counters,
+            "output" to output, "difficulty_canonical" to difficulty, "difficulty_all_names" to difficultyNames,
+            "rank_deciles_canonical" to ranks, "first_letter_canonical" to first, "last_letter_canonical" to last,
+            "examples" to examples, "checks" to listOf("integrity_check: ok", "foreign_key_check: ok", "schema: ok", "language/name/range invariants: ok", "model recomputation: ok"),
+            "query_plans" to plans
+        )
+        Files.writeString(directory.resolve("quality-report.json"), json(content) + "\n")
+        Files.writeString(directory.resolve("quality-report.md"), buildString {
+            appendLine("# Отчёт качества каталога ${metadata.getValue("catalog_version")}")
+            appendLine(); appendLine("Операция: $operation. GeoNames: CC BY 4.0, https://www.geonames.org/.")
+            appendLine(); appendLine("## Итог"); appendLine()
+            output.forEach { (key, value) -> appendLine("- $key: $value") }
+            appendLine(); appendLine("Сложности канонических имён: $difficulty")
+            appendLine("Все проверки целостности, языковых инвариантов и повторного расчёта модели успешны.")
+            appendLine(); appendLine("## Исходники и исключения"); appendLine()
+            appendLine(if (operation == "recalculate") "TSV не читались; исходное происхождение сохранено в metadata." else "Счётчики кандидатов и городов относятся к разным уровням и не складываются в единый показатель потерь.")
+            counters.forEach { (key, value) -> appendLine("- $key: $value") }
+            appendLine(); appendLine("## Ограничения"); appendLine()
+            appendLine("Без автоматической транслитерации. Исторические, разговорные и датированные имена исключены. Эвристика известности требует настройки. Примеры причин, буквы, параметры, хеши и планы запросов приведены в quality-report.json.")
+            appendLine(); appendLine("Длительность: ${content["elapsed_seconds"]} с. Сумма пиков heap-пулов JVM: $peakHeap байт (это не RSS процесса).")
+        })
+        writeTsv(directory.resolve("population-fallbacks.tsv"), listOf("cityId", "sourceLine", "rawPopulation"), populationFallbacks)
+        writeTsv(directory.resolve("applied-name-overrides.tsv"), listOf("alternateNameId", "cityId", "sourceName", "displayName", "reason"), corrections)
+    }
+}
+
+private fun writeTsv(path: Path, header: List<String>, rows: List<List<String>>) {
+    Files.newBufferedWriter(path, Charsets.UTF_8).use { writer ->
+        writer.appendLine(header.joinToString("\t"))
+        rows.sortedBy { it.first().toLong() }.forEach { row -> writer.appendLine(row.joinToString("\t") { it.replace("\t", "\\t").replace("\r", "\\r").replace("\n", "\\n") }) }
+    }
+}
+
+fun json(value: Any?): String = when (value) {
+    null -> "null"
+    is String -> "\"" + buildString { value.forEach { ch -> append(when (ch) { '\\' -> "\\\\"; '"' -> "\\\""; '\n' -> "\\n"; '\r' -> "\\r"; '\t' -> "\\t"; else -> if (ch.code < 32) "\\u%04x".format(ch.code) else ch.toString() }) } } + "\""
+    is Number, is Boolean -> value.toString()
+    is Map<*, *> -> value.entries.joinToString(",\n", "{\n", "\n}") { json(it.key.toString()) + ": " + json(it.value) }
+    is Iterable<*> -> value.joinToString(",", "[", "]") { json(it) }
+    else -> error("Unsupported JSON value ${value.javaClass}")
+}

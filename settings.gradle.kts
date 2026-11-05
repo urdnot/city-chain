@@ -34,3 +34,4 @@ if (!coreOnly) {
     include(":app")
 }
 include(":game-core")
+include(":catalog-tool")

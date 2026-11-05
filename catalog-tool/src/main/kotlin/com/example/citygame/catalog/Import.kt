@@ -1,0 +1,147 @@
+package com.example.citygame.catalog
+
+import com.example.citygame.domain.language.*
+import java.io.BufferedReader
+import java.io.InputStreamReader
+import java.nio.ByteBuffer
+import java.nio.charset.CodingErrorAction
+import java.nio.file.Files
+import java.nio.file.Path
+import java.security.DigestInputStream
+import java.security.MessageDigest
+import java.util.TreeMap
+
+data class SourceCity(val id: Long, val country: String, val featureCode: String, val latitude: Double, val longitude: Double, val population: Long)
+data class ParsedName(val key: String, val first: String, val last: String, val start: Int, val end: Int)
+data class SourceName(val id: Long, val cityId: Long, val display: String, val parsed: ParsedName, val preferred: Boolean, val short: Boolean, val canonical: Boolean = false)
+data class OverrideName(val cityId: Long, val display: String, val reason: String)
+data class ImportedCatalog(val cities: List<SourceCity>, val names: List<SourceName>, val hashes: Map<String, String>, val overridesBytes: ByteArray?)
+
+private val normalizer = RussianCityNameNormalizer()
+private val letterRules = RussianCityLetterRules()
+fun parseName(display: String): ParsedName? {
+    val key = normalizer.normalize(display) as? NameNormalizationResult.Success ?: return null
+    val first = letterRules.firstSymbol(display) as? CitySymbolResult.Found ?: return null
+    val last = letterRules.lastSymbol(display) as? CitySymbolResult.Found ?: return null
+    return ParsedName(key.key, first.letter.toString(), last.letter.toString(), last.range.startInclusive, last.range.endExclusive)
+}
+
+fun strictUtf8(bytes: ByteArray): String = Charsets.UTF_8.newDecoder().onMalformedInput(CodingErrorAction.REPORT)
+    .onUnmappableCharacter(CodingErrorAction.REPORT).decode(ByteBuffer.wrap(bytes)).toString()
+fun digestHex(bytes: ByteArray): String = MessageDigest.getInstance("SHA-256").digest(bytes).hex()
+fun ByteArray.hex() = joinToString("") { "%02x".format(it) }
+fun fileHash(path: Path): String {
+    val digest = MessageDigest.getInstance("SHA-256")
+    Files.newInputStream(path).use { stream -> DigestInputStream(stream, digest).use { it.transferTo(java.io.OutputStream.nullOutputStream()) } }
+    return digest.digest().hex()
+}
+
+/** Hashes exactly the bytes consumed by the strict streaming reader. */
+fun readSource(path: Path, action: (Long, List<String>) -> Unit): String {
+    val digest = MessageDigest.getInstance("SHA-256")
+    val decoder = Charsets.UTF_8.newDecoder().onMalformedInput(CodingErrorAction.REPORT).onUnmappableCharacter(CodingErrorAction.REPORT)
+    DigestInputStream(Files.newInputStream(path), digest).use { stream ->
+        BufferedReader(InputStreamReader(stream, decoder)).use { reader ->
+            var lineNumber = 0L
+            while (true) {
+                val line = reader.readLine() ?: break
+                action(++lineNumber, line.split('\t'))
+            }
+        }
+    }
+    return digest.digest().hex()
+}
+
+class Importer(private val report: QualityReport) {
+    fun load(citiesPath: Path, namesPath: Path, overridesPath: Path?): ImportedCatalog {
+        val cities = TreeMap<Long, SourceCity>()
+        val seenCityIds = hashSetOf<Long>()
+        val citiesHash = readSource(citiesPath) { line, f ->
+            report.count("cities.rows")
+            if (f.size != 19) { report.reject("cities.bad_fields", line.toString()); return@readSource }
+            val id = f[0].toLongOrNull()?.takeIf { it > 0 }
+            if (id == null) { report.reject("cities.bad_id", "line=$line"); return@readSource }
+            require(seenCityIds.add(id)) { "Duplicate city ID $id at line $line" }
+            val latitude = f[4].toDoubleOrNull()
+            val longitude = f[5].toDoubleOrNull()
+            if (latitude == null || longitude == null || !validCoordinates(latitude, longitude)) {
+                report.reject("cities.bad_coordinates", "id=$id line=$line"); return@readSource
+            }
+            if (!f[8].matches(Regex("[A-Z]{2}")) || f[7].isBlank()) {
+                report.reject("cities.bad_attributes", "id=$id line=$line"); return@readSource
+            }
+            val population = f[14].toLongOrNull()?.takeIf { it > 0 } ?: 5000L.also {
+                report.reject("cities.population_fallback", "id=$id line=$line")
+                report.populationFallbacks.add(listOf(id.toString(), line.toString(), f[14]))
+            }
+            cities[id] = SourceCity(id, f[8], f[7], latitude, longitude, population)
+            report.count("cities.valid")
+        }
+        val overrideBytes = overridesPath?.let { Files.readAllBytes(it) }
+        val overrides = readOverrides(overrideBytes)
+        val seenOverrides = hashSetOf<Long>()
+        val seenNameIds = hashSetOf<Long>()
+        val candidates = mutableListOf<SourceName>()
+        val namesHash = readSource(namesPath) { line, f ->
+            report.count("names.rows")
+            if (f.size != 10) { report.reject("names.bad_fields", "line=$line"); return@readSource }
+            if (f[2] != "ru") { report.count("names.other_language"); return@readSource }
+            val cityId = f[1].toLongOrNull()?.takeIf { it > 0 }
+            if (cityId == null) { report.reject("names.bad_city_id", "line=$line"); return@readSource }
+            if (cityId !in cities) { report.count("names.outside_cities"); return@readSource }
+            val id = f[0].toLongOrNull()?.takeIf { it > 0 }
+            if (id == null) { report.reject("names.bad_id", "line=$line city=$cityId"); return@readSource }
+            require(seenNameIds.add(id)) { "Duplicate relevant alternateNameId $id" }
+            val correction = overrides[id]
+            if (correction != null) {
+                require(correction.cityId == cityId) { "Override cityId mismatch for $id" }
+                seenOverrides.add(id)
+                report.corrections.add(listOf(id.toString(), cityId.toString(), f[3], correction.display, correction.reason))
+                report.count("names.corrected")
+            }
+            if (f.subList(4, 8).any { it !in setOf("", "0", "1") }) {
+                report.reject("names.bad_flags", "id=$id line=$line"); return@readSource
+            }
+            if (f[7] == "1") { report.reject("names.historic", "id=$id line=$line"); return@readSource }
+            if (f[6] == "1") { report.reject("names.colloquial", "id=$id line=$line"); return@readSource }
+            if (f[8].isNotEmpty() || f[9].isNotEmpty()) { report.reject("names.dated", "id=$id line=$line"); return@readSource }
+            val display = correction?.display ?: f[3]
+            val parsed = parseName(display)
+            if (parsed == null) {
+                val reason = if (normalizer.normalize(display) is NameNormalizationResult.Success) "names.no_playable_letter" else "names.invalid_name"
+                report.reject(reason, "id=$id line=$line name=$display"); return@readSource
+            }
+            candidates.add(SourceName(id, cityId, display, parsed, f[4] == "1", f[5] == "1"))
+            report.count("names.eligible")
+        }
+        require(seenOverrides == overrides.keys) { "Unknown/ineligible override references: ${overrides.keys - seenOverrides}" }
+        val names = candidates.groupBy { it.cityId }.toSortedMap().flatMap { (_, group) ->
+            val sorted = group.sortedWith(compareByDescending<SourceName> { it.preferred }.thenBy { it.short }.thenBy { it.id })
+            val unique = sorted.distinctBy { it.parsed.key }
+            report.count("names.duplicate_key", (sorted.size - unique.size).toLong())
+            unique.mapIndexed { index, name -> name.copy(canonical = index == 0) }
+        }.sortedBy { it.id }
+        val populated = names.mapTo(hashSetOf()) { it.cityId }
+        cities.keys.filter { it !in populated }.forEach { report.reject("cities.no_usable_ru", "id=$it") }
+        require(populated.isNotEmpty()) { "Empty catalog: no cities with usable Russian names" }
+        return ImportedCatalog(cities.values.filter { it.id in populated }, names,
+            mapOf("source_cities_sha256" to citiesHash, "source_names_sha256" to namesHash,
+                "source_overrides_sha256" to (overrideBytes?.let(::digestHex) ?: "none")), overrideBytes)
+    }
+
+    private fun readOverrides(bytes: ByteArray?): Map<Long, OverrideName> {
+        if (bytes == null) return emptyMap()
+        val rows = strictUtf8(bytes).lineSequence().filter { it.isNotEmpty() }.toList()
+        require(rows.firstOrNull() == "alternateNameId\tcityId\tdisplayName\treason") { "Invalid overrides header" }
+        val result = linkedMapOf<Long, OverrideName>()
+        rows.drop(1).forEach { row ->
+            val f = row.split('\t')
+            require(f.size == 4 && f[2].isNotBlank() && f[3].isNotBlank()) { "Invalid override row" }
+            val id = f[0].toLong()
+            val cityId = f[1].toLong()
+            require(id > 0 && cityId > 0 && id !in result) { "Duplicate/invalid override ID" }
+            result[id] = OverrideName(cityId, f[2], f[3])
+        }
+        return result
+    }
+}
