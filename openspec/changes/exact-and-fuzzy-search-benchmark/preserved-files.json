@@ -1,0 +1,570 @@
+[
+  {
+    "Path": "app\\build.gradle.kts",
+    "Sha256": "73d6ba3e62091fa38c15cf531ee74c896c0ba8604f2dcdcc9324b0ed905427a5"
+  },
+  {
+    "Path": "app\\src\\androidTest\\java\\com\\example\\citygame\\ExampleInstrumentedTest.kt",
+    "Sha256": "ab8bab33f012e40c12d8093f1f51a8644b905928064a493d1b83cb67dfa9af6b"
+  },
+  {
+    "Path": "app\\src\\main\\AndroidManifest.xml",
+    "Sha256": "ae5edc073f9829c3b384b75f7d81a2cea75648909b84788df2623c1e238f1ae1"
+  },
+  {
+    "Path": "app\\src\\main\\java\\com\\example\\citygame\\MainActivity.kt",
+    "Sha256": "f6d26cae8815ad65ee2dcde1d5f53ca7f9ed5693e4e266b6a3804fc1df83fa90"
+  },
+  {
+    "Path": "app\\src\\main\\java\\com\\example\\citygame\\ui\\theme\\Color.kt",
+    "Sha256": "8e9c8287486a2773a36f25adc5161cd6ab55d89a9bf82c77fa4d2dd36d53bb40"
+  },
+  {
+    "Path": "app\\src\\main\\java\\com\\example\\citygame\\ui\\theme\\Theme.kt",
+    "Sha256": "054a458cde2f9833384b808ccd6f347964de909c727838b3b9fdb2d7b401cb67"
+  },
+  {
+    "Path": "app\\src\\main\\java\\com\\example\\citygame\\ui\\theme\\Type.kt",
+    "Sha256": "88366b99d05c059a93436896d07e92ed664690b348dfe45eb1fe48a27ce1b0bc"
+  },
+  {
+    "Path": "app\\src\\main\\res\\drawable\\ic_launcher_background.xml",
+    "Sha256": "ed423c73a6f40a4d2909f0901e60527b3a807cd59e1b5593bcaae1808b1c6321"
+  },
+  {
+    "Path": "app\\src\\main\\res\\drawable\\ic_launcher_foreground.xml",
+    "Sha256": "01d1a6a6c1234eb7fe270d097eb283d72b9c95ae5118886f1b6573aad280f1f7"
+  },
+  {
+    "Path": "app\\src\\main\\res\\mipmap-anydpi-v26\\ic_launcher_round.xml",
+    "Sha256": "88f7653499ef524126ea5018a99baf9cc3269e7e584d6205dfdd76db39f39cc0"
+  },
+  {
+    "Path": "app\\src\\main\\res\\mipmap-anydpi-v26\\ic_launcher.xml",
+    "Sha256": "88f7653499ef524126ea5018a99baf9cc3269e7e584d6205dfdd76db39f39cc0"
+  },
+  {
+    "Path": "app\\src\\main\\res\\values\\colors.xml",
+    "Sha256": "b5626527d503417f0d8e5b1e08f338de7b31173bf0e122815f03e64932adbd88"
+  },
+  {
+    "Path": "app\\src\\main\\res\\values\\strings.xml",
+    "Sha256": "576a97ac084ff8c7b3a4b7aef04a3cc17aa41fa4a755704d852bdf71feff98c5"
+  },
+  {
+    "Path": "app\\src\\main\\res\\values\\themes.xml",
+    "Sha256": "4fac884a17f94270f649db4d836957237229866239f73cc87a2e056dc88e1c61"
+  },
+  {
+    "Path": "app\\src\\main\\res\\xml\\backup_rules.xml",
+    "Sha256": "6cf1a27e6807b1d24e41d3fbe7ddc1bfe1f42226027964f6eaf477d71b43b283"
+  },
+  {
+    "Path": "app\\src\\main\\res\\xml\\data_extraction_rules.xml",
+    "Sha256": "cb1fc47ab4a984530ed60e0e6ee638929c3038290e7e7e0b4b03a3a30fbe7381"
+  },
+  {
+    "Path": "app\\src\\test\\java\\com\\example\\citygame\\ExampleUnitTest.kt",
+    "Sha256": "b779cf37ad61df87cf87b62b5a4da8cbbd89e15dc781833eb9177f8076a70aea"
+  },
+  {
+    "Path": "build.gradle.kts",
+    "Sha256": "1e756a3d265825e72d40ee89b0240eb7786109bed1a5bf9f02ccb7b76f734923"
+  },
+  {
+    "Path": "catalog-tool\\build.gradle.kts",
+    "Sha256": "034177a8f7ddc2770c109385a348910530ce43d916b34a539311b27c68ec417c"
+  },
+  {
+    "Path": "catalog-tool\\model.properties",
+    "Sha256": "53ef7b5434c3bf1280a38384032f631926b87da054b26d6caeb05818a21a0390"
+  },
+  {
+    "Path": "catalog-tool\\README.md",
+    "Sha256": "1a0ebf39bb53f9ed6f983f92092eaa45040467360f4389a5246cd3af0f8c81a5"
+  },
+  {
+    "Path": "catalog-tool\\src\\main\\kotlin\\com\\example\\citygame\\catalog\\CatalogTool.kt",
+    "Sha256": "6eb4179a949ca000234f57c1ef46737cdc556674ba92b752060e8d8adc3c23eb"
+  },
+  {
+    "Path": "catalog-tool\\src\\main\\kotlin\\com\\example\\citygame\\catalog\\Database.kt",
+    "Sha256": "f581c1f3ab77f93a946100690e02693462cf8d9558e5e6137272ac589c465428"
+  },
+  {
+    "Path": "catalog-tool\\src\\main\\kotlin\\com\\example\\citygame\\catalog\\Import.kt",
+    "Sha256": "311560750de5ba03f05d1628f072f5fa7883f26135d388edcf88fd3df49c1779"
+  },
+  {
+    "Path": "catalog-tool\\src\\main\\kotlin\\com\\example\\citygame\\catalog\\Main.kt",
+    "Sha256": "399b1e7ba30b9928f77ee44eef4601629dfd189db6e009bdc9e45c527f95edaa"
+  },
+  {
+    "Path": "catalog-tool\\src\\main\\kotlin\\com\\example\\citygame\\catalog\\QualityReport.kt",
+    "Sha256": "bf89038f3855f3613322a4bf37aed2f51cc669c2e881ebbfa809b24b8b97f462"
+  },
+  {
+    "Path": "catalog-tool\\src\\main\\kotlin\\com\\example\\citygame\\catalog\\Ranking.kt",
+    "Sha256": "6477ea8ab99cc5caf52a49e8e4addc052c64ddb28610901030f41fd67bdd7488"
+  },
+  {
+    "Path": "catalog-tool\\src\\test\\kotlin\\com\\example\\citygame\\catalog\\CatalogTest.kt",
+    "Sha256": "9442758b1ccf2d37a78a38bd3417684369ec77f2851061156ce049890b84e696"
+  },
+  {
+    "Path": "catalog-tool\\src\\test\\kotlin\\com\\example\\citygame\\catalog\\CitiesDbHumanSanityCheckTest.kt",
+    "Sha256": "69c06dfe7cec830360cadeca9c17b28c093c67a46f3e7a03ab3605e5ebcd425d"
+  },
+  {
+    "Path": "catalog-tool\\src\\test\\kotlin\\com\\example\\citygame\\catalog\\RankingTest.kt",
+    "Sha256": "ac34792e3d1f529c741791f6e2bc4d70b43e9a5a6bc9faba7e8a123dfd1779d3"
+  },
+  {
+    "Path": "codex-artifacts\\business_logic_plan_v2.md",
+    "Sha256": "ef140a9ee32b2883eb503908417f7d980273078ef2122e3af7ece0747792ebd9"
+  },
+  {
+    "Path": "codex-artifacts\\business_logic_plan.md",
+    "Sha256": "15b2b2b3f04e115b6e28c1314e8a0d65c42d8c910f453618cfc72bed9f30c052"
+  },
+  {
+    "Path": "codex-artifacts\\db_scheme.md",
+    "Sha256": "246c3f76fa5b248511059cb00726bf8c23df49b4535e7777aad8ada9fed12587"
+  },
+  {
+    "Path": "codex-artifacts\\familiarity_rank.md",
+    "Sha256": "00b3e1156d004d1b0fa4ad64d037c99d0beb0ab1f9c64f239ec6ed63ff2f2408"
+  },
+  {
+    "Path": "codex-artifacts\\score_formula.md",
+    "Sha256": "2b1decf08055bf296f3bb0fe6e09e6a82f2463cbf31fccfd6c23ef1e5fe854f6"
+  },
+  {
+    "Path": "codex-artifacts\\stage_0\\baseline_report.md",
+    "Sha256": "2d422ae3f4a13edd6cdc986cbd3356452708fabb72bf86ab2868283ebf95b2da"
+  },
+  {
+    "Path": "codex-artifacts\\stage_0\\design.md",
+    "Sha256": "8ca53b1f8f4573b0b82ff5a8735aabf90c0810470769541741cd21ff16efadfa"
+  },
+  {
+    "Path": "codex-artifacts\\stage_0\\proposal.md",
+    "Sha256": "ee128fbb1d1740deae08be4024870f71f0b09a69051240082d02eb9c70df5eeb"
+  },
+  {
+    "Path": "codex-artifacts\\stage_0\\specs\\project-verification\\spec.md",
+    "Sha256": "ea5690e999df1a7c16917e9d094f9676a1e24d6a02bfbeaa0cbdbe21987b3099"
+  },
+  {
+    "Path": "codex-artifacts\\stage_0\\tasks.md",
+    "Sha256": "4bf2d07420d4f31c4389b1c19e91e1a90f0565f4b2e748876d84f57c41752c9a"
+  },
+  {
+    "Path": "codex-artifacts\\stage_1\\design.md",
+    "Sha256": "6c7495685952b6586e7b184ee2af980ab346fb7900a26d85dc7d055155a91d61"
+  },
+  {
+    "Path": "codex-artifacts\\stage_1\\implementation_report.md",
+    "Sha256": "fa51c3a3032720e115075049e23b72ac50b03d341a26a7c9216077d98b5cb593"
+  },
+  {
+    "Path": "codex-artifacts\\stage_1\\proposal.md",
+    "Sha256": "4fac8ab1614cffcbe06ad7bac565ef5b0cc64f3a48f28e7df34f4a5f471c1cee"
+  },
+  {
+    "Path": "codex-artifacts\\stage_1\\specs\\core-build-independence\\spec.md",
+    "Sha256": "ebc6990ff0a878cda45dc7476c0c671c3fb12812ac67233f9e309e2ec2b8c85a"
+  },
+  {
+    "Path": "codex-artifacts\\stage_1\\specs\\game-session-contract\\spec.md",
+    "Sha256": "d35a9429bc7a0a81a1089c9ca72a25b9b6ed86a2adcb0f239849a618be135460"
+  },
+  {
+    "Path": "codex-artifacts\\stage_1\\tasks.md",
+    "Sha256": "0f244b6167952279650dd704104ac0d8039f054741d80986a94163927d690aed"
+  },
+  {
+    "Path": "codex-artifacts\\stage_2\\design.md",
+    "Sha256": "769a05cd7a018487bc2e4fd01e1e37c0c34d922851a385bb58db031dd0a95b00"
+  },
+  {
+    "Path": "codex-artifacts\\stage_2\\implementation_report.md",
+    "Sha256": "3b2a48847b24a1e44863df5a1e96d44802611ee597eb465df3803e02f9ada34d"
+  },
+  {
+    "Path": "codex-artifacts\\stage_2\\proposal.md",
+    "Sha256": "a169273dddb0d83d7585ec9893bc7211713068cb84da691c3fb6d5ad06856b0e"
+  },
+  {
+    "Path": "codex-artifacts\\stage_2\\specs\\russian-city-language-rules\\spec.md",
+    "Sha256": "aea7c3bf62969fa9d53a4e850c102b827afce85a5d453c1c51cd60c05cfc9f17"
+  },
+  {
+    "Path": "codex-artifacts\\stage_2\\tasks.md",
+    "Sha256": "10816cad7111d3869344edd44fcfa79e3ccbe9e907c2dbfdb16a9f222d64b195"
+  },
+  {
+    "Path": "codex-artifacts\\stage_3\\design.md",
+    "Sha256": "483d36c0e275e59f706a90c2b22cc1d0c9f1520127bc24e8badd3e19205b24f8"
+  },
+  {
+    "Path": "codex-artifacts\\stage_3\\implementation_report.md",
+    "Sha256": "3a12d2f74e69881b3b3873292321a64da0baf9fd2f29cfda399163303c8bb593"
+  },
+  {
+    "Path": "codex-artifacts\\stage_3\\proposal.md",
+    "Sha256": "3ac7bad92395e42c89f10190e481beebbf19a8411f7e73a1ed99b7bf8dee3442"
+  },
+  {
+    "Path": "codex-artifacts\\stage_3\\specs\\catalog-ranking\\spec.md",
+    "Sha256": "d3a55261ca99af68ae3ec986aafb782262b0a16f6ffb9ca66601e3c1435d0b9f"
+  },
+  {
+    "Path": "codex-artifacts\\stage_3\\specs\\offline-city-catalog\\spec.md",
+    "Sha256": "090cb38d7e2fad120028e208efc4a4355e95ed3c344d58a71fb03aa168268dc5"
+  },
+  {
+    "Path": "codex-artifacts\\stage_3\\tasks.md",
+    "Sha256": "41453f87b2f7db4314837359f98d717e8a03409ded7c85f18e7573d9b22e1320"
+  },
+  {
+    "Path": "codex-artifacts\\stage_4\\design.md",
+    "Sha256": "c429c0cf1d6435a9ebe313013d7d865962339986766863e685ddf996acb1f36f"
+  },
+  {
+    "Path": "codex-artifacts\\stage_4\\implementation_report.md",
+    "Sha256": "da8253a54cce8e3040309df45ecb7b5c3aee0750fb1760c3f3b79f1657c502bc"
+  },
+  {
+    "Path": "codex-artifacts\\stage_4\\proposal.md",
+    "Sha256": "d29a4d0baacb327d2e176d3f6ad82c08935a8f2ab6d0d37f120c15794f20a2b9"
+  },
+  {
+    "Path": "codex-artifacts\\stage_4\\specs\\city-name-resolution\\spec.md",
+    "Sha256": "326eb6bebafb3f73239869e1c5f7f05c4d59f95fca4f59f981cec8b9380ee04b"
+  },
+  {
+    "Path": "codex-artifacts\\stage_4\\specs\\player-move-validation\\spec.md",
+    "Sha256": "88f18e1b1bfad0b5449384925bca010a3293449459eefb643b3ec81fbd607307"
+  },
+  {
+    "Path": "codex-artifacts\\stage_4\\tasks.md",
+    "Sha256": "69792e37488674242a79163b2767be517ac028dad1d06ae1add4e364f210f58f"
+  },
+  {
+    "Path": "game-core\\build.gradle.kts",
+    "Sha256": "14e2e31af52d91180cc11bec682e3a0c5fc30da27a40911b1a476cc75b5f1715"
+  },
+  {
+    "Path": "game-core\\README.md",
+    "Sha256": "759cc12492282883fd2029ba50bbbfd081460c68f32e9b2cf232afb12c04504d"
+  },
+  {
+    "Path": "game-core\\src\\main\\kotlin\\com\\example\\citygame\\domain\\language\\LastSymbolPolicy.kt",
+    "Sha256": "f70efbb8a59e6cf25337621a64474b98081e355f05a04bbf47c0b4be7f0ea3ff"
+  },
+  {
+    "Path": "game-core\\src\\main\\kotlin\\com\\example\\citygame\\domain\\language\\NameResults.kt",
+    "Sha256": "1a954c12719f34b37609e8eecb798666a2edbf0cd266dc71a8072d712fb69a01"
+  },
+  {
+    "Path": "game-core\\src\\main\\kotlin\\com\\example\\citygame\\domain\\language\\RussianCityLetterRules.kt",
+    "Sha256": "16665db229f059e9655ce4d571cc2d75c1e18a910a0b16e45e0504e1a7824147"
+  },
+  {
+    "Path": "game-core\\src\\main\\kotlin\\com\\example\\citygame\\domain\\language\\RussianCityNameNormalizer.kt",
+    "Sha256": "5dc5fe7c7f32ad7dd06aaf556e073bd79df05f27e50aabfad5579e672c088327"
+  },
+  {
+    "Path": "game-core\\src\\main\\kotlin\\com\\example\\citygame\\domain\\language\\RussianNameParser.kt",
+    "Sha256": "e4f8088e8a751c91081800fba0af9d7f42d92e9f4a567038c6cd41ccef739abb"
+  },
+  {
+    "Path": "game-core\\src\\main\\kotlin\\com\\example\\citygame\\domain\\model\\CitiesHistory.kt",
+    "Sha256": "ee61dd947d89537a174e47e240b89594c2e2cb8439604ea4e2f2922b13dd6afb"
+  },
+  {
+    "Path": "game-core\\src\\main\\kotlin\\com\\example\\citygame\\domain\\model\\City.kt",
+    "Sha256": "87709d2009446db2ec90bf2c0895c0b6c5f650dc33ec29a04578c5d3ecd47d95"
+  },
+  {
+    "Path": "game-core\\src\\main\\kotlin\\com\\example\\citygame\\domain\\model\\Difficulty.kt",
+    "Sha256": "44a434748805ac5c840b739d99ab349d192135ae2c3ab203d663999ef7eb0d2d"
+  },
+  {
+    "Path": "game-core\\src\\main\\kotlin\\com\\example\\citygame\\domain\\model\\GameResult.kt",
+    "Sha256": "2ea1ac8e86371a88a17f24483e860df4024eea9972c53bf8ee35f7688c4a6958"
+  },
+  {
+    "Path": "game-core\\src\\main\\kotlin\\com\\example\\citygame\\domain\\model\\GameSession.kt",
+    "Sha256": "bc8ef9b1726e220c0243696d5874e0623d507855b238421c6eb8414710b28418"
+  },
+  {
+    "Path": "game-core\\src\\main\\kotlin\\com\\example\\citygame\\domain\\model\\GameStatus.kt",
+    "Sha256": "a953572e40330a6b03c9ede6cd1a9205390d4c3df806c42a8f539a70616b6742"
+  },
+  {
+    "Path": "game-core\\src\\main\\kotlin\\com\\example\\citygame\\domain\\model\\Move.kt",
+    "Sha256": "2c690b5f0da8abf7f924da2416f39661fcbc6b58448307da6940538d5f8213b7"
+  },
+  {
+    "Path": "game-core\\src\\main\\kotlin\\com\\example\\citygame\\domain\\model\\Player.kt",
+    "Sha256": "b33e8ebd4a03942a9ff1299dfedc3431e350d34f2ca660bfe90e4c41083e4a84"
+  },
+  {
+    "Path": "game-core\\src\\main\\kotlin\\com\\example\\citygame\\domain\\model\\SessionConfig.kt",
+    "Sha256": "ad73698bf87f95dfbb2cc22d615a20ba73b6b5bc937a80e5a337ad25439d3b1f"
+  },
+  {
+    "Path": "game-core\\src\\main\\kotlin\\com\\example\\citygame\\domain\\search\\BoundedLevenshtein.kt",
+    "Sha256": "4d6ab1df0225e8a2de4e51f185c17256df3644d815482f9e553ce0f16bed0c2e"
+  },
+  {
+    "Path": "game-core\\src\\main\\kotlin\\com\\example\\citygame\\domain\\search\\CityNameResolver.kt",
+    "Sha256": "212d83eea0d0b5ac855f8756dbb3788af6210e6dcdc6083136070385674fc4b6"
+  },
+  {
+    "Path": "game-core\\src\\main\\kotlin\\com\\example\\citygame\\domain\\search\\InMemoryPlayerCitiesLookup.kt",
+    "Sha256": "7391e35a9a610febc2e55bb8e6614a850fd9ba5d6f45155a2157e2c8d3036e09"
+  },
+  {
+    "Path": "game-core\\src\\main\\kotlin\\com\\example\\citygame\\domain\\search\\PlayerCitiesLookup.kt",
+    "Sha256": "0a9338c7b8dc27badfe149339af3af9557edc325d32b534689bbc006dbc537f4"
+  },
+  {
+    "Path": "game-core\\src\\main\\kotlin\\com\\example\\citygame\\domain\\validation\\PlayerMoveValidator.kt",
+    "Sha256": "c7ee6d9798da18f27c5f92e8f2e6e5e57288df726d6a5f1cc42fba0a7c840bd8"
+  },
+  {
+    "Path": "game-core\\src\\main\\kotlin\\com\\example\\citygame\\domain\\validation\\ValidationResults.kt",
+    "Sha256": "2072ca138c02b1f0f78fe68f51e2bad42ad55f411555a832c51b3a1a65d71729"
+  },
+  {
+    "Path": "game-core\\src\\test\\kotlin\\com\\example\\citygame\\domain\\language\\RussianCityLetterRulesTest.kt",
+    "Sha256": "6f1eda93dddc191594f173589131ba6d7594d2786b2f856df64993bbf4aafb9b"
+  },
+  {
+    "Path": "game-core\\src\\test\\kotlin\\com\\example\\citygame\\domain\\language\\RussianCityNameNormalizerTest.kt",
+    "Sha256": "4aa8f62c1bfe2c42be00c210a3c0529b9be47c16445efd9709272b546f322f67"
+  },
+  {
+    "Path": "game-core\\src\\test\\kotlin\\com\\example\\citygame\\domain\\language\\RussianLanguageInvariantsTest.kt",
+    "Sha256": "1ac3a6585e32197b5816f03ddbf1d75ff67fb3673ccecfd055ae677ac7d3588a"
+  },
+  {
+    "Path": "game-core\\src\\test\\kotlin\\com\\example\\citygame\\domain\\language\\RussianLanguageSessionTest.kt",
+    "Sha256": "0de507614e306633a0c7d2c34e147ee4340eba7db65d3e171e7687d68bbcc71e"
+  },
+  {
+    "Path": "game-core\\src\\test\\kotlin\\com\\example\\citygame\\domain\\language\\RussianNameParserTest.kt",
+    "Sha256": "5a363b84003322f240dd0db993b3b58acf6682fe7fe11f2b59cca5313bc3f461"
+  },
+  {
+    "Path": "game-core\\src\\test\\kotlin\\com\\example\\citygame\\domain\\model\\CitiesHistoryTest.kt",
+    "Sha256": "7d4744b1ef5a4225e0d50af5eec65f504477efbcfb42d2e075b1ef43be499cab"
+  },
+  {
+    "Path": "game-core\\src\\test\\kotlin\\com\\example\\citygame\\domain\\model\\CityTest.kt",
+    "Sha256": "dc92968a3a93d7eaf43a2c8d6993b316d32b1c2d80fcb492a4c8084ef8806299"
+  },
+  {
+    "Path": "game-core\\src\\test\\kotlin\\com\\example\\citygame\\domain\\model\\GameResultTest.kt",
+    "Sha256": "011bbc88cdfbeb877f2ea5c8666ec576eac3cc6ba9f51f808ec727bc41fda4e4"
+  },
+  {
+    "Path": "game-core\\src\\test\\kotlin\\com\\example\\citygame\\domain\\model\\GameSessionTest.kt",
+    "Sha256": "41c4909eb2c1259186a2c3e9aab9de0da4bee96d24ca359a3e673ae55764fe22"
+  },
+  {
+    "Path": "game-core\\src\\test\\kotlin\\com\\example\\citygame\\domain\\model\\MoveTest.kt",
+    "Sha256": "7a48244dfc60df1b664c1e892a28405ae09a66592fda076920f477fab29d5e42"
+  },
+  {
+    "Path": "game-core\\src\\test\\kotlin\\com\\example\\citygame\\domain\\model\\SessionConfigTest.kt",
+    "Sha256": "f864b6b3165ec7c7fe5e96ff3e4bd6ff4e44eb5e9e6bb38a98e54aa1e7f37406"
+  },
+  {
+    "Path": "game-core\\src\\test\\kotlin\\com\\example\\citygame\\domain\\model\\TestCities.kt",
+    "Sha256": "696719fc9254037f99a6fc1c7f2cd17d5d1086da9159731991b36519c619e2a1"
+  },
+  {
+    "Path": "game-core\\src\\test\\kotlin\\com\\example\\citygame\\domain\\search\\BoundedLevenshteinTest.kt",
+    "Sha256": "db7e3d22053566b1f2f40be4d638927f2dd6643a38e688c725f183a6d83744e6"
+  },
+  {
+    "Path": "game-core\\src\\test\\kotlin\\com\\example\\citygame\\domain\\search\\CityNameResolverTest.kt",
+    "Sha256": "90f78bf20ce092161468a8bda73ee62d0c01bfa802ea6be3096285d7cb72e932"
+  },
+  {
+    "Path": "game-core\\src\\test\\kotlin\\com\\example\\citygame\\domain\\validation\\PlayerMoveValidatorTest.kt",
+    "Sha256": "d1b9e8eb82644659831f7b5dadb23581342ce5888a4dbfe09e890a3e54cc0f58"
+  },
+  {
+    "Path": "gradle.properties",
+    "Sha256": "6ff912b265d6dea541560b6517be922919f77141fd53c83e90efd016fb328203"
+  },
+  {
+    "Path": "gradle\\gradle-daemon-jvm.properties",
+    "Sha256": "231649d2f8e8dc24310f18c921e3ae33fd2715b7f48a7ddcaf27a85003e0729a"
+  },
+  {
+    "Path": "gradle\\libs.versions.toml",
+    "Sha256": "96c745c9bf0f1f9648c418ea754e4a3bf3a2b5e46b970474a840fcaafbb1cd28"
+  },
+  {
+    "Path": "gradle\\wrapper\\gradle-wrapper.jar",
+    "Sha256": "76805e32c009c0cf0dd5d206bddc9fb22ea42e84db904b764f3047de095493f3"
+  },
+  {
+    "Path": "gradle\\wrapper\\gradle-wrapper.properties",
+    "Sha256": "1aa37b0be1e54f4dc6e1701933269578089281761d726cc401fc119257d3e606"
+  },
+  {
+    "Path": "gradlew.bat",
+    "Sha256": "1d297e00bd21de3ace22b4d7f2de1f9dfa858883d66bbf7c1ccbecccec8f4f3b"
+  },
+  {
+    "Path": "openspec\\changes\\cities-db-human-sanity-check\\design.md",
+    "Sha256": "8e4459fdb0f2039bab5e3ee09db865b56f43499d30488e5e0225e22c33b067e6"
+  },
+  {
+    "Path": "openspec\\changes\\cities-db-human-sanity-check\\implementation_report.md",
+    "Sha256": "2cf6a303b4fadd886002311ffc8c04b34c99a4d4319ab6682ad524a5879b9be0"
+  },
+  {
+    "Path": "openspec\\changes\\cities-db-human-sanity-check\\proposal.md",
+    "Sha256": "237ecc8cc2f1d9f5a50375eaac58c6b95fc2b3fe0c3508fda96321733b72421a"
+  },
+  {
+    "Path": "openspec\\changes\\cities-db-human-sanity-check\\specs\\offline-city-catalog\\spec.md",
+    "Sha256": "113dd3e9c3e652b354f62f077c0ea617eaa879c942988204b82fb22ce35080e8"
+  },
+  {
+    "Path": "openspec\\changes\\cities-db-human-sanity-check\\tasks.md",
+    "Sha256": "16c7d1bb61f29e93d763082da9c590251a68985e114b18083345df4780540566"
+  },
+  {
+    "Path": "openspec\\changes\\correct-difficulty-ranges\\design.md",
+    "Sha256": "f700422efb0054d3c9a6eff341c07d82969fd1e8d27a4010b81e4f52a430e1dc"
+  },
+  {
+    "Path": "openspec\\changes\\correct-difficulty-ranges\\implementation_report.md",
+    "Sha256": "648112f2825b0fea13ffc168c5e19fa61113bbcd263a7f43960e47e7d5d2a34b"
+  },
+  {
+    "Path": "openspec\\changes\\correct-difficulty-ranges\\proposal.md",
+    "Sha256": "700bd2756d3d332c9b84d2eecbf2c8408330c61fb7fb0eeabeea3c3c61415170"
+  },
+  {
+    "Path": "openspec\\changes\\correct-difficulty-ranges\\specs\\catalog-ranking\\spec.md",
+    "Sha256": "8046d4f457542cf975f804388460b2bd700e8f247e3ab34599943878b97163a4"
+  },
+  {
+    "Path": "openspec\\changes\\correct-difficulty-ranges\\tasks.md",
+    "Sha256": "b684939258c84473ea0de73f7629f921b9487a182ffb0f68afdbc8246b3f3fde"
+  },
+  {
+    "Path": "openspec\\changes\\establish-independent-game-core\\design.md",
+    "Sha256": "6c7495685952b6586e7b184ee2af980ab346fb7900a26d85dc7d055155a91d61"
+  },
+  {
+    "Path": "openspec\\changes\\establish-independent-game-core\\proposal.md",
+    "Sha256": "4fac8ab1614cffcbe06ad7bac565ef5b0cc64f3a48f28e7df34f4a5f471c1cee"
+  },
+  {
+    "Path": "openspec\\changes\\establish-independent-game-core\\specs\\core-build-independence\\spec.md",
+    "Sha256": "ebc6990ff0a878cda45dc7476c0c671c3fb12812ac67233f9e309e2ec2b8c85a"
+  },
+  {
+    "Path": "openspec\\changes\\establish-independent-game-core\\specs\\game-session-contract\\spec.md",
+    "Sha256": "d35a9429bc7a0a81a1089c9ca72a25b9b6ed86a2adcb0f239849a618be135460"
+  },
+  {
+    "Path": "openspec\\changes\\establish-independent-game-core\\tasks.md",
+    "Sha256": "0f244b6167952279650dd704104ac0d8039f054741d80986a94163927d690aed"
+  },
+  {
+    "Path": "openspec\\changes\\prepare-offline-city-catalog\\design.md",
+    "Sha256": "483d36c0e275e59f706a90c2b22cc1d0c9f1520127bc24e8badd3e19205b24f8"
+  },
+  {
+    "Path": "openspec\\changes\\prepare-offline-city-catalog\\proposal.md",
+    "Sha256": "3ac7bad92395e42c89f10190e481beebbf19a8411f7e73a1ed99b7bf8dee3442"
+  },
+  {
+    "Path": "openspec\\changes\\prepare-offline-city-catalog\\specs\\catalog-ranking\\spec.md",
+    "Sha256": "d3a55261ca99af68ae3ec986aafb782262b0a16f6ffb9ca66601e3c1435d0b9f"
+  },
+  {
+    "Path": "openspec\\changes\\prepare-offline-city-catalog\\specs\\offline-city-catalog\\spec.md",
+    "Sha256": "090cb38d7e2fad120028e208efc4a4355e95ed3c344d58a71fb03aa168268dc5"
+  },
+  {
+    "Path": "openspec\\changes\\prepare-offline-city-catalog\\tasks.md",
+    "Sha256": "41453f87b2f7db4314837359f98d717e8a03409ded7c85f18e7573d9b22e1320"
+  },
+  {
+    "Path": "openspec\\changes\\russian-city-language-rules\\design.md",
+    "Sha256": "769a05cd7a018487bc2e4fd01e1e37c0c34d922851a385bb58db031dd0a95b00"
+  },
+  {
+    "Path": "openspec\\changes\\russian-city-language-rules\\proposal.md",
+    "Sha256": "a169273dddb0d83d7585ec9893bc7211713068cb84da691c3fb6d5ad06856b0e"
+  },
+  {
+    "Path": "openspec\\changes\\russian-city-language-rules\\specs\\russian-city-language-rules\\spec.md",
+    "Sha256": "aea7c3bf62969fa9d53a4e850c102b827afce85a5d453c1c51cd60c05cfc9f17"
+  },
+  {
+    "Path": "openspec\\changes\\russian-city-language-rules\\tasks.md",
+    "Sha256": "10816cad7111d3869344edd44fcfa79e3ccbe9e907c2dbfdb16a9f222d64b195"
+  },
+  {
+    "Path": "openspec\\changes\\validate-player-city-input\\design.md",
+    "Sha256": "c429c0cf1d6435a9ebe313013d7d865962339986766863e685ddf996acb1f36f"
+  },
+  {
+    "Path": "openspec\\changes\\validate-player-city-input\\proposal.md",
+    "Sha256": "d29a4d0baacb327d2e176d3f6ad82c08935a8f2ab6d0d37f120c15794f20a2b9"
+  },
+  {
+    "Path": "openspec\\changes\\validate-player-city-input\\specs\\city-name-resolution\\spec.md",
+    "Sha256": "326eb6bebafb3f73239869e1c5f7f05c4d59f95fca4f59f981cec8b9380ee04b"
+  },
+  {
+    "Path": "openspec\\changes\\validate-player-city-input\\specs\\player-move-validation\\spec.md",
+    "Sha256": "88f18e1b1bfad0b5449384925bca010a3293449459eefb643b3ec81fbd607307"
+  },
+  {
+    "Path": "openspec\\changes\\validate-player-city-input\\tasks.md",
+    "Sha256": "69792e37488674242a79163b2767be517ac028dad1d06ae1add4e364f210f58f"
+  },
+  {
+    "Path": "openspec\\changes\\verify-project-baseline\\design.md",
+    "Sha256": "8ca53b1f8f4573b0b82ff5a8735aabf90c0810470769541741cd21ff16efadfa"
+  },
+  {
+    "Path": "openspec\\changes\\verify-project-baseline\\proposal.md",
+    "Sha256": "ee128fbb1d1740deae08be4024870f71f0b09a69051240082d02eb9c70df5eeb"
+  },
+  {
+    "Path": "openspec\\changes\\verify-project-baseline\\specs\\project-verification\\spec.md",
+    "Sha256": "ea5690e999df1a7c16917e9d094f9676a1e24d6a02bfbeaa0cbdbe21987b3099"
+  },
+  {
+    "Path": "openspec\\changes\\verify-project-baseline\\tasks.md",
+    "Sha256": "4bf2d07420d4f31c4389b1c19e91e1a90f0565f4b2e748876d84f57c41752c9a"
+  },
+  {
+    "Path": "prompts\\OpenSpec Explore init idea.md",
+    "Sha256": "68c453f2dac9a8f0022ad540f22ae7d7eea25add5dfefc5a807e562cc159dbee"
+  },
+  {
+    "Path": "settings.gradle.kts",
+    "Sha256": "a301206efc962341d8cdd2e3686f4937e8bce6684ff9d60aa5300d9008501118"
+  },
+  {
+    "Path": "catalog-tool/build/catalog/stage3-difficulty-v1/cities-ru.sqlite",
+    "Sha256": "96ae16677e03906cb5052a2a8f0535464ec1a832624bc3c47e1c3d4a3df89211"
+  }
+]

@@ -1,0 +1,51 @@
+package com.example.citygame.domain.search
+
+import com.example.citygame.domain.language.*
+
+sealed interface InputIssue {
+    data class TooLong(val maximum: Int) : InputIssue
+    data class InvalidName(val issue: NameIssue) : InputIssue
+}
+
+sealed interface NameResolution {
+    data class Invalid(val reason: InputIssue) : NameResolution
+    data object NoMatch : NameResolution
+    class Exact internal constructor(candidates: List<CityNameMatch>) : NameResolution {
+        val matchKind = MatchKind.Exact
+        val candidates = immutableList(candidates)
+    }
+    class Fuzzy internal constructor(candidates: List<CityNameMatch>) : NameResolution {
+        val matchKind = MatchKind.Fuzzy
+        val candidates = immutableList(candidates)
+    }
+}
+
+class CityNameResolver(val lookup: PlayerCitiesLookup) {
+    private val normalizer = RussianCityNameNormalizer()
+
+    fun resolve(input: String): NameResolution {
+        if (input.length > MAX_INPUT_LENGTH) return NameResolution.Invalid(InputIssue.TooLong(MAX_INPUT_LENGTH))
+        val normalized = normalizer.normalize(input)
+        if (normalized is NameNormalizationResult.InvalidName) return NameResolution.Invalid(InputIssue.InvalidName(normalized.issue))
+        val key = (normalized as NameNormalizationResult.Success).key
+        val exact = lookup.findExact(key)
+        if (exact.isNotEmpty()) return NameResolution.Exact(collapse(exact, input, MatchKind.Exact))
+        val limit = when (key.length) { in 0..3 -> return NameResolution.NoMatch; in 4..7 -> 1; else -> 2 }
+        val similar = collapse(lookup.findSimilar(key, limit), input, MatchKind.Fuzzy).take(MAX_SUGGESTIONS)
+        return if (similar.isEmpty()) NameResolution.NoMatch else NameResolution.Fuzzy(similar)
+    }
+
+    private fun collapse(matches: List<CityNameMatch>, input: String, kind: MatchKind): List<CityNameMatch> {
+        val representative = compareBy<CityNameMatch> { it.distance }
+            .thenBy { if (kind == MatchKind.Exact && it.name.playedName == input) 0 else 1 }
+            .thenBy { if (it.name.nameKind == CityNameKind.Canonical) 0 else 1 }
+            .thenBy { it.name.normalizedKey }.thenBy { it.name.playedName }
+        return matches.groupBy { it.name.cityId }.values.map { it.minWith(representative) }
+            .sortedWith(compareBy<CityNameMatch> { it.distance }.thenBy { it.name.canonicalKey }.thenBy { it.name.cityId })
+    }
+
+    companion object {
+        const val MAX_INPUT_LENGTH = 100
+        const val MAX_SUGGESTIONS = 5
+    }
+}

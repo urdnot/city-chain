@@ -1,0 +1,404 @@
+> Task :checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :game-core:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :game-core:compileKotlin UP-TO-DATE
+> Task :game-core:compileJava NO-SOURCE
+> Task :game-core:processResources NO-SOURCE
+> Task :game-core:classes UP-TO-DATE
+> Task :game-core:jar UP-TO-DATE
+> Task :processResources NO-SOURCE
+> Task :processTestResources NO-SOURCE
+> Task :game-core:compileTestKotlin UP-TO-DATE
+> Task :game-core:compileTestJava NO-SOURCE
+> Task :game-core:processTestResources UP-TO-DATE
+> Task :game-core:testClasses UP-TO-DATE
+> Task :game-core:test UP-TO-DATE
+> Task :compileKotlin
+> Task :compileJava NO-SOURCE
+> Task :classes UP-TO-DATE
+> Task :jar
+> Task :compileTestKotlin UP-TO-DATE
+> Task :compileTestJava NO-SOURCE
+> Task :testClasses UP-TO-DATE
+> Task :test
+
+> Task :run
+City search benchmark: существующий CityNameResolver.resolve; полный каталог в памяти
+db=C:\Users\urdno\Documents\Projects\Android\CityGame\catalog-tool\build\catalog\stage3-difficulty-v1\cities-ru.sqlite; version=stage3-difficulty-v1; sha256=96ae16677e03906cb5052a2a8f0535464ec1a832624bc3c47e1c3d4a3df89211
+cities=33391; names=34403; levels={1=595, 2=2400, 3=10000, 4=20396}
+seed=42; warmup=5; iterations=20; samplesPerDifficulty=20
+java=21.0.10; vm=OpenJDK 64-Bit Server VM; os=Windows 10; arch=amd64; cpus=16; maxHeap=536870912
+dbLoadMs=645.267; lookupBuildMs=266.291; preparationTotalMs=911.558 (excluded from queries)
+
+=== Exact ===
+
+Сложность 1
+№	difficulty	cityId	canonicalName	input	edits	median_us	p95_us	min_us	max_us	n	status	fuzzyExecuted	targetFound	targetRank
+1	1	3860259	Кордова	Кордова	0	3.650	6.300	2.699	11.799	20	Exact	false	true	3
+  note=-; candidates=2519240:Кордова(d=0) | 3530240:Кордова(d=0) | 3860259:Кордова(d=0) | 4050552:Кордова(d=0)
+2	1	373303	Джуба	Джуба	0	1.400	2.000	1.200	2.200	20	Exact	false	true	1
+  note=-; candidates=373303:Джуба(d=0)
+3	1	325363	Адана	Адана	0	1.400	2.400	1.200	12.900	20	Exact	false	true	1
+  note=-; candidates=325363:Адана(d=0)
+4	1	551487	Казань	Казань	0	1.450	2.100	1.200	4.100	20	Exact	false	true	1
+  note=-; candidates=551487:Казань(d=0)
+5	1	785842	Скопье	Скопье	0	1.450	1.900	1.199	2.000	20	Exact	false	true	1
+  note=-; candidates=785842:Скопье(d=0)
+6	1	485239	Сыктывкар	Сыктывкар	0	1.700	1.900	1.400	2.200	20	Exact	false	true	1
+  note=-; candidates=485239:Сыктывкар(d=0)
+7	1	325303	Афьонкарахисар	Афьонкарахисар	0	1.800	2.201	1.699	2.300	20	Exact	false	true	1
+  note=-; candidates=325303:Афьонкарахисар(d=0)
+8	1	98854	Насирия	Насирия	0	1.450	2.000	1.299	5.400	20	Exact	false	true	1
+  note=-; candidates=98854:Насирия(d=0)
+9	1	1863641	Гифу	Гифу	0	1.300	2.200	1.100	2.800	20	Exact	false	true	1
+  note=-; candidates=1863641:Гифу(d=0)
+10	1	1787746	Яньчэн	Яньчэн	0	1.550	2.200	1.299	5.200	20	Exact	false	true	1
+  note=-; candidates=1787746:Яньчэн(d=0)
+11	1	1856215	Нагано	Нагано	0	1.450	2.600	1.299	25.100	20	Exact	false	true	1
+  note=-; candidates=1856215:Нагано(d=0)
+12	1	2507480	Алжир	Алжир	0	1.500	2.300	1.299	2.400	20	Exact	false	true	1
+  note=-; candidates=2507480:Алжир(d=0)
+13	1	3530597	Мехико	Мехико	0	1.400	2.400	1.200	5.400	20	Exact	false	true	1
+  note=-; candidates=3530597:Мехико(d=0)
+14	1	128234	Керман	Керман	0	2.650	4.601	2.000	10.800	20	Exact	false	true	1
+  note=-; candidates=128234:Керман(d=0) | 5362909:Керман(d=0)
+15	1	1814906	Чунцин	Чунцин	0	1.450	2.100	1.300	5.401	20	Exact	false	true	1
+  note=-; candidates=1814906:Чунцин(d=0)
+16	1	1811103	Фошань	Фошань	0	1.500	1.999	1.300	2.500	20	Exact	false	true	1
+  note=-; candidates=1811103:Фошань(d=0)
+17	1	2036389	Цзиси	Цзиси	0	1.400	2.200	1.200	2.299	20	Exact	false	true	1
+  note=-; candidates=2036389:Цзиси(d=0)
+18	1	104515	Мекка	Мекка	0	2.700	5.600	2.000	11.400	20	Exact	false	true	1
+  note=-; candidates=104515:Мекка(d=0) | 5371965:Мекка(d=0)
+19	1	1842485	Коян	Коян	0	1.451	2.099	1.199	2.900	20	Exact	false	true	1
+  note=-; candidates=1842485:Коян(d=0)
+20	1	687700	Запорожье	Запорожье	0	1.600	2.199	1.400	2.301	20	Exact	false	true	1
+  note=-; candidates=687700:Запорожье(d=0)
+Итог Exact difficulty=1: targets=20/20; statuses={Exact=20}
+  fuzzyExecuted=false; queries=20; calls=400; median_us=1.501; p95_us=3.800
+
+Сложность 2
+№	difficulty	cityId	canonicalName	input	edits	median_us	p95_us	min_us	max_us	n	status	fuzzyExecuted	targetFound	targetRank
+1	2	745169	Инегёль	Инегёль	0	1.400	2.700	1.299	12.900	20	Exact	false	true	1
+  note=-; candidates=745169:Инегёль(d=0)
+2	2	562309	Фурманов	Фурманов	0	1.501	1.800	1.299	2.400	20	Exact	false	true	1
+  note=-; candidates=562309:Фурманов(d=0)
+3	2	2879139	Лейпциг	Лейпциг	0	1.500	2.400	1.300	2.501	20	Exact	false	true	1
+  note=-; candidates=2879139:Лейпциг(d=0)
+4	2	2042645	Радзин	Радзин	0	1.500	2.600	1.299	2.700	20	Exact	false	true	1
+  note=-; candidates=2042645:Радзин(d=0)
+5	2	6822163	Ирума	Ирума	0	1.400	2.000	1.299	2.500	20	Exact	false	true	1
+  note=-; candidates=6822163:Ирума(d=0)
+6	2	1863917	Фукуяма	Фукуяма	0	1.450	1.899	1.300	3.800	20	Exact	false	true	1
+  note=-; candidates=1863917:Фукуяма(d=0)
+7	2	569223	Череповец	Череповец	0	1.550	2.300	1.400	2.700	20	Exact	false	true	1
+  note=-; candidates=569223:Череповец(d=0)
+8	2	4014338	Чиуауа	Чиуауа	0	1.499	2.099	1.300	2.300	20	Exact	false	true	1
+  note=-; candidates=4014338:Чиуауа(d=0)
+9	2	518879	Новогиреево	Новогиреево	0	1.650	5.500	1.400	8.200	20	Exact	false	true	1
+  note=-; candidates=518879:Новогиреево(d=0)
+10	2	1793424	Танго	Танго	0	1.301	1.900	1.200	2.300	20	Exact	false	true	1
+  note=-; candidates=1793424:Танго(d=0)
+11	2	3941584	Куско	Куско	0	1.400	2.000	1.200	2.300	20	Exact	false	true	1
+  note=-; candidates=3941584:Куско(d=0)
+12	2	593959	Таураге	Таураге	0	1.551	2.000	1.299	8.100	20	Exact	false	true	1
+  note=-; candidates=593959:Таураге(d=0)
+13	2	583673	Аксай	Аксай	0	3.099	13.201	2.300	19.200	20	Exact	false	true	1
+  note=-; candidates=583673:Аксай(d=0) | 583674:Аксай(d=0) | 610613:Аксай(d=0)
+14	2	191299	Кисии	Кисии	0	1.400	2.200	1.200	2.200	20	Exact	false	true	1
+  note=-; candidates=191299:Кисии(d=0)
+15	2	1791779	Ваньнин	Ваньнин	0	1.500	1.800	1.299	1.899	20	Exact	false	true	1
+  note=-; candidates=1791779:Ваньнин(d=0)
+16	2	2073124	Дарвин	Дарвин	0	1.499	1.899	1.299	2.000	20	Exact	false	true	1
+  note=-; candidates=2073124:Дарвин(d=0)
+17	2	1854747	Одавара	Одавара	0	1.500	2.500	1.299	3.201	20	Exact	false	true	1
+  note=-; candidates=1854747:Одавара(d=0)
+18	2	706524	Керчь	Керчь	0	1.400	1.900	1.200	2.400	20	Exact	false	true	1
+  note=-; candidates=706524:Керчь(d=0)
+19	2	1586151	Као Ланх	Као Ланх	0	1.600	2.599	1.400	28.999	20	Exact	false	true	1
+  note=-; candidates=1586151:Као Ланх(d=0)
+20	2	3397277	Жуан-Песоа	Жуан-Песоа	0	1.600	2.400	1.500	6.399	20	Exact	false	true	1
+  note=-; candidates=3397277:Жуан-Песоа(d=0)
+Итог Exact difficulty=2: targets=20/20; statuses={Exact=20}
+  fuzzyExecuted=false; queries=20; calls=400; median_us=1.500; p95_us=2.901
+
+Сложность 3
+№	difficulty	cityId	canonicalName	input	edits	median_us	p95_us	min_us	max_us	n	status	fuzzyExecuted	targetFound	targetRank
+1	3	4883817	Аврора	Аврора	0	3.301	7.099	2.700	8.199	20	Exact	false	true	2
+  note=-; candidates=4375349:Аврора(d=0) | 4883817:Аврора(d=0) | 5146233:Аврора(d=0) | 5412347:Аврора(d=0)
+2	3	3353383	Рунду	Рунду	0	1.350	1.800	1.200	2.400	20	Exact	false	true	1
+  note=-; candidates=3353383:Рунду(d=0)
+3	3	1626899	Сингосари	Сингосари	0	1.600	2.801	1.400	13.800	20	Exact	false	true	1
+  note=-; candidates=1626899:Сингосари(d=0)
+4	3	2350434	Алиаябиагба	Алиаябиагба	0	1.700	2.200	1.499	8.301	20	Exact	false	true	1
+  note=-; candidates=2350434:Алиаябиагба(d=0)
+5	3	783809	Зрновци	Зрновци	0	1.500	1.901	1.300	2.000	20	Exact	false	true	1
+  note=-; candidates=783809:Зрновци(d=0)
+6	3	3402655	Каруару	Каруару	0	1.501	1.800	1.301	2.001	20	Exact	false	true	1
+  note=-; candidates=3402655:Каруару(d=0)
+7	3	2766359	Санкт-Вайт-ан-дер-Глан	Санкт-Вайт-ан-дер-Глан	0	2.250	3.200	2.099	3.301	20	Exact	false	true	1
+  note=-; candidates=2766359:Санкт-Вайт-ан-дер-Глан(d=0)
+8	3	515155	Опочка	Опочка	0	1.400	2.600	1.200	2.800	20	Exact	false	true	1
+  note=-; candidates=515155:Опочка(d=0)
+9	3	554668	Кабардинка	Кабардинка	0	1.551	2.800	1.400	8.099	20	Exact	false	true	1
+  note=-; candidates=554668:Кабардинка(d=0)
+10	3	2556272	Берречид	Берречид	0	1.650	2.100	1.400	2.100	20	Exact	false	true	1
+  note=-; candidates=2556272:Берречид(d=0)
+11	3	516576	Нытва	Нытва	0	1.350	2.001	1.200	2.899	20	Exact	false	true	1
+  note=-; candidates=516576:Нытва(d=0)
+12	3	2817311	Фирзен	Фирзен	0	1.400	1.901	1.299	2.000	20	Exact	false	true	1
+  note=-; candidates=2817311:Фирзен(d=0)
+13	3	1650227	Баняран	Баняран	0	1.499	1.800	1.300	2.200	20	Exact	false	true	1
+  note=-; candidates=1650227:Баняран(d=0)
+14	3	496610	Сергокала	Сергокала	0	1.600	1.901	1.400	2.200	20	Exact	false	true	1
+  note=-; candidates=496610:Сергокала(d=0)
+15	3	490554	Сорочинск	Сорочинск	0	1.600	2.200	1.400	33.700	20	Exact	false	true	1
+  note=-; candidates=490554:Сорочинск(d=0)
+16	3	2395914	Абомей-Калави	Абомей-Калави	0	1.800	2.600	1.699	2.699	20	Exact	false	true	1
+  note=-; candidates=2395914:Абомей-Калави(d=0)
+17	3	2621912	Фредерикссунн	Фредерикссунн	0	1.751	2.599	1.600	12.399	20	Exact	false	true	1
+  note=-; candidates=2621912:Фредерикссунн(d=0)
+18	3	3056495	Злате-Моравце	Злате-Моравце	0	1.800	2.400	1.600	3.000	20	Exact	false	true	1
+  note=-; candidates=3056495:Злате-Моравце(d=0)
+19	3	3728097	Ле-Ке	Ле-Ке	0	1.550	2.200	1.199	2.299	20	Exact	false	true	1
+  note=-; candidates=3728097:Ле-Ке(d=0)
+20	3	12042053	Мусаффа	Мусаффа	0	1.501	2.199	1.300	2.899	20	Exact	false	true	1
+  note=-; candidates=12042053:Мусаффа(d=0)
+Итог Exact difficulty=3: targets=20/20; statuses={Exact=20}
+  fuzzyExecuted=false; queries=20; calls=400; median_us=1.600; p95_us=3.200
+
+Сложность 4
+№	difficulty	cityId	canonicalName	input	edits	median_us	p95_us	min_us	max_us	n	status	fuzzyExecuted	targetFound	targetRank
+1	4	4355322	Форт Джордж Г Мид Джанкшен	Форт Джордж Г Мид Джанкшен	0	2.500	3.100	2.299	4.100	20	Exact	false	true	1
+  note=-; candidates=4355322:Форт Джордж Г Мид Джанкшен(d=0)
+2	4	1486164	Еланский	Еланский	0	1.500	1.901	1.399	2.099	20	Exact	false	true	1
+  note=-; candidates=1486164:Еланский(d=0)
+3	4	3205535	Хёэнкирхен-Зигертсбрунн	Хёэнкирхен-Зигертсбрунн	0	2.400	3.499	2.099	3.501	20	Exact	false	true	1
+  note=-; candidates=3205535:Хёэнкирхен-Зигертсбрунн(d=0)
+4	4	5096100	Батлер	Батлер	0	2.500	5.500	2.200	5.601	20	Exact	false	true	1
+  note=-; candidates=5096100:Батлер(d=0) | 5182534:Батлер(d=0)
+5	4	5935804	Досон-Крик	Досон-Крик	0	1.650	2.000	1.499	2.300	20	Exact	false	true	1
+  note=-; candidates=5935804:Досон-Крик(d=0)
+6	4	2842131	Зальцкоттен	Зальцкоттен	0	1.650	2.000	1.499	2.400	20	Exact	false	true	1
+  note=-; candidates=2842131:Зальцкоттен(d=0)
+7	4	3429902	Понтеведра	Понтеведра	0	3.000	9.101	2.500	10.301	20	Exact	false	true	2
+  note=-; candidates=3113209:Понтеведра(d=0) | 3429902:Понтеведра(d=0)
+8	4	4016734	Бусериас	Бусериас	0	1.551	2.100	1.400	2.399	20	Exact	false	true	1
+  note=-; candidates=4016734:Бусериас(d=0)
+9	4	471909	Воронцовка	Воронцовка	0	1.600	3.001	1.399	3.400	20	Exact	false	true	1
+  note=-; candidates=471909:Воронцовка(d=0)
+10	4	2847689	Реде	Реде	0	1.400	11.000	1.200	14.001	20	Exact	false	true	1
+  note=-; candidates=2847689:Реде(d=0)
+11	4	2820458	Ильзен	Ильзен	0	1.400	2.000	1.299	2.400	20	Exact	false	true	1
+  note=-; candidates=2820458:Ильзен(d=0)
+12	4	4177617	Уэджефилд	Уэджефилд	0	1.601	2.000	1.400	2.300	20	Exact	false	true	1
+  note=-; candidates=4177617:Уэджефилд(d=0)
+13	4	2872649	Майен	Майен	0	1.301	1.800	1.200	1.900	20	Exact	false	true	1
+  note=-; candidates=2872649:Майен(d=0)
+14	4	2522165	Алькала-де-Гвадаира	Алькала-де-Гвадаира	0	2.101	3.200	2.000	3.200	20	Exact	false	true	1
+  note=-; candidates=2522165:Алькала-де-Гвадаира(d=0)
+15	4	3530915	Чикксулуб Пуэрто	Чикксулуб Пуэрто	0	2.100	2.701	1.799	2.900	20	Exact	false	true	1
+  note=-; candidates=3530915:Чикксулуб Пуэрто(d=0)
+16	4	6355010	Палманова	Палманова	0	1.651	2.401	1.300	3.000	20	Exact	false	true	1
+  note=-; candidates=6355010:Палманова(d=0)
+17	4	3433956	Федераль	Федераль	0	1.499	2.000	1.300	7.700	20	Exact	false	true	1
+  note=-; candidates=3433956:Федераль(d=0)
+18	4	4493990	Саммерфилд	Саммерфилд	0	1.650	2.300	1.400	5.901	20	Exact	false	true	1
+  note=-; candidates=4493990:Саммерфилд(d=0)
+19	4	3429399	Саладильо	Саладильо	0	1.500	2.000	1.400	2.601	20	Exact	false	true	1
+  note=-; candidates=3429399:Саладильо(d=0)
+20	4	1722032	Кабадбаран	Кабадбаран	0	1.600	2.101	1.400	2.400	20	Exact	false	true	1
+  note=-; candidates=1722032:Кабадбаран(d=0)
+Итог Exact difficulty=4: targets=20/20; statuses={Exact=20}
+  fuzzyExecuted=false; queries=20; calls=400; median_us=1.750; p95_us=3.101
+ИТОГО Exact: queries=80; targets=80/80
+  ALL Exact fuzzyExecuted=false; queries=80; calls=1600; median_us=1.600; p95_us=3.201
+
+=== Typo ===
+
+Сложность 1
+№	difficulty	cityId	canonicalName	input	edits	median_us	p95_us	min_us	max_us	n	status	fuzzyExecuted	targetFound	targetRank
+1	1	3860259	Кордова	кордоъа	1	2549.150	2855.200	2475.599	2858.399	20	Fuzzy	true	true	4
+  note=-; candidates=1716858:Кордоба(d=1) | 2519240:Кордова(d=1) | 3530240:Кордова(d=1) | 3860259:Кордова(d=1) | 4050552:Кордова(d=1)
+2	1	373303	Джуба	дэжюуба	2	2425.250	2610.700	2331.599	2718.801	20	NoMatch	true	false	-
+  note=-; candidates=-
+3	1	325363	Адана	адабба	2	2334.950	2702.700	2286.601	2717.000	20	NoMatch	true	false	-
+  note=-; candidates=-
+4	1	551487	Казань	каззань	1	2569.050	2988.900	2475.400	4615.101	20	Fuzzy	true	true	1
+  note=-; candidates=551487:Казань(d=1)
+5	1	785842	Скопье	сдопье	1	2345.351	2602.600	2260.099	3076.500	20	Fuzzy	true	true	1
+  note=-; candidates=785842:Скопье(d=1)
+6	1	485239	Сыктывкар	пыктыпкар	2	3809.550	4689.000	3652.500	8203.499	20	Fuzzy	true	true	1
+  note=-; candidates=485239:Сыктывкар(d=2)
+7	1	325303	Афьонкарахисар	афьонокбарахисар	2	1685.200	2079.100	1616.400	4395.700	20	Fuzzy	true	true	1
+  note=-; candidates=325303:Афьонкарахисар(d=2)
+8	1	98854	Насирия	насифия	1	2512.751	2729.101	2461.900	3069.800	20	Fuzzy	true	true	1
+  note=-; candidates=98854:Насирия(d=1)
+9	1	1863641	Гифу	гхифу	1	2023.450	2683.099	1960.099	3088.499	20	Fuzzy	true	true	1
+  note=-; candidates=1863641:Гифу(d=1)
+10	1	1787746	Яньчэн	яншчпэн	2	2430.351	2763.100	2350.999	3418.700	20	NoMatch	true	false	-
+  note=-; candidates=-
+11	1	1856215	Нагано	нагсанщ	2	2550.100	3045.801	2479.999	3358.800	20	NoMatch	true	false	-
+  note=-; candidates=-
+12	1	2507480	Алжир	алхэжир	2	2480.801	2650.799	2402.400	2792.499	20	NoMatch	true	false	-
+  note=-; candidates=-
+13	1	3530597	Мехико	меыхико	1	2477.200	3331.800	2409.900	4217.499	20	Fuzzy	true	true	1
+  note=-; candidates=3530597:Мехико(d=1)
+14	1	128234	Керман	кермчн	1	2407.650	2671.200	2343.799	3004.400	20	Fuzzy	true	true	1
+  note=-; candidates=128234:Керман(d=1) | 5362909:Керман(d=1)
+15	1	1814906	Чунцин	чунциун	1	2439.150	3165.900	2379.000	3459.300	20	Fuzzy	true	true	1
+  note=-; candidates=1814906:Чунцин(d=1)
+16	1	1811103	Фошань	фошйаньь	2	4190.950	4354.999	4121.901	4415.900	20	Fuzzy	true	true	1
+  note=-; candidates=1811103:Фошань(d=2)
+17	1	2036389	Цзиси	цзинси	1	2295.400	3015.999	2239.901	6095.100	20	Fuzzy	true	true	2
+  note=-; candidates=1805543:Цзинжи(d=1) | 2036389:Цзиси(d=1)
+18	1	104515	Мекка	меккчв	2	2362.450	2538.600	2292.400	2599.400	20	NoMatch	true	false	-
+  note=-; candidates=-
+19	1	1842485	Коян	кобо	2	1750.350	2043.300	1694.400	2532.800	20	Fuzzy	true	false	-
+  note=-; candidates=1863614:Гобо(d=1) | 2386042:Кабо(d=1) | 1859171:Кобе(d=1) | 585838:Кобу(d=1) | 3402000:Кодо(d=1)
+20	1	687700	Запорожье	юзапорожье	1	3325.550	3626.601	3276.800	3650.699	20	Fuzzy	true	true	1
+  note=-; candidates=687700:Запорожье(d=1)
+Итог Typo difficulty=1: targets=13/20; statuses={Fuzzy=14, NoMatch=6}
+  fuzzyExecuted=true; queries=20; calls=400; median_us=2474.300; p95_us=4151.901
+
+Сложность 2
+№	difficulty	cityId	canonicalName	input	edits	median_us	p95_us	min_us	max_us	n	status	fuzzyExecuted	targetFound	targetRank
+1	2	745169	Инегёль	инчйгель	2	4108.751	4629.201	4003.999	8232.799	20	Fuzzy	true	true	1
+  note=-; candidates=745169:Инегёль(d=2)
+2	2	562309	Фурманов	фущманов	1	4087.001	4731.301	3995.600	5373.601	20	Fuzzy	true	true	1
+  note=-; candidates=562309:Фурманов(d=1)
+3	2	2879139	Лейпциг	лейпьцигэ	2	3801.401	3990.801	3749.499	8616.100	20	Fuzzy	true	true	1
+  note=-; candidates=2879139:Лейпциг(d=2)
+4	2	2042645	Радзин	ищадзин	2	2394.150	2625.100	2343.900	2631.800	20	NoMatch	true	false	-
+  note=-; candidates=-
+5	2	6822163	Ирума	ируумпа	2	2486.350	4351.801	2392.299	6317.700	20	NoMatch	true	false	-
+  note=-; candidates=-
+6	2	1863917	Фукуяма	шукуяма	1	2415.550	2820.000	2365.900	2890.300	20	Fuzzy	true	true	1
+  note=-; candidates=1863917:Фукуяма(d=1)
+7	2	569223	Череповец	чериповец	1	3965.700	4138.600	3879.500	4782.300	20	Fuzzy	true	true	1
+  note=-; candidates=569223:Череповец(d=1)
+8	2	4014338	Чиуауа	чияуауа	1	2441.750	3608.200	2371.700	6802.200	20	Fuzzy	true	true	1
+  note=-; candidates=4014338:Чиуауа(d=1)
+9	2	518879	Новогиреево	новякгиреево	2	2429.550	2927.400	2340.100	3047.499	20	Fuzzy	true	true	1
+  note=-; candidates=518879:Новогиреево(d=2)
+10	2	1793424	Танго	тачнгъ	2	2427.950	2512.099	2340.800	2880.299	20	NoMatch	true	false	-
+  note=-; candidates=-
+11	2	3941584	Куско	кюско	1	2032.800	2473.800	1979.300	2705.201	20	Fuzzy	true	true	1
+  note=-; candidates=3941584:Куско(d=1)
+12	2	593959	Таураге	тауааге	1	2556.900	3066.201	2506.500	4112.700	20	Fuzzy	true	true	1
+  note=-; candidates=593959:Таураге(d=1)
+13	2	583673	Аксай	аксхьй	2	2365.150	2485.901	2311.001	2833.801	20	NoMatch	true	false	-
+  note=-; candidates=-
+14	2	191299	Кисии	кикии	1	2060.100	2269.401	2009.400	2284.800	20	Fuzzy	true	true	1
+  note=-; candidates=191299:Кисии(d=1)
+15	2	1791779	Ваньнин	ванььнин	1	4560.050	5350.600	4475.299	9181.199	20	Fuzzy	true	true	1
+  note=-; candidates=1791779:Ваньнин(d=1) | 1799869:Наньнин(d=2)
+16	2	2073124	Дарвин	ядарвин	1	2402.051	2786.300	2336.400	2874.600	20	Fuzzy	true	true	1
+  note=-; candidates=2073124:Дарвин(d=1)
+17	2	1854747	Одавара	тодщавара	2	3835.400	4056.499	3754.700	4187.000	20	Fuzzy	true	true	1
+  note=-; candidates=1854747:Одавара(d=2)
+18	2	706524	Керчь	экшрчь	2	2334.000	2657.800	2253.201	2772.601	20	NoMatch	true	false	-
+  note=-; candidates=-
+19	2	1586151	Као Ланх	кап ланх	1	4471.100	4860.700	4408.401	5729.801	20	Fuzzy	true	true	1
+  note=-; candidates=1586151:Као Ланх(d=1)
+20	2	3397277	Жуан-Песоа	жуащ-апесоа	2	2848.300	3702.201	2668.601	3904.501	20	Fuzzy	true	true	1
+  note=-; candidates=3397277:Жуан-Песоа(d=2)
+Итог Typo difficulty=2: targets=15/20; statuses={Fuzzy=15, NoMatch=5}
+  fuzzyExecuted=true; queries=20; calls=400; median_us=2549.999; p95_us=4627.800
+
+Сложность 3
+№	difficulty	cityId	canonicalName	input	edits	median_us	p95_us	min_us	max_us	n	status	fuzzyExecuted	targetFound	targetRank
+1	3	4883817	Аврора	аврьга	2	2336.450	3363.901	2250.899	4099.100	20	NoMatch	true	false	-
+  note=-; candidates=-
+2	3	3353383	Рунду	рпнъду	2	2330.300	2485.699	2274.000	3055.000	20	NoMatch	true	false	-
+  note=-; candidates=-
+3	3	1626899	Сингосари	асингосари	1	3391.350	3551.400	3335.200	3976.300	20	Fuzzy	true	true	1
+  note=-; candidates=1626899:Сингосари(d=1)
+4	3	2350434	Алиаябиагба	алуаябшиагба	2	2431.800	3135.101	2370.100	6537.900	20	Fuzzy	true	true	1
+  note=-; candidates=2350434:Алиаябиагба(d=2)
+5	3	783809	Зрновци	зърновци	1	4222.851	5141.800	4080.100	5604.300	20	Fuzzy	true	true	1
+  note=-; candidates=783809:Зрновци(d=1)
+6	3	3402655	Каруару	каруазу	1	2634.800	2962.300	2552.000	3184.799	20	Fuzzy	true	true	1
+  note=-; candidates=3402655:Каруару(d=1)
+7	3	2766359	Санкт-Вайт-ан-дер-Глан	санкт-вайнт-ан-дер-глан	1	1468.300	2123.399	1377.100	2389.200	20	Fuzzy	true	true	1
+  note=-; candidates=2766359:Санкт-Вайт-ан-дер-Глан(d=1)
+8	3	515155	Опочка	огочка	1	2326.251	2459.701	2266.900	2802.200	20	Fuzzy	true	true	1
+  note=-; candidates=515155:Опочка(d=1)
+9	3	554668	Кабардинка	кабнардинка	1	2953.450	3895.999	2862.000	4133.500	20	Fuzzy	true	true	1
+  note=-; candidates=554668:Кабардинка(d=1)
+10	3	2556272	Берречид	беррийчид	2	4010.200	4632.400	3928.500	5068.800	20	Fuzzy	true	true	1
+  note=-; candidates=2556272:Берречид(d=2)
+11	3	516576	Нытва	нытфва	1	2257.001	2309.100	2205.000	2379.701	20	Fuzzy	true	true	1
+  note=-; candidates=516576:Нытва(d=1)
+12	3	2817311	Фирзен	фирзеьн	1	2437.750	2640.999	2395.001	3680.401	20	Fuzzy	true	true	1
+  note=-; candidates=2817311:Фирзен(d=1)
+13	3	1650227	Баняран	манярмн	2	2579.451	3121.200	2497.300	3384.099	20	NoMatch	true	false	-
+  note=-; candidates=-
+14	3	496610	Сергокала	себгзокала	2	3312.100	3757.800	3238.000	4335.301	20	Fuzzy	true	true	1
+  note=-; candidates=496610:Сергокала(d=2)
+15	3	490554	Сорочинск	сороминик	2	4078.500	4886.400	3961.900	5110.400	20	Fuzzy	true	true	1
+  note=-; candidates=490554:Сорочинск(d=2)
+16	3	2395914	Абомей-Калави	абомей-калаеви	1	1936.350	2712.300	1864.400	2780.800	20	Fuzzy	true	true	1
+  note=-; candidates=2395914:Абомей-Калави(d=1)
+17	3	2621912	Фредерикссунн	фрудурикссунн	2	2111.700	2242.701	2036.199	2998.801	20	Fuzzy	true	true	1
+  note=-; candidates=2621912:Фредерикссунн(d=2)
+18	3	3056495	Злате-Моравце	злате-вмораьце	2	1935.500	2150.000	1896.800	2545.599	20	Fuzzy	true	true	1
+  note=-; candidates=3056495:Злате-Моравце(d=2)
+19	3	3728097	Ле-Ке	кеч-ке	2	2370.650	3017.700	2288.601	3397.000	20	NoMatch	true	false	-
+  note=-; candidates=-
+20	3	12042053	Мусаффа	мусаыффа	1	4357.350	4719.800	4217.700	4880.401	20	Fuzzy	true	true	1
+  note=-; candidates=12042053:Мусаффа(d=1)
+Итог Typo difficulty=3: targets=16/20; statuses={Fuzzy=16, NoMatch=4}
+  fuzzyExecuted=true; queries=20; calls=400; median_us=2542.800; p95_us=4372.499
+
+Сложность 4
+№	difficulty	cityId	canonicalName	input	edits	median_us	p95_us	min_us	max_us	n	status	fuzzyExecuted	targetFound	targetRank
+1	4	4355322	Форт Джордж Г Мид Джанкшен	форт джордж г мид джанкшзен	1	1379.701	1822.500	1295.800	2121.001	20	Fuzzy	true	true	1
+  note=-; candidates=4355322:Форт Джордж Г Мид Джанкшен(d=1)
+2	4	1486164	Еланский	епансккй	2	4547.400	8355.200	4399.701	8832.999	20	Fuzzy	true	true	1
+  note=-; candidates=1486164:Еланский(d=2)
+3	4	3205535	Хёэнкирхен-Зигертсбрунн	хбэнкирхен-зигертсбруннм	2	1384.000	1646.200	1321.800	1699.099	20	Fuzzy	true	true	1
+  note=-; candidates=3205535:Хёэнкирхен-Зигертсбрунн(d=2)
+4	4	5096100	Батлер	бсатлерэ	2	4540.101	4707.699	4504.699	5450.901	20	Fuzzy	true	true	1
+  note=-; candidates=5096100:Батлер(d=2) | 5182534:Батлер(d=2)
+5	4	5935804	Досон-Крик	досон-криш	1	3361.450	5120.599	3271.301	7207.600	20	Fuzzy	true	true	1
+  note=-; candidates=5935804:Досон-Крик(d=1)
+6	4	2842131	Зальцкоттен	зальцкотеен	1	2886.850	3732.800	2797.100	3778.500	20	Fuzzy	true	true	1
+  note=-; candidates=2842131:Зальцкоттен(d=1)
+7	4	3429902	Понтеведра	понтеведрап	1	2922.701	3928.000	2808.800	4217.401	20	Fuzzy	true	true	2
+  note=-; candidates=3113209:Понтеведра(d=1) | 3429902:Понтеведра(d=1)
+8	4	4016734	Бусериас	басериас	1	4621.600	4856.901	4524.200	4927.100	20	Fuzzy	true	true	1
+  note=-; candidates=4016734:Бусериас(d=1) | 3468551:Касерис(d=2)
+9	4	471909	Воронцовка	вороншцомвка	2	2489.350	2604.400	2423.599	2690.500	20	Fuzzy	true	true	1
+  note=-; candidates=471909:Воронцовка(d=2)
+10	4	2847689	Реде	рмде	1	1690.050	1834.600	1638.200	1852.300	20	Fuzzy	true	true	1
+  note=-; candidates=2847689:Реде(d=1)
+11	4	2820458	Ильзен	иилпзен	2	2440.950	3044.500	2371.900	3269.699	20	NoMatch	true	false	-
+  note=-; candidates=-
+12	4	4177617	Уэджефилд	уэджейфинлд	2	2663.100	2744.000	2585.200	2901.699	20	Fuzzy	true	true	1
+  note=-; candidates=4177617:Уэджефилд(d=2)
+13	4	2872649	Майен	мдайен	1	2348.800	2881.299	2276.300	3111.399	20	Fuzzy	true	true	1
+  note=-; candidates=2872649:Майен(d=1)
+14	4	2522165	Алькала-де-Гвадаира	аяькала-щде-гвадаира	2	1495.650	1716.001	1412.000	2218.200	20	Fuzzy	true	true	1
+  note=-; candidates=2522165:Алькала-де-Гвадаира(d=2)
+15	4	3530915	Чикксулуб Пуэрто	чикксулуб пуэьрто	1	1630.501	1906.700	1528.400	1915.801	20	Fuzzy	true	true	1
+  note=-; candidates=3530915:Чикксулуб Пуэрто(d=1)
+16	4	6355010	Палманова	шэлманова	2	3784.950	4253.500	3659.600	4407.600	20	Fuzzy	true	true	1
+  note=-; candidates=6355010:Палманова(d=2)
+17	4	3433956	Федераль	фядеральм	2	3686.500	3945.899	3622.900	4204.200	20	Fuzzy	true	true	1
+  note=-; candidates=3433956:Федераль(d=2)
+18	4	4493990	Саммерфилд	саммерфилр	1	3468.150	4484.700	3381.001	4661.100	20	Fuzzy	true	true	1
+  note=-; candidates=4493990:Саммерфилд(d=1) | 7315263:Самерфилд(d=2) | 4597919:Саммервилл(d=2)
+19	4	3429399	Саладильо	сиаладильо	1	3546.200	3763.200	3480.001	3855.700	20	Fuzzy	true	true	1
+  note=-; candidates=3429399:Саладильо(d=1)
+20	4	1722032	Кабадбаран	кабадясаран	2	2908.000	3610.301	2865.699	7222.000	20	Fuzzy	true	true	1
+  note=-; candidates=1722032:Кабадбаран(d=2)
+Итог Typo difficulty=4: targets=19/20; statuses={Fuzzy=19, NoMatch=1}
+  fuzzyExecuted=true; queries=20; calls=400; median_us=2883.749; p95_us=4652.200
+ИТОГО Typo: queries=80; targets=63/80
+  ALL Typo fuzzyExecuted=true; queries=80; calls=1600; median_us=2535.650; p95_us=4550.000
+checksum=7298467120735354580
+JVM-измерение на этой машине; это не время SQL lookup каждого запроса и не benchmark Android.
+
+BUILD SUCCESSFUL in 20s
+10 actionable tasks: 4 executed, 6 up-to-date
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.4.1/userguide/configuration_cache_enabling.html

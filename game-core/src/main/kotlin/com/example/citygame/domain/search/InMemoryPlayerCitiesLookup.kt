@@ -1,0 +1,52 @@
+package com.example.citygame.domain.search
+
+import com.example.citygame.domain.language.*
+import com.example.citygame.domain.model.City
+import com.example.citygame.domain.model.GameLanguage
+
+class InMemoryPlayerCitiesLookup(
+    cities: List<City>,
+    override val catalogVersion: String,
+    override val language: GameLanguage = GameLanguage.Russian,
+) : PlayerCitiesLookup {
+    private val prepared: List<CatalogName>
+    private val exact: Map<String, List<CityNameMatch>>
+    private val byIdentity: Map<Pair<String, String>, CatalogName>
+
+    init {
+        require(catalogVersion.isNotBlank()) { "catalogVersion must not be blank" }
+        require(language == GameLanguage.Russian) { "Unsupported catalog language" }
+        require(cities.map { it.id }.toSet().size == cities.size) { "Duplicate cityId" }
+        val normalizer = RussianCityNameNormalizer()
+        val rules = RussianCityLetterRules()
+        fun key(name: String): String = (normalizer.normalize(name) as? NameNormalizationResult.Success)?.key
+            ?: throw IllegalArgumentException("Invalid catalog name: $name")
+        prepared = immutableList(cities.flatMap { city ->
+            val names = requireNotNull(city.names[language]) { "Missing $language names for ${city.id}" }
+            val canonicalKey = key(names.canonicalName)
+            (listOf(names.canonicalName) + names.aliases).distinct().map { display ->
+                val first = rules.firstSymbol(display) as? CitySymbolResult.Found
+                val last = rules.lastSymbol(display) as? CitySymbolResult.Found
+                require(first != null && last != null) { "Unplayable catalog name: $display" }
+                CatalogName(city, language, display, key(display), canonicalKey,
+                    if (display == names.canonicalName) CityNameKind.Canonical else CityNameKind.Alias, first, last)
+            }
+        })
+        exact = prepared.groupBy { it.normalizedKey }.mapValues { (_, names) -> immutableList(names.map { CityNameMatch(it, 0) }) }
+        byIdentity = prepared.associateBy { it.cityId to it.playedName }
+    }
+
+    override fun findExact(normalizedKey: String): List<CityNameMatch> = exact[normalizedKey] ?: emptyList()
+
+    override fun findSimilar(normalizedKey: String, maxDistance: Int): List<CityNameMatch> {
+        require(maxDistance >= 0)
+        return immutableList(prepared.mapNotNull { name ->
+            when (val result = BoundedLevenshtein.distance(normalizedKey, name.normalizedKey, maxDistance)) {
+                is EditDistance.WithinLimit -> CityNameMatch(name, result.value)
+                EditDistance.ExceedsLimit -> null
+            }
+        })
+    }
+
+    override fun findName(cityId: String, playedName: String): CatalogName? = byIdentity[cityId to playedName]
+}

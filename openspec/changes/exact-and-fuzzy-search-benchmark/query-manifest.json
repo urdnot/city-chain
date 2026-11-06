@@ -1,0 +1,1602 @@
+[
+  {
+    "Phase": "Exact",
+    "Difficulty": 1,
+    "CityId": "3860259",
+    "CanonicalName": "Кордова",
+    "Input": "Кордова",
+    "Edits": 0,
+    "Status": "Exact",
+    "TargetFound": "true"
+  },
+  {
+    "Phase": "Exact",
+    "Difficulty": 1,
+    "CityId": "373303",
+    "CanonicalName": "Джуба",
+    "Input": "Джуба",
+    "Edits": 0,
+    "Status": "Exact",
+    "TargetFound": "true"
+  },
+  {
+    "Phase": "Exact",
+    "Difficulty": 1,
+    "CityId": "325363",
+    "CanonicalName": "Адана",
+    "Input": "Адана",
+    "Edits": 0,
+    "Status": "Exact",
+    "TargetFound": "true"
+  },
+  {
+    "Phase": "Exact",
+    "Difficulty": 1,
+    "CityId": "551487",
+    "CanonicalName": "Казань",
+    "Input": "Казань",
+    "Edits": 0,
+    "Status": "Exact",
+    "TargetFound": "true"
+  },
+  {
+    "Phase": "Exact",
+    "Difficulty": 1,
+    "CityId": "785842",
+    "CanonicalName": "Скопье",
+    "Input": "Скопье",
+    "Edits": 0,
+    "Status": "Exact",
+    "TargetFound": "true"
+  },
+  {
+    "Phase": "Exact",
+    "Difficulty": 1,
+    "CityId": "485239",
+    "CanonicalName": "Сыктывкар",
+    "Input": "Сыктывкар",
+    "Edits": 0,
+    "Status": "Exact",
+    "TargetFound": "true"
+  },
+  {
+    "Phase": "Exact",
+    "Difficulty": 1,
+    "CityId": "325303",
+    "CanonicalName": "Афьонкарахисар",
+    "Input": "Афьонкарахисар",
+    "Edits": 0,
+    "Status": "Exact",
+    "TargetFound": "true"
+  },
+  {
+    "Phase": "Exact",
+    "Difficulty": 1,
+    "CityId": "98854",
+    "CanonicalName": "Насирия",
+    "Input": "Насирия",
+    "Edits": 0,
+    "Status": "Exact",
+    "TargetFound": "true"
+  },
+  {
+    "Phase": "Exact",
+    "Difficulty": 1,
+    "CityId": "1863641",
+    "CanonicalName": "Гифу",
+    "Input": "Гифу",
+    "Edits": 0,
+    "Status": "Exact",
+    "TargetFound": "true"
+  },
+  {
+    "Phase": "Exact",
+    "Difficulty": 1,
+    "CityId": "1787746",
+    "CanonicalName": "Яньчэн",
+    "Input": "Яньчэн",
+    "Edits": 0,
+    "Status": "Exact",
+    "TargetFound": "true"
+  },
+  {
+    "Phase": "Exact",
+    "Difficulty": 1,
+    "CityId": "1856215",
+    "CanonicalName": "Нагано",
+    "Input": "Нагано",
+    "Edits": 0,
+    "Status": "Exact",
+    "TargetFound": "true"
+  },
+  {
+    "Phase": "Exact",
+    "Difficulty": 1,
+    "CityId": "2507480",
+    "CanonicalName": "Алжир",
+    "Input": "Алжир",
+    "Edits": 0,
+    "Status": "Exact",
+    "TargetFound": "true"
+  },
+  {
+    "Phase": "Exact",
+    "Difficulty": 1,
+    "CityId": "3530597",
+    "CanonicalName": "Мехико",
+    "Input": "Мехико",
+    "Edits": 0,
+    "Status": "Exact",
+    "TargetFound": "true"
+  },
+  {
+    "Phase": "Exact",
+    "Difficulty": 1,
+    "CityId": "128234",
+    "CanonicalName": "Керман",
+    "Input": "Керман",
+    "Edits": 0,
+    "Status": "Exact",
+    "TargetFound": "true"
+  },
+  {
+    "Phase": "Exact",
+    "Difficulty": 1,
+    "CityId": "1814906",
+    "CanonicalName": "Чунцин",
+    "Input": "Чунцин",
+    "Edits": 0,
+    "Status": "Exact",
+    "TargetFound": "true"
+  },
+  {
+    "Phase": "Exact",
+    "Difficulty": 1,
+    "CityId": "1811103",
+    "CanonicalName": "Фошань",
+    "Input": "Фошань",
+    "Edits": 0,
+    "Status": "Exact",
+    "TargetFound": "true"
+  },
+  {
+    "Phase": "Exact",
+    "Difficulty": 1,
+    "CityId": "2036389",
+    "CanonicalName": "Цзиси",
+    "Input": "Цзиси",
+    "Edits": 0,
+    "Status": "Exact",
+    "TargetFound": "true"
+  },
+  {
+    "Phase": "Exact",
+    "Difficulty": 1,
+    "CityId": "104515",
+    "CanonicalName": "Мекка",
+    "Input": "Мекка",
+    "Edits": 0,
+    "Status": "Exact",
+    "TargetFound": "true"
+  },
+  {
+    "Phase": "Exact",
+    "Difficulty": 1,
+    "CityId": "1842485",
+    "CanonicalName": "Коян",
+    "Input": "Коян",
+    "Edits": 0,
+    "Status": "Exact",
+    "TargetFound": "true"
+  },
+  {
+    "Phase": "Exact",
+    "Difficulty": 1,
+    "CityId": "687700",
+    "CanonicalName": "Запорожье",
+    "Input": "Запорожье",
+    "Edits": 0,
+    "Status": "Exact",
+    "TargetFound": "true"
+  },
+  {
+    "Phase": "Exact",
+    "Difficulty": 2,
+    "CityId": "745169",
+    "CanonicalName": "Инегёль",
+    "Input": "Инегёль",
+    "Edits": 0,
+    "Status": "Exact",
+    "TargetFound": "true"
+  },
+  {
+    "Phase": "Exact",
+    "Difficulty": 2,
+    "CityId": "562309",
+    "CanonicalName": "Фурманов",
+    "Input": "Фурманов",
+    "Edits": 0,
+    "Status": "Exact",
+    "TargetFound": "true"
+  },
+  {
+    "Phase": "Exact",
+    "Difficulty": 2,
+    "CityId": "2879139",
+    "CanonicalName": "Лейпциг",
+    "Input": "Лейпциг",
+    "Edits": 0,
+    "Status": "Exact",
+    "TargetFound": "true"
+  },
+  {
+    "Phase": "Exact",
+    "Difficulty": 2,
+    "CityId": "2042645",
+    "CanonicalName": "Радзин",
+    "Input": "Радзин",
+    "Edits": 0,
+    "Status": "Exact",
+    "TargetFound": "true"
+  },
+  {
+    "Phase": "Exact",
+    "Difficulty": 2,
+    "CityId": "6822163",
+    "CanonicalName": "Ирума",
+    "Input": "Ирума",
+    "Edits": 0,
+    "Status": "Exact",
+    "TargetFound": "true"
+  },
+  {
+    "Phase": "Exact",
+    "Difficulty": 2,
+    "CityId": "1863917",
+    "CanonicalName": "Фукуяма",
+    "Input": "Фукуяма",
+    "Edits": 0,
+    "Status": "Exact",
+    "TargetFound": "true"
+  },
+  {
+    "Phase": "Exact",
+    "Difficulty": 2,
+    "CityId": "569223",
+    "CanonicalName": "Череповец",
+    "Input": "Череповец",
+    "Edits": 0,
+    "Status": "Exact",
+    "TargetFound": "true"
+  },
+  {
+    "Phase": "Exact",
+    "Difficulty": 2,
+    "CityId": "4014338",
+    "CanonicalName": "Чиуауа",
+    "Input": "Чиуауа",
+    "Edits": 0,
+    "Status": "Exact",
+    "TargetFound": "true"
+  },
+  {
+    "Phase": "Exact",
+    "Difficulty": 2,
+    "CityId": "518879",
+    "CanonicalName": "Новогиреево",
+    "Input": "Новогиреево",
+    "Edits": 0,
+    "Status": "Exact",
+    "TargetFound": "true"
+  },
+  {
+    "Phase": "Exact",
+    "Difficulty": 2,
+    "CityId": "1793424",
+    "CanonicalName": "Танго",
+    "Input": "Танго",
+    "Edits": 0,
+    "Status": "Exact",
+    "TargetFound": "true"
+  },
+  {
+    "Phase": "Exact",
+    "Difficulty": 2,
+    "CityId": "3941584",
+    "CanonicalName": "Куско",
+    "Input": "Куско",
+    "Edits": 0,
+    "Status": "Exact",
+    "TargetFound": "true"
+  },
+  {
+    "Phase": "Exact",
+    "Difficulty": 2,
+    "CityId": "593959",
+    "CanonicalName": "Таураге",
+    "Input": "Таураге",
+    "Edits": 0,
+    "Status": "Exact",
+    "TargetFound": "true"
+  },
+  {
+    "Phase": "Exact",
+    "Difficulty": 2,
+    "CityId": "583673",
+    "CanonicalName": "Аксай",
+    "Input": "Аксай",
+    "Edits": 0,
+    "Status": "Exact",
+    "TargetFound": "true"
+  },
+  {
+    "Phase": "Exact",
+    "Difficulty": 2,
+    "CityId": "191299",
+    "CanonicalName": "Кисии",
+    "Input": "Кисии",
+    "Edits": 0,
+    "Status": "Exact",
+    "TargetFound": "true"
+  },
+  {
+    "Phase": "Exact",
+    "Difficulty": 2,
+    "CityId": "1791779",
+    "CanonicalName": "Ваньнин",
+    "Input": "Ваньнин",
+    "Edits": 0,
+    "Status": "Exact",
+    "TargetFound": "true"
+  },
+  {
+    "Phase": "Exact",
+    "Difficulty": 2,
+    "CityId": "2073124",
+    "CanonicalName": "Дарвин",
+    "Input": "Дарвин",
+    "Edits": 0,
+    "Status": "Exact",
+    "TargetFound": "true"
+  },
+  {
+    "Phase": "Exact",
+    "Difficulty": 2,
+    "CityId": "1854747",
+    "CanonicalName": "Одавара",
+    "Input": "Одавара",
+    "Edits": 0,
+    "Status": "Exact",
+    "TargetFound": "true"
+  },
+  {
+    "Phase": "Exact",
+    "Difficulty": 2,
+    "CityId": "706524",
+    "CanonicalName": "Керчь",
+    "Input": "Керчь",
+    "Edits": 0,
+    "Status": "Exact",
+    "TargetFound": "true"
+  },
+  {
+    "Phase": "Exact",
+    "Difficulty": 2,
+    "CityId": "1586151",
+    "CanonicalName": "Као Ланх",
+    "Input": "Као Ланх",
+    "Edits": 0,
+    "Status": "Exact",
+    "TargetFound": "true"
+  },
+  {
+    "Phase": "Exact",
+    "Difficulty": 2,
+    "CityId": "3397277",
+    "CanonicalName": "Жуан-Песоа",
+    "Input": "Жуан-Песоа",
+    "Edits": 0,
+    "Status": "Exact",
+    "TargetFound": "true"
+  },
+  {
+    "Phase": "Exact",
+    "Difficulty": 3,
+    "CityId": "4883817",
+    "CanonicalName": "Аврора",
+    "Input": "Аврора",
+    "Edits": 0,
+    "Status": "Exact",
+    "TargetFound": "true"
+  },
+  {
+    "Phase": "Exact",
+    "Difficulty": 3,
+    "CityId": "3353383",
+    "CanonicalName": "Рунду",
+    "Input": "Рунду",
+    "Edits": 0,
+    "Status": "Exact",
+    "TargetFound": "true"
+  },
+  {
+    "Phase": "Exact",
+    "Difficulty": 3,
+    "CityId": "1626899",
+    "CanonicalName": "Сингосари",
+    "Input": "Сингосари",
+    "Edits": 0,
+    "Status": "Exact",
+    "TargetFound": "true"
+  },
+  {
+    "Phase": "Exact",
+    "Difficulty": 3,
+    "CityId": "2350434",
+    "CanonicalName": "Алиаябиагба",
+    "Input": "Алиаябиагба",
+    "Edits": 0,
+    "Status": "Exact",
+    "TargetFound": "true"
+  },
+  {
+    "Phase": "Exact",
+    "Difficulty": 3,
+    "CityId": "783809",
+    "CanonicalName": "Зрновци",
+    "Input": "Зрновци",
+    "Edits": 0,
+    "Status": "Exact",
+    "TargetFound": "true"
+  },
+  {
+    "Phase": "Exact",
+    "Difficulty": 3,
+    "CityId": "3402655",
+    "CanonicalName": "Каруару",
+    "Input": "Каруару",
+    "Edits": 0,
+    "Status": "Exact",
+    "TargetFound": "true"
+  },
+  {
+    "Phase": "Exact",
+    "Difficulty": 3,
+    "CityId": "2766359",
+    "CanonicalName": "Санкт-Вайт-ан-дер-Глан",
+    "Input": "Санкт-Вайт-ан-дер-Глан",
+    "Edits": 0,
+    "Status": "Exact",
+    "TargetFound": "true"
+  },
+  {
+    "Phase": "Exact",
+    "Difficulty": 3,
+    "CityId": "515155",
+    "CanonicalName": "Опочка",
+    "Input": "Опочка",
+    "Edits": 0,
+    "Status": "Exact",
+    "TargetFound": "true"
+  },
+  {
+    "Phase": "Exact",
+    "Difficulty": 3,
+    "CityId": "554668",
+    "CanonicalName": "Кабардинка",
+    "Input": "Кабардинка",
+    "Edits": 0,
+    "Status": "Exact",
+    "TargetFound": "true"
+  },
+  {
+    "Phase": "Exact",
+    "Difficulty": 3,
+    "CityId": "2556272",
+    "CanonicalName": "Берречид",
+    "Input": "Берречид",
+    "Edits": 0,
+    "Status": "Exact",
+    "TargetFound": "true"
+  },
+  {
+    "Phase": "Exact",
+    "Difficulty": 3,
+    "CityId": "516576",
+    "CanonicalName": "Нытва",
+    "Input": "Нытва",
+    "Edits": 0,
+    "Status": "Exact",
+    "TargetFound": "true"
+  },
+  {
+    "Phase": "Exact",
+    "Difficulty": 3,
+    "CityId": "2817311",
+    "CanonicalName": "Фирзен",
+    "Input": "Фирзен",
+    "Edits": 0,
+    "Status": "Exact",
+    "TargetFound": "true"
+  },
+  {
+    "Phase": "Exact",
+    "Difficulty": 3,
+    "CityId": "1650227",
+    "CanonicalName": "Баняран",
+    "Input": "Баняран",
+    "Edits": 0,
+    "Status": "Exact",
+    "TargetFound": "true"
+  },
+  {
+    "Phase": "Exact",
+    "Difficulty": 3,
+    "CityId": "496610",
+    "CanonicalName": "Сергокала",
+    "Input": "Сергокала",
+    "Edits": 0,
+    "Status": "Exact",
+    "TargetFound": "true"
+  },
+  {
+    "Phase": "Exact",
+    "Difficulty": 3,
+    "CityId": "490554",
+    "CanonicalName": "Сорочинск",
+    "Input": "Сорочинск",
+    "Edits": 0,
+    "Status": "Exact",
+    "TargetFound": "true"
+  },
+  {
+    "Phase": "Exact",
+    "Difficulty": 3,
+    "CityId": "2395914",
+    "CanonicalName": "Абомей-Калави",
+    "Input": "Абомей-Калави",
+    "Edits": 0,
+    "Status": "Exact",
+    "TargetFound": "true"
+  },
+  {
+    "Phase": "Exact",
+    "Difficulty": 3,
+    "CityId": "2621912",
+    "CanonicalName": "Фредерикссунн",
+    "Input": "Фредерикссунн",
+    "Edits": 0,
+    "Status": "Exact",
+    "TargetFound": "true"
+  },
+  {
+    "Phase": "Exact",
+    "Difficulty": 3,
+    "CityId": "3056495",
+    "CanonicalName": "Злате-Моравце",
+    "Input": "Злате-Моравце",
+    "Edits": 0,
+    "Status": "Exact",
+    "TargetFound": "true"
+  },
+  {
+    "Phase": "Exact",
+    "Difficulty": 3,
+    "CityId": "3728097",
+    "CanonicalName": "Ле-Ке",
+    "Input": "Ле-Ке",
+    "Edits": 0,
+    "Status": "Exact",
+    "TargetFound": "true"
+  },
+  {
+    "Phase": "Exact",
+    "Difficulty": 3,
+    "CityId": "12042053",
+    "CanonicalName": "Мусаффа",
+    "Input": "Мусаффа",
+    "Edits": 0,
+    "Status": "Exact",
+    "TargetFound": "true"
+  },
+  {
+    "Phase": "Exact",
+    "Difficulty": 4,
+    "CityId": "4355322",
+    "CanonicalName": "Форт Джордж Г Мид Джанкшен",
+    "Input": "Форт Джордж Г Мид Джанкшен",
+    "Edits": 0,
+    "Status": "Exact",
+    "TargetFound": "true"
+  },
+  {
+    "Phase": "Exact",
+    "Difficulty": 4,
+    "CityId": "1486164",
+    "CanonicalName": "Еланский",
+    "Input": "Еланский",
+    "Edits": 0,
+    "Status": "Exact",
+    "TargetFound": "true"
+  },
+  {
+    "Phase": "Exact",
+    "Difficulty": 4,
+    "CityId": "3205535",
+    "CanonicalName": "Хёэнкирхен-Зигертсбрунн",
+    "Input": "Хёэнкирхен-Зигертсбрунн",
+    "Edits": 0,
+    "Status": "Exact",
+    "TargetFound": "true"
+  },
+  {
+    "Phase": "Exact",
+    "Difficulty": 4,
+    "CityId": "5096100",
+    "CanonicalName": "Батлер",
+    "Input": "Батлер",
+    "Edits": 0,
+    "Status": "Exact",
+    "TargetFound": "true"
+  },
+  {
+    "Phase": "Exact",
+    "Difficulty": 4,
+    "CityId": "5935804",
+    "CanonicalName": "Досон-Крик",
+    "Input": "Досон-Крик",
+    "Edits": 0,
+    "Status": "Exact",
+    "TargetFound": "true"
+  },
+  {
+    "Phase": "Exact",
+    "Difficulty": 4,
+    "CityId": "2842131",
+    "CanonicalName": "Зальцкоттен",
+    "Input": "Зальцкоттен",
+    "Edits": 0,
+    "Status": "Exact",
+    "TargetFound": "true"
+  },
+  {
+    "Phase": "Exact",
+    "Difficulty": 4,
+    "CityId": "3429902",
+    "CanonicalName": "Понтеведра",
+    "Input": "Понтеведра",
+    "Edits": 0,
+    "Status": "Exact",
+    "TargetFound": "true"
+  },
+  {
+    "Phase": "Exact",
+    "Difficulty": 4,
+    "CityId": "4016734",
+    "CanonicalName": "Бусериас",
+    "Input": "Бусериас",
+    "Edits": 0,
+    "Status": "Exact",
+    "TargetFound": "true"
+  },
+  {
+    "Phase": "Exact",
+    "Difficulty": 4,
+    "CityId": "471909",
+    "CanonicalName": "Воронцовка",
+    "Input": "Воронцовка",
+    "Edits": 0,
+    "Status": "Exact",
+    "TargetFound": "true"
+  },
+  {
+    "Phase": "Exact",
+    "Difficulty": 4,
+    "CityId": "2847689",
+    "CanonicalName": "Реде",
+    "Input": "Реде",
+    "Edits": 0,
+    "Status": "Exact",
+    "TargetFound": "true"
+  },
+  {
+    "Phase": "Exact",
+    "Difficulty": 4,
+    "CityId": "2820458",
+    "CanonicalName": "Ильзен",
+    "Input": "Ильзен",
+    "Edits": 0,
+    "Status": "Exact",
+    "TargetFound": "true"
+  },
+  {
+    "Phase": "Exact",
+    "Difficulty": 4,
+    "CityId": "4177617",
+    "CanonicalName": "Уэджефилд",
+    "Input": "Уэджефилд",
+    "Edits": 0,
+    "Status": "Exact",
+    "TargetFound": "true"
+  },
+  {
+    "Phase": "Exact",
+    "Difficulty": 4,
+    "CityId": "2872649",
+    "CanonicalName": "Майен",
+    "Input": "Майен",
+    "Edits": 0,
+    "Status": "Exact",
+    "TargetFound": "true"
+  },
+  {
+    "Phase": "Exact",
+    "Difficulty": 4,
+    "CityId": "2522165",
+    "CanonicalName": "Алькала-де-Гвадаира",
+    "Input": "Алькала-де-Гвадаира",
+    "Edits": 0,
+    "Status": "Exact",
+    "TargetFound": "true"
+  },
+  {
+    "Phase": "Exact",
+    "Difficulty": 4,
+    "CityId": "3530915",
+    "CanonicalName": "Чикксулуб Пуэрто",
+    "Input": "Чикксулуб Пуэрто",
+    "Edits": 0,
+    "Status": "Exact",
+    "TargetFound": "true"
+  },
+  {
+    "Phase": "Exact",
+    "Difficulty": 4,
+    "CityId": "6355010",
+    "CanonicalName": "Палманова",
+    "Input": "Палманова",
+    "Edits": 0,
+    "Status": "Exact",
+    "TargetFound": "true"
+  },
+  {
+    "Phase": "Exact",
+    "Difficulty": 4,
+    "CityId": "3433956",
+    "CanonicalName": "Федераль",
+    "Input": "Федераль",
+    "Edits": 0,
+    "Status": "Exact",
+    "TargetFound": "true"
+  },
+  {
+    "Phase": "Exact",
+    "Difficulty": 4,
+    "CityId": "4493990",
+    "CanonicalName": "Саммерфилд",
+    "Input": "Саммерфилд",
+    "Edits": 0,
+    "Status": "Exact",
+    "TargetFound": "true"
+  },
+  {
+    "Phase": "Exact",
+    "Difficulty": 4,
+    "CityId": "3429399",
+    "CanonicalName": "Саладильо",
+    "Input": "Саладильо",
+    "Edits": 0,
+    "Status": "Exact",
+    "TargetFound": "true"
+  },
+  {
+    "Phase": "Exact",
+    "Difficulty": 4,
+    "CityId": "1722032",
+    "CanonicalName": "Кабадбаран",
+    "Input": "Кабадбаран",
+    "Edits": 0,
+    "Status": "Exact",
+    "TargetFound": "true"
+  },
+  {
+    "Phase": "Typo",
+    "Difficulty": 1,
+    "CityId": "3860259",
+    "CanonicalName": "Кордова",
+    "Input": "кордоъа",
+    "Edits": 1,
+    "Status": "Fuzzy",
+    "TargetFound": "true"
+  },
+  {
+    "Phase": "Typo",
+    "Difficulty": 1,
+    "CityId": "373303",
+    "CanonicalName": "Джуба",
+    "Input": "дэжюуба",
+    "Edits": 2,
+    "Status": "NoMatch",
+    "TargetFound": "false"
+  },
+  {
+    "Phase": "Typo",
+    "Difficulty": 1,
+    "CityId": "325363",
+    "CanonicalName": "Адана",
+    "Input": "адабба",
+    "Edits": 2,
+    "Status": "NoMatch",
+    "TargetFound": "false"
+  },
+  {
+    "Phase": "Typo",
+    "Difficulty": 1,
+    "CityId": "551487",
+    "CanonicalName": "Казань",
+    "Input": "каззань",
+    "Edits": 1,
+    "Status": "Fuzzy",
+    "TargetFound": "true"
+  },
+  {
+    "Phase": "Typo",
+    "Difficulty": 1,
+    "CityId": "785842",
+    "CanonicalName": "Скопье",
+    "Input": "сдопье",
+    "Edits": 1,
+    "Status": "Fuzzy",
+    "TargetFound": "true"
+  },
+  {
+    "Phase": "Typo",
+    "Difficulty": 1,
+    "CityId": "485239",
+    "CanonicalName": "Сыктывкар",
+    "Input": "пыктыпкар",
+    "Edits": 2,
+    "Status": "Fuzzy",
+    "TargetFound": "true"
+  },
+  {
+    "Phase": "Typo",
+    "Difficulty": 1,
+    "CityId": "325303",
+    "CanonicalName": "Афьонкарахисар",
+    "Input": "афьонокбарахисар",
+    "Edits": 2,
+    "Status": "Fuzzy",
+    "TargetFound": "true"
+  },
+  {
+    "Phase": "Typo",
+    "Difficulty": 1,
+    "CityId": "98854",
+    "CanonicalName": "Насирия",
+    "Input": "насифия",
+    "Edits": 1,
+    "Status": "Fuzzy",
+    "TargetFound": "true"
+  },
+  {
+    "Phase": "Typo",
+    "Difficulty": 1,
+    "CityId": "1863641",
+    "CanonicalName": "Гифу",
+    "Input": "гхифу",
+    "Edits": 1,
+    "Status": "Fuzzy",
+    "TargetFound": "true"
+  },
+  {
+    "Phase": "Typo",
+    "Difficulty": 1,
+    "CityId": "1787746",
+    "CanonicalName": "Яньчэн",
+    "Input": "яншчпэн",
+    "Edits": 2,
+    "Status": "NoMatch",
+    "TargetFound": "false"
+  },
+  {
+    "Phase": "Typo",
+    "Difficulty": 1,
+    "CityId": "1856215",
+    "CanonicalName": "Нагано",
+    "Input": "нагсанщ",
+    "Edits": 2,
+    "Status": "NoMatch",
+    "TargetFound": "false"
+  },
+  {
+    "Phase": "Typo",
+    "Difficulty": 1,
+    "CityId": "2507480",
+    "CanonicalName": "Алжир",
+    "Input": "алхэжир",
+    "Edits": 2,
+    "Status": "NoMatch",
+    "TargetFound": "false"
+  },
+  {
+    "Phase": "Typo",
+    "Difficulty": 1,
+    "CityId": "3530597",
+    "CanonicalName": "Мехико",
+    "Input": "меыхико",
+    "Edits": 1,
+    "Status": "Fuzzy",
+    "TargetFound": "true"
+  },
+  {
+    "Phase": "Typo",
+    "Difficulty": 1,
+    "CityId": "128234",
+    "CanonicalName": "Керман",
+    "Input": "кермчн",
+    "Edits": 1,
+    "Status": "Fuzzy",
+    "TargetFound": "true"
+  },
+  {
+    "Phase": "Typo",
+    "Difficulty": 1,
+    "CityId": "1814906",
+    "CanonicalName": "Чунцин",
+    "Input": "чунциун",
+    "Edits": 1,
+    "Status": "Fuzzy",
+    "TargetFound": "true"
+  },
+  {
+    "Phase": "Typo",
+    "Difficulty": 1,
+    "CityId": "1811103",
+    "CanonicalName": "Фошань",
+    "Input": "фошйаньь",
+    "Edits": 2,
+    "Status": "Fuzzy",
+    "TargetFound": "true"
+  },
+  {
+    "Phase": "Typo",
+    "Difficulty": 1,
+    "CityId": "2036389",
+    "CanonicalName": "Цзиси",
+    "Input": "цзинси",
+    "Edits": 1,
+    "Status": "Fuzzy",
+    "TargetFound": "true"
+  },
+  {
+    "Phase": "Typo",
+    "Difficulty": 1,
+    "CityId": "104515",
+    "CanonicalName": "Мекка",
+    "Input": "меккчв",
+    "Edits": 2,
+    "Status": "NoMatch",
+    "TargetFound": "false"
+  },
+  {
+    "Phase": "Typo",
+    "Difficulty": 1,
+    "CityId": "1842485",
+    "CanonicalName": "Коян",
+    "Input": "кобо",
+    "Edits": 2,
+    "Status": "Fuzzy",
+    "TargetFound": "false"
+  },
+  {
+    "Phase": "Typo",
+    "Difficulty": 1,
+    "CityId": "687700",
+    "CanonicalName": "Запорожье",
+    "Input": "юзапорожье",
+    "Edits": 1,
+    "Status": "Fuzzy",
+    "TargetFound": "true"
+  },
+  {
+    "Phase": "Typo",
+    "Difficulty": 2,
+    "CityId": "745169",
+    "CanonicalName": "Инегёль",
+    "Input": "инчйгель",
+    "Edits": 2,
+    "Status": "Fuzzy",
+    "TargetFound": "true"
+  },
+  {
+    "Phase": "Typo",
+    "Difficulty": 2,
+    "CityId": "562309",
+    "CanonicalName": "Фурманов",
+    "Input": "фущманов",
+    "Edits": 1,
+    "Status": "Fuzzy",
+    "TargetFound": "true"
+  },
+  {
+    "Phase": "Typo",
+    "Difficulty": 2,
+    "CityId": "2879139",
+    "CanonicalName": "Лейпциг",
+    "Input": "лейпьцигэ",
+    "Edits": 2,
+    "Status": "Fuzzy",
+    "TargetFound": "true"
+  },
+  {
+    "Phase": "Typo",
+    "Difficulty": 2,
+    "CityId": "2042645",
+    "CanonicalName": "Радзин",
+    "Input": "ищадзин",
+    "Edits": 2,
+    "Status": "NoMatch",
+    "TargetFound": "false"
+  },
+  {
+    "Phase": "Typo",
+    "Difficulty": 2,
+    "CityId": "6822163",
+    "CanonicalName": "Ирума",
+    "Input": "ируумпа",
+    "Edits": 2,
+    "Status": "NoMatch",
+    "TargetFound": "false"
+  },
+  {
+    "Phase": "Typo",
+    "Difficulty": 2,
+    "CityId": "1863917",
+    "CanonicalName": "Фукуяма",
+    "Input": "шукуяма",
+    "Edits": 1,
+    "Status": "Fuzzy",
+    "TargetFound": "true"
+  },
+  {
+    "Phase": "Typo",
+    "Difficulty": 2,
+    "CityId": "569223",
+    "CanonicalName": "Череповец",
+    "Input": "чериповец",
+    "Edits": 1,
+    "Status": "Fuzzy",
+    "TargetFound": "true"
+  },
+  {
+    "Phase": "Typo",
+    "Difficulty": 2,
+    "CityId": "4014338",
+    "CanonicalName": "Чиуауа",
+    "Input": "чияуауа",
+    "Edits": 1,
+    "Status": "Fuzzy",
+    "TargetFound": "true"
+  },
+  {
+    "Phase": "Typo",
+    "Difficulty": 2,
+    "CityId": "518879",
+    "CanonicalName": "Новогиреево",
+    "Input": "новякгиреево",
+    "Edits": 2,
+    "Status": "Fuzzy",
+    "TargetFound": "true"
+  },
+  {
+    "Phase": "Typo",
+    "Difficulty": 2,
+    "CityId": "1793424",
+    "CanonicalName": "Танго",
+    "Input": "тачнгъ",
+    "Edits": 2,
+    "Status": "NoMatch",
+    "TargetFound": "false"
+  },
+  {
+    "Phase": "Typo",
+    "Difficulty": 2,
+    "CityId": "3941584",
+    "CanonicalName": "Куско",
+    "Input": "кюско",
+    "Edits": 1,
+    "Status": "Fuzzy",
+    "TargetFound": "true"
+  },
+  {
+    "Phase": "Typo",
+    "Difficulty": 2,
+    "CityId": "593959",
+    "CanonicalName": "Таураге",
+    "Input": "тауааге",
+    "Edits": 1,
+    "Status": "Fuzzy",
+    "TargetFound": "true"
+  },
+  {
+    "Phase": "Typo",
+    "Difficulty": 2,
+    "CityId": "583673",
+    "CanonicalName": "Аксай",
+    "Input": "аксхьй",
+    "Edits": 2,
+    "Status": "NoMatch",
+    "TargetFound": "false"
+  },
+  {
+    "Phase": "Typo",
+    "Difficulty": 2,
+    "CityId": "191299",
+    "CanonicalName": "Кисии",
+    "Input": "кикии",
+    "Edits": 1,
+    "Status": "Fuzzy",
+    "TargetFound": "true"
+  },
+  {
+    "Phase": "Typo",
+    "Difficulty": 2,
+    "CityId": "1791779",
+    "CanonicalName": "Ваньнин",
+    "Input": "ванььнин",
+    "Edits": 1,
+    "Status": "Fuzzy",
+    "TargetFound": "true"
+  },
+  {
+    "Phase": "Typo",
+    "Difficulty": 2,
+    "CityId": "2073124",
+    "CanonicalName": "Дарвин",
+    "Input": "ядарвин",
+    "Edits": 1,
+    "Status": "Fuzzy",
+    "TargetFound": "true"
+  },
+  {
+    "Phase": "Typo",
+    "Difficulty": 2,
+    "CityId": "1854747",
+    "CanonicalName": "Одавара",
+    "Input": "тодщавара",
+    "Edits": 2,
+    "Status": "Fuzzy",
+    "TargetFound": "true"
+  },
+  {
+    "Phase": "Typo",
+    "Difficulty": 2,
+    "CityId": "706524",
+    "CanonicalName": "Керчь",
+    "Input": "экшрчь",
+    "Edits": 2,
+    "Status": "NoMatch",
+    "TargetFound": "false"
+  },
+  {
+    "Phase": "Typo",
+    "Difficulty": 2,
+    "CityId": "1586151",
+    "CanonicalName": "Као Ланх",
+    "Input": "кап ланх",
+    "Edits": 1,
+    "Status": "Fuzzy",
+    "TargetFound": "true"
+  },
+  {
+    "Phase": "Typo",
+    "Difficulty": 2,
+    "CityId": "3397277",
+    "CanonicalName": "Жуан-Песоа",
+    "Input": "жуащ-апесоа",
+    "Edits": 2,
+    "Status": "Fuzzy",
+    "TargetFound": "true"
+  },
+  {
+    "Phase": "Typo",
+    "Difficulty": 3,
+    "CityId": "4883817",
+    "CanonicalName": "Аврора",
+    "Input": "аврьга",
+    "Edits": 2,
+    "Status": "NoMatch",
+    "TargetFound": "false"
+  },
+  {
+    "Phase": "Typo",
+    "Difficulty": 3,
+    "CityId": "3353383",
+    "CanonicalName": "Рунду",
+    "Input": "рпнъду",
+    "Edits": 2,
+    "Status": "NoMatch",
+    "TargetFound": "false"
+  },
+  {
+    "Phase": "Typo",
+    "Difficulty": 3,
+    "CityId": "1626899",
+    "CanonicalName": "Сингосари",
+    "Input": "асингосари",
+    "Edits": 1,
+    "Status": "Fuzzy",
+    "TargetFound": "true"
+  },
+  {
+    "Phase": "Typo",
+    "Difficulty": 3,
+    "CityId": "2350434",
+    "CanonicalName": "Алиаябиагба",
+    "Input": "алуаябшиагба",
+    "Edits": 2,
+    "Status": "Fuzzy",
+    "TargetFound": "true"
+  },
+  {
+    "Phase": "Typo",
+    "Difficulty": 3,
+    "CityId": "783809",
+    "CanonicalName": "Зрновци",
+    "Input": "зърновци",
+    "Edits": 1,
+    "Status": "Fuzzy",
+    "TargetFound": "true"
+  },
+  {
+    "Phase": "Typo",
+    "Difficulty": 3,
+    "CityId": "3402655",
+    "CanonicalName": "Каруару",
+    "Input": "каруазу",
+    "Edits": 1,
+    "Status": "Fuzzy",
+    "TargetFound": "true"
+  },
+  {
+    "Phase": "Typo",
+    "Difficulty": 3,
+    "CityId": "2766359",
+    "CanonicalName": "Санкт-Вайт-ан-дер-Глан",
+    "Input": "санкт-вайнт-ан-дер-глан",
+    "Edits": 1,
+    "Status": "Fuzzy",
+    "TargetFound": "true"
+  },
+  {
+    "Phase": "Typo",
+    "Difficulty": 3,
+    "CityId": "515155",
+    "CanonicalName": "Опочка",
+    "Input": "огочка",
+    "Edits": 1,
+    "Status": "Fuzzy",
+    "TargetFound": "true"
+  },
+  {
+    "Phase": "Typo",
+    "Difficulty": 3,
+    "CityId": "554668",
+    "CanonicalName": "Кабардинка",
+    "Input": "кабнардинка",
+    "Edits": 1,
+    "Status": "Fuzzy",
+    "TargetFound": "true"
+  },
+  {
+    "Phase": "Typo",
+    "Difficulty": 3,
+    "CityId": "2556272",
+    "CanonicalName": "Берречид",
+    "Input": "беррийчид",
+    "Edits": 2,
+    "Status": "Fuzzy",
+    "TargetFound": "true"
+  },
+  {
+    "Phase": "Typo",
+    "Difficulty": 3,
+    "CityId": "516576",
+    "CanonicalName": "Нытва",
+    "Input": "нытфва",
+    "Edits": 1,
+    "Status": "Fuzzy",
+    "TargetFound": "true"
+  },
+  {
+    "Phase": "Typo",
+    "Difficulty": 3,
+    "CityId": "2817311",
+    "CanonicalName": "Фирзен",
+    "Input": "фирзеьн",
+    "Edits": 1,
+    "Status": "Fuzzy",
+    "TargetFound": "true"
+  },
+  {
+    "Phase": "Typo",
+    "Difficulty": 3,
+    "CityId": "1650227",
+    "CanonicalName": "Баняран",
+    "Input": "манярмн",
+    "Edits": 2,
+    "Status": "NoMatch",
+    "TargetFound": "false"
+  },
+  {
+    "Phase": "Typo",
+    "Difficulty": 3,
+    "CityId": "496610",
+    "CanonicalName": "Сергокала",
+    "Input": "себгзокала",
+    "Edits": 2,
+    "Status": "Fuzzy",
+    "TargetFound": "true"
+  },
+  {
+    "Phase": "Typo",
+    "Difficulty": 3,
+    "CityId": "490554",
+    "CanonicalName": "Сорочинск",
+    "Input": "сороминик",
+    "Edits": 2,
+    "Status": "Fuzzy",
+    "TargetFound": "true"
+  },
+  {
+    "Phase": "Typo",
+    "Difficulty": 3,
+    "CityId": "2395914",
+    "CanonicalName": "Абомей-Калави",
+    "Input": "абомей-калаеви",
+    "Edits": 1,
+    "Status": "Fuzzy",
+    "TargetFound": "true"
+  },
+  {
+    "Phase": "Typo",
+    "Difficulty": 3,
+    "CityId": "2621912",
+    "CanonicalName": "Фредерикссунн",
+    "Input": "фрудурикссунн",
+    "Edits": 2,
+    "Status": "Fuzzy",
+    "TargetFound": "true"
+  },
+  {
+    "Phase": "Typo",
+    "Difficulty": 3,
+    "CityId": "3056495",
+    "CanonicalName": "Злате-Моравце",
+    "Input": "злате-вмораьце",
+    "Edits": 2,
+    "Status": "Fuzzy",
+    "TargetFound": "true"
+  },
+  {
+    "Phase": "Typo",
+    "Difficulty": 3,
+    "CityId": "3728097",
+    "CanonicalName": "Ле-Ке",
+    "Input": "кеч-ке",
+    "Edits": 2,
+    "Status": "NoMatch",
+    "TargetFound": "false"
+  },
+  {
+    "Phase": "Typo",
+    "Difficulty": 3,
+    "CityId": "12042053",
+    "CanonicalName": "Мусаффа",
+    "Input": "мусаыффа",
+    "Edits": 1,
+    "Status": "Fuzzy",
+    "TargetFound": "true"
+  },
+  {
+    "Phase": "Typo",
+    "Difficulty": 4,
+    "CityId": "4355322",
+    "CanonicalName": "Форт Джордж Г Мид Джанкшен",
+    "Input": "форт джордж г мид джанкшзен",
+    "Edits": 1,
+    "Status": "Fuzzy",
+    "TargetFound": "true"
+  },
+  {
+    "Phase": "Typo",
+    "Difficulty": 4,
+    "CityId": "1486164",
+    "CanonicalName": "Еланский",
+    "Input": "епансккй",
+    "Edits": 2,
+    "Status": "Fuzzy",
+    "TargetFound": "true"
+  },
+  {
+    "Phase": "Typo",
+    "Difficulty": 4,
+    "CityId": "3205535",
+    "CanonicalName": "Хёэнкирхен-Зигертсбрунн",
+    "Input": "хбэнкирхен-зигертсбруннм",
+    "Edits": 2,
+    "Status": "Fuzzy",
+    "TargetFound": "true"
+  },
+  {
+    "Phase": "Typo",
+    "Difficulty": 4,
+    "CityId": "5096100",
+    "CanonicalName": "Батлер",
+    "Input": "бсатлерэ",
+    "Edits": 2,
+    "Status": "Fuzzy",
+    "TargetFound": "true"
+  },
+  {
+    "Phase": "Typo",
+    "Difficulty": 4,
+    "CityId": "5935804",
+    "CanonicalName": "Досон-Крик",
+    "Input": "досон-криш",
+    "Edits": 1,
+    "Status": "Fuzzy",
+    "TargetFound": "true"
+  },
+  {
+    "Phase": "Typo",
+    "Difficulty": 4,
+    "CityId": "2842131",
+    "CanonicalName": "Зальцкоттен",
+    "Input": "зальцкотеен",
+    "Edits": 1,
+    "Status": "Fuzzy",
+    "TargetFound": "true"
+  },
+  {
+    "Phase": "Typo",
+    "Difficulty": 4,
+    "CityId": "3429902",
+    "CanonicalName": "Понтеведра",
+    "Input": "понтеведрап",
+    "Edits": 1,
+    "Status": "Fuzzy",
+    "TargetFound": "true"
+  },
+  {
+    "Phase": "Typo",
+    "Difficulty": 4,
+    "CityId": "4016734",
+    "CanonicalName": "Бусериас",
+    "Input": "басериас",
+    "Edits": 1,
+    "Status": "Fuzzy",
+    "TargetFound": "true"
+  },
+  {
+    "Phase": "Typo",
+    "Difficulty": 4,
+    "CityId": "471909",
+    "CanonicalName": "Воронцовка",
+    "Input": "вороншцомвка",
+    "Edits": 2,
+    "Status": "Fuzzy",
+    "TargetFound": "true"
+  },
+  {
+    "Phase": "Typo",
+    "Difficulty": 4,
+    "CityId": "2847689",
+    "CanonicalName": "Реде",
+    "Input": "рмде",
+    "Edits": 1,
+    "Status": "Fuzzy",
+    "TargetFound": "true"
+  },
+  {
+    "Phase": "Typo",
+    "Difficulty": 4,
+    "CityId": "2820458",
+    "CanonicalName": "Ильзен",
+    "Input": "иилпзен",
+    "Edits": 2,
+    "Status": "NoMatch",
+    "TargetFound": "false"
+  },
+  {
+    "Phase": "Typo",
+    "Difficulty": 4,
+    "CityId": "4177617",
+    "CanonicalName": "Уэджефилд",
+    "Input": "уэджейфинлд",
+    "Edits": 2,
+    "Status": "Fuzzy",
+    "TargetFound": "true"
+  },
+  {
+    "Phase": "Typo",
+    "Difficulty": 4,
+    "CityId": "2872649",
+    "CanonicalName": "Майен",
+    "Input": "мдайен",
+    "Edits": 1,
+    "Status": "Fuzzy",
+    "TargetFound": "true"
+  },
+  {
+    "Phase": "Typo",
+    "Difficulty": 4,
+    "CityId": "2522165",
+    "CanonicalName": "Алькала-де-Гвадаира",
+    "Input": "аяькала-щде-гвадаира",
+    "Edits": 2,
+    "Status": "Fuzzy",
+    "TargetFound": "true"
+  },
+  {
+    "Phase": "Typo",
+    "Difficulty": 4,
+    "CityId": "3530915",
+    "CanonicalName": "Чикксулуб Пуэрто",
+    "Input": "чикксулуб пуэьрто",
+    "Edits": 1,
+    "Status": "Fuzzy",
+    "TargetFound": "true"
+  },
+  {
+    "Phase": "Typo",
+    "Difficulty": 4,
+    "CityId": "6355010",
+    "CanonicalName": "Палманова",
+    "Input": "шэлманова",
+    "Edits": 2,
+    "Status": "Fuzzy",
+    "TargetFound": "true"
+  },
+  {
+    "Phase": "Typo",
+    "Difficulty": 4,
+    "CityId": "3433956",
+    "CanonicalName": "Федераль",
+    "Input": "фядеральм",
+    "Edits": 2,
+    "Status": "Fuzzy",
+    "TargetFound": "true"
+  },
+  {
+    "Phase": "Typo",
+    "Difficulty": 4,
+    "CityId": "4493990",
+    "CanonicalName": "Саммерфилд",
+    "Input": "саммерфилр",
+    "Edits": 1,
+    "Status": "Fuzzy",
+    "TargetFound": "true"
+  },
+  {
+    "Phase": "Typo",
+    "Difficulty": 4,
+    "CityId": "3429399",
+    "CanonicalName": "Саладильо",
+    "Input": "сиаладильо",
+    "Edits": 1,
+    "Status": "Fuzzy",
+    "TargetFound": "true"
+  },
+  {
+    "Phase": "Typo",
+    "Difficulty": 4,
+    "CityId": "1722032",
+    "CanonicalName": "Кабадбаран",
+    "Input": "кабадясаран",
+    "Edits": 2,
+    "Status": "Fuzzy",
+    "TargetFound": "true"
+  }
+]

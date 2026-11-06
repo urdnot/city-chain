@@ -3,7 +3,115 @@
 Чистый Kotlin/JVM-модуль. Приложение будет зависеть от ядра; обратная зависимость,
 Android, Compose, Room и реальные каталоги в production classpath ядра запрещены.
 
-## Сборка
+## Поиск города — этап 4
+
+Порт `domain.search.PlayerCitiesLookup` хранит язык и версию снимка, возвращает
+все точные/нечёткие совпадения и находит конкретный вариант имени по cityId и
+playedName. `InMemoryPlayerCitiesLookup` — эталон: принимает список существующих
+City, готовит ключи один раз и не читает SQLite. Непригодные имена/повторные ID
+считаются ошибкой подготовки. Коллекции результатов защищены от внешних изменений.
+
+```kotlin
+val city = City("petersburg", mapOf(GameLanguage.Russian to
+    CityNames("Санкт-Петербург", listOf("Питер"))))
+val lookup = InMemoryPlayerCitiesLookup(listOf(city), "catalog-4")
+val resolver = CityNameResolver(lookup)
+val result = resolver.resolve("Питер") as NameResolution.Exact
+val name = result.candidates.single().name
+// name.playedName == "Питер", name.canonicalName == "Санкт-Петербург"
+```
+
+Типы поиска находятся в `com.example.citygame.domain.search`, модели — в
+`com.example.citygame.domain.model`. Resolver ограничивает исходный ввод
+100 UTF-16 единицами и использует нормализацию этапа 2: пробелы/дефисы внутри
+имени сохраняются. NameResolution: Invalid(reason), NoMatch, Exact(candidates)
+или Fuzzy(candidates), у найденных результатов есть matchKind.
+
+Exact включает canonical и алиасы, объединяет их по ID, возвращает все точные
+омонимы. Если несколько имён одного города имеют одинаковый ключ, приоритет:
+точное совпадение исходной строки, canonical, стабильное имя. Данные City не
+переписываются ради алиаса. В примере выше дальнейшие игровые буквы будут по
+"Питер", а не по "Санкт-Петербург".
+
+Fuzzy выполняется только при отсутствии exact: <=3 символов ключа — без fuzzy,
+4–7 — одна правка, от 8 — две. Обычный Левенштейн, без специальной операции
+перестановки: она может стоить две правки. Используются разница длин, полоса
+DP и ранний выход. Метрика возвращает WithinLimit(distance) или ExceedsLimit.
+Кандидаты не фильтруются по первой букве, сложности игры или известности;
+для каждого ID берётся минимальное расстояние по именам. Порядок: distance,
+canonical normalizedKey, cityId; лимит пяти применяется после объединения ID.
+Fuzzy возвращает список, не принимает первый вариант автоматически. UI сможет
+показать его как подсказку. Скорость на устройстве измеряется позднее; смена
+метрики/индексов требует сравнения с этой эталонной реализацией.
+
+Корпус примеров находится в `src/test/resources/stage4/typo-corpus.tsv`:
+пропуски/замены/перестановки, первая буква, Unicode и отрицательные случаи.
+
+## Проверка ввода — этап 4
+
+`domain.validation.PlayerMoveValidator` проверяет кандидата, но не меняет партию.
+Ему передаются CityNameResolver и rulesVersion, совпадающая с SessionConfig.
+ValidationContext содержит неизменяемый GameSession и requestRevision >= 0.
+Язык и catalogVersion также должны совпадать с lookup. Ввод допустим только
+в HumanTurn; новая партия начинается с AppTurn, как и раньше.
+
+```kotlin
+val validator = PlayerMoveValidator(resolver, "rules-4")
+val context = ValidationContext(session, requestRevision = 1) // session в HumanTurn
+when (val result = validator.validate("Питер", context)) {
+    is ValidationResult.AcceptedCandidate -> {
+        val candidate = result.candidate
+        // candidate.playedName, canonicalName, nameKind, firstLetter,
+        // nextLetter и letterRange (относительно playedName).
+    }
+    is ValidationResult.Suggestions -> {
+        // matchKind == Fuzzy, упорядоченный список result.candidates.
+        // UI может показать первый как подсказку, но выбор делает пользователь.
+        val chosenId = result.candidates.first().cityId // пример явного выбора
+        val checked = validator.confirm(result.pending, chosenId, context)
+    }
+    is ValidationResult.Ambiguous -> {
+        // Все точные омонимы, у каждого candidate.eligibility.
+        // После выбора ID: validator.confirm(result.pending, выбранныйID, context).
+    }
+    is ValidationResult.Rejected -> {
+        // UI локализует result.reason.
+    }
+}
+```
+
+Типы проверки находятся в `com.example.citygame.domain.validation`.
+Точный допустимый алиас не требует замены/подтверждения canonicalName:
+если требуется `п`, ввод «Питер» проверяется по `п`, следующая буква будет `р`.
+Факт повтора проверяется по cityId, поэтому другой алиас использованного
+города запрещён; отдельный ID с таким же названием остаётся отдельным городом.
+Недопустимое точное совпадение не подменяется нечётким. У вариантов омонимов
+и fuzzy есть Available либо Unavailable(reason), чтобы не скрывать причины.
+Сложность сессии не ограничивает поиск городов человека.
+
+Причины: WrongTurn(actual), CatalogMismatch(expected,actual),
+RulesMismatch(expected,actual), UnsupportedLanguage(expected,actual),
+InputTooLong(maximum), InvalidName(NameIssue), NoMatch, CityAlreadyUsed(cityId),
+WrongFirstLetter(expected,actual), StaleChoice, InvalidChoice. Сейчас язык
+GameLanguage содержит только Russian; проверка языка предусмотрена в контракте
+без добавления фиктивного второго языка.
+
+PendingSelection связан с sessionId, config, полной историей/status и ревизией
+запроса. При смене текста, отмене, новом запросе вызывающий слой обязан повысить
+requestRevision. confirm отвергает устаревший контекст до проверки выбранного ID,
+не принимает ID вне списка и заново проверяет каталог/имя и допустимость. Повторный
+confirm при том же контексте детерминирован; токен не «потребляется», принятие
+хода ровно один раз будет обязанностью будущего движка.
+
+AcceptedCandidate не является Move: здесь не начисляются очки и не добавляется
+история, отсутствует новый статус AwaitingChoice. Существующий Move хранит
+canonicalName и проверяет диапазон относительно него. Для будущего хранения
+сыгранного алиаса потребуется отдельное совместимое расширение истории/движка.
+Нельзя подменять City или передавать диапазон алиаса как диапазон canonicalName.
+На этапе 4 существующие модели не меняются. Асинхронное выполнение вне UI и
+отображение подсказок принадлежат будущему вызывающему слою.
+
+## Сборка и тесты
 
 Из корня проекта, JDK 21 (для стандартной установки Android Studio на Windows):
 

@@ -1,0 +1,11 @@
+{
+  "IndividualRows": 160,
+  "Cities": 80,
+  "Seed": 42,
+  "RepeatedQueriesIdentical": true,
+  "RepeatedOutcomesIdentical": true,
+  "ExistingFilesVerified": 142,
+  "ExactFound": 80,
+  "TypoFound": 63,
+  "DatabaseUnchanged": true
+}
