@@ -1,0 +1,235 @@
+package com.example.citygame.domain.engine
+
+import com.example.citygame.domain.ai.*
+import com.example.citygame.domain.catalog.*
+import com.example.citygame.domain.model.*
+import com.example.citygame.domain.search.*
+import com.example.citygame.domain.validation.*
+import com.example.citygame.domain.scoring.PlayerScoreCalculator
+import java.util.concurrent.CancellationException
+
+/** One in-memory session owner. Sources are synchronous and must not retain callbacks. */
+class GameEngine(
+    private val playerLookup: PlayerCitiesLookup,
+    private val gameplayLookup: CityGameplayLookup,
+    private val aiStore: AICitiesStore,
+    random: RandomSource,
+    private val rulesVersion: String,
+) {
+    private val monitor = Any()
+    private var current: GameSession? = null
+    private var executing = false
+    private val applied = HashMap<String, EngineCommand>()
+    private val validator = PlayerMoveValidator(CityNameResolver(playerLookup), rulesVersion)
+    private val planner = AIMovePlanner(aiStore, random)
+
+    init { require(rulesVersion.isNotBlank()) }
+
+    fun snapshot(): GameSession? = synchronized(monitor) { current }
+
+    fun startSession(header: CommandHeader, config: SessionConfig) = execute(EngineCommand.Start(header, config))
+    fun submitHumanMove(header: CommandHeader, input: String) = execute(EngineCommand.Submit(header, input))
+    fun confirmCandidate(header: CommandHeader, token: ChoiceToken, cityId: String) = execute(EngineCommand.Confirm(header, token, cityId))
+    fun cancelChoice(header: CommandHeader, token: ChoiceToken) = execute(EngineCommand.CancelChoice(header, token))
+    fun makeAiMove(header: CommandHeader) = execute(EngineCommand.MakeAiMove(header))
+    fun continueAfterVictory(header: CommandHeader) = execute(EngineCommand.Continue(header))
+    fun finishSession(header: CommandHeader) = execute(EngineCommand.Finish(header))
+    fun surrenderHuman(header: CommandHeader) = execute(EngineCommand.Surrender(header))
+    fun abandonSession(header: CommandHeader) = execute(EngineCommand.Abandon(header))
+
+    fun execute(command: EngineCommand): EngineResult = synchronized(monitor) {
+        if (executing) return@synchronized rejected(EngineRejection.Busy)
+        val before = current
+        val header = command.header
+        if (before != null && header.sessionId != before.sessionId) return@synchronized rejected(EngineRejection.WrongSession)
+        applied[header.commandId]?.let { original ->
+            return@synchronized if (original == command) EngineResult.AlreadyApplied(requireNotNull(before))
+            else rejected(EngineRejection.CommandIdConflict)
+        }
+        if (command is EngineCommand.Start) {
+            if (before != null) return@synchronized rejected(EngineRejection.AlreadyStarted)
+            if (header.expectedRevision != 0L) return@synchronized rejected(EngineRejection.StaleRevision)
+        } else {
+            if (before == null) return@synchronized rejected(EngineRejection.NotStarted)
+            if (header.expectedRevision != before.revision) return@synchronized rejected(EngineRejection.StaleRevision)
+            if (before.status is GameStatus.Finished) return@synchronized rejected(EngineRejection.WrongPhase)
+        }
+        executing = true
+        try {
+            val result = when (command) {
+                is EngineCommand.Start -> start(command)
+                is EngineCommand.Submit -> submit(command)
+                is EngineCommand.Confirm -> confirm(command)
+                is EngineCommand.CancelChoice -> cancelChoice(command)
+                is EngineCommand.MakeAiMove -> makeAiMove()
+                is EngineCommand.Continue -> continueAfterVictory()
+                is EngineCommand.Finish -> finishSession()
+                is EngineCommand.Surrender -> surrenderHuman()
+                is EngineCommand.Abandon -> abandonSession()
+            }
+            if (result is EngineResult.Applied) {
+                applied[header.commandId] = command
+                current = result.snapshot
+            }
+            result
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failure: DataFailure) {
+            EngineResult.Failed(current, failure.failure)
+        } catch (failure: Exception) {
+            EngineResult.Failed(current, EngineFailure.OperationFailed(command.javaClass.simpleName, failure))
+        } finally {
+            executing = false
+        }
+    }
+
+    private fun rejected(reason: EngineRejection) = EngineResult.Rejected(current, reason)
+    private class DataFailure(val failure: EngineFailure) : RuntimeException()
+    private fun inconsistent(detail: String): Nothing = throw DataFailure(EngineFailure.CatalogInconsistent(detail))
+
+    private fun checkConfiguration(config: SessionConfig) {
+        if (config.rulesVersion != rulesVersion || config.scoringVersion != PlayerScoreCalculator.VERSION ||
+            playerLookup.language != config.language || gameplayLookup.language != config.language || aiStore.language != config.language ||
+            playerLookup.catalogVersion != config.catalogVersion || gameplayLookup.catalogVersion != config.catalogVersion ||
+            aiStore.catalogVersion != config.catalogVersion) {
+            throw DataFailure(EngineFailure.IncompatibleConfiguration("Session and source language/versions must match supported rules/scoring"))
+        }
+    }
+
+    private fun indicators(session: GameSession, cityId: String): CityGameplayData {
+        val data = gameplayLookup.find(cityId) ?: inconsistent("Missing indicators for $cityId")
+        if (data.cityId != cityId || data.language != session.config.language) inconsistent("Wrong indicators identity for $cityId")
+        return data
+    }
+
+    private fun selectAiMove(session: GameSession): Move? {
+        val candidate = planner.chooseMove(session.config.difficulty, session.requiredFirstLetter, session.usedCityIds) ?: return null
+        val name = playerLookup.findName(candidate.cityId, candidate.canonicalName)
+            ?: inconsistent("Missing canonical name for ${candidate.cityId}")
+        val data = indicators(session, candidate.cityId)
+        if (name.cityId != candidate.cityId || name.language != session.config.language || name.nameKind != CityNameKind.Canonical ||
+            name.playedName != candidate.canonicalName || name.canonicalName != candidate.canonicalName ||
+            candidate.data != data || candidate.cityId in session.usedCityIds ||
+            data.difficulty > DifficultyProfile.forDifficulty(session.config.difficulty).maxCityDifficulty ||
+            (session.requiredFirstLetter != null && session.requiredFirstLetter != name.firstSymbol.letter)) {
+            inconsistent("Invalid selected AI candidate ${candidate.cityId}")
+        }
+        return Move(Player.App, name.city, session.config.language, name.lastSymbol.letter, name.lastSymbol.range)
+    }
+
+    private fun start(command: EngineCommand.Start): EngineResult.Applied {
+        checkConfiguration(command.config)
+        val initial = GameSession.newGame(command.header.sessionId, command.config)
+        val move = selectAiMove(initial) ?: throw DataFailure(EngineFailure.InitialCatalogEmpty)
+        return EngineResult.Applied(initial.transition(GameStatus.HumanTurn, listOf(move)), listOf(EngineEvent.MoveAccepted(move)))
+    }
+
+    private fun submit(command: EngineCommand.Submit): EngineResult {
+        val session = requireNotNull(current)
+        if (session.status != GameStatus.HumanTurn) return rejected(EngineRejection.WrongPhase)
+        checkConfiguration(session.config)
+        return when (val result = validator.validate(command.input, ValidationContext(session, session.revision))) {
+            is ValidationResult.AcceptedCandidate -> acceptHuman(session, result.candidate)
+            is ValidationResult.Rejected -> rejected(EngineRejection.InvalidMove(result.reason))
+            is ValidationResult.Suggestions -> openChoice(session, result.pending)
+            is ValidationResult.Ambiguous -> openChoice(session, result.pending)
+        }
+    }
+
+    private fun acceptHuman(session: GameSession, candidate: ValidatedCandidate): EngineResult.Applied {
+        val data = indicators(session, candidate.cityId)
+        val move = Move(Player.Human, candidate.city, session.config.language, candidate.nextLetter, candidate.letterRange,
+            PlayerScoreCalculator.calculatePoints(data.familiarityRank), candidate.playedName)
+        val next = session.transition(GameStatus.AppTurn, session.history.moves + move)
+        return EngineResult.Applied(next, listOf(EngineEvent.MoveAccepted(move)))
+    }
+
+    private fun openChoice(session: GameSession, pending: PendingSelection): EngineResult.Applied {
+        val choice = GameChoice(ChoiceToken(session.sessionId, Math.addExact(session.revision, 1)), pending)
+        return EngineResult.Applied(session.transition(GameStatus.AwaitingChoice, pendingChoice = choice),
+            listOf(EngineEvent.ChoiceRequested(choice)))
+    }
+
+    private fun confirm(command: EngineCommand.Confirm): EngineResult {
+        val session = requireNotNull(current)
+        if (session.status != GameStatus.AwaitingChoice) return rejected(EngineRejection.WrongPhase)
+        val choice = requireNotNull(session.pendingChoice)
+        if (choice.token != command.token || !session.sameAcceptedContext(choice.selection.context.session)) {
+            return rejected(EngineRejection.StaleChoice)
+        }
+        checkConfiguration(session.config)
+        // Opening the choice changed only phase/revision, not accepted gameplay data.
+        return when (val result = validator.confirm(choice.selection, command.cityId, choice.selection.context)) {
+            is ValidationResult.AcceptedCandidate -> acceptHuman(session, result.candidate)
+            is ValidationResult.Rejected -> rejected(EngineRejection.InvalidMove(result.reason))
+            else -> error("Confirmation must resolve or reject the chosen candidate")
+        }
+    }
+
+    private fun cancelChoice(command: EngineCommand.CancelChoice): EngineResult {
+        val session = requireNotNull(current)
+        if (session.status != GameStatus.AwaitingChoice) return rejected(EngineRejection.WrongPhase)
+        if (session.pendingChoice!!.token != command.token) return rejected(EngineRejection.StaleChoice)
+        return EngineResult.Applied(session.transition(GameStatus.HumanTurn), listOf(EngineEvent.ChoiceCancelled))
+    }
+
+    private fun makeAiMove(): EngineResult {
+        val session = requireNotNull(current)
+        if (session.status != GameStatus.AppTurn) return rejected(EngineRejection.WrongPhase)
+        checkConfiguration(session.config)
+        if (session.humanVictory == null && AISurrenderPolicy.shouldSurrender(
+                session.config.difficulty, session.humanScore, session.humanCorrectMoves, true)) {
+            val next = session.transition(GameStatus.AwaitingFinishOrContinue, humanVictory = AiDefeatReason.AiVoluntarySurrender)
+            return EngineResult.Applied(next, listOf(EngineEvent.HumanVictoryAchieved(AiDefeatReason.AiVoluntarySurrender)))
+        }
+        return aiReply(session)
+    }
+
+    private fun aiReply(session: GameSession, continued: Boolean = session.continuedAfterVictory): EngineResult.Applied {
+        val move = selectAiMove(session)
+        if (move != null) {
+            val next = session.transition(GameStatus.HumanTurn, session.history.moves + move, continuedAfterVictory = continued)
+            return EngineResult.Applied(next, listOf(EngineEvent.MoveAccepted(move)))
+        }
+        val victory = session.humanVictory ?: AiDefeatReason.AiNoMoves
+        val next = session.transition(GameStatus.Finished(GameResult.HumanWon(victory)), humanVictory = victory,
+            continuedAfterVictory = continued, completionReason = CompletionReason.AiNoMoves)
+        val events = if (session.humanVictory == null) listOf(EngineEvent.HumanVictoryAchieved(victory)) else emptyList()
+        return terminal(next, events)
+    }
+
+    private fun terminal(session: GameSession, events: List<EngineEvent> = emptyList()): EngineResult.Applied {
+        val final = requireNotNull(session.result)
+        val reason = requireNotNull(session.completionReason)
+        val event = if (reason == CompletionReason.Abandoned) EngineEvent.SessionAbandoned(final, session.humanScore)
+        else EngineEvent.SessionFinished(final, session.humanScore, reason)
+        return EngineResult.Applied(session, events + event)
+    }
+
+    private fun continueAfterVictory(): EngineResult {
+        val session = requireNotNull(current)
+        if (session.status != GameStatus.AwaitingFinishOrContinue) return rejected(EngineRejection.WrongPhase)
+        checkConfiguration(session.config)
+        return aiReply(session, continued = true)
+    }
+
+    private fun finishSession(): EngineResult {
+        val session = requireNotNull(current)
+        val victory = session.humanVictory ?: return rejected(EngineRejection.WrongPhase)
+        return terminal(session.transition(GameStatus.Finished(GameResult.HumanWon(victory)),
+            completionReason = CompletionReason.ExplicitFinish))
+    }
+
+    private fun surrenderHuman(): EngineResult {
+        val session = requireNotNull(current)
+        if (session.humanVictory != null) return finishSession()
+        if (session.status != GameStatus.HumanTurn && session.status != GameStatus.AwaitingChoice) return rejected(EngineRejection.WrongPhase)
+        return terminal(session.transition(GameStatus.Finished(GameResult.AppWon()), completionReason = CompletionReason.HumanSurrendered))
+    }
+
+    private fun abandonSession(): EngineResult {
+        val session = requireNotNull(current)
+        val result = session.humanVictory?.let(GameResult::HumanWon) ?: GameResult.Abandoned
+        return terminal(session.transition(GameStatus.Finished(result), completionReason = CompletionReason.Abandoned))
+    }
+}

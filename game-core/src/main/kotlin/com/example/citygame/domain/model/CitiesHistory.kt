@@ -6,6 +6,7 @@ class CitiesHistory private constructor(val language: GameLanguage, moves: List<
     val moves: List<Move> = Collections.unmodifiableList(ArrayList(moves))
     val usedCityIds: Set<String>
     val humanScore: Long
+    val humanCorrectMoves: Int get() = moves.size / 2
 
     init {
         val ids = LinkedHashSet<String>()

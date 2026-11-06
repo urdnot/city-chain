@@ -354,3 +354,136 @@ Medium >=1650 и >=25, Hard >=2750 и >=41. На Expert добровольной
 - исключение источника — ошибка, требующая обработки, а не победа.
 
 Сохранение рекордов и доска лучших N результатов относятся к следующим этапам.
+
+## Модели движка — этап 6
+
+Move.playedName хранит принятое написание, canonicalName сохраняет каноническое.
+По умолчанию playedName равен canonicalName; существующие конструкторы работают.
+Диапазон LetterRange относится к playedName: для алиаса «Город Тверь» это [9,10),
+а для «Тверь» — [3,4). Имя должно принадлежать City текущего языка; модель не
+пересчитывает букву, поиск или очки. При copy с заменой города укажите его playedName.
+
+SessionConfig.scoringVersion по умолчанию 1, отдельна от rulesVersion/catalogVersion.
+GameSession.humanCorrectMoves и humanScore/usedCityIds выводятся из принятой истории;
+ошибочные попытки и AI-ходы в humanCorrectMoves не входят.
+
+GameSession.revision отслеживает принятые команды движка. У доверенных legacy-фабрик
+по умолчанию 0. AwaitingChoice хранит неизменяемую выдачу и ChoiceToken,
+AwaitingFinishOrContinue — ожидание решения после добровольной победы.
+В этих фазах nextPlayer=null: обычный ввод запрещён.
+humanVictory фиксирует достигнутую победу; continuedAfterVictory разрешает дальнейшую
+цепочку без добровольной сдачи. Это ещё не терминальный GameResult.
+completionReason описывает окончание партии отдельно от причины победы.
+
+Finished окончателен: ни engine-переход, ни withAcceptedHistory его не открывают.
+Legacy-фабрика сохраняет префикс/победу и не подменяет доверенную историю в движке.
+
+## Команды GameEngine — этап 6
+
+GameEngine (domain.engine) владеет одной партией в RAM и получает PlayerCitiesLookup,
+CityGameplayLookup, AICitiesStore, RandomSource и поддерживаемую rulesVersion.
+Источники уже подготовлены; движок не открывает SQLite и не запускает фоновых задач.
+Каждой новой партии соответствует новый экземпляр. snapshot() до start возвращает null.
+
+Команды EngineCommand передаются в execute; удобные именованные методы делегируют ему.
+Header содержит commandId, sessionId и expectedRevision. Start требует ревизию 0:
+```kotlin
+val header = CommandHeader("start-1", "session-1", 0)
+val result = engine.execute(EngineCommand.Start(header, config))
+val snapshot = (result as EngineResult.Applied).snapshot
+check(snapshot.revision == 1L) // первый AI-ход уже принят
+```
+
+Перед первым выбором проверяются язык/версия всех портов, rulesVersion и scoringVersion.
+Первый ход не ограничен буквой. Пустой старт — InitialCatalogEmpty, не победа человека.
+Ошибочный запуск не публикует сессию, его ID можно повторить после устранения причины.
+
+Applied содержит новый неизменяемый снимок и события. AlreadyApplied возвращает
+текущий снимок без повторных событий/вызовов зависимостей. Rejected описывает отказ
+по контексту/правилам, Failed — несовместимость/целостность или ошибку источника/RNG.
+Применённый commandId запоминается вместе с видом/содержимым/исходной ревизией.
+Изменённое содержимое с тем же ID даёт CommandIdConflict. Запоздалый повтор не
+откатывает более новую сессию. Неудачные команды не занимают ID.
+
+Все вызовы сериализованы JVM-монитором; синхронный повторный вход из callback
+получает Busy. Callback не видит промежуточного опубликованного состояния.
+Android-координатор позднее будет вызывать движок вне UI-потока.
+
+## Человеческий ввод и выбор кандидата — этап 6
+
+Submit допустим в HumanTurn. AcceptedCandidate читает rank через CityGameplayLookup,
+создаёт один Move и переводит в AppTurn; при ошибке метаданных весь снимок остаётся
+прежним. Suggestions/Ambiguous переводят в AwaitingChoice без очков и возвращают
+pendingChoice с кандидатами и токеном, сохраняя порядок/статусы этапа 4.
+
+```kotlin
+val submitted = engine.execute(EngineCommand.Submit(
+    CommandHeader("input-1", snapshot.sessionId, snapshot.revision), "Афини"))
+val waiting = (submitted as EngineResult.Applied).snapshot
+val choice = requireNotNull(waiting.pendingChoice)
+val confirmed = engine.execute(EngineCommand.Confirm(
+    CommandHeader("confirm-1", waiting.sessionId, waiting.revision),
+    choice.token, choice.candidates.first().cityId))
+```
+
+Первый кандидат сам не принимается. Перед выбором вызывающая сторона должна
+предложить пользователю варианты; код выше показывает только форму команды.
+CancelChoice(header, token) очищает выбор и возвращает HumanTurn без изменения истории.
+
+Выбор открыт на ревизии r+1, а его внутренний ValidationContext описывает исходную
+HumanTurn на r. Движок проверяет текущий токен/принятую историю/конфигурацию/победу
+и передаёт существующему validator.confirm сохранённый исходный контекст.
+Проверка sameSnapshot валидатора не ослабляется; имя перечитывается при подтверждении.
+Отмена/новый выбор меняют токен, прежний уже неприменим. Ошибка оставляет выбор
+доступным для повтора или отмены; обычный ввод в AwaitingChoice запрещён.
+
+## AI-ход и достижение победы — этап 6
+
+MakeAiMove допустим только в AppTurn. Сначала проверяется добровольная сдача
+по счёту и принятым человеческим ходам. При true публикуются humanVictory и
+AwaitingFinishOrContinue, без обращения к AI-store/RNG; result ещё null.
+На Expert добровольной сдачи нет. После продолжения проверка пропускается.
+
+Иначе выполняется один взвешенный выбор. Для результата проверяются canonical-имя
+общего каталога, язык/ID/показатели, требуемая буква, used IDs и порог AI.
+Географические nullable-поля разных представлений City могут различаться.
+Неправильный кандидат — CatalogInconsistent, повторного случайного выбора нет.
+
+Успешный null в начатой партии означает AiNoMoves и Finished с победой человека.
+Пустой первый набор при start — ошибка конфигурации, а исключение источника/RNG —
+Failed; ни то ни другое не означает победу. HumanVictoryAchieved выдаётся один раз,
+SessionFinished содержит окончательные score/result/completionReason.
+Формула/веса/пороги этапа 5 сохранены.
+
+## Продолжение и окончательное завершение — этап 6
+
+После HumanVictoryAchieved(AiVoluntarySurrender) снимок находится в
+AwaitingFinishOrContinue. finishSession(header) завершает игру с текущим счётом.
+continueAfterVictory(header) выполняет отложенный AI-ход в одной атомарной команде:
+сохраняет победу/цепочку/used IDs/очки, ставит continuedAfterVictory и возвращает
+HumanTurn либо Finished/AiNoMoves. Дополнительный makeAiMove сразу после успешного
+продолжения не нужен и отклоняется по фазе. Ошибка оставляет прежнее решение
+доступным, идентичный успешный повтор не выбирает второй город.
+
+```kotlin
+val won = requireNotNull(engine.snapshot())
+val continued = engine.continueAfterVictory(
+    CommandHeader("continue-1", won.sessionId, won.revision))
+val playing = (continued as EngineResult.Applied).snapshot
+// Далее обычные submitHumanMove / makeAiMove; награда остаётся City Scoring v1.
+val latest = requireNotNull(engine.snapshot())
+val finished = engine.finishSession(
+    CommandHeader("finish-1", latest.sessionId, latest.revision))
+```
+
+После победы finishSession и surrenderHuman доступны в любой активной фазе,
+включая выбор кандидата и ожидание AI; победа сохраняется. До победы finishSession
+недоступен: сдача человека на его ходе/при выборе даёт AppWon, abandonSession
+оставляет партию без победителя. После победы abandonSession сохраняет выигрыш
+в последнем RAM-снимке, но completionReason=Abandoned отличает его от явного окончания.
+
+При позднем исчерпании GameResult сохраняет исходную причину победы, а
+completionReason=AiNoMoves описывает окончание цепочки. SessionFinished содержит
+полный итоговый счёт, включая очки после победы. Finished никогда не возобновляется.
+Новый экземпляр ничего не восстанавливает. Движок не показывает диалоги, не просит
+имя игрока и не сохраняет рекорд: эти действия принадлежат следующим этапам.

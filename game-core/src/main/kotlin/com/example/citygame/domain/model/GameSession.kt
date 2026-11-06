@@ -1,13 +1,19 @@
 package com.example.citygame.domain.model
 
-/** Immutable snapshots of trusted accepted data, not a move validator or game engine. */
+/** Immutable accepted data. Commands and catalog validation belong to GameEngine. */
 class GameSession private constructor(
     val sessionId: String,
     val config: SessionConfig,
     val history: CitiesHistory,
     val status: GameStatus,
+    val revision: Long = 0,
+    val humanVictory: AiDefeatReason? = null,
+    val continuedAfterVictory: Boolean = false,
+    val pendingChoice: GameChoice? = null,
+    val completionReason: CompletionReason? = null,
 ) {
     val humanScore: Long get() = history.humanScore
+    val humanCorrectMoves: Int get() = history.humanCorrectMoves
     val usedCityIds: Set<String> get() = history.usedCityIds
     val requiredFirstLetter: Char? get() = history.moves.lastOrNull()?.gameLetter
     val nextPlayer: Player? get() = status.nextPlayer
@@ -15,28 +21,96 @@ class GameSession private constructor(
 
     init {
         requireSessionId(sessionId)
+        require(revision >= 0) { "revision must be nonnegative" }
         require(history.language == config.language) { "history must use session language" }
+        require(!continuedAfterVictory || humanVictory == AiDefeatReason.AiVoluntarySurrender)
+        require((status == GameStatus.AwaitingChoice) == (pendingChoice != null))
+        require((status is GameStatus.Finished) == (completionReason != null))
+        when (status) {
+            GameStatus.AppTurn, GameStatus.HumanTurn -> require(status == activeStatus(history))
+            GameStatus.AwaitingChoice -> {
+                require(activeStatus(history) == GameStatus.HumanTurn)
+                val choice = requireNotNull(pendingChoice)
+                val source = choice.selection.context
+                require(choice.token == ChoiceToken(sessionId, revision))
+                require(source.requestRevision == revision - 1 && source.session.revision == source.requestRevision)
+                require(source.session.status == GameStatus.HumanTurn && sameAcceptedContext(source.session))
+            }
+            GameStatus.AwaitingFinishOrContinue -> {
+                require(history.moves.isNotEmpty() && activeStatus(history) == GameStatus.AppTurn)
+                require(humanVictory == AiDefeatReason.AiVoluntarySurrender && !continuedAfterVictory)
+            }
+            is GameStatus.Finished -> when (val final = status.result) {
+                is GameResult.HumanWon -> {
+                    require(history.moves.isNotEmpty() && humanVictory == final.reason)
+                    require(completionReason != CompletionReason.HumanSurrendered)
+                    if (completionReason == CompletionReason.AiNoMoves) require(activeStatus(history) == GameStatus.AppTurn)
+                    if (humanVictory == AiDefeatReason.AiNoMoves) require(completionReason == CompletionReason.AiNoMoves && !continuedAfterVictory)
+                }
+                is GameResult.AppWon -> {
+                    require(humanVictory == null && activeStatus(history) == GameStatus.HumanTurn)
+                    require(completionReason == CompletionReason.HumanSurrendered)
+                }
+                GameResult.Abandoned -> require(humanVictory == null && completionReason == CompletionReason.Abandoned)
+            }
+        }
+        if (humanVictory != null && status !is GameStatus.Finished) {
+            require(humanVictory == AiDefeatReason.AiVoluntarySurrender)
+            require(continuedAfterVictory || status == GameStatus.AwaitingFinishOrContinue)
+        }
     }
 
-    /** Keeps the accepted prefix; supplied letters and points are not computed here. */
-    fun withAcceptedHistory(moves: List<Move>, result: GameResult? = null): GameSession {
-        require(status !is GameStatus.Finished) { "finished session cannot continue" }
-        val nextHistory = CitiesHistory.of(config.language, moves)
-        require(nextHistory.moves.size >= history.moves.size &&
-            nextHistory.moves.take(history.moves.size) == history.moves) {
+    internal fun sameAcceptedContext(other: GameSession): Boolean =
+        sessionId == other.sessionId && config == other.config && history.moves == other.history.moves &&
+            humanVictory == other.humanVictory && continuedAfterVictory == other.continuedAfterVictory
+
+    private fun checkedHistory(moves: List<Move>): CitiesHistory {
+        require(moves.size >= history.moves.size && moves.take(history.moves.size) == history.moves) {
             "accepted history prefix must not be changed or removed"
         }
-        val activeStatus = activeStatus(nextHistory)
+        return if (moves === history.moves) history else CitiesHistory.of(config.language, moves)
+    }
+
+    /** Compatibility factory for trusted accepted data; does not execute engine commands. */
+    fun withAcceptedHistory(moves: List<Move>, result: GameResult? = null): GameSession {
+        require(status == GameStatus.AppTurn || status == GameStatus.HumanTurn) { "session is not in an ordinary active turn" }
+        val nextHistory = checkedHistory(moves)
+        val active = activeStatus(nextHistory)
         when (result) {
-            is GameResult.HumanWon -> require(nextHistory.moves.isNotEmpty() && activeStatus == GameStatus.AppTurn) {
-                "app defeat requires an app turn after a human move"
-            }
-            is GameResult.AppWon -> require(activeStatus == GameStatus.HumanTurn) {
-                "human surrender requires a human turn"
+            is GameResult.HumanWon -> require(nextHistory.moves.isNotEmpty() &&
+                (active == GameStatus.AppTurn || humanVictory != null)) { "app defeat requires an app turn after a human move" }
+            is GameResult.AppWon -> require(active == GameStatus.HumanTurn && humanVictory == null) {
+                "human surrender requires a human turn before victory"
             }
             GameResult.Abandoned, null -> Unit
         }
-        return GameSession(sessionId, config, nextHistory, result?.let(GameStatus::Finished) ?: activeStatus)
+        val final = if (result == GameResult.Abandoned && humanVictory != null) GameResult.HumanWon(humanVictory) else result
+        val victory = (final as? GameResult.HumanWon)?.reason ?: humanVictory
+        require(humanVictory == null || victory == humanVictory) { "achieved victory cannot change" }
+        val reason = if (result == GameResult.Abandoned) CompletionReason.Abandoned else final?.let(::reasonFor)
+        return GameSession(sessionId, config, nextHistory, final?.let(GameStatus::Finished) ?: active,
+            revision, victory, continuedAfterVictory, completionReason = reason)
+    }
+
+    /** Engine-only snapshot transition; never adopts mutable input or reopens Finished. */
+    internal fun transition(
+        status: GameStatus,
+        moves: List<Move> = history.moves,
+        humanVictory: AiDefeatReason? = this.humanVictory,
+        continuedAfterVictory: Boolean = this.continuedAfterVictory,
+        pendingChoice: GameChoice? = null,
+        completionReason: CompletionReason? = null,
+    ): GameSession {
+        require(this.status !is GameStatus.Finished) { "finished session cannot continue" }
+        require(revision < Long.MAX_VALUE) { "revision overflows Long" }
+        require(this.humanVictory == null || humanVictory == this.humanVictory) { "achieved victory cannot change" }
+        require(!this.continuedAfterVictory || continuedAfterVictory) { "continuation cannot reset" }
+        val nextHistory = checkedHistory(moves)
+        if (status is GameStatus.Finished && status.result is GameResult.HumanWon && activeStatus(nextHistory) == GameStatus.HumanTurn) {
+            require(this.humanVictory != null) { "human-turn completion requires a previously achieved victory" }
+        }
+        return GameSession(sessionId, config, nextHistory, status, revision + 1, humanVictory,
+            continuedAfterVictory, pendingChoice, completionReason)
     }
 
     companion object {
@@ -45,5 +119,11 @@ class GameSession private constructor(
 
         private fun activeStatus(history: CitiesHistory): GameStatus =
             if (history.moves.size % 2 == 0) GameStatus.AppTurn else GameStatus.HumanTurn
+
+        private fun reasonFor(result: GameResult): CompletionReason = when (result) {
+            is GameResult.HumanWon -> if (result.reason == AiDefeatReason.AiNoMoves) CompletionReason.AiNoMoves else CompletionReason.ExplicitFinish
+            is GameResult.AppWon -> CompletionReason.HumanSurrendered
+            GameResult.Abandoned -> CompletionReason.Abandoned
+        }
     }
 }
