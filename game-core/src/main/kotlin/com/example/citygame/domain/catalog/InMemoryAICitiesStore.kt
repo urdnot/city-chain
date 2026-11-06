@@ -1,0 +1,43 @@
+package com.example.citygame.domain.catalog
+
+import com.example.citygame.domain.language.CitySymbolResult
+import com.example.citygame.domain.language.RussianCityLetterRules
+import com.example.citygame.domain.model.GameLanguage
+
+/** Reference catalog snapshot; indicators are supplied, not derived from geographic data. */
+class InMemoryAICitiesStore(
+    candidates: List<AICandidate>,
+    override val catalogVersion: String,
+    override val language: GameLanguage = GameLanguage.Russian,
+) : AICitiesStore, CityGameplayLookup {
+    private data class Prepared(val candidate: AICandidate, val firstLetter: Char)
+    private val prepared: List<Prepared>
+    private val byId: Map<String, CityGameplayData>
+
+    init {
+        require(catalogVersion.isNotBlank()) { "catalogVersion must not be blank" }
+        require(language == GameLanguage.Russian) { "Unsupported catalog language" }
+        val rules = RussianCityLetterRules()
+        val ids = HashSet<String>()
+        prepared = candidates.map { candidate ->
+            require(candidate.data.language == language) { "Candidate language must match catalog" }
+            require(ids.add(candidate.cityId)) { "Duplicate cityId: ${candidate.cityId}" }
+            val first = rules.firstSymbol(candidate.canonicalName) as? CitySymbolResult.Found
+            val last = rules.lastSymbol(candidate.canonicalName) as? CitySymbolResult.Found
+            require(first != null && last != null) { "Unplayable canonical name: ${candidate.canonicalName}" }
+            Prepared(candidate, first.letter)
+        }
+        byId = prepared.associate { it.candidate.cityId to it.candidate.data }
+    }
+
+    override fun find(cityId: String): CityGameplayData? = byId[cityId]
+
+    override fun visitCandidates(query: AICandidateQuery, consume: (AICandidate) -> Unit) {
+        for (entry in prepared) {
+            if (entry.candidate.data.difficulty <= query.maxCityDifficulty &&
+                (query.requiredFirstLetter == null || entry.firstLetter == query.requiredFirstLetter)) {
+                consume(entry.candidate)
+            }
+        }
+    }
+}
