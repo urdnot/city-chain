@@ -1,0 +1,9 @@
+Independent source/SQLite/audit verification: PASS
+cities5000 rows=70015; alternateNames rows=19253365
+PPLA source=3476 included=3221 missing=255
+PPLC source=241 included=238 missing=3
+priority ru candidates=3794 accepted=3636 merged=1 rejected=157
+accepted colloquial=16 accepted dated=9
+nonpriority logical cities/names/indicators unchanged; all source/model hashes equal
+city change rows=10; name change rows=25
+Yerevan accepted; historic Erivan excluded; every coverage and exclusion row reconciled

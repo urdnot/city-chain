@@ -38,6 +38,16 @@ fun runCli(args: Array<String>, out: PrintStream = System.out, err: PrintStream 
             "recalculate" -> tool.recalculate(path("input"), path("centers"), path("model"), options.getValue("catalog-version"), path("output-dir")).toString()
             else -> "VALID: " + tool.validate(path("input")).getValue("catalog_version")
         }
+        if (command == "build") {
+            out.println("Каталог для проверки: ${options.getValue("catalog-version")}")
+            // Read the adjacent completed coverage report; never infer source coverage from SQLite alone.
+            val coverage = java.nio.file.Files.readAllLines(Path.of(result).parent.resolve(PriorityAudit.COVERAGE))
+                .drop(1).map { it.split('\t') }
+            out.println(listOf("PPLC", "PPLA").joinToString("; ") { code ->
+                val rows = coverage.filter { it[3] == code }
+                "$code: ${rows.count { it[5] == "true" }}/${rows.size}, missing=${rows.count { it[5] != "true" }}"
+            } + "; coverage_complete=${coverage.all { it[5] == "true" }}")
+        }
         out.println(result)
         0
     } catch (e: Exception) {
@@ -46,4 +56,6 @@ fun runCli(args: Array<String>, out: PrintStream = System.out, err: PrintStream 
     }
 }
 
-fun main(args: Array<String>) { exitProcess(runCli(args)) }
+fun main(args: Array<String>) {
+    exitProcess(runCli(args, PrintStream(System.out, true, Charsets.UTF_8), PrintStream(System.err, true, Charsets.UTF_8)))
+}

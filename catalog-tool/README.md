@@ -92,8 +92,15 @@ TSV GeoNames для пересчёта не нужны. Обновляются �
 быть конечными и допустимыми; код страны — две заглавные латинские буквы.
 featureCode сохраняется исходным и не ограничен известными модели кодами.
 
-alternateNames читается потоком: только `ru` и ID допустимых городов.
-Historic, colloquial и любые имена с from/to исключаются. Short допустим.
+alternateNames читается потоком: только `ru` для городов рассматриваемого файла.
+Historic исключается для всех городов. Для точных featureCode `PPLC` и `PPLA`
+принимаются colloquial и игнорируются оба поля from/to, включая прошедший `to`
+или некалендарный текст. Для остальных кодов (включая PPLA2/PPLA3/PPLA4)
+colloquial и любые непустые from/to по-прежнему исключаются. Short допустим.
+Невалидные ID/флаги, неподдерживаемые символы и отсутствие игровых букв
+не становятся допустимыми из-за статуса столицы. Имена других языков не переводятся.
+Например, «Ереван» (from=1936, historic=false) допускается, а «Эривань»
+(historic=true, to=1936) исключается как историческое название.
 Нормализатор и игровые буквы берутся из game-core. Канонический выбор:
 preferred, затем не-short, затем меньший alternateNameId; одинаковые ключи
 объединяются только внутри города. Омонимы разных городов остаются.
@@ -107,6 +114,69 @@ preferred, затем не-short, затем меньший alternateNameId; о�
 - снимки `model.properties`, `cultural-centers.tsv`, при build — использованный
   `name-overrides.tsv`, если он передавался;
 - `population-fallbacks.tsv`, `applied-name-overrides.tsv`.
+
+Новые build-выпуски дополнительно содержат полные UTF-8 отчёты:
+
+- `priority-city-exclusions.tsv`: все отклонённые ru-кандидаты PPLC/PPLA и все
+  отсутствующие приоритетные города. `entityType=name|city`, `outcome=excluded|merged`;
+  `merged` означает объединение одинакового нормализованного ключа, а не отказ.
+  `retainedNameId` указывает сохранённого представителя. Исходные ID/имя/страна/код,
+  флаги preferred/colloquial/historic, from/to, файл/строка, reasonCode и русская
+  причина сохраняются даже для отклонённого алиаса включённого города.
+- `priority-city-coverage.tsv`: каждая распознаваемая строка PPLC/PPLA из cities5000
+  до валидации атрибутов, included/canonical, исходные и принятые/объединённые/
+  отклонённые ru-строки. Причины отсутствия: ошибка города `cities.bad_*`,
+  `no_ru_candidates` (русских строк нет), `all_ru_candidates_rejected` (русские
+  строки есть, но все исключены). Их конкретные причины находятся в первом файле.
+
+Причины имён: `names.historic`, `names.bad_fields`, `names.bad_id`, `names.bad_flags`,
+`names.invalid_name`, `names.no_playable_letter`, `parent_city_rejected`.
+`duplicate_normalized_key` используется только для merged. Некорректные строки
+без определимой связи/языка остаются в общей диагностике и не приписываются
+выдуманному городу. Population fallback не считается отсутствием города.
+
+У этих TSV нет лимита в 100 примеров. Заголовок создаётся и для пустого файла.
+Строки стабильно упорядочены по featureCode/числовому cityId (с fallback на raw ID),
+городу/источнику/строке. В значениях экранируются `\\` → `\\\\`, таб → `\\t`,
+CR → `\\r`, LF → `\\n`; обратное чтение — посимвольно с разбором этих четырёх
+escape-последовательностей, без цепочки неоднозначных replace. Схемы старых TSV
+не меняются. В JSON `priority_audit_files` содержит SHA-256 полных файлов.
+
+`priority_coverage` в JSON и раздел markdown/вывод build показывают source/included/
+missing отдельно PPLC/PPLA и в целом. `source=included+missing`, для ru-строк
+`ru_candidates=accepted_names+merged_names+rejected_names`. Полное покрытие городов
+возможно при непустом файле отклонённых исторических алиасов. Структурно валидный
+review-кандидат с `coverage_complete=false` сохраняется для разбора; это не означает,
+что задача включения всех PPLC/PPLA уже достигнута.
+
+Новая политика build — `import_policy_version=pplc-ppla-current-v1`, генератор —
+`catalog-tool-2`; schema остаётся 1, модель — fr-v3. Отсутствие import_policy_version
+в старых выпусках означает прежнюю политику, их validate сохраняется. Recalculate
+сохраняет происхождение политики, не переимпортирует имена и не создаёт покрытие
+исходных TSV из одной SQLite: отчёт явно указывает evaluated=false.
+
+Первый отдельный кандидат для проверки предполагается в
+`catalog-tool/build/catalog/pplc-ppla-review-v1/`. Каждый повтор получает свободный
+новый номер/версию. Пример после сборки launcher из корня проекта:
+
+```powershell
+chcp 65001 > $null
+$OutputEncoding = [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
+$env:JAVA_HOME = 'C:\Program Files\Android\Android Studio\jbr'
+./gradlew.bat -PcoreOnly=true :game-core:test :catalog-tool:test :catalog-tool:installDist
+& './catalog-tool/build/install/catalog-tool/bin/catalog-tool.bat' build `
+  --cities 'geo-names/cities5000.txt' --alternate-names 'geo-names/alternateNamesV2.txt' `
+  --centers 'catalog-tool/cultural-centers.tsv' --model 'catalog-tool/model.properties' `
+  --name-overrides 'catalog-tool/name-overrides.tsv' `
+  --catalog-version pplc-ppla-review-v1 --output-dir 'catalog-tool/build/catalog/pplc-ppla-review-v1'
+& './catalog-tool/build/install/catalog-tool/bin/catalog-tool.bat' validate `
+  --input 'catalog-tool/build/catalog/pplc-ppla-review-v1/cities-ru.sqlite'
+```
+
+Схема/индексы, модель/центры и исходные TSV не меняются. Новая база не копируется
+в app assets, не меняет manifest или default paths консоли/benchmark. При ошибке
+в `.incomplete-*` остаётся `priority-city-exclusions.partial.tsv` с незавершёнными
+записями `unresolved/audit_incomplete`; этот файл не является полным аудитом выпуска.
 
 Отчёт показывает количества входов/выходов, причины исключения (до 100
 примеров на причину), распределения букв, F по десятым долям и всех четырёх
@@ -156,7 +226,8 @@ ru-имена без алиасов, равные оценки упорядоч�
 путь/версия базы, название, код страны, ID и сохранённая оценка без округления.
 
 Подготовьте SQLite заранее. Стандартный путь от корня проекта:
-`catalog-tool/build/catalog/stage3-difficulty-v1/cities-ru.sqlite`.
+`app/src/main/assets/catalog/cities-ru.sqlite`.
+Сейчас это активный `pplc-ppla-review-v1`; SHA и версия печатаются перед выборками.
 Из корня проекта в PowerShell с JDK 21:
 
 ```powershell

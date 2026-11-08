@@ -16,7 +16,7 @@ data class Options(val db: Path, val seed: Long = 42, val warmup: Int = 5, val i
                 require(key in setOf("--db","--seed","--warmup","--iterations") && key !in options) { "Unknown/duplicate option: $key" }
                 options[key] = value
             }
-            return Options(root.resolve(options["--db"] ?: "catalog-tool/build/catalog/stage3-difficulty-v1/cities-ru.sqlite").normalize(),
+            return Options(root.resolve(options["--db"] ?: "app/src/main/assets/catalog/cities-ru.sqlite").normalize(),
                 options["--seed"]?.toLong() ?: 42, options["--warmup"]?.toInt() ?: 5, options["--iterations"]?.toInt() ?: 20)
         }
     }
@@ -57,7 +57,7 @@ fun printMeasurements(result: RunResult, out: PrintStream) {
 fun runCli(args: Array<String>, root: Path, out: PrintStream = System.out, err: PrintStream = System.err): Int {
     if (args.contentEquals(arrayOf("--help"))) {
         out.println("City search benchmark: --db <sqlite> --seed <Long> --warmup <Int> --iterations <Int>")
-        out.println("Defaults: stage3-difficulty-v1; seed=42; warmup=5; iterations=20. 20 cities per difficulty (1..4).")
+        out.println("Defaults: app/src/main/assets/catalog/cities-ru.sqlite; seed=42; warmup=5; iterations=20. 20 cities per difficulty (1..4).")
         return 0
     }
     return try {

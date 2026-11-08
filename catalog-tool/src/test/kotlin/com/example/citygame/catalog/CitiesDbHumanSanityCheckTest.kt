@@ -16,9 +16,10 @@ class CitiesDbHumanSanityCheckTest {
 
     private fun printExtremes(difficulty: Int) {
         val path = Path.of(System.getProperty("catalogDb",
-            "catalog-tool/build/catalog/stage3-difficulty-v1/cities-ru.sqlite")).toAbsolutePath().normalize()
+            "app/src/main/assets/catalog/cities-ru.sqlite")).toAbsolutePath().normalize()
         val context = "difficulty=$difficulty, database=$path"
         assertTrue("$context: файл не найден. Подготовьте каталог или укажите -PcatalogDb=<path>.", Files.isRegularFile(path))
+        val sha256 = fileHash(path)
         try {
             CatalogDatabase.connect(path, readOnly = true).use { connection ->
                 val version = connection.prepareStatement("SELECT value FROM catalog_metadata WHERE key='catalog_version'").use { statement ->
@@ -39,6 +40,7 @@ class CitiesDbHumanSanityCheckTest {
                 // Print only after both samples pass; failures never look like successful short lists.
                 println(buildString {
                     appendLine("База: $path")
+                    appendLine("SHA-256=$sha256")
                     appendLine("catalog_version=$version; language=ru; difficulty=$difficulty")
                     appendSample("50 наибольших familiarityRank (DESC, cityId ASC)", highest)
                     appendSample("50 наименьших familiarityRank (ASC, cityId ASC)", lowest)

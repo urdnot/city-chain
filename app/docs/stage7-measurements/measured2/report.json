@@ -1,0 +1,1846 @@
+{
+  "run_id": "measured2",
+  "device": "samsung SM-A256B",
+  "fingerprint": "samsung\/a25xeea\/a25x:16\/BP4A.251205.006\/A256BXXSEEZH9:user\/release-keys",
+  "api": 36,
+  "abi": [
+    "arm64-v8a",
+    "armeabi-v7a",
+    "armeabi"
+  ],
+  "sqlite_version": "3.44.5",
+  "physical": true,
+  "debuggable": false,
+  "application_id": "com.example.citygame.benchmark",
+  "catalog_sha256": "96ae16677e03906cb5052a2a8f0535464ec1a832624bc3c47e1c3d4a3df89211",
+  "catalog_version": "stage3-difficulty-v1",
+  "rules_version": "russian-stage2-v1",
+  "seed": 7007,
+  "warmup_passes": 5,
+  "measured_passes": 30,
+  "percentile_method": "nearest-rank; ceil(p*n), 1-based",
+  "asset_and_installed_bytes": 7823360,
+  "setup": {
+    "first_install_total_ns": 2801274114,
+    "first_install_phases_ns": {
+      "manifest": 1170116,
+      "copy": 98034693,
+      "asset_hash": 16804577,
+      "validation": 375223769,
+      "prepare": 2301038768,
+      "open": 822116
+    },
+    "reopen_same_process_total_ns": 2219766960,
+    "reopen_phases_ns": {
+      "manifest": 2315923,
+      "installed_hash": 10989423,
+      "open": 823616,
+      "validation": 379879500,
+      "prepare": 1824988230
+    },
+    "cached_get_or_open_raw_ns": [
+      61346,
+      3000,
+      923,
+      692,
+      653,
+      615,
+      615,
+      616,
+      577,
+      538,
+      577,
+      576,
+      539,
+      539,
+      539,
+      538,
+      539,
+      577,
+      538,
+      538,
+      538,
+      539,
+      538,
+      538,
+      538,
+      538,
+      577,
+      538,
+      538,
+      577
+    ]
+  },
+  "summary": {
+    "exact": {
+      "samples": 2400,
+      "p50_ns": 10807,
+      "p95_ns": 87654
+    },
+    "exact\/d1_2210247": {
+      "samples": 30,
+      "p50_ns": 68654,
+      "p95_ns": 269538
+    },
+    "exact\/d1_160196": {
+      "samples": 30,
+      "p50_ns": 27884,
+      "p95_ns": 108154
+    },
+    "exact\/d1_3687925": {
+      "samples": 30,
+      "p50_ns": 11192,
+      "p95_ns": 1543961
+    },
+    "exact\/d1_1260086": {
+      "samples": 30,
+      "p50_ns": 10462,
+      "p95_ns": 107461
+    },
+    "exact\/d1_1673820": {
+      "samples": 30,
+      "p50_ns": 7808,
+      "p95_ns": 74769
+    },
+    "exact\/d1_515003": {
+      "samples": 30,
+      "p50_ns": 11462,
+      "p95_ns": 79962
+    },
+    "exact\/d1_2033467": {
+      "samples": 30,
+      "p50_ns": 8539,
+      "p95_ns": 81615
+    },
+    "exact\/d1_1526384": {
+      "samples": 30,
+      "p50_ns": 8693,
+      "p95_ns": 87846
+    },
+    "exact\/d1_479561": {
+      "samples": 30,
+      "p50_ns": 6538,
+      "p95_ns": 110347
+    },
+    "exact\/d1_1512569": {
+      "samples": 30,
+      "p50_ns": 10000,
+      "p95_ns": 76577
+    },
+    "exact\/d1_316541": {
+      "samples": 30,
+      "p50_ns": 10500,
+      "p95_ns": 79462
+    },
+    "exact\/d1_88319": {
+      "samples": 30,
+      "p50_ns": 8846,
+      "p95_ns": 137500
+    },
+    "exact\/d1_3600949": {
+      "samples": 30,
+      "p50_ns": 11808,
+      "p95_ns": 128769
+    },
+    "exact\/d1_2036581": {
+      "samples": 30,
+      "p50_ns": 8654,
+      "p95_ns": 91577
+    },
+    "exact\/d1_1833747": {
+      "samples": 30,
+      "p50_ns": 9038,
+      "p95_ns": 59654
+    },
+    "exact\/d1_2112923": {
+      "samples": 30,
+      "p50_ns": 9423,
+      "p95_ns": 59461
+    },
+    "exact\/d1_2464470": {
+      "samples": 30,
+      "p50_ns": 9000,
+      "p95_ns": 76500
+    },
+    "exact\/d1_1787093": {
+      "samples": 30,
+      "p50_ns": 9347,
+      "p95_ns": 77808
+    },
+    "exact\/d1_683844": {
+      "samples": 30,
+      "p50_ns": 8846,
+      "p95_ns": 64500
+    },
+    "exact\/d1_1866923": {
+      "samples": 30,
+      "p50_ns": 8269,
+      "p95_ns": 93731
+    },
+    "exact\/d2_2751738": {
+      "samples": 30,
+      "p50_ns": 9846,
+      "p95_ns": 90346
+    },
+    "exact\/d2_2033196": {
+      "samples": 30,
+      "p50_ns": 9885,
+      "p95_ns": 43538
+    },
+    "exact\/d2_746425": {
+      "samples": 30,
+      "p50_ns": 9307,
+      "p95_ns": 106193
+    },
+    "exact\/d2_553399": {
+      "samples": 30,
+      "p50_ns": 14423,
+      "p95_ns": 87653
+    },
+    "exact\/d2_11611487": {
+      "samples": 30,
+      "p50_ns": 9692,
+      "p95_ns": 203154
+    },
+    "exact\/d2_1605239": {
+      "samples": 30,
+      "p50_ns": 9346,
+      "p95_ns": 149307
+    },
+    "exact\/d2_2346229": {
+      "samples": 30,
+      "p50_ns": 8462,
+      "p95_ns": 87654
+    },
+    "exact\/d2_1871871": {
+      "samples": 30,
+      "p50_ns": 7269,
+      "p95_ns": 70077
+    },
+    "exact\/d2_311073": {
+      "samples": 30,
+      "p50_ns": 9154,
+      "p95_ns": 72577
+    },
+    "exact\/d2_1650527": {
+      "samples": 30,
+      "p50_ns": 7653,
+      "p95_ns": 70577
+    },
+    "exact\/d2_747323": {
+      "samples": 30,
+      "p50_ns": 9423,
+      "p95_ns": 64462
+    },
+    "exact\/d2_1797264": {
+      "samples": 30,
+      "p50_ns": 8038,
+      "p95_ns": 67962
+    },
+    "exact\/d2_379303": {
+      "samples": 30,
+      "p50_ns": 11423,
+      "p95_ns": 84500
+    },
+    "exact\/d2_601294": {
+      "samples": 30,
+      "p50_ns": 6230,
+      "p95_ns": 64885
+    },
+    "exact\/d2_1849429": {
+      "samples": 30,
+      "p50_ns": 8192,
+      "p95_ns": 72616
+    },
+    "exact\/d2_3530870": {
+      "samples": 30,
+      "p50_ns": 10846,
+      "p95_ns": 83462
+    },
+    "exact\/d2_13631351": {
+      "samples": 30,
+      "p50_ns": 12500,
+      "p95_ns": 43269
+    },
+    "exact\/d2_11071717": {
+      "samples": 30,
+      "p50_ns": 7923,
+      "p95_ns": 61077
+    },
+    "exact\/d2_547523": {
+      "samples": 30,
+      "p50_ns": 8577,
+      "p95_ns": 78269
+    },
+    "exact\/d2_1729564": {
+      "samples": 30,
+      "p50_ns": 9461,
+      "p95_ns": 74192
+    },
+    "exact\/d3_13512674": {
+      "samples": 30,
+      "p50_ns": 9462,
+      "p95_ns": 69731
+    },
+    "exact\/d3_3186607": {
+      "samples": 30,
+      "p50_ns": 9654,
+      "p95_ns": 89693
+    },
+    "exact\/d3_3197728": {
+      "samples": 30,
+      "p50_ns": 11115,
+      "p95_ns": 109500
+    },
+    "exact\/d3_1283465": {
+      "samples": 30,
+      "p50_ns": 9154,
+      "p95_ns": 81115
+    },
+    "exact\/d3_475777": {
+      "samples": 30,
+      "p50_ns": 10423,
+      "p95_ns": 85807
+    },
+    "exact\/d3_1256451": {
+      "samples": 30,
+      "p50_ns": 8615,
+      "p95_ns": 93385
+    },
+    "exact\/d3_2358738": {
+      "samples": 30,
+      "p50_ns": 8731,
+      "p95_ns": 81192
+    },
+    "exact\/d3_4504476": {
+      "samples": 30,
+      "p50_ns": 10038,
+      "p95_ns": 59423
+    },
+    "exact\/d3_2979783": {
+      "samples": 30,
+      "p50_ns": 12154,
+      "p95_ns": 75116
+    },
+    "exact\/d3_3399506": {
+      "samples": 30,
+      "p50_ns": 8653,
+      "p95_ns": 64193
+    },
+    "exact\/d3_522470": {
+      "samples": 30,
+      "p50_ns": 10384,
+      "p95_ns": 88846
+    },
+    "exact\/d3_494427": {
+      "samples": 30,
+      "p50_ns": 8692,
+      "p95_ns": 87730
+    },
+    "exact\/d3_3387604": {
+      "samples": 30,
+      "p50_ns": 9808,
+      "p95_ns": 67423
+    },
+    "exact\/d3_1266928": {
+      "samples": 30,
+      "p50_ns": 9424,
+      "p95_ns": 105270
+    },
+    "exact\/d3_3685823": {
+      "samples": 30,
+      "p50_ns": 24846,
+      "p95_ns": 98961
+    },
+    "exact\/d3_6951112": {
+      "samples": 30,
+      "p50_ns": 17538,
+      "p95_ns": 259269
+    },
+    "exact\/d3_2938323": {
+      "samples": 30,
+      "p50_ns": 13231,
+      "p95_ns": 103654
+    },
+    "exact\/d3_4563298": {
+      "samples": 30,
+      "p50_ns": 9615,
+      "p95_ns": 56500
+    },
+    "exact\/d3_1812728": {
+      "samples": 30,
+      "p50_ns": 8000,
+      "p95_ns": 77154
+    },
+    "exact\/d3_1514382": {
+      "samples": 30,
+      "p50_ns": 11308,
+      "p95_ns": 69462
+    },
+    "exact\/d4_3382867": {
+      "samples": 30,
+      "p50_ns": 6846,
+      "p95_ns": 67000
+    },
+    "exact\/d4_1185165": {
+      "samples": 30,
+      "p50_ns": 16576,
+      "p95_ns": 125115
+    },
+    "exact\/d4_4935582": {
+      "samples": 30,
+      "p50_ns": 13077,
+      "p95_ns": 1066116
+    },
+    "exact\/d4_5142109": {
+      "samples": 30,
+      "p50_ns": 12308,
+      "p95_ns": 88424
+    },
+    "exact\/d4_5781087": {
+      "samples": 30,
+      "p50_ns": 18000,
+      "p95_ns": 97346
+    },
+    "exact\/d4_4589446": {
+      "samples": 30,
+      "p50_ns": 12576,
+      "p95_ns": 527923
+    },
+    "exact\/d4_5020859": {
+      "samples": 30,
+      "p50_ns": 9807,
+      "p95_ns": 97347
+    },
+    "exact\/d4_6173508": {
+      "samples": 30,
+      "p50_ns": 11846,
+      "p95_ns": 134269
+    },
+    "exact\/d4_2865560": {
+      "samples": 30,
+      "p50_ns": 15423,
+      "p95_ns": 98077
+    },
+    "exact\/d4_2968749": {
+      "samples": 30,
+      "p50_ns": 13270,
+      "p95_ns": 78654
+    },
+    "exact\/d4_4740214": {
+      "samples": 30,
+      "p50_ns": 8077,
+      "p95_ns": 58500
+    },
+    "exact\/d4_2661708": {
+      "samples": 30,
+      "p50_ns": 8500,
+      "p95_ns": 84500
+    },
+    "exact\/d4_4560303": {
+      "samples": 30,
+      "p50_ns": 9884,
+      "p95_ns": 54384
+    },
+    "exact\/d4_3466696": {
+      "samples": 30,
+      "p50_ns": 9000,
+      "p95_ns": 235230
+    },
+    "exact\/d4_5101848": {
+      "samples": 30,
+      "p50_ns": 23962,
+      "p95_ns": 137962
+    },
+    "exact\/d4_2652505": {
+      "samples": 30,
+      "p50_ns": 11577,
+      "p95_ns": 81923
+    },
+    "exact\/d4_4701659": {
+      "samples": 30,
+      "p50_ns": 8500,
+      "p95_ns": 46077
+    },
+    "exact\/d4_2760634": {
+      "samples": 30,
+      "p50_ns": 11307,
+      "p95_ns": 81115
+    },
+    "exact\/d4_3534094": {
+      "samples": 30,
+      "p50_ns": 9346,
+      "p95_ns": 66038
+    },
+    "exact\/d4_3002172": {
+      "samples": 30,
+      "p50_ns": 10770,
+      "p95_ns": 54769
+    },
+    "fuzzy": {
+      "samples": 2400,
+      "p50_ns": 3238423,
+      "p95_ns": 6059461
+    },
+    "fuzzy\/d1_2210247": {
+      "samples": 30,
+      "p50_ns": 3213192,
+      "p95_ns": 8923885
+    },
+    "fuzzy\/d1_160196": {
+      "samples": 30,
+      "p50_ns": 3119039,
+      "p95_ns": 10798115
+    },
+    "fuzzy\/d1_3687925": {
+      "samples": 30,
+      "p50_ns": 2202962,
+      "p95_ns": 7322269
+    },
+    "fuzzy\/d1_1260086": {
+      "samples": 30,
+      "p50_ns": 2612884,
+      "p95_ns": 7686846
+    },
+    "fuzzy\/d1_1673820": {
+      "samples": 30,
+      "p50_ns": 3159461,
+      "p95_ns": 15514462
+    },
+    "fuzzy\/d1_515003": {
+      "samples": 30,
+      "p50_ns": 5533039,
+      "p95_ns": 14371730
+    },
+    "fuzzy\/d1_2033467": {
+      "samples": 30,
+      "p50_ns": 3070269,
+      "p95_ns": 12874616
+    },
+    "fuzzy\/d1_1526384": {
+      "samples": 30,
+      "p50_ns": 3069654,
+      "p95_ns": 10931154
+    },
+    "fuzzy\/d1_479561": {
+      "samples": 30,
+      "p50_ns": 27538,
+      "p95_ns": 182962
+    },
+    "fuzzy\/d1_1512569": {
+      "samples": 30,
+      "p50_ns": 3342231,
+      "p95_ns": 11572923
+    },
+    "fuzzy\/d1_316541": {
+      "samples": 30,
+      "p50_ns": 4906077,
+      "p95_ns": 14874807
+    },
+    "fuzzy\/d1_88319": {
+      "samples": 30,
+      "p50_ns": 3266615,
+      "p95_ns": 13287346
+    },
+    "fuzzy\/d1_3600949": {
+      "samples": 30,
+      "p50_ns": 3229846,
+      "p95_ns": 8324577
+    },
+    "fuzzy\/d1_2036581": {
+      "samples": 30,
+      "p50_ns": 3307846,
+      "p95_ns": 4998730
+    },
+    "fuzzy\/d1_1833747": {
+      "samples": 30,
+      "p50_ns": 3136384,
+      "p95_ns": 3714115
+    },
+    "fuzzy\/d1_2112923": {
+      "samples": 30,
+      "p50_ns": 5326807,
+      "p95_ns": 9222807
+    },
+    "fuzzy\/d1_2464470": {
+      "samples": 30,
+      "p50_ns": 2420654,
+      "p95_ns": 3209538
+    },
+    "fuzzy\/d1_1787093": {
+      "samples": 30,
+      "p50_ns": 2853077,
+      "p95_ns": 3407038
+    },
+    "fuzzy\/d1_683844": {
+      "samples": 30,
+      "p50_ns": 2928654,
+      "p95_ns": 3322769
+    },
+    "fuzzy\/d1_1866923": {
+      "samples": 30,
+      "p50_ns": 2927577,
+      "p95_ns": 3131577
+    },
+    "fuzzy\/d2_2751738": {
+      "samples": 30,
+      "p50_ns": 5273231,
+      "p95_ns": 5514192
+    },
+    "fuzzy\/d2_2033196": {
+      "samples": 30,
+      "p50_ns": 4258577,
+      "p95_ns": 4385615
+    },
+    "fuzzy\/d2_746425": {
+      "samples": 30,
+      "p50_ns": 5035884,
+      "p95_ns": 5168616
+    },
+    "fuzzy\/d2_553399": {
+      "samples": 30,
+      "p50_ns": 1649692,
+      "p95_ns": 1791846
+    },
+    "fuzzy\/d2_11611487": {
+      "samples": 30,
+      "p50_ns": 5370308,
+      "p95_ns": 5509500
+    },
+    "fuzzy\/d2_1605239": {
+      "samples": 30,
+      "p50_ns": 5069039,
+      "p95_ns": 5287924
+    },
+    "fuzzy\/d2_2346229": {
+      "samples": 30,
+      "p50_ns": 3288692,
+      "p95_ns": 3633385
+    },
+    "fuzzy\/d2_1871871": {
+      "samples": 30,
+      "p50_ns": 5228269,
+      "p95_ns": 5566654
+    },
+    "fuzzy\/d2_311073": {
+      "samples": 30,
+      "p50_ns": 3079615,
+      "p95_ns": 3386154
+    },
+    "fuzzy\/d2_1650527": {
+      "samples": 30,
+      "p50_ns": 4394462,
+      "p95_ns": 4695462
+    },
+    "fuzzy\/d2_747323": {
+      "samples": 30,
+      "p50_ns": 3211769,
+      "p95_ns": 3564000
+    },
+    "fuzzy\/d2_1797264": {
+      "samples": 30,
+      "p50_ns": 3275385,
+      "p95_ns": 3653654
+    },
+    "fuzzy\/d2_379303": {
+      "samples": 30,
+      "p50_ns": 2967308,
+      "p95_ns": 3218770
+    },
+    "fuzzy\/d2_601294": {
+      "samples": 30,
+      "p50_ns": 2470500,
+      "p95_ns": 2703769
+    },
+    "fuzzy\/d2_1849429": {
+      "samples": 30,
+      "p50_ns": 1898885,
+      "p95_ns": 2153616
+    },
+    "fuzzy\/d2_3530870": {
+      "samples": 30,
+      "p50_ns": 3595000,
+      "p95_ns": 3803539
+    },
+    "fuzzy\/d2_13631351": {
+      "samples": 30,
+      "p50_ns": 3578885,
+      "p95_ns": 3942500
+    },
+    "fuzzy\/d2_11071717": {
+      "samples": 30,
+      "p50_ns": 3214269,
+      "p95_ns": 15954769
+    },
+    "fuzzy\/d2_547523": {
+      "samples": 30,
+      "p50_ns": 2025308,
+      "p95_ns": 7582270
+    },
+    "fuzzy\/d2_1729564": {
+      "samples": 30,
+      "p50_ns": 3352039,
+      "p95_ns": 11006192
+    },
+    "fuzzy\/d3_13512674": {
+      "samples": 30,
+      "p50_ns": 3086462,
+      "p95_ns": 12776885
+    },
+    "fuzzy\/d3_3186607": {
+      "samples": 30,
+      "p50_ns": 4982846,
+      "p95_ns": 16296192
+    },
+    "fuzzy\/d3_3197728": {
+      "samples": 30,
+      "p50_ns": 4535731,
+      "p95_ns": 13906500
+    },
+    "fuzzy\/d3_1283465": {
+      "samples": 30,
+      "p50_ns": 5684423,
+      "p95_ns": 15308577
+    },
+    "fuzzy\/d3_475777": {
+      "samples": 30,
+      "p50_ns": 4708115,
+      "p95_ns": 16789769
+    },
+    "fuzzy\/d3_1256451": {
+      "samples": 30,
+      "p50_ns": 3438269,
+      "p95_ns": 11570077
+    },
+    "fuzzy\/d3_2358738": {
+      "samples": 30,
+      "p50_ns": 3390692,
+      "p95_ns": 11435461
+    },
+    "fuzzy\/d3_4504476": {
+      "samples": 30,
+      "p50_ns": 4315385,
+      "p95_ns": 13309385
+    },
+    "fuzzy\/d3_2979783": {
+      "samples": 30,
+      "p50_ns": 2054077,
+      "p95_ns": 10233038
+    },
+    "fuzzy\/d3_3399506": {
+      "samples": 30,
+      "p50_ns": 3523077,
+      "p95_ns": 10677616
+    },
+    "fuzzy\/d3_522470": {
+      "samples": 30,
+      "p50_ns": 3115808,
+      "p95_ns": 3968308
+    },
+    "fuzzy\/d3_494427": {
+      "samples": 30,
+      "p50_ns": 2942115,
+      "p95_ns": 3737846
+    },
+    "fuzzy\/d3_3387604": {
+      "samples": 30,
+      "p50_ns": 5089654,
+      "p95_ns": 5468923
+    },
+    "fuzzy\/d3_1266928": {
+      "samples": 30,
+      "p50_ns": 3238423,
+      "p95_ns": 6059615
+    },
+    "fuzzy\/d3_3685823": {
+      "samples": 30,
+      "p50_ns": 5620269,
+      "p95_ns": 6315770
+    },
+    "fuzzy\/d3_6951112": {
+      "samples": 30,
+      "p50_ns": 2577538,
+      "p95_ns": 2868961
+    },
+    "fuzzy\/d3_2938323": {
+      "samples": 30,
+      "p50_ns": 2968039,
+      "p95_ns": 3136192
+    },
+    "fuzzy\/d3_4563298": {
+      "samples": 30,
+      "p50_ns": 3079231,
+      "p95_ns": 3233500
+    },
+    "fuzzy\/d3_1812728": {
+      "samples": 30,
+      "p50_ns": 3131077,
+      "p95_ns": 3265769
+    },
+    "fuzzy\/d3_1514382": {
+      "samples": 30,
+      "p50_ns": 2926500,
+      "p95_ns": 2995846
+    },
+    "fuzzy\/d4_3382867": {
+      "samples": 30,
+      "p50_ns": 3147347,
+      "p95_ns": 3247500
+    },
+    "fuzzy\/d4_1185165": {
+      "samples": 30,
+      "p50_ns": 5367462,
+      "p95_ns": 5478231
+    },
+    "fuzzy\/d4_4935582": {
+      "samples": 30,
+      "p50_ns": 4229923,
+      "p95_ns": 4396846
+    },
+    "fuzzy\/d4_5142109": {
+      "samples": 30,
+      "p50_ns": 3476846,
+      "p95_ns": 3690539
+    },
+    "fuzzy\/d4_5781087": {
+      "samples": 30,
+      "p50_ns": 1910192,
+      "p95_ns": 2183077
+    },
+    "fuzzy\/d4_4589446": {
+      "samples": 30,
+      "p50_ns": 2245731,
+      "p95_ns": 2527307
+    },
+    "fuzzy\/d4_5020859": {
+      "samples": 30,
+      "p50_ns": 3223308,
+      "p95_ns": 3610385
+    },
+    "fuzzy\/d4_6173508": {
+      "samples": 30,
+      "p50_ns": 2602884,
+      "p95_ns": 2855731
+    },
+    "fuzzy\/d4_2865560": {
+      "samples": 30,
+      "p50_ns": 1618346,
+      "p95_ns": 1921308
+    },
+    "fuzzy\/d4_2968749": {
+      "samples": 30,
+      "p50_ns": 1763577,
+      "p95_ns": 2037115
+    },
+    "fuzzy\/d4_4740214": {
+      "samples": 30,
+      "p50_ns": 3288846,
+      "p95_ns": 3673154
+    },
+    "fuzzy\/d4_2661708": {
+      "samples": 30,
+      "p50_ns": 24730,
+      "p95_ns": 31269
+    },
+    "fuzzy\/d4_4560303": {
+      "samples": 30,
+      "p50_ns": 5204115,
+      "p95_ns": 5501500
+    },
+    "fuzzy\/d4_3466696": {
+      "samples": 30,
+      "p50_ns": 3320885,
+      "p95_ns": 3635077
+    },
+    "fuzzy\/d4_5101848": {
+      "samples": 30,
+      "p50_ns": 2946270,
+      "p95_ns": 3208384
+    },
+    "fuzzy\/d4_2652505": {
+      "samples": 30,
+      "p50_ns": 3148730,
+      "p95_ns": 3534731
+    },
+    "fuzzy\/d4_4701659": {
+      "samples": 30,
+      "p50_ns": 2944615,
+      "p95_ns": 3172770
+    },
+    "fuzzy\/d4_2760634": {
+      "samples": 30,
+      "p50_ns": 3175653,
+      "p95_ns": 3542539
+    },
+    "fuzzy\/d4_3534094": {
+      "samples": 30,
+      "p50_ns": 5431154,
+      "p95_ns": 16041039
+    },
+    "fuzzy\/d4_3002172": {
+      "samples": 30,
+      "p50_ns": 4250500,
+      "p95_ns": 14181923
+    },
+    "sql_candidates": {
+      "samples": 480,
+      "p50_ns": 300885,
+      "p95_ns": 125859423
+    },
+    "sql_candidates\/d1_initial": {
+      "samples": 30,
+      "p50_ns": 8936192,
+      "p95_ns": 9487462
+    },
+    "hashset_contains": {
+      "samples": 1920,
+      "p50_ns": 4192,
+      "p95_ns": 1164654
+    },
+    "hashset_contains\/d1_initial_used0": {
+      "samples": 30,
+      "p50_ns": 75154,
+      "p95_ns": 115654
+    },
+    "ai_choice": {
+      "samples": 1920,
+      "p50_ns": 269308,
+      "p95_ns": 130342616
+    },
+    "ai_choice\/d1_initial_used0": {
+      "samples": 30,
+      "p50_ns": 8988000,
+      "p95_ns": 10908116
+    },
+    "hashset_contains\/d1_initial_used50": {
+      "samples": 30,
+      "p50_ns": 85615,
+      "p95_ns": 125962
+    },
+    "ai_choice\/d1_initial_used50": {
+      "samples": 30,
+      "p50_ns": 8782076,
+      "p95_ns": 10757270
+    },
+    "hashset_contains\/d1_initial_used95": {
+      "samples": 30,
+      "p50_ns": 78000,
+      "p95_ns": 115038
+    },
+    "ai_choice\/d1_initial_used95": {
+      "samples": 30,
+      "p50_ns": 8681577,
+      "p95_ns": 9783038
+    },
+    "hashset_contains\/d1_initial_used100": {
+      "samples": 30,
+      "p50_ns": 63731,
+      "p95_ns": 90846
+    },
+    "ai_choice\/d1_initial_used100": {
+      "samples": 30,
+      "p50_ns": 8612384,
+      "p95_ns": 9518808
+    },
+    "sql_candidates\/d1_к": {
+      "samples": 30,
+      "p50_ns": 316423,
+      "p95_ns": 382231
+    },
+    "hashset_contains\/d1_к_used0": {
+      "samples": 30,
+      "p50_ns": 4692,
+      "p95_ns": 6077
+    },
+    "ai_choice\/d1_к_used0": {
+      "samples": 30,
+      "p50_ns": 327808,
+      "p95_ns": 384384
+    },
+    "hashset_contains\/d1_к_used50": {
+      "samples": 30,
+      "p50_ns": 5884,
+      "p95_ns": 7193
+    },
+    "ai_choice\/d1_к_used50": {
+      "samples": 30,
+      "p50_ns": 326693,
+      "p95_ns": 391346
+    },
+    "hashset_contains\/d1_к_used95": {
+      "samples": 30,
+      "p50_ns": 5885,
+      "p95_ns": 7654
+    },
+    "ai_choice\/d1_к_used95": {
+      "samples": 30,
+      "p50_ns": 326616,
+      "p95_ns": 390307
+    },
+    "hashset_contains\/d1_к_used100": {
+      "samples": 30,
+      "p50_ns": 5385,
+      "p95_ns": 6769
+    },
+    "ai_choice\/d1_к_used100": {
+      "samples": 30,
+      "p50_ns": 275731,
+      "p95_ns": 368077
+    },
+    "sql_candidates\/d1_щ": {
+      "samples": 30,
+      "p50_ns": 89115,
+      "p95_ns": 105692
+    },
+    "hashset_contains\/d1_щ_used0": {
+      "samples": 30,
+      "p50_ns": 1384,
+      "p95_ns": 1885
+    },
+    "ai_choice\/d1_щ_used0": {
+      "samples": 30,
+      "p50_ns": 93500,
+      "p95_ns": 107385
+    },
+    "hashset_contains\/d1_щ_used50": {
+      "samples": 30,
+      "p50_ns": 1423,
+      "p95_ns": 1808
+    },
+    "ai_choice\/d1_щ_used50": {
+      "samples": 30,
+      "p50_ns": 93308,
+      "p95_ns": 110462
+    },
+    "hashset_contains\/d1_щ_used95": {
+      "samples": 30,
+      "p50_ns": 1423,
+      "p95_ns": 1885
+    },
+    "ai_choice\/d1_щ_used95": {
+      "samples": 30,
+      "p50_ns": 94962,
+      "p95_ns": 104308
+    },
+    "hashset_contains\/d1_щ_used100": {
+      "samples": 30,
+      "p50_ns": 1462,
+      "p95_ns": 1962
+    },
+    "ai_choice\/d1_щ_used100": {
+      "samples": 30,
+      "p50_ns": 95308,
+      "p95_ns": 108347
+    },
+    "sql_candidates\/d1_ъ": {
+      "samples": 30,
+      "p50_ns": 77923,
+      "p95_ns": 90115
+    },
+    "hashset_contains\/d1_ъ_used0": {
+      "samples": 30,
+      "p50_ns": 1423,
+      "p95_ns": 2115
+    },
+    "ai_choice\/d1_ъ_used0": {
+      "samples": 30,
+      "p50_ns": 82038,
+      "p95_ns": 90461
+    },
+    "hashset_contains\/d1_ъ_used50": {
+      "samples": 30,
+      "p50_ns": 1500,
+      "p95_ns": 2116
+    },
+    "ai_choice\/d1_ъ_used50": {
+      "samples": 30,
+      "p50_ns": 81115,
+      "p95_ns": 94308
+    },
+    "hashset_contains\/d1_ъ_used95": {
+      "samples": 30,
+      "p50_ns": 1538,
+      "p95_ns": 1923
+    },
+    "ai_choice\/d1_ъ_used95": {
+      "samples": 30,
+      "p50_ns": 81154,
+      "p95_ns": 90423
+    },
+    "hashset_contains\/d1_ъ_used100": {
+      "samples": 30,
+      "p50_ns": 1500,
+      "p95_ns": 1923
+    },
+    "ai_choice\/d1_ъ_used100": {
+      "samples": 30,
+      "p50_ns": 80538,
+      "p95_ns": 103077
+    },
+    "sql_candidates\/d2_initial": {
+      "samples": 30,
+      "p50_ns": 17120500,
+      "p95_ns": 19157154
+    },
+    "hashset_contains\/d2_initial_used0": {
+      "samples": 30,
+      "p50_ns": 216192,
+      "p95_ns": 262692
+    },
+    "ai_choice\/d2_initial_used0": {
+      "samples": 30,
+      "p50_ns": 17411231,
+      "p95_ns": 18591462
+    },
+    "hashset_contains\/d2_initial_used50": {
+      "samples": 30,
+      "p50_ns": 267193,
+      "p95_ns": 352115
+    },
+    "ai_choice\/d2_initial_used50": {
+      "samples": 30,
+      "p50_ns": 17769231,
+      "p95_ns": 19557846
+    },
+    "hashset_contains\/d2_initial_used95": {
+      "samples": 30,
+      "p50_ns": 254539,
+      "p95_ns": 298500
+    },
+    "ai_choice\/d2_initial_used95": {
+      "samples": 30,
+      "p50_ns": 17368808,
+      "p95_ns": 17753193
+    },
+    "hashset_contains\/d2_initial_used100": {
+      "samples": 30,
+      "p50_ns": 262923,
+      "p95_ns": 319500
+    },
+    "ai_choice\/d2_initial_used100": {
+      "samples": 30,
+      "p50_ns": 17508808,
+      "p95_ns": 18433192
+    },
+    "sql_candidates\/d2_к": {
+      "samples": 30,
+      "p50_ns": 1397654,
+      "p95_ns": 1945154
+    },
+    "hashset_contains\/d2_к_used0": {
+      "samples": 30,
+      "p50_ns": 22116,
+      "p95_ns": 40846
+    },
+    "ai_choice\/d2_к_used0": {
+      "samples": 30,
+      "p50_ns": 1395193,
+      "p95_ns": 1974346
+    },
+    "hashset_contains\/d2_к_used50": {
+      "samples": 30,
+      "p50_ns": 27577,
+      "p95_ns": 42077
+    },
+    "ai_choice\/d2_к_used50": {
+      "samples": 30,
+      "p50_ns": 1401654,
+      "p95_ns": 1974307
+    },
+    "hashset_contains\/d2_к_used95": {
+      "samples": 30,
+      "p50_ns": 26154,
+      "p95_ns": 38807
+    },
+    "ai_choice\/d2_к_used95": {
+      "samples": 30,
+      "p50_ns": 1432000,
+      "p95_ns": 2048154
+    },
+    "hashset_contains\/d2_к_used100": {
+      "samples": 30,
+      "p50_ns": 25500,
+      "p95_ns": 37269
+    },
+    "ai_choice\/d2_к_used100": {
+      "samples": 30,
+      "p50_ns": 1424346,
+      "p95_ns": 2063808
+    },
+    "sql_candidates\/d2_щ": {
+      "samples": 30,
+      "p50_ns": 96730,
+      "p95_ns": 172884
+    },
+    "hashset_contains\/d2_щ_used0": {
+      "samples": 30,
+      "p50_ns": 1384,
+      "p95_ns": 1962
+    },
+    "ai_choice\/d2_щ_used0": {
+      "samples": 30,
+      "p50_ns": 102807,
+      "p95_ns": 123731
+    },
+    "hashset_contains\/d2_щ_used50": {
+      "samples": 30,
+      "p50_ns": 1462,
+      "p95_ns": 2346
+    },
+    "ai_choice\/d2_щ_used50": {
+      "samples": 30,
+      "p50_ns": 102885,
+      "p95_ns": 123116
+    },
+    "hashset_contains\/d2_щ_used95": {
+      "samples": 30,
+      "p50_ns": 1462,
+      "p95_ns": 2500
+    },
+    "ai_choice\/d2_щ_used95": {
+      "samples": 30,
+      "p50_ns": 102038,
+      "p95_ns": 184308
+    },
+    "hashset_contains\/d2_щ_used100": {
+      "samples": 30,
+      "p50_ns": 1461,
+      "p95_ns": 2346
+    },
+    "ai_choice\/d2_щ_used100": {
+      "samples": 30,
+      "p50_ns": 103846,
+      "p95_ns": 115961
+    },
+    "sql_candidates\/d2_ъ": {
+      "samples": 30,
+      "p50_ns": 77308,
+      "p95_ns": 91654
+    },
+    "hashset_contains\/d2_ъ_used0": {
+      "samples": 30,
+      "p50_ns": 1385,
+      "p95_ns": 1846
+    },
+    "ai_choice\/d2_ъ_used0": {
+      "samples": 30,
+      "p50_ns": 79577,
+      "p95_ns": 100616
+    },
+    "hashset_contains\/d2_ъ_used50": {
+      "samples": 30,
+      "p50_ns": 1423,
+      "p95_ns": 1654
+    },
+    "ai_choice\/d2_ъ_used50": {
+      "samples": 30,
+      "p50_ns": 78769,
+      "p95_ns": 87539
+    },
+    "hashset_contains\/d2_ъ_used95": {
+      "samples": 30,
+      "p50_ns": 1462,
+      "p95_ns": 2039
+    },
+    "ai_choice\/d2_ъ_used95": {
+      "samples": 30,
+      "p50_ns": 79000,
+      "p95_ns": 87039
+    },
+    "hashset_contains\/d2_ъ_used100": {
+      "samples": 30,
+      "p50_ns": 1423,
+      "p95_ns": 1808
+    },
+    "ai_choice\/d2_ъ_used100": {
+      "samples": 30,
+      "p50_ns": 78923,
+      "p95_ns": 91538
+    },
+    "sql_candidates\/d3_initial": {
+      "samples": 30,
+      "p50_ns": 49978154,
+      "p95_ns": 52190576
+    },
+    "hashset_contains\/d3_initial_used0": {
+      "samples": 30,
+      "p50_ns": 538654,
+      "p95_ns": 618000
+    },
+    "ai_choice\/d3_initial_used0": {
+      "samples": 30,
+      "p50_ns": 50657808,
+      "p95_ns": 52169308
+    },
+    "hashset_contains\/d3_initial_used50": {
+      "samples": 30,
+      "p50_ns": 808346,
+      "p95_ns": 947269
+    },
+    "ai_choice\/d3_initial_used50": {
+      "samples": 30,
+      "p50_ns": 52864538,
+      "p95_ns": 54997885
+    },
+    "hashset_contains\/d3_initial_used95": {
+      "samples": 30,
+      "p50_ns": 933038,
+      "p95_ns": 1180923
+    },
+    "ai_choice\/d3_initial_used95": {
+      "samples": 30,
+      "p50_ns": 53299923,
+      "p95_ns": 56061962
+    },
+    "hashset_contains\/d3_initial_used100": {
+      "samples": 30,
+      "p50_ns": 979730,
+      "p95_ns": 1226269
+    },
+    "ai_choice\/d3_initial_used100": {
+      "samples": 30,
+      "p50_ns": 53436846,
+      "p95_ns": 55914538
+    },
+    "sql_candidates\/d3_к": {
+      "samples": 30,
+      "p50_ns": 5049231,
+      "p95_ns": 5751077
+    },
+    "hashset_contains\/d3_к_used0": {
+      "samples": 30,
+      "p50_ns": 93731,
+      "p95_ns": 177846
+    },
+    "ai_choice\/d3_к_used0": {
+      "samples": 30,
+      "p50_ns": 5302692,
+      "p95_ns": 6368077
+    },
+    "hashset_contains\/d3_к_used50": {
+      "samples": 30,
+      "p50_ns": 120308,
+      "p95_ns": 162308
+    },
+    "ai_choice\/d3_к_used50": {
+      "samples": 30,
+      "p50_ns": 5627539,
+      "p95_ns": 6017923
+    },
+    "hashset_contains\/d3_к_used95": {
+      "samples": 30,
+      "p50_ns": 110616,
+      "p95_ns": 144192
+    },
+    "ai_choice\/d3_к_used95": {
+      "samples": 30,
+      "p50_ns": 5380539,
+      "p95_ns": 6036038
+    },
+    "hashset_contains\/d3_к_used100": {
+      "samples": 30,
+      "p50_ns": 121307,
+      "p95_ns": 193923
+    },
+    "ai_choice\/d3_к_used100": {
+      "samples": 30,
+      "p50_ns": 5833000,
+      "p95_ns": 6177423
+    },
+    "sql_candidates\/d3_щ": {
+      "samples": 30,
+      "p50_ns": 123962,
+      "p95_ns": 187308
+    },
+    "hashset_contains\/d3_щ_used0": {
+      "samples": 30,
+      "p50_ns": 1846,
+      "p95_ns": 2461
+    },
+    "ai_choice\/d3_щ_used0": {
+      "samples": 30,
+      "p50_ns": 130230,
+      "p95_ns": 147115
+    },
+    "hashset_contains\/d3_щ_used50": {
+      "samples": 30,
+      "p50_ns": 2038,
+      "p95_ns": 2807
+    },
+    "ai_choice\/d3_щ_used50": {
+      "samples": 30,
+      "p50_ns": 126423,
+      "p95_ns": 144000
+    },
+    "hashset_contains\/d3_щ_used95": {
+      "samples": 30,
+      "p50_ns": 2000,
+      "p95_ns": 2461
+    },
+    "ai_choice\/d3_щ_used95": {
+      "samples": 30,
+      "p50_ns": 126538,
+      "p95_ns": 138923
+    },
+    "hashset_contains\/d3_щ_used100": {
+      "samples": 30,
+      "p50_ns": 2000,
+      "p95_ns": 2615
+    },
+    "ai_choice\/d3_щ_used100": {
+      "samples": 30,
+      "p50_ns": 123116,
+      "p95_ns": 134077
+    },
+    "sql_candidates\/d3_ъ": {
+      "samples": 30,
+      "p50_ns": 76538,
+      "p95_ns": 89000
+    },
+    "hashset_contains\/d3_ъ_used0": {
+      "samples": 30,
+      "p50_ns": 1269,
+      "p95_ns": 1769
+    },
+    "ai_choice\/d3_ъ_used0": {
+      "samples": 30,
+      "p50_ns": 79192,
+      "p95_ns": 94654
+    },
+    "hashset_contains\/d3_ъ_used50": {
+      "samples": 30,
+      "p50_ns": 1423,
+      "p95_ns": 2077
+    },
+    "ai_choice\/d3_ъ_used50": {
+      "samples": 30,
+      "p50_ns": 80616,
+      "p95_ns": 98500
+    },
+    "hashset_contains\/d3_ъ_used95": {
+      "samples": 30,
+      "p50_ns": 1539,
+      "p95_ns": 1961
+    },
+    "ai_choice\/d3_ъ_used95": {
+      "samples": 30,
+      "p50_ns": 81039,
+      "p95_ns": 88423
+    },
+    "hashset_contains\/d3_ъ_used100": {
+      "samples": 30,
+      "p50_ns": 1538,
+      "p95_ns": 1846
+    },
+    "ai_choice\/d3_ъ_used100": {
+      "samples": 30,
+      "p50_ns": 79730,
+      "p95_ns": 90077
+    },
+    "sql_candidates\/d4_initial": {
+      "samples": 30,
+      "p50_ns": 127512346,
+      "p95_ns": 175638192
+    },
+    "hashset_contains\/d4_initial_used0": {
+      "samples": 30,
+      "p50_ns": 786731,
+      "p95_ns": 879193
+    },
+    "ai_choice\/d4_initial_used0": {
+      "samples": 30,
+      "p50_ns": 129150693,
+      "p95_ns": 167916385
+    },
+    "hashset_contains\/d4_initial_used50": {
+      "samples": 30,
+      "p50_ns": 1919923,
+      "p95_ns": 2398307
+    },
+    "ai_choice\/d4_initial_used50": {
+      "samples": 30,
+      "p50_ns": 136240115,
+      "p95_ns": 157262193
+    },
+    "hashset_contains\/d4_initial_used95": {
+      "samples": 30,
+      "p50_ns": 2423539,
+      "p95_ns": 2926153
+    },
+    "ai_choice\/d4_initial_used95": {
+      "samples": 30,
+      "p50_ns": 136535000,
+      "p95_ns": 179487115
+    },
+    "hashset_contains\/d4_initial_used100": {
+      "samples": 30,
+      "p50_ns": 2536923,
+      "p95_ns": 2806539
+    },
+    "ai_choice\/d4_initial_used100": {
+      "samples": 30,
+      "p50_ns": 137330500,
+      "p95_ns": 156969077
+    },
+    "sql_candidates\/d4_к": {
+      "samples": 30,
+      "p50_ns": 12893116,
+      "p95_ns": 14186769
+    },
+    "hashset_contains\/d4_к_used0": {
+      "samples": 30,
+      "p50_ns": 179461,
+      "p95_ns": 258000
+    },
+    "ai_choice\/d4_к_used0": {
+      "samples": 30,
+      "p50_ns": 13161692,
+      "p95_ns": 13536577
+    },
+    "hashset_contains\/d4_к_used50": {
+      "samples": 30,
+      "p50_ns": 217730,
+      "p95_ns": 279385
+    },
+    "ai_choice\/d4_к_used50": {
+      "samples": 30,
+      "p50_ns": 13435615,
+      "p95_ns": 13868269
+    },
+    "hashset_contains\/d4_к_used95": {
+      "samples": 30,
+      "p50_ns": 232808,
+      "p95_ns": 295154
+    },
+    "ai_choice\/d4_к_used95": {
+      "samples": 30,
+      "p50_ns": 13490654,
+      "p95_ns": 13936654
+    },
+    "hashset_contains\/d4_к_used100": {
+      "samples": 30,
+      "p50_ns": 221346,
+      "p95_ns": 274424
+    },
+    "ai_choice\/d4_к_used100": {
+      "samples": 30,
+      "p50_ns": 13557423,
+      "p95_ns": 14291270
+    },
+    "sql_candidates\/d4_щ": {
+      "samples": 30,
+      "p50_ns": 148807,
+      "p95_ns": 166731
+    },
+    "hashset_contains\/d4_щ_used0": {
+      "samples": 30,
+      "p50_ns": 2384,
+      "p95_ns": 3154
+    },
+    "ai_choice\/d4_щ_used0": {
+      "samples": 30,
+      "p50_ns": 149846,
+      "p95_ns": 194654
+    },
+    "hashset_contains\/d4_щ_used50": {
+      "samples": 30,
+      "p50_ns": 2500,
+      "p95_ns": 3693
+    },
+    "ai_choice\/d4_щ_used50": {
+      "samples": 30,
+      "p50_ns": 147885,
+      "p95_ns": 199923
+    },
+    "hashset_contains\/d4_щ_used95": {
+      "samples": 30,
+      "p50_ns": 2385,
+      "p95_ns": 2731
+    },
+    "ai_choice\/d4_щ_used95": {
+      "samples": 30,
+      "p50_ns": 140885,
+      "p95_ns": 170270
+    },
+    "hashset_contains\/d4_щ_used100": {
+      "samples": 30,
+      "p50_ns": 2308,
+      "p95_ns": 3231
+    },
+    "ai_choice\/d4_щ_used100": {
+      "samples": 30,
+      "p50_ns": 149308,
+      "p95_ns": 161384
+    },
+    "sql_candidates\/d4_ъ": {
+      "samples": 30,
+      "p50_ns": 96884,
+      "p95_ns": 112692
+    },
+    "hashset_contains\/d4_ъ_used0": {
+      "samples": 30,
+      "p50_ns": 1385,
+      "p95_ns": 2577
+    },
+    "ai_choice\/d4_ъ_used0": {
+      "samples": 30,
+      "p50_ns": 109577,
+      "p95_ns": 135154
+    },
+    "hashset_contains\/d4_ъ_used50": {
+      "samples": 30,
+      "p50_ns": 808,
+      "p95_ns": 962
+    },
+    "ai_choice\/d4_ъ_used50": {
+      "samples": 30,
+      "p50_ns": 100807,
+      "p95_ns": 116846
+    },
+    "hashset_contains\/d4_ъ_used95": {
+      "samples": 30,
+      "p50_ns": 808,
+      "p95_ns": 1231
+    },
+    "ai_choice\/d4_ъ_used95": {
+      "samples": 30,
+      "p50_ns": 102000,
+      "p95_ns": 124077
+    },
+    "hashset_contains\/d4_ъ_used100": {
+      "samples": 30,
+      "p50_ns": 770,
+      "p95_ns": 1000
+    },
+    "ai_choice\/d4_ъ_used100": {
+      "samples": 30,
+      "p50_ns": 101346,
+      "p95_ns": 127654
+    }
+  },
+  "plans": [
+    {
+      "case": "d1_initial",
+      "sql": "SELECT cityId,displayName,difficulty,familiarityRank FROM city_names WHERE language=? AND isCanonical=1 AND difficulty<=?",
+      "args": [
+        "ru",
+        "1"
+      ],
+      "details": [
+        "SEARCH city_names USING INDEX idx_city_names_ai (language=?)"
+      ]
+    },
+    {
+      "case": "d1_к",
+      "sql": "SELECT cityId,displayName,difficulty,familiarityRank FROM city_names WHERE language=? AND isCanonical=1 AND firstLetter=? AND difficulty<=?",
+      "args": [
+        "ru",
+        "к",
+        "1"
+      ],
+      "details": [
+        "SEARCH city_names USING INDEX idx_city_names_ai (language=? AND firstLetter=? AND difficulty<?)"
+      ]
+    },
+    {
+      "case": "d1_щ",
+      "sql": "SELECT cityId,displayName,difficulty,familiarityRank FROM city_names WHERE language=? AND isCanonical=1 AND firstLetter=? AND difficulty<=?",
+      "args": [
+        "ru",
+        "щ",
+        "1"
+      ],
+      "details": [
+        "SEARCH city_names USING INDEX idx_city_names_ai (language=? AND firstLetter=? AND difficulty<?)"
+      ]
+    },
+    {
+      "case": "d1_ъ",
+      "sql": "SELECT cityId,displayName,difficulty,familiarityRank FROM city_names WHERE language=? AND isCanonical=1 AND firstLetter=? AND difficulty<=?",
+      "args": [
+        "ru",
+        "ъ",
+        "1"
+      ],
+      "details": [
+        "SEARCH city_names USING INDEX idx_city_names_ai (language=? AND firstLetter=? AND difficulty<?)"
+      ]
+    },
+    {
+      "case": "d2_initial",
+      "sql": "SELECT cityId,displayName,difficulty,familiarityRank FROM city_names WHERE language=? AND isCanonical=1 AND difficulty<=?",
+      "args": [
+        "ru",
+        "2"
+      ],
+      "details": [
+        "SEARCH city_names USING INDEX idx_city_names_ai (language=?)"
+      ]
+    },
+    {
+      "case": "d2_к",
+      "sql": "SELECT cityId,displayName,difficulty,familiarityRank FROM city_names WHERE language=? AND isCanonical=1 AND firstLetter=? AND difficulty<=?",
+      "args": [
+        "ru",
+        "к",
+        "2"
+      ],
+      "details": [
+        "SEARCH city_names USING INDEX idx_city_names_ai (language=? AND firstLetter=? AND difficulty<?)"
+      ]
+    },
+    {
+      "case": "d2_щ",
+      "sql": "SELECT cityId,displayName,difficulty,familiarityRank FROM city_names WHERE language=? AND isCanonical=1 AND firstLetter=? AND difficulty<=?",
+      "args": [
+        "ru",
+        "щ",
+        "2"
+      ],
+      "details": [
+        "SEARCH city_names USING INDEX idx_city_names_ai (language=? AND firstLetter=? AND difficulty<?)"
+      ]
+    },
+    {
+      "case": "d2_ъ",
+      "sql": "SELECT cityId,displayName,difficulty,familiarityRank FROM city_names WHERE language=? AND isCanonical=1 AND firstLetter=? AND difficulty<=?",
+      "args": [
+        "ru",
+        "ъ",
+        "2"
+      ],
+      "details": [
+        "SEARCH city_names USING INDEX idx_city_names_ai (language=? AND firstLetter=? AND difficulty<?)"
+      ]
+    },
+    {
+      "case": "d3_initial",
+      "sql": "SELECT cityId,displayName,difficulty,familiarityRank FROM city_names WHERE language=? AND isCanonical=1 AND difficulty<=?",
+      "args": [
+        "ru",
+        "3"
+      ],
+      "details": [
+        "SEARCH city_names USING INDEX idx_city_names_ai (language=?)"
+      ]
+    },
+    {
+      "case": "d3_к",
+      "sql": "SELECT cityId,displayName,difficulty,familiarityRank FROM city_names WHERE language=? AND isCanonical=1 AND firstLetter=? AND difficulty<=?",
+      "args": [
+        "ru",
+        "к",
+        "3"
+      ],
+      "details": [
+        "SEARCH city_names USING INDEX idx_city_names_ai (language=? AND firstLetter=? AND difficulty<?)"
+      ]
+    },
+    {
+      "case": "d3_щ",
+      "sql": "SELECT cityId,displayName,difficulty,familiarityRank FROM city_names WHERE language=? AND isCanonical=1 AND firstLetter=? AND difficulty<=?",
+      "args": [
+        "ru",
+        "щ",
+        "3"
+      ],
+      "details": [
+        "SEARCH city_names USING INDEX idx_city_names_ai (language=? AND firstLetter=? AND difficulty<?)"
+      ]
+    },
+    {
+      "case": "d3_ъ",
+      "sql": "SELECT cityId,displayName,difficulty,familiarityRank FROM city_names WHERE language=? AND isCanonical=1 AND firstLetter=? AND difficulty<=?",
+      "args": [
+        "ru",
+        "ъ",
+        "3"
+      ],
+      "details": [
+        "SEARCH city_names USING INDEX idx_city_names_ai (language=? AND firstLetter=? AND difficulty<?)"
+      ]
+    },
+    {
+      "case": "d4_initial",
+      "sql": "SELECT cityId,displayName,difficulty,familiarityRank FROM city_names WHERE language=? AND isCanonical=1 AND difficulty<=?",
+      "args": [
+        "ru",
+        "4"
+      ],
+      "details": [
+        "SEARCH city_names USING INDEX idx_city_names_ai (language=?)"
+      ]
+    },
+    {
+      "case": "d4_к",
+      "sql": "SELECT cityId,displayName,difficulty,familiarityRank FROM city_names WHERE language=? AND isCanonical=1 AND firstLetter=? AND difficulty<=?",
+      "args": [
+        "ru",
+        "к",
+        "4"
+      ],
+      "details": [
+        "SEARCH city_names USING INDEX idx_city_names_ai (language=? AND firstLetter=? AND difficulty<?)"
+      ]
+    },
+    {
+      "case": "d4_щ",
+      "sql": "SELECT cityId,displayName,difficulty,familiarityRank FROM city_names WHERE language=? AND isCanonical=1 AND firstLetter=? AND difficulty<=?",
+      "args": [
+        "ru",
+        "щ",
+        "4"
+      ],
+      "details": [
+        "SEARCH city_names USING INDEX idx_city_names_ai (language=? AND firstLetter=? AND difficulty<?)"
+      ]
+    },
+    {
+      "case": "d4_ъ",
+      "sql": "SELECT cityId,displayName,difficulty,familiarityRank FROM city_names WHERE language=? AND isCanonical=1 AND firstLetter=? AND difficulty<=?",
+      "args": [
+        "ru",
+        "ъ",
+        "4"
+      ],
+      "details": [
+        "SEARCH city_names USING INDEX idx_city_names_ai (language=? AND firstLetter=? AND difficulty<?)"
+      ]
+    },
+    {
+      "case": "diagnostic_sql_exact_not_resolve",
+      "sql": "SELECT cityId FROM city_names WHERE language=? AND normalizedKey=?",
+      "details": [
+        "SEARCH city_names USING INDEX idx_city_names_lookup (language=? AND normalizedKey=?)"
+      ]
+    }
+  ],
+  "memory": [
+    {
+      "phase": "before_prepare",
+      "java_heap_bytes": 7090912,
+      "pss_bytes": 8671232
+    },
+    {
+      "phase": "prepared_first_install",
+      "java_heap_bytes": 46543584,
+      "pss_bytes": 175116288
+    },
+    {
+      "phase": "prepared_with_reference_and_corpus",
+      "java_heap_bytes": 43565792,
+      "pss_bytes": 171015168
+    },
+    {
+      "phase": "after_ai_with_reference_and_corpus",
+      "java_heap_bytes": 85132000,
+      "pss_bytes": 196429824
+    }
+  ],
+  "sampled_peak_java_heap_bytes": 131166944,
+  "sampled_peak_pss_bytes": 391891968,
+  "memory_method": "50ms scheduled samples, Java used heap + Debug.getPss; whole test incl reference\/corpus\/report buffers; sampled, not absolute peak",
+  "cold_definition": "fresh instrumentation process; new private install path; OS page cache not controlled; reopen is same process",
+  "intended_fuzzy_found": 76,
+  "search_budgets_passed": true
+}

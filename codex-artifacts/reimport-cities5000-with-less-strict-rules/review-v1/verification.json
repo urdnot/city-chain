@@ -1,0 +1,115 @@
+{
+  "date": "2026-11-08",
+  "catalog_version": "pplc-ppla-review-v1",
+  "database_path": "catalog-tool/build/catalog/pplc-ppla-review-v1/cities-ru.sqlite",
+  "database_sha256": "44db369de0bf1dff0cef905e149d41fb6033c70cc6bde3f55813798109fcb412",
+  "baseline_database_sha256": "96ae16677e03906cb5052a2a8f0535464ec1a832624bc3c47e1c3d4a3df89211",
+  "source_and_model_hashes": {
+    "source_cities_sha256": "f2f686ab023a9424073644fe2dd5ccdcbb1073cd290c5ffeb955819080fb98b4",
+    "source_names_sha256": "44ac5d6dd00dacefa71406af51a1d59d3c1c557c337852a149f074f86dfaa423",
+    "source_overrides_sha256": "407862e23a6d9b5198d377b48407e2953f14e3796a3bddba3897a614badab511",
+    "model_sha256": "53ef7b5434c3bf1280a38384032f631926b87da054b26d6caeb05818a21a0390",
+    "centers_sha256": "10e97220591cffcbd031f1238cc7c2bb490d36dc584cccb4c777e917ae3ba5fb"
+  },
+  "priority_coverage": {
+    "evaluated": true,
+    "coverage_complete": false,
+    "total": {
+      "source": 3717,
+      "included": 3459,
+      "missing": 258,
+      "coverage_complete": false,
+      "ru_candidates": 3794,
+      "accepted_names": 3636,
+      "merged_names": 1,
+      "rejected_names": 157
+    },
+    "PPLC": {
+      "source": 241,
+      "included": 238,
+      "missing": 3,
+      "coverage_complete": false,
+      "ru_candidates": 253,
+      "accepted_names": 248,
+      "merged_names": 0,
+      "rejected_names": 5
+    },
+    "PPLA": {
+      "source": 3476,
+      "included": 3221,
+      "missing": 255,
+      "coverage_complete": false,
+      "ru_candidates": 3541,
+      "accepted_names": 3388,
+      "merged_names": 1,
+      "rejected_names": 152
+    }
+  },
+  "issue_counts": [
+    {
+      "reason": "all_ru_candidates_rejected",
+      "count": 52
+    },
+    {
+      "reason": "duplicate_normalized_key",
+      "count": 1
+    },
+    {
+      "reason": "names.historic",
+      "count": 96
+    },
+    {
+      "reason": "names.invalid_name",
+      "count": 61
+    },
+    {
+      "reason": "no_ru_candidates",
+      "count": 206
+    }
+  ],
+  "audit_copies_match": true,
+  "source_SQLite_TSV_check": "independent-verification.txt: PASS",
+  "nonpriority_logical_rows_unchanged": true,
+  "protected_baseline_files_unchanged": true,
+  "activated_in_app_or_console": false,
+  "review_files": [
+    {
+      "file": "priority-city-exclusions.tsv",
+      "sha256": "03a0151381ddad45cde4a164d7756753a7730d11115c5d66f43a833af0e892ec"
+    },
+    {
+      "file": "priority-city-coverage.tsv",
+      "sha256": "734ab25a1faa7a8a1ea51ead40bc3c6059462c84ac9c8e99aef0d6aee15e39e2"
+    },
+    {
+      "file": "quality-report.json",
+      "sha256": "c5bbb278c0402b0501a3c47e636b9be2e308c2314a2559278cc3716ccb60c63f"
+    },
+    {
+      "file": "quality-report.md",
+      "sha256": "227823c8200554628a776dea6c4a473f093c0e5f7cb2e689b7f20c04cbdc8846"
+    },
+    {
+      "file": "city-changes.tsv",
+      "sha256": "8db783b512ade8ecaaabfb05c0705bf3506f64aa32560f31abf6fbc67fa80dae"
+    },
+    {
+      "file": "name-changes.tsv",
+      "sha256": "da163992a6f7b4a32a8fc9de39902829c317a31cf03469bb1b7de053cf3755b8"
+    },
+    {
+      "file": "independent-verification.txt",
+      "sha256": "679ce163cd4644428484181a946bcd03ae5c87a3fc4c2d323301a3e6613f6bb2"
+    },
+    {
+      "file": "VerifyReview.java",
+      "sha256": "2510f1ea8941c7e8ea7f2aebab1720970f4ec2cb74f3d4b3bc5bacc68220a97c"
+    },
+    {
+      "file": "README.md",
+      "sha256": "8aa57c818704063646ef82bd93cb1b9dc93fbd714fe3d7449f40186e60b8ccdc"
+    }
+  ],
+  "catalog_tool_tests": 35,
+  "game_core_tests": 139
+}

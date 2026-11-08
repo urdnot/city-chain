@@ -3,29 +3,38 @@ package com.example.citygame.catalog
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption
+import java.sql.Connection
 
 class CatalogTool {
-    fun build(cities: Path, names: Path, centers: Path, model: Path, overrides: Path?, version: String, output: Path): Path {
+    fun build(cities: Path, names: Path, centers: Path, model: Path, overrides: Path?, version: String, output: Path,
+        beforeReport: (Path, Connection) -> Unit = { _, _ -> }): Path {
         val snapshot = ModelSnapshot.load(model, centers)
         requireVersion(version)
         val report = QualityReport("build")
         return publish(output) { directory ->
-            val imported = Importer(report).load(cities, names, overrides)
-            val metadata = baseMetadata(version, snapshot) + imported.hashes + mapOf(
-                "source_cities" to "geo-names/cities5000.txt | https://download.geonames.org/export/dump/cities5000.zip",
-                "source_names" to "geo-names/alternateNamesV2.txt | https://download.geonames.org/export/dump/alternateNamesV2.zip",
-                "source_snapshot_date" to "unknown",
-                "license" to "CC BY 4.0 | https://creativecommons.org/licenses/by/4.0/",
-                "attribution" to "GeoNames | https://www.geonames.org/"
-            )
-            CatalogDatabase.connect(directory.resolve(DB_NAME)).use { connection ->
-                CatalogDatabase.create(connection)
-                CatalogDatabase.write(connection, imported, snapshot.model, metadata)
-                CatalogDatabase.validate(connection)
-                report.write(directory, connection, metadata)
+            try {
+                val imported = Importer(report).load(cities, names, overrides)
+                val metadata = baseMetadata(version, snapshot) + imported.hashes + mapOf(
+                    "import_policy_version" to IMPORT_POLICY_VERSION,
+                    "source_cities" to "geo-names/cities5000.txt | https://download.geonames.org/export/dump/cities5000.zip",
+                    "source_names" to "geo-names/alternateNamesV2.txt | https://download.geonames.org/export/dump/alternateNamesV2.zip",
+                    "source_snapshot_date" to "unknown",
+                    "license" to "CC BY 4.0 | https://creativecommons.org/licenses/by/4.0/",
+                    "attribution" to "GeoNames | https://www.geonames.org/"
+                )
+                CatalogDatabase.connect(directory.resolve(DB_NAME)).use { connection ->
+                    CatalogDatabase.create(connection)
+                    CatalogDatabase.write(connection, imported, snapshot.model, metadata)
+                    CatalogDatabase.validate(connection)
+                    beforeReport(directory, connection)
+                    report.write(directory, connection, metadata)
+                }
+                writeSnapshots(directory, snapshot)
+                imported.overridesBytes?.let { Files.write(directory.resolve("name-overrides.tsv"), it) }
+            } catch (failure: Exception) {
+                try { report.priorityAudit.writePartial(directory) } catch (diagnosticFailure: Exception) { failure.addSuppressed(diagnosticFailure) }
+                throw failure
             }
-            writeSnapshots(directory, snapshot)
-            imported.overridesBytes?.let { Files.write(directory.resolve("name-overrides.tsv"), it) }
         }
     }
 

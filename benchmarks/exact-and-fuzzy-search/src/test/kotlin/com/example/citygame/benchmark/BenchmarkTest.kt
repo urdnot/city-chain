@@ -38,6 +38,7 @@ class BenchmarkTest {
     @Test fun standaloneCliAndParameters() {
         val root = temp.root.toPath()
         val defaults = Options.parse(emptyArray(),root)
+        assertEquals(root.resolve("app/src/main/assets/catalog/cities-ru.sqlite"), defaults.db)
         assertEquals(42L,defaults.seed); assertEquals(5,defaults.warmup); assertEquals(20,defaults.iterations)
         assertEquals(root.resolve("custom.sqlite"),Options.parse(arrayOf("--db","custom.sqlite"),root).db)
         listOf(arrayOf("--bad","1"),arrayOf("--seed"),arrayOf("--iterations","0"),arrayOf("--warmup","-1"),arrayOf("--seed","x"),arrayOf("--seed","1","--seed","2")).forEach { args ->
@@ -60,6 +61,16 @@ class BenchmarkTest {
         val lookup=InMemoryPlayerCitiesLookup(loaded.cities.map { it.city },loaded.version)
         assertEquals(1,lookup.findExact("алиасаа").size)
         assertEquals(hash,fileHash(path))
+    }
+
+    @Test fun defaultAssetRelease() {
+        val root = java.nio.file.Path.of(System.getProperty("cityGameRoot"))
+        val path = Options.parse(emptyArray(), root).db
+        val catalog = loadCatalog(path)
+        assertEquals("pplc-ppla-review-v1", catalog.version)
+        assertEquals(33401, catalog.cities.size)
+        assertEquals(34428, catalog.nameCount)
+        assertEquals("44db369de0bf1dff0cef905e149d41fb6033c70cc6bde3f55813798109fcb412", fileHash(path))
     }
 
     @Test fun invalidSchemaAndMissingCanonicalFail() {

@@ -43,7 +43,7 @@ tasks.register<Test>("catalogSanityTest") {
     useJUnit()
     workingDir = rootProject.projectDir
     systemProperty("catalogDb", rootProject.file(providers.gradleProperty("catalogDb")
-        .getOrElse("catalog-tool/build/catalog/stage3-difficulty-v1/cities-ru.sqlite")).absolutePath)
+        .getOrElse("app/src/main/assets/catalog/cities-ru.sqlite")).absolutePath)
     systemProperty("file.encoding", "UTF-8")
     maxParallelForks = 1
     testLogging {

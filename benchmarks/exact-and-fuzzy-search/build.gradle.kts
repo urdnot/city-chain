@@ -25,4 +25,7 @@ tasks.named<JavaExec>("run") {
     workingDir = rootProject.file("../..")
     systemProperty("cityGameRoot", rootProject.file("../..").canonicalPath)
 }
-tasks.test { systemProperty("file.encoding", "UTF-8") }
+tasks.test {
+    systemProperty("file.encoding", "UTF-8")
+    systemProperty("cityGameRoot", rootProject.file("../..").canonicalPath)
+}

@@ -51,7 +51,7 @@ class CatalogTest {
     }
     @Test fun flagsDatesAndInvalidNamesAreFiltered() {
         val report=QualityReport("test")
-        val catalog=imported(listOf(city()),listOf(name(),name(11,historic="1"),name(12,colloquial="1"),name(13,from="1900"),name(14,to="2020"),name(15,preferred="true"),name(16,display="Paris"),name(17,display="ьъый"),name(18,short="1",display="Мск"),name(19,city=999),name(20,language="en"),"bad"),report)
+        val catalog=imported(listOf(city(code="PPL")),listOf(name(),name(11,historic="1"),name(12,colloquial="1"),name(13,from="1900"),name(14,to="2020"),name(15,preferred="true"),name(16,display="Paris"),name(17,display="ьъый"),name(18,short="1",display="Мск"),name(19,city=999),name(20,language="en"),"bad"),report)
         assertEquals(setOf(10L,18L),catalog.names.map { it.id }.toSet())
         assertEquals(2L,report.counters["names.dated"])
         listOf("names.historic","names.colloquial","names.bad_flags","names.invalid_name","names.no_playable_letter","names.outside_cities","names.other_language","names.bad_fields").forEach { assertEquals(it,1L,report.counters[it]) }

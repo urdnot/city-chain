@@ -17,6 +17,8 @@ data class SourceName(val id: Long, val cityId: Long, val display: String, val p
 data class OverrideName(val cityId: Long, val display: String, val reason: String)
 data class ImportedCatalog(val cities: List<SourceCity>, val names: List<SourceName>, val hashes: Map<String, String>, val overridesBytes: ByteArray?)
 
+fun isPriorityCity(featureCode: String) = featureCode == "PPLC" || featureCode == "PPLA"
+
 private val normalizer = RussianCityNameNormalizer()
 private val letterRules = RussianCityLetterRules()
 fun parseName(display: String): ParsedName? {
@@ -58,17 +60,19 @@ class Importer(private val report: QualityReport) {
         val seenCityIds = hashSetOf<Long>()
         val citiesHash = readSource(citiesPath) { line, f ->
             report.count("cities.rows")
-            if (f.size != 19) { report.reject("cities.bad_fields", line.toString()); return@readSource }
+            val auditRow = report.priorityAudit.city(f, citiesPath.fileName.toString(), line)
+            fun rejectCity(code: String, detail: String) { report.reject(code, detail); auditRow?.rejection = code }
+            if (f.size != 19) { rejectCity("cities.bad_fields", line.toString()); return@readSource }
             val id = f[0].toLongOrNull()?.takeIf { it > 0 }
-            if (id == null) { report.reject("cities.bad_id", "line=$line"); return@readSource }
+            if (id == null) { rejectCity("cities.bad_id", "line=$line"); return@readSource }
             require(seenCityIds.add(id)) { "Duplicate city ID $id at line $line" }
             val latitude = f[4].toDoubleOrNull()
             val longitude = f[5].toDoubleOrNull()
             if (latitude == null || longitude == null || !validCoordinates(latitude, longitude)) {
-                report.reject("cities.bad_coordinates", "id=$id line=$line"); return@readSource
+                rejectCity("cities.bad_coordinates", "id=$id line=$line"); return@readSource
             }
             if (!f[8].matches(Regex("[A-Z]{2}")) || f[7].isBlank()) {
-                report.reject("cities.bad_attributes", "id=$id line=$line"); return@readSource
+                rejectCity("cities.bad_attributes", "id=$id line=$line"); return@readSource
             }
             val population = f[14].toLongOrNull()?.takeIf { it > 0 } ?: 5000L.also {
                 report.reject("cities.population_fallback", "id=$id line=$line")
@@ -84,13 +88,15 @@ class Importer(private val report: QualityReport) {
         val candidates = mutableListOf<SourceName>()
         val namesHash = readSource(namesPath) { line, f ->
             report.count("names.rows")
-            if (f.size != 10) { report.reject("names.bad_fields", "line=$line"); return@readSource }
+            val auditRow = report.priorityAudit.name(f, namesPath.fileName.toString(), line)
+            fun rejectName(code: String, detail: String) { report.reject(code, detail); auditRow?.reject(code) }
+            if (f.size != 10) { rejectName("names.bad_fields", "line=$line"); return@readSource }
             if (f[2] != "ru") { report.count("names.other_language"); return@readSource }
             val cityId = f[1].toLongOrNull()?.takeIf { it > 0 }
             if (cityId == null) { report.reject("names.bad_city_id", "line=$line"); return@readSource }
-            if (cityId !in cities) { report.count("names.outside_cities"); return@readSource }
+            if (cityId !in cities) { report.count("names.outside_cities"); auditRow?.reject("parent_city_rejected"); return@readSource }
             val id = f[0].toLongOrNull()?.takeIf { it > 0 }
-            if (id == null) { report.reject("names.bad_id", "line=$line city=$cityId"); return@readSource }
+            if (id == null) { rejectName("names.bad_id", "line=$line city=$cityId"); return@readSource }
             require(seenNameIds.add(id)) { "Duplicate relevant alternateNameId $id" }
             val correction = overrides[id]
             if (correction != null) {
@@ -100,16 +106,17 @@ class Importer(private val report: QualityReport) {
                 report.count("names.corrected")
             }
             if (f.subList(4, 8).any { it !in setOf("", "0", "1") }) {
-                report.reject("names.bad_flags", "id=$id line=$line"); return@readSource
+                rejectName("names.bad_flags", "id=$id line=$line"); return@readSource
             }
-            if (f[7] == "1") { report.reject("names.historic", "id=$id line=$line"); return@readSource }
-            if (f[6] == "1") { report.reject("names.colloquial", "id=$id line=$line"); return@readSource }
-            if (f[8].isNotEmpty() || f[9].isNotEmpty()) { report.reject("names.dated", "id=$id line=$line"); return@readSource }
+            if (f[7] == "1") { rejectName("names.historic", "id=$id line=$line"); return@readSource }
+            val priority = isPriorityCity(cities.getValue(cityId).featureCode)
+            if (!priority && f[6] == "1") { report.reject("names.colloquial", "id=$id line=$line"); return@readSource }
+            if (!priority && (f[8].isNotEmpty() || f[9].isNotEmpty())) { report.reject("names.dated", "id=$id line=$line"); return@readSource }
             val display = correction?.display ?: f[3]
             val parsed = parseName(display)
             if (parsed == null) {
                 val reason = if (normalizer.normalize(display) is NameNormalizationResult.Success) "names.no_playable_letter" else "names.invalid_name"
-                report.reject(reason, "id=$id line=$line name=$display"); return@readSource
+                rejectName(reason, "id=$id line=$line name=$display"); return@readSource
             }
             candidates.add(SourceName(id, cityId, display, parsed, f[4] == "1", f[5] == "1"))
             report.count("names.eligible")
@@ -123,6 +130,7 @@ class Importer(private val report: QualityReport) {
         }.sortedBy { it.id }
         val populated = names.mapTo(hashSetOf()) { it.cityId }
         cities.keys.filter { it !in populated }.forEach { report.reject("cities.no_usable_ru", "id=$it") }
+        report.priorityAudit.finish(candidates, names)
         require(populated.isNotEmpty()) { "Empty catalog: no cities with usable Russian names" }
         return ImportedCatalog(cities.values.filter { it.id in populated }, names,
             mapOf("source_cities_sha256" to citiesHash, "source_names_sha256" to namesHash,

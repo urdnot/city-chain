@@ -1,0 +1,40 @@
+{
+  "file": "cities-ru.sqlite",
+  "language": "ru",
+  "sha256": "44db369de0bf1dff0cef905e149d41fb6033c70cc6bde3f55813798109fcb412",
+  "size_bytes": 7946240,
+  "metadata": {
+    "algorithm_version": "fr-v3",
+    "attribution": "GeoNames | https://www.geonames.org/",
+    "catalog_version": "pplc-ppla-review-v1",
+    "centers_config": "language\tcenterId\tname\tlatitude\tlongitude\nru\tmoscow\tМосква\t55.7558\t37.6173\nru\tkrasnodar\tКраснодар\t45.0355\t38.9753\nru\tvladivostok\tВладивосток\t43.1155\t131.8855\n",
+    "centers_sha256": "10e97220591cffcbd031f1238cc7c2bb490d36dc584cccb4c777e917ae3ba5fb",
+    "generator_version": "catalog-tool-2",
+    "import_policy_version": "pplc-ppla-current-v1",
+    "letter_rules_version": "russian-stage2-v1",
+    "license": "CC BY 4.0 | https://creativecommons.org/licenses/by/4.0/",
+    "model_config": "# Familiarity v3. UTF-8. All keys are mandatory; unknown/duplicate keys fail.\nweight.status=0.35\nweight.distance=0.20\nweight.population=0.45\nearth.radius.km=6371\ndistance.scale.km=1800\npopulation.min=5000\npopulation.max=10000000\nstatus.PPLC=1.0\nstatus.PPLA=0.75\nstatus.PPLA2=0.50\nstatus.PPLA3=0.35\nstatus.PPLA4=0.30\nstatus.PPL=0.25\nstatus.default=0.25\ndifficulty.easy=0.6\ndifficulty.medium=0.4585\ndifficulty.hard=0.288127\n",
+    "model_sha256": "53ef7b5434c3bf1280a38384032f631926b87da054b26d6caeb05818a21a0390",
+    "normalization_version": "russian-stage2-v1",
+    "schema_version": "1",
+    "source_cities": "geo-names/cities5000.txt | https://download.geonames.org/export/dump/cities5000.zip",
+    "source_cities_sha256": "f2f686ab023a9424073644fe2dd5ccdcbb1073cd290c5ffeb955819080fb98b4",
+    "source_names": "geo-names/alternateNamesV2.txt | https://download.geonames.org/export/dump/alternateNamesV2.zip",
+    "source_names_sha256": "44ac5d6dd00dacefa71406af51a1d59d3c1c557c337852a149f074f86dfaa423",
+    "source_overrides_sha256": "407862e23a6d9b5198d377b48407e2953f14e3796a3bddba3897a614badab511",
+    "source_snapshot_date": "unknown"
+  },
+  "counts": {
+    "cities": 33401,
+    "names": 34428,
+    "canonical": 33401,
+    "aliases": 1027,
+    "homonym_keys": 1718
+  },
+  "difficulty_canonical": {
+    "1": 597,
+    "2": 2406,
+    "3": 10002,
+    "4": 20396
+  }
+}

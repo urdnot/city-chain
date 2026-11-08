@@ -1,0 +1,176 @@
+package com.example.citygame.data.catalog
+
+import android.database.sqlite.SQLiteDatabase
+import android.os.CancellationSignal
+import androidx.test.platform.app.InstrumentationRegistry
+import org.junit.Assert.*
+import org.junit.Test
+import java.io.File
+import java.io.FilterInputStream
+import java.io.IOException
+import java.io.InputStream
+import java.util.concurrent.*
+import java.util.concurrent.atomic.AtomicInteger
+
+internal class TestCatalogSource(private val file: File, var info: CatalogManifest) : CatalogAssetSource {
+    val opens = AtomicInteger()
+    var beforeOpen: () -> Unit = {}
+    var transform: (InputStream) -> InputStream = { it }
+    override fun manifest() = info
+    override fun open(): InputStream {
+        opens.incrementAndGet(); beforeOpen()
+        return transform(file.inputStream())
+    }
+}
+
+internal fun withProvider(action: (AndroidCatalogProvider, TestCatalogSource, File) -> Unit) = SmallCatalog.withFile { file, manifest ->
+    val directory = File(file.parentFile, "catalog-owner-${java.util.UUID.randomUUID()}")
+    val source = TestCatalogSource(file, manifest)
+    val provider = AndroidCatalogProvider(CatalogInstaller(directory, source))
+    try { action(provider, source, directory) }
+    finally {
+        // Each test owns this unique cache directory; never touches the production catalog directory.
+        directory.listFiles()?.forEach { it.delete() }
+        directory.delete()
+    }
+}
+
+class CatalogLifecycleTest {
+    @Test fun reviewedAssetRetainsLivePreviousFixture() = withProvider { provider, source, dir ->
+        // Give the small fixture a distinct, internally consistent previous release identity.
+        SmallCatalog.withFile { previousFile, previousManifest ->
+            SQLiteDatabase.openDatabase(previousFile.path, null, SQLiteDatabase.NO_LOCALIZED_COLLATORS).use {
+                it.execSQL("UPDATE catalog_metadata SET value='previous-fixture' WHERE key='catalog_version'")
+            }
+            source.info = previousManifest.copy(sha256 = fileHash(previousFile, null), sizeBytes = previousFile.length(),
+                metadata = previousManifest.metadata + ("catalog_version" to "previous-fixture"))
+            source.transform = { it.close(); previousFile.inputStream() }
+            val old = provider.getOrOpen()
+            try {
+                val oldHash = fileHash(old.databaseFile, null)
+                val context = InstrumentationRegistry.getInstrumentation().targetContext
+                val nextProvider = AndroidCatalogProvider(CatalogInstaller(dir, BundledCatalogSource(context)))
+                nextProvider.getOrOpen().use { newer ->
+                    assertEquals("pplc-ppla-review-v1", newer.catalogVersion)
+                    assertEquals("44db369de0bf1dff0cef905e149d41fb6033c70cc6bde3f55813798109fcb412", newer.catalogSha256)
+                    assertEquals(33401, newer.snapshot.cities.size)
+                    assertNotEquals(old.databaseFile, newer.databaseFile)
+                    assertEquals(oldHash, fileHash(old.databaseFile, null))
+                    assertEquals("previous-fixture", old.catalogVersion)
+                    assertEquals(2, old.playerLookup.findExact("москва").size)
+                    assertEquals("616052", newer.playerLookup.findExact("ереван").single().name.cityId)
+                    assertSame(old, provider.getOrOpen())
+                }
+            } finally { old.close() }
+        }
+    }
+
+    @Test fun installCacheInterruptedTempAndCorruptRecovery() = withProvider { provider, source, dir ->
+        dir.mkdirs()
+        File(dir, "install-old.tmp").writeText("interrupted")
+        val unrelated = File(dir, "keep.txt").apply { writeText("keep") }
+        val first = provider.getOrOpen()
+        assertEquals(source.info.sha256, fileHash(first.databaseFile, null))
+        assertSame(first, provider.getOrOpen())
+        assertEquals(1, source.opens.get())
+        assertFalse(File(dir, "install-old.tmp").exists())
+        first.close()
+        first.databaseFile.writeText("corrupt")
+        val recovered = provider.getOrOpen()
+        assertNotSame(first, recovered)
+        assertEquals(2, source.opens.get())
+        assertEquals("keep", unrelated.readText())
+        recovered.close()
+        val reopened = provider.getOrOpen()
+        assertEquals(2, source.opens.get())
+        assertNotSame(recovered, reopened)
+        reopened.close()
+    }
+
+    @Test fun badAssetIoCancellationAndRetry() = withProvider { provider, source, dir ->
+        val original = source.info
+        source.info = original.copy(sha256 = "0".repeat(64))
+        try { provider.getOrOpen(); fail("Bad asset accepted") } catch (_: IllegalArgumentException) { }
+        assertTrue(dir.listFiles().orEmpty().isEmpty())
+        source.info = original
+        source.beforeOpen = { throw IOException("injected IO") }
+        try { provider.getOrOpen(); fail("IO ignored") } catch (_: IOException) { }
+        source.beforeOpen = {}
+        val signal = CancellationSignal()
+        source.transform = { input -> object : FilterInputStream(input) {
+            override fun read(b: ByteArray, off: Int, len: Int): Int = super.read(b, off, len).also { signal.cancel() }
+        } }
+        try { provider.getOrOpen(signal); fail("Cancel ignored") } catch (_: CancellationException) { }
+        assertTrue(dir.listFiles().orEmpty().isEmpty())
+        source.transform = { it }
+        provider.getOrOpen().close()
+    }
+
+    @Test fun newVersionRetainsLiveOldSnapshot() = withProvider { provider, source, dir ->
+        val old = provider.getOrOpen()
+        SmallCatalog.withFile { nextFile, nextManifest ->
+            SQLiteDatabase.openDatabase(nextFile.path, null, SQLiteDatabase.NO_LOCALIZED_COLLATORS).use {
+                it.execSQL("UPDATE catalog_metadata SET value='next-release' WHERE key='catalog_version'")
+            }
+            val next = nextManifest.copy(sha256 = fileHash(nextFile, null), sizeBytes = nextFile.length(),
+                metadata = nextManifest.metadata + ("catalog_version" to "next-release"))
+            val newProvider = AndroidCatalogProvider(CatalogInstaller(dir, TestCatalogSource(nextFile, next)))
+            val newer = newProvider.getOrOpen()
+            assertEquals("next-release", newer.catalogVersion)
+            assertEquals(source.info.metadata.getValue("catalog_version"), old.catalogVersion)
+            assertEquals(2, old.playerLookup.findExact("москва").size)
+            assertNotEquals(old.databaseFile, newer.databaseFile)
+            assertTrue(old.databaseFile.exists())
+            newer.close()
+        }
+        old.close()
+    }
+
+    @Test fun concurrentSingleFlightAndCancelledWaiter() = withProvider { provider, source, _ ->
+        val started = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        source.beforeOpen = { started.countDown(); check(release.await(10, TimeUnit.SECONDS)) }
+        val executor = Executors.newFixedThreadPool(3)
+        try {
+            val first = executor.submit<AndroidCatalogBundle> { provider.getOrOpen() }
+            assertTrue(started.await(10, TimeUnit.SECONDS))
+            val signal = CancellationSignal()
+            val cancelled = executor.submit<AndroidCatalogBundle> { provider.getOrOpen(signal) }
+            signal.cancel()
+            try { cancelled.get(5, TimeUnit.SECONDS); fail("Waiter not cancelled") }
+            catch (expected: ExecutionException) { assertTrue(expected.cause is CancellationException) }
+            val second = executor.submit<AndroidCatalogBundle> { provider.getOrOpen() }
+            release.countDown()
+            val bundle = first.get(10, TimeUnit.SECONDS)
+            assertSame(bundle, second.get(10, TimeUnit.SECONDS))
+            assertEquals(1, source.opens.get())
+            // Opener's signal has not become the shared bundle's signal.
+            assertEquals(2, bundle.playerLookup.findExact("москва").size)
+            bundle.close()
+        } finally { release.countDown(); executor.shutdownNow() }
+    }
+
+    @Test fun busyClosedNestedSignalAndMainThreadGuards() = withProvider { provider, source, _ ->
+        val openerSignal = CancellationSignal()
+        val bundle = provider.getOrOpen(openerSignal)
+        openerSignal.cancel()
+        assertEquals(2, bundle.playerLookup.findExact("москва").size)
+        val outer = CancellationSignal()
+        bundle.read(outer) {
+            val inner = CancellationSignal().apply { cancel() }
+            try { bundle.read(inner) { fail("Cancelled nested read") } } catch (_: CancellationException) { }
+            assertEquals(2, bundle.playerLookup.findExact("москва").size)
+            try { bundle.close(); fail("Closed while active") } catch (_: CatalogBusyException) { }
+        }
+        try { bundle.read { throw IOException("scope failure") } } catch (_: IOException) { }
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            for (action in listOf<() -> Unit>({ provider.getOrOpen() }, { bundle.playerLookup.findExact("москва") }, { bundle.close() })) {
+                try { action(); fail("Main thread accepted") } catch (_: IllegalStateException) { }
+            }
+        }
+        bundle.close(); bundle.close()
+        try { bundle.gameplayLookup.find("1"); fail("Closed returned cached data") } catch (_: CatalogClosedException) { }
+        assertEquals(1, source.opens.get())
+        provider.getOrOpen().close()
+    }
+}

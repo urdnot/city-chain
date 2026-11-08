@@ -1,0 +1,642 @@
+[
+  {
+    "id": "2210247",
+    "difficulty": 1,
+    "exact": "Триполи",
+    "fuzzy": "Трипоаи",
+    "fuzzy_result": "fuzzy:2210247\/Триполи\/1\/LetterRange(startInclusive=6, endExclusive=7), 252601\/Триполи\/1\/LetterRange(startInclusive=6, endExclusive=7), 266826\/Триполи\/1\/LetterRange(startInclusive=6, endExclusive=7)",
+    "intended_found": true
+  },
+  {
+    "id": "160196",
+    "difficulty": 1,
+    "exact": "Додома",
+    "fuzzy": "Додоаа",
+    "fuzzy_result": "fuzzy:338726\/Додола\/1\/LetterRange(startInclusive=5, endExclusive=6), 160196\/Додома\/1\/LetterRange(startInclusive=5, endExclusive=6)",
+    "intended_found": true
+  },
+  {
+    "id": "3687925",
+    "difficulty": 1,
+    "exact": "Кали",
+    "fuzzy": "Кала",
+    "fuzzy_result": "fuzzy:3533483\/Акала\/1\/LetterRange(startInclusive=4, endExclusive=5), 3183374\/Ала\/1\/LetterRange(startInclusive=2, endExclusive=3), 3348966\/Дала\/1\/LetterRange(startInclusive=3, endExclusive=4), 161901\/Кака\/1\/LetterRange(startInclusive=3, endExclusive=4), 1130131\/Калат\/1\/LetterRange(startInclusive=4, endExclusive=5)",
+    "intended_found": false
+  },
+  {
+    "id": "1260086",
+    "difficulty": 1,
+    "exact": "Патна",
+    "fuzzy": "Потна",
+    "fuzzy_result": "fuzzy:1260086\/Патна\/1\/LetterRange(startInclusive=4, endExclusive=5)",
+    "intended_found": true
+  },
+  {
+    "id": "1673820",
+    "difficulty": 1,
+    "exact": "Гаосюн",
+    "fuzzy": "Гаоаюн",
+    "fuzzy_result": "fuzzy:1673820\/Гаосюн\/1\/LetterRange(startInclusive=5, endExclusive=6)",
+    "intended_found": true
+  },
+  {
+    "id": "515003",
+    "difficulty": 1,
+    "exact": "Оренбург",
+    "fuzzy": "Оренбарг",
+    "fuzzy_result": "fuzzy:515003\/Оренбург\/1\/LetterRange(startInclusive=7, endExclusive=8), 2857011\/Ортенбург\/2\/LetterRange(startInclusive=8, endExclusive=9)",
+    "intended_found": true
+  },
+  {
+    "id": "2033467",
+    "difficulty": 1,
+    "exact": "Яньцзи",
+    "fuzzy": "Яньцаи",
+    "fuzzy_result": "fuzzy:2033467\/Яньцзи\/1\/LetterRange(startInclusive=5, endExclusive=6)",
+    "intended_found": true
+  },
+  {
+    "id": "1526384",
+    "difficulty": 1,
+    "exact": "Алматы",
+    "fuzzy": "Алмата",
+    "fuzzy_result": "fuzzy:2271961\/Алмада\/1\/LetterRange(startInclusive=5, endExclusive=6), 1526384\/Алматы\/1\/LetterRange(startInclusive=4, endExclusive=5)",
+    "intended_found": true
+  },
+  {
+    "id": "479561",
+    "difficulty": 1,
+    "exact": "Уфа",
+    "fuzzy": "Уаа",
+    "fuzzy_result": "none",
+    "intended_found": false
+  },
+  {
+    "id": "1512569",
+    "difficulty": 1,
+    "exact": "Ташкент",
+    "fuzzy": "Таакент",
+    "fuzzy_result": "fuzzy:148413\/Тазакент\/1\/LetterRange(startInclusive=7, endExclusive=8), 1512569\/Ташкент\/1\/LetterRange(startInclusive=6, endExclusive=7)",
+    "intended_found": true
+  },
+  {
+    "id": "316541",
+    "difficulty": 1,
+    "exact": "Диярбакыр",
+    "fuzzy": "Диярбакыа",
+    "fuzzy_result": "fuzzy:316541\/Диярбакыр\/1\/LetterRange(startInclusive=8, endExclusive=9)",
+    "intended_found": true
+  },
+  {
+    "id": "88319",
+    "difficulty": 1,
+    "exact": "Бенгази",
+    "fuzzy": "Беагази",
+    "fuzzy_result": "fuzzy:88319\/Бенгази\/1\/LetterRange(startInclusive=6, endExclusive=7)",
+    "intended_found": true
+  },
+  {
+    "id": "3600949",
+    "difficulty": 1,
+    "exact": "Тегусигальпа",
+    "fuzzy": "Тегасигальпа",
+    "fuzzy_result": "fuzzy:3600949\/Тегусигальпа\/1\/LetterRange(startInclusive=11, endExclusive=12)",
+    "intended_found": true
+  },
+  {
+    "id": "2036581",
+    "difficulty": 1,
+    "exact": "Цзямусы",
+    "fuzzy": "Цзямуаы",
+    "fuzzy_result": "fuzzy:2036581\/Цзямусы\/1\/LetterRange(startInclusive=5, endExclusive=6)",
+    "intended_found": true
+  },
+  {
+    "id": "1833747",
+    "difficulty": 1,
+    "exact": "Ульсан",
+    "fuzzy": "Уаьсан",
+    "fuzzy_result": "fuzzy:1833747\/Ульсан\/1\/LetterRange(startInclusive=5, endExclusive=6)",
+    "intended_found": true
+  },
+  {
+    "id": "2112923",
+    "difficulty": 1,
+    "exact": "Фукусима",
+    "fuzzy": "Фукасима",
+    "fuzzy_result": "fuzzy:2112923\/Фукусима\/1\/LetterRange(startInclusive=7, endExclusive=8), 1859941\/Касима\/2\/LetterRange(startInclusive=5, endExclusive=6), 6822116\/Такасима\/2\/LetterRange(startInclusive=7, endExclusive=8)",
+    "intended_found": true
+  },
+  {
+    "id": "2464470",
+    "difficulty": 1,
+    "exact": "Тунис",
+    "fuzzy": "Туаис",
+    "fuzzy_result": "fuzzy:2464470\/Тунис\/1\/LetterRange(startInclusive=4, endExclusive=5)",
+    "intended_found": true
+  },
+  {
+    "id": "1787093",
+    "difficulty": 1,
+    "exact": "Яньтай",
+    "fuzzy": "Янатай",
+    "fuzzy_result": "fuzzy:1787093\/Яньтай\/1\/LetterRange(startInclusive=4, endExclusive=5)",
+    "intended_found": true
+  },
+  {
+    "id": "683844",
+    "difficulty": 1,
+    "exact": "Брашов",
+    "fuzzy": "Брошов",
+    "fuzzy_result": "fuzzy:683844\/Брашов\/1\/LetterRange(startInclusive=5, endExclusive=6)",
+    "intended_found": true
+  },
+  {
+    "id": "1866923",
+    "difficulty": 1,
+    "exact": "Вонсан",
+    "fuzzy": "Вонсон",
+    "fuzzy_result": "fuzzy:1866923\/Вонсан\/1\/LetterRange(startInclusive=5, endExclusive=6), 4944350\/Монсон\/1\/LetterRange(startInclusive=5, endExclusive=6), 1844174\/Хонсон\/1\/LetterRange(startInclusive=5, endExclusive=6)",
+    "intended_found": true
+  },
+  {
+    "id": "2751738",
+    "difficulty": 2,
+    "exact": "Лелистад",
+    "fuzzy": "Лелиатад",
+    "fuzzy_result": "fuzzy:2751738\/Лелистад\/1\/LetterRange(startInclusive=7, endExclusive=8)",
+    "intended_found": true
+  },
+  {
+    "id": "2033196",
+    "difficulty": 2,
+    "exact": "Чжанцзякоу",
+    "fuzzy": "Чжанцзякау",
+    "fuzzy_result": "fuzzy:2033196\/Чжанцзякоу\/1\/LetterRange(startInclusive=9, endExclusive=10), 1787331\/Чжанцзяган\/2\/LetterRange(startInclusive=9, endExclusive=10)",
+    "intended_found": true
+  },
+  {
+    "id": "746425",
+    "difficulty": 2,
+    "exact": "Гюмюшане",
+    "fuzzy": "Гюмюаане",
+    "fuzzy_result": "fuzzy:746425\/Гюмюшане\/1\/LetterRange(startInclusive=7, endExclusive=8)",
+    "intended_found": true
+  },
+  {
+    "id": "553399",
+    "difficulty": 2,
+    "exact": "Каменск-Шахтинский",
+    "fuzzy": "Каменск-Шаатинский",
+    "fuzzy_result": "fuzzy:553399\/Каменск-Шахтинский\/1\/LetterRange(startInclusive=16, endExclusive=17)",
+    "intended_found": true
+  },
+  {
+    "id": "11611487",
+    "difficulty": 2,
+    "exact": "Тачикава",
+    "fuzzy": "Тааикава",
+    "fuzzy_result": "fuzzy:11611487\/Тачикава\/1\/LetterRange(startInclusive=7, endExclusive=8)",
+    "intended_found": true
+  },
+  {
+    "id": "1605239",
+    "difficulty": 2,
+    "exact": "Удонтхани",
+    "fuzzy": "Уаонтхани",
+    "fuzzy_result": "fuzzy:1605239\/Удонтхани\/1\/LetterRange(startInclusive=8, endExclusive=9)",
+    "intended_found": true
+  },
+  {
+    "id": "2346229",
+    "difficulty": 2,
+    "exact": "Калабар",
+    "fuzzy": "Калабаа",
+    "fuzzy_result": "fuzzy:261601\/Калабака\/1\/LetterRange(startInclusive=7, endExclusive=8), 2346229\/Калабар\/1\/LetterRange(startInclusive=6, endExclusive=7)",
+    "intended_found": true
+  },
+  {
+    "id": "1871871",
+    "difficulty": 2,
+    "exact": "Пхеньсон",
+    "fuzzy": "Пхенасон",
+    "fuzzy_result": "fuzzy:1871871\/Пхеньсон\/1\/LetterRange(startInclusive=7, endExclusive=8)",
+    "intended_found": true
+  },
+  {
+    "id": "311073",
+    "difficulty": 2,
+    "exact": "Испарта",
+    "fuzzy": "Испорта",
+    "fuzzy_result": "fuzzy:311073\/Испарта\/1\/LetterRange(startInclusive=6, endExclusive=7)",
+    "intended_found": true
+  },
+  {
+    "id": "1650527",
+    "difficulty": 2,
+    "exact": "Баликпапан",
+    "fuzzy": "Баликпааан",
+    "fuzzy_result": "fuzzy:1650527\/Баликпапан\/1\/LetterRange(startInclusive=9, endExclusive=10)",
+    "intended_found": true
+  },
+  {
+    "id": "747323",
+    "difficulty": 2,
+    "exact": "Есенюрт",
+    "fuzzy": "Еаенюрт",
+    "fuzzy_result": "fuzzy:747323\/Есенюрт\/1\/LetterRange(startInclusive=6, endExclusive=7)",
+    "intended_found": true
+  },
+  {
+    "id": "1797264",
+    "difficulty": 2,
+    "exact": "Цюйчжоу",
+    "fuzzy": "Цайчжоу",
+    "fuzzy_result": "fuzzy:1804578\/Лайчжоу\/1\/LetterRange(startInclusive=6, endExclusive=7), 1793505\/Тайчжоу\/1\/LetterRange(startInclusive=6, endExclusive=7), 8400694\/Тайчжоу\/1\/LetterRange(startInclusive=6, endExclusive=7), 1816080\/Цанчжоу\/1\/LetterRange(startInclusive=6, endExclusive=7), 1797264\/Цюйчжоу\/1\/LetterRange(startInclusive=6, endExclusive=7)",
+    "intended_found": true
+  },
+  {
+    "id": "379303",
+    "difficulty": 2,
+    "exact": "Аль-Джунайна",
+    "fuzzy": "Аль-Джанайна",
+    "fuzzy_result": "fuzzy:379303\/Аль-Джунайна\/1\/LetterRange(startInclusive=11, endExclusive=12)",
+    "intended_found": true
+  },
+  {
+    "id": "601294",
+    "difficulty": 2,
+    "exact": "Нукус",
+    "fuzzy": "Нуаус",
+    "fuzzy_result": "fuzzy:601294\/Нукус\/1\/LetterRange(startInclusive=4, endExclusive=5)",
+    "intended_found": true
+  },
+  {
+    "id": "1849429",
+    "difficulty": 2,
+    "exact": "Уэда",
+    "fuzzy": "Уэаа",
+    "fuzzy_result": "fuzzy:1849429\/Уэда\/1\/LetterRange(startInclusive=3, endExclusive=4)",
+    "intended_found": true
+  },
+  {
+    "id": "3530870",
+    "difficulty": 2,
+    "exact": "Чилпансинго",
+    "fuzzy": "Чилпансиаго",
+    "fuzzy_result": "fuzzy:3530870\/Чилпансинго\/1\/LetterRange(startInclusive=10, endExclusive=11)",
+    "intended_found": true
+  },
+  {
+    "id": "13631351",
+    "difficulty": 2,
+    "exact": "Хой Я Хенда",
+    "fuzzy": "Хой а Хенда",
+    "fuzzy_result": "fuzzy:13631351\/Хой Я Хенда\/1\/LetterRange(startInclusive=10, endExclusive=11)",
+    "intended_found": true
+  },
+  {
+    "id": "11071717",
+    "difficulty": 2,
+    "exact": "Едогаве",
+    "fuzzy": "Едоааве",
+    "fuzzy_result": "fuzzy:11071717\/Едогаве\/1\/LetterRange(startInclusive=6, endExclusive=7)",
+    "intended_found": true
+  },
+  {
+    "id": "547523",
+    "difficulty": 2,
+    "exact": "Клин",
+    "fuzzy": "Каин",
+    "fuzzy_result": "fuzzy:360630\/Каир\/1\/LetterRange(startInclusive=3, endExclusive=4), 3029241\/Кан\/1\/LetterRange(startInclusive=2, endExclusive=3), 551986\/Кашин\/1\/LetterRange(startInclusive=4, endExclusive=5), 4702785\/Кин\/1\/LetterRange(startInclusive=2, endExclusive=3), 5088262\/Кин\/1\/LetterRange(startInclusive=2, endExclusive=3)",
+    "intended_found": false
+  },
+  {
+    "id": "1729564",
+    "difficulty": 2,
+    "exact": "Баколод",
+    "fuzzy": "Баколад",
+    "fuzzy_result": "fuzzy:1729564\/Баколод\/1\/LetterRange(startInclusive=6, endExclusive=7)",
+    "intended_found": true
+  },
+  {
+    "id": "13512674",
+    "difficulty": 3,
+    "exact": "Лусаил",
+    "fuzzy": "Лусаал",
+    "fuzzy_result": "fuzzy:13512674\/Лусаил\/1\/LetterRange(startInclusive=5, endExclusive=6)",
+    "intended_found": true
+  },
+  {
+    "id": "3186607",
+    "difficulty": 3,
+    "exact": "Железники",
+    "fuzzy": "Желазники",
+    "fuzzy_result": "fuzzy:3186607\/Железники\/1\/LetterRange(startInclusive=8, endExclusive=9)",
+    "intended_found": true
+  },
+  {
+    "id": "3197728",
+    "difficulty": 3,
+    "exact": "Копривница",
+    "fuzzy": "Капривница",
+    "fuzzy_result": "fuzzy:3197728\/Копривница\/1\/LetterRange(startInclusive=9, endExclusive=10)",
+    "intended_found": true
+  },
+  {
+    "id": "1283465",
+    "difficulty": 3,
+    "exact": "Дханкута",
+    "fuzzy": "Дханкуаа",
+    "fuzzy_result": "fuzzy:1283465\/Дханкута\/1\/LetterRange(startInclusive=7, endExclusive=8)",
+    "intended_found": true
+  },
+  {
+    "id": "475777",
+    "difficulty": 3,
+    "exact": "Верещагино",
+    "fuzzy": "Варещагино",
+    "fuzzy_result": "fuzzy:475777\/Верещагино\/1\/LetterRange(startInclusive=9, endExclusive=10)",
+    "intended_found": true
+  },
+  {
+    "id": "1256451",
+    "difficulty": 3,
+    "exact": "Шивпури",
+    "fuzzy": "Шавпури",
+    "fuzzy_result": "fuzzy:1256451\/Шивпури\/1\/LetterRange(startInclusive=6, endExclusive=7)",
+    "intended_found": true
+  },
+  {
+    "id": "2358738",
+    "difficulty": 3,
+    "exact": "Купела",
+    "fuzzy": "Купала",
+    "fuzzy_result": "fuzzy:3530264\/Копала\/1\/LetterRange(startInclusive=5, endExclusive=6), 2358738\/Купела\/1\/LetterRange(startInclusive=5, endExclusive=6)",
+    "intended_found": true
+  },
+  {
+    "id": "4504476",
+    "difficulty": 3,
+    "exact": "Томс Ривер",
+    "fuzzy": "Томс Ривар",
+    "fuzzy_result": "fuzzy:4504476\/Томс Ривер\/1\/LetterRange(startInclusive=9, endExclusive=10)",
+    "intended_found": true
+  },
+  {
+    "id": "2979783",
+    "difficulty": 3,
+    "exact": "Сен-Жермен-ан-Ле",
+    "fuzzy": "Сен-Жераен-ан-Ле",
+    "fuzzy_result": "fuzzy:2979783\/Сен-Жермен-ан-Ле\/1\/LetterRange(startInclusive=15, endExclusive=16)",
+    "intended_found": true
+  },
+  {
+    "id": "3399506",
+    "difficulty": 3,
+    "exact": "Флориан",
+    "fuzzy": "Флорион",
+    "fuzzy_result": "fuzzy:3399506\/Флориан\/1\/LetterRange(startInclusive=6, endExclusive=7), 5349613\/Флорин\/1\/LetterRange(startInclusive=5, endExclusive=6)",
+    "intended_found": true
+  },
+  {
+    "id": "522470",
+    "difficulty": 3,
+    "exact": "Нестеровская",
+    "fuzzy": "Несаеровская",
+    "fuzzy_result": "fuzzy:522470\/Нестеровская\/1\/LetterRange(startInclusive=11, endExclusive=12)",
+    "intended_found": true
+  },
+  {
+    "id": "494427",
+    "difficulty": 3,
+    "exact": "Шилово",
+    "fuzzy": "Шилоао",
+    "fuzzy_result": "fuzzy:494427\/Шилово\/1\/LetterRange(startInclusive=5, endExclusive=6)",
+    "intended_found": true
+  },
+  {
+    "id": "3387604",
+    "difficulty": 3,
+    "exact": "Сиринхаем",
+    "fuzzy": "Сириахаем",
+    "fuzzy_result": "fuzzy:3387604\/Сиринхаем\/1\/LetterRange(startInclusive=8, endExclusive=9)",
+    "intended_found": true
+  },
+  {
+    "id": "1266928",
+    "difficulty": 3,
+    "exact": "Харгоне",
+    "fuzzy": "Хаагоне",
+    "fuzzy_result": "fuzzy:1266928\/Харгоне\/1\/LetterRange(startInclusive=6, endExclusive=7)",
+    "intended_found": true
+  },
+  {
+    "id": "3685823",
+    "difficulty": 3,
+    "exact": "Коросаль",
+    "fuzzy": "Корасаль",
+    "fuzzy_result": "fuzzy:3685823\/Коросаль\/1\/LetterRange(startInclusive=6, endExclusive=7), 4564003\/Коросаль\/1\/LetterRange(startInclusive=6, endExclusive=7), 3582305\/Корозаль\/2\/LetterRange(startInclusive=6, endExclusive=7), 3893516\/Корраль\/2\/LetterRange(startInclusive=5, endExclusive=6)",
+    "intended_found": true
+  },
+  {
+    "id": "6951112",
+    "difficulty": 3,
+    "exact": "Сомерсет-Уэст",
+    "fuzzy": "Сомерсат-Уэст",
+    "fuzzy_result": "fuzzy:6951112\/Сомерсет-Уэст\/1\/LetterRange(startInclusive=12, endExclusive=13)",
+    "intended_found": true
+  },
+  {
+    "id": "2938323",
+    "difficulty": 3,
+    "exact": "Дельменхорст",
+    "fuzzy": "Дельмеахорст",
+    "fuzzy_result": "fuzzy:2938323\/Дельменхорст\/1\/LetterRange(startInclusive=11, endExclusive=12)",
+    "intended_found": true
+  },
+  {
+    "id": "4563298",
+    "difficulty": 3,
+    "exact": "Катано",
+    "fuzzy": "Катаао",
+    "fuzzy_result": "fuzzy:3466696\/Каталао\/1\/LetterRange(startInclusive=6, endExclusive=7), 4563298\/Катано\/1\/LetterRange(startInclusive=5, endExclusive=6)",
+    "intended_found": true
+  },
+  {
+    "id": "1812728",
+    "difficulty": 3,
+    "exact": "Динчжоу",
+    "fuzzy": "Динчжау",
+    "fuzzy_result": "fuzzy:1812728\/Динчжоу\/1\/LetterRange(startInclusive=6, endExclusive=7)",
+    "intended_found": true
+  },
+  {
+    "id": "1514382",
+    "difficulty": 3,
+    "exact": "Бешарыкского",
+    "fuzzy": "Бешарыкскоао",
+    "fuzzy_result": "fuzzy:1514382\/Бешарыкского\/1\/LetterRange(startInclusive=11, endExclusive=12)",
+    "intended_found": true
+  },
+  {
+    "id": "3382867",
+    "difficulty": 4,
+    "exact": "Тотнесс",
+    "fuzzy": "Тотнеас",
+    "fuzzy_result": "fuzzy:2635610\/Тотнес\/1\/LetterRange(startInclusive=5, endExclusive=6), 3382867\/Тотнесс\/1\/LetterRange(startInclusive=6, endExclusive=7)",
+    "intended_found": true
+  },
+  {
+    "id": "1185165",
+    "difficulty": 4,
+    "exact": "Мирзапур",
+    "fuzzy": "Мирзааур",
+    "fuzzy_result": "fuzzy:1185165\/Мирзапур\/1\/LetterRange(startInclusive=7, endExclusive=8), 1262995\/Мирзапур\/1\/LetterRange(startInclusive=7, endExclusive=8)",
+    "intended_found": true
+  },
+  {
+    "id": "4935582",
+    "difficulty": 4,
+    "exact": "Истгемптон",
+    "fuzzy": "Иатгемптон",
+    "fuzzy_result": "fuzzy:4935582\/Истгемптон\/1\/LetterRange(startInclusive=9, endExclusive=10), 2637487\/Саутгемптон\/2\/LetterRange(startInclusive=10, endExclusive=11)",
+    "intended_found": true
+  },
+  {
+    "id": "5142109",
+    "difficulty": 4,
+    "exact": "Вэлли Стрим",
+    "fuzzy": "Вэлаи Стрим",
+    "fuzzy_result": "fuzzy:5142109\/Вэлли Стрим\/1\/LetterRange(startInclusive=10, endExclusive=11)",
+    "intended_found": true
+  },
+  {
+    "id": "5781087",
+    "difficulty": 4,
+    "exact": "Саратога-Спрингс",
+    "fuzzy": "Саратога-апрингс",
+    "fuzzy_result": "fuzzy:5136334\/Саратога-Спрингс\/1\/LetterRange(startInclusive=15, endExclusive=16), 5781087\/Саратога-Спрингс\/1\/LetterRange(startInclusive=15, endExclusive=16)",
+    "intended_found": true
+  },
+  {
+    "id": "4589446",
+    "difficulty": 4,
+    "exact": "Норт Мертл Бич",
+    "fuzzy": "Норт Мерал Бич",
+    "fuzzy_result": "fuzzy:4589446\/Норт Мертл Бич\/1\/LetterRange(startInclusive=13, endExclusive=14)",
+    "intended_found": true
+  },
+  {
+    "id": "5020859",
+    "difficulty": 4,
+    "exact": "Чамплин",
+    "fuzzy": "Чамплиа",
+    "fuzzy_result": "fuzzy:5020859\/Чамплин\/1\/LetterRange(startInclusive=6, endExclusive=7)",
+    "intended_found": true
+  },
+  {
+    "id": "6173508",
+    "difficulty": 4,
+    "exact": "Варен",
+    "fuzzy": "Варан",
+    "fuzzy_result": "fuzzy:824050\/Аран\/1\/LetterRange(startInclusive=3, endExclusive=4), 1277084\/Баран\/1\/LetterRange(startInclusive=4, endExclusive=5), 8341919\/Вараш\/1\/LetterRange(startInclusive=4, endExclusive=5), 2814131\/Варен\/1\/LetterRange(startInclusive=4, endExclusive=5), 6173508\/Варен\/1\/LetterRange(startInclusive=4, endExclusive=5)",
+    "intended_found": true
+  },
+  {
+    "id": "2865560",
+    "difficulty": 4,
+    "exact": "Нойенштадт-ам-Кохер",
+    "fuzzy": "Нойенштадт-ом-Кохер",
+    "fuzzy_result": "fuzzy:2865560\/Нойенштадт-ам-Кохер\/1\/LetterRange(startInclusive=18, endExclusive=19)",
+    "intended_found": true
+  },
+  {
+    "id": "2968749",
+    "difficulty": 4,
+    "exact": "Вильфранш-сюр-Мер",
+    "fuzzy": "Вальфранш-сюр-Мер",
+    "fuzzy_result": "fuzzy:2968749\/Вильфранш-сюр-Мер\/1\/LetterRange(startInclusive=16, endExclusive=17)",
+    "intended_found": true
+  },
+  {
+    "id": "4740214",
+    "difficulty": 4,
+    "exact": "Ватауга",
+    "fuzzy": "Ватаага",
+    "fuzzy_result": "fuzzy:4740214\/Ватауга\/1\/LetterRange(startInclusive=6, endExclusive=7)",
+    "intended_found": true
+  },
+  {
+    "id": "2661708",
+    "difficulty": 4,
+    "exact": "Арт",
+    "fuzzy": "Аат",
+    "fuzzy_result": "none",
+    "intended_found": false
+  },
+  {
+    "id": "4560303",
+    "difficulty": 4,
+    "exact": "Пеннспорт",
+    "fuzzy": "Пеанспорт",
+    "fuzzy_result": "fuzzy:4560303\/Пеннспорт\/1\/LetterRange(startInclusive=8, endExclusive=9)",
+    "intended_found": true
+  },
+  {
+    "id": "3466696",
+    "difficulty": 4,
+    "exact": "Каталао",
+    "fuzzy": "Катааао",
+    "fuzzy_result": "fuzzy:3466696\/Каталао\/1\/LetterRange(startInclusive=6, endExclusive=7)",
+    "intended_found": true
+  },
+  {
+    "id": "5101848",
+    "difficulty": 4,
+    "exact": "Ньютон",
+    "fuzzy": "Ньюаон",
+    "fuzzy_result": "fuzzy:4276248\/Ньютон\/1\/LetterRange(startInclusive=5, endExclusive=6), 4482101\/Ньютон\/1\/LetterRange(startInclusive=5, endExclusive=6), 4868907\/Ньютон\/1\/LetterRange(startInclusive=5, endExclusive=6), 4945283\/Ньютон\/1\/LetterRange(startInclusive=5, endExclusive=6), 5101848\/Ньютон\/1\/LetterRange(startInclusive=5, endExclusive=6)",
+    "intended_found": true
+  },
+  {
+    "id": "2652505",
+    "difficulty": 4,
+    "exact": "Комбер",
+    "fuzzy": "Камбер",
+    "fuzzy_result": "fuzzy:3037937\/Амбер\/1\/LetterRange(startInclusive=4, endExclusive=5), 1167622\/Камбар\/1\/LetterRange(startInclusive=5, endExclusive=6), 3467978\/Камбе\/1\/LetterRange(startInclusive=4, endExclusive=5), 2652505\/Комбер\/1\/LetterRange(startInclusive=5, endExclusive=6)",
+    "intended_found": true
+  },
+  {
+    "id": "4701659",
+    "difficulty": 4,
+    "exact": "Джошуа",
+    "fuzzy": "Джашуа",
+    "fuzzy_result": "fuzzy:4701659\/Джошуа\/1\/LetterRange(startInclusive=5, endExclusive=6)",
+    "intended_found": true
+  },
+  {
+    "id": "2760634",
+    "difficulty": 4,
+    "exact": "Целль-ам-Зее",
+    "fuzzy": "Цалль-ам-Зее",
+    "fuzzy_result": "fuzzy:2760634\/Целль-ам-Зее\/1\/LetterRange(startInclusive=11, endExclusive=12)",
+    "intended_found": true
+  },
+  {
+    "id": "3534094",
+    "difficulty": 4,
+    "exact": "Виньялес",
+    "fuzzy": "Виньалес",
+    "fuzzy_result": "fuzzy:3534094\/Виньялес\/1\/LetterRange(startInclusive=7, endExclusive=8)",
+    "intended_found": true
+  },
+  {
+    "id": "3002172",
+    "difficulty": 4,
+    "exact": "Лез-Андели",
+    "fuzzy": "Лез-Андела",
+    "fuzzy_result": "fuzzy:3002172\/Лез-Андели\/1\/LetterRange(startInclusive=9, endExclusive=10)",
+    "intended_found": true
+  }
+]

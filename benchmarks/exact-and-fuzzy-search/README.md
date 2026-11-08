@@ -24,7 +24,9 @@ $env:JAVA_HOME = 'C:\Program Files\Android\Android Studio\jbr'
 ```
 
 По умолчанию читается
-`catalog-tool/build/catalog/stage3-difficulty-v1/cities-ru.sqlite`.
+`app/src/main/assets/catalog/cities-ru.sqlite`.
+Активный выпуск — `pplc-ppla-review-v1` (33 401 город, 34 428 имён).
+Исторические отчёты старого выпуска не являются измерениями этой базы.
 Короткий smoke-запуск и явный путь:
 
 ```powershell

@@ -5,7 +5,7 @@ import java.sql.Connection
 import java.sql.DriverManager
 
 const val SCHEMA_VERSION = "1"
-const val GENERATOR_VERSION = "catalog-tool-1"
+const val GENERATOR_VERSION = "catalog-tool-2"
 const val LANGUAGE_VERSION = "russian-stage2-v1"
 const val ALGORITHM_VERSION = "fr-v3"
 

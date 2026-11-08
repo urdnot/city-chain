@@ -35,3 +35,4 @@ if (!coreOnly) {
 }
 include(":game-core")
 include(":catalog-tool")
+include(":console-game")

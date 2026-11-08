@@ -1,0 +1,54 @@
+{
+  "date": "2026-11-07",
+  "method": "All report aggregate and per-case summaries independently checked against raw CSV using nearest rank; corpus compared byte-for-byte across processes",
+  "measurements": [
+    {
+      "run": "measured1",
+      "raw_observations": 9120,
+      "raw_sha256": "b0e9016145ec05c134aedf1c00ab57bac9f00f17356653daa458ef7ff2c4840b",
+      "corpus_sha256": "d358ec9a05a880403dca8896e3583223e6be077d8215b78bbe05593acd3d9f20",
+      "report_sha256": "ba71e16eaf88491eb4b12259ceaf99c8f545ed28384821d8fdbff81cab5a5aad",
+      "summaries_checked": 309,
+      "search_budgets_passed": true
+    },
+    {
+      "run": "measured2",
+      "raw_observations": 9120,
+      "raw_sha256": "c95833fd4bee52a2a06b13aa8b696ef82591d5872fa3b9ff4e311be5af667e22",
+      "corpus_sha256": "d358ec9a05a880403dca8896e3583223e6be077d8215b78bbe05593acd3d9f20",
+      "report_sha256": "c1e110678faf9a7d84819b00277094f08e5031caed7179b9f3f8e890e32ce2bb",
+      "summaries_checked": 309,
+      "search_budgets_passed": true
+    },
+    {
+      "run": "measured3",
+      "raw_observations": 9120,
+      "raw_sha256": "5e2c2e1a8ffca6fc848c774640087094de025280e20e83c5dba04f898e273ec1",
+      "corpus_sha256": "d358ec9a05a880403dca8896e3583223e6be077d8215b78bbe05593acd3d9f20",
+      "report_sha256": "d8cb3a258d20d2189b639c5efa50fcc92a189d08ad8f1f641b85057f81e07e2c",
+      "summaries_checked": 309,
+      "search_budgets_passed": true
+    }
+  ],
+  "android_checks": [
+    {
+      "report": "TEST-CityGame_API_24(AVD) - 7.0-_app-.xml",
+      "tests": 19,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 1
+    },
+    {
+      "report": "TEST-SM-A256B - 16-_app-.xml",
+      "tests": 19,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 1
+    }
+  ],
+  "core_tests": 139,
+  "app_unit_tests": "passed",
+  "lint_errors": 0,
+  "lint_warnings": 17,
+  "benchmark_apk_sha256": "81e3e8fa426bde09900b289c2a56e5f86fc7e0daa05dae13fbbe5efd233652e6"
+}

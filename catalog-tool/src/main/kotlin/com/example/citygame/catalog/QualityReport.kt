@@ -9,6 +9,7 @@ import java.util.TreeMap
 import java.util.TreeSet
 
 class QualityReport(val operation: String) {
+    val priorityAudit = PriorityAudit()
     val counters = TreeMap<String, Long>()
     val examples = TreeMap<String, TreeSet<String>>()
     val populationFallbacks = mutableListOf<List<String>>()
@@ -31,6 +32,12 @@ class QualityReport(val operation: String) {
     }
 
     fun write(directory: Path, connection: Connection, metadata: Map<String, String>) {
+        check(operation != "build" || priorityAudit.finished) { "Missing priority source audit" }
+        val auditFiles = if (priorityAudit.finished) {
+            priorityAudit.reconcile(connection)
+            priorityAudit.write(directory)
+        } else emptyMap()
+        val priorityCoverage = priorityAudit.summary()
         val output = linkedMapOf<String, Any>(
             "cities" to CatalogDatabase.count(connection, "SELECT COUNT(*) FROM cities"),
             "names" to CatalogDatabase.count(connection, "SELECT COUNT(*) FROM city_names"),
@@ -62,7 +69,7 @@ class QualityReport(val operation: String) {
             "output" to output, "difficulty_canonical" to difficulty, "difficulty_all_names" to difficultyNames,
             "rank_deciles_canonical" to ranks, "first_letter_canonical" to first, "last_letter_canonical" to last,
             "examples" to examples, "checks" to listOf("integrity_check: ok", "foreign_key_check: ok", "schema: ok", "language/name/range invariants: ok", "model recomputation: ok"),
-            "query_plans" to plans
+            "query_plans" to plans, "priority_coverage" to priorityCoverage, "priority_audit_files" to auditFiles
         )
         Files.writeString(directory.resolve("quality-report.json"), json(content) + "\n")
         Files.writeString(directory.resolve("quality-report.md"), buildString {
@@ -75,8 +82,18 @@ class QualityReport(val operation: String) {
             appendLine(); appendLine("## Исходники и исключения"); appendLine()
             appendLine(if (operation == "recalculate") "TSV не читались; исходное происхождение сохранено в metadata." else "Счётчики кандидатов и городов относятся к разным уровням и не складываются в единый показатель потерь.")
             counters.forEach { (key, value) -> appendLine("- $key: $value") }
+            appendLine(); appendLine("## Покрытие PPLC/PPLA"); appendLine()
+            if (priorityAudit.finished) {
+                appendLine(priorityAudit.consoleSummary())
+                appendLine("Полные записи: ${PriorityAudit.EXCLUSIONS} и ${PriorityAudit.COVERAGE}. Дубли merged не являются отказами; покрытие городов и отказы имён считаются отдельно.")
+            } else appendLine("TSV не читались; покрытие исходного набора не оценивалось.")
             appendLine(); appendLine("## Ограничения"); appendLine()
-            appendLine("Без автоматической транслитерации. Исторические, разговорные и датированные имена исключены. Эвристика известности требует настройки. Примеры причин, буквы, параметры, хеши и планы запросов приведены в quality-report.json.")
+            appendLine(when (metadata["import_policy_version"]) {
+                IMPORT_POLICY_VERSION -> "Исторические имена исключены. Для PPLC/PPLA разговорные имена принимаются и from/to игнорируются; для остальных кодов действуют прежние фильтры."
+                null -> "Legacy-политика: исторические, разговорные и датированные имена исключены."
+                else -> "Политика происхождения: ${metadata["import_policy_version"]}. Этот отчёт не выполнял повторный импорт."
+            })
+            appendLine("Без автоматической транслитерации. Эвристика известности требует настройки. Буквы, параметры, хеши и планы запросов приведены в quality-report.json.")
             appendLine(); appendLine("Длительность: ${content["elapsed_seconds"]} с. Сумма пиков heap-пулов JVM: $peakHeap байт (это не RSS процесса).")
         })
         writeTsv(directory.resolve("population-fallbacks.tsv"), listOf("cityId", "sourceLine", "rawPopulation"), populationFallbacks)
