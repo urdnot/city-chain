@@ -1,5 +1,93 @@
 # Android-приложение
 
+## Единый TOP 10 (этап 9)
+
+`data.scores` объединяет неизменяемые стартовые пары из кода и пользовательские
+рекорды из отдельной Room-базы `databases/high_scores.sqlite`, schema v1.
+API `HighScoresRepository`: `readTopTen()`, `topTen` (Flow), `qualifies(score)`
+и `save(playerName, score)`; owner — `HighScoresStorage.get(applicationContext)`.
+Вызовы suspend выполняются из coroutine scope; MainActivity пока не подключена.
+
+Сортировка: score DESC, при равенстве User перед Starter, среди User старый
+раньше нового. Старшинство задаёт внутренний Long ID с AUTOINCREMENT, а не
+имя/дата/порядок SQL. Бизнес-поля — только исходное имя и готовый Long-score.
+Имена/пары не объединяются: отдельные успешные вызовы могут сохранить одинаковые
+результаты. Внешние списки — неизменяемые снимки; score не пересчитывается.
+
+Стартовый список: ACE 3500, GEO 3000, MAX 2600, ATLAS 2200, NOVA 1800,
+FOX 1500, SKY 1200, ZEN 900, BOT 600, ROO 300. Он не вставляется в SQLite.
+С пустой User-таблицей API возвращает эти десять строк.
+
+Имя: 1–12 code points, только Unicode-буквы латинского письма (включая É).
+Пустое имя/пробелы/цифры/пунктуация/кириллица/combining marks не принимаются;
+нет trim, изменения регистра, нормализации или обрезания. Score >= 0, тип Long.
+`save` возвращает `InvalidInput(issue)`, `NotQualified` или `Saved`.
+Для отрицательного score в `qualifies` — IllegalArgumentException.
+Красная рамка/ограничение набора/кнопки относятся к будущему UI.
+
+`qualifies` не резервирует место: на исходной доске 299 не проходит, 300 проходит
+и вытесняет ROO. Новый равный score не вытесняет старого User на десятом месте.
+`save` повторяет проверку внутри одной транзакции с INSERT и удалением
+вытесненных User. На диске остаются только User общего TOP 10 (0–10 записей);
+это не архив партий. Начальные записи живут в коде. Успех означает commit,
+будущий более сильный результат может вытеснить сохранённый.
+
+Room PK/NOT NULL и INSERT/UPDATE-триггеры защищают отрицательный score;
+schema JSON хранится в `app/schemas`. Нет destructive migration fallback.
+Ошибки БД/чтения/Flow выходят наружу, не подменяются seed-only успехом;
+ошибка в транзакции откатывает вставку и отсечение вместе. Отмена до commit
+не оставляет частичную доску; выполненный commit отменить задним числом нельзя.
+После достоверного rollback допустим повтор. API не идемпотентен: повтор после
+неопределённого исхода commit может создать второй результат. Защита двойного
+UI-нажатия — будущий координатор, sessionId ради неё не сохраняется.
+
+Production owner один на процесс и использует applicationContext. Тестовые
+экземпляры используют отдельные файлы, закрываются до reopen/удаления.
+Каталог/настройки/ядро независимы; GameSession, история, язык, сложность и
+версии формул не записываются. Здесь нет экранов, диалогов и восстановления игры.
+
+### Проверка этапа 9
+
+Проверено 8 ноября 2026 на Windows, JBR 21.0.10 и CityGame_API_24
+(Android 7.0/API 24, x86_64). Зафиксированы Room 2.8.5 и KSP2 2.3.12;
+Coroutines 1.10.2, AGP/Kotlin/Compose/minSdk остались прежними.
+
+Из корня проекта, PowerShell:
+
+```powershell
+$env:JAVA_HOME = 'C:\Program Files\Android\Android Studio\jbr'
+.\gradlew.bat :app:testDebugUnitTest :app:assembleDebug :app:connectedDebugAndroidTest --console=plain
+.\gradlew.bat :app:testDebugUnitTest :app:lintDebug :app:assembleDebug --console=plain
+.\gradlew.bat -PcoreOnly=true :game-core:test :game-core:dependencies --configuration runtimeClasspath --console=plain
+```
+
+- 17 локальных app-тестов без ошибок: 5 новых для TOP 10/валидации и
+  12 прежних тестов. Проверены точные seeds, равенства, границы, одинаковые
+  пары, неизменность списков, Long.MAX_VALUE и причины отказа имени/score.
+- Android: 32 теста, 31 успешный, 1 штатный пропуск измерения скорости
+  каталога, 0 failures/errors. Все 10 новых HighScoresStorageTest прошли:
+  реальная схема/NOT NULL/оба триггера, пустая User-таблица без seeds,
+  Long-score и имя с диакритикой, pruning, stale preview, конкурирующие
+  записи, два Flow observers, rollback после INSERT/DELETE, отмена до
+  commit, read/Flow errors, retry, reopen и отсутствие повторного использования ID.
+- Проверены единый production owner/applicationContext без записи в реальную
+  пользовательскую БД, изолированные настройки без изменения байтов и SHA
+  asset до/после работы рекордов. Каталог не открывался для расчёта TOP 10.
+- APK собран, lint: 0 ошибок и 19 предупреждений о зависимостях/конфигурации
+  и прежних ресурсах; новых предупреждений в scores-исходниках нет.
+  Schema v1 экспортирована в app/schemas; KSP и AAR работают на API 24.
+- Независимая сборка ядра успешна, задача game-core:test — UP-TO-DATE
+  (прежние 139 тестов без ошибок), runtimeClasspath содержит только Kotlin
+  stdlib/annotations, без Room/KSP/Coroutines. Исходники ядра не менялись.
+- OpenSpec strict validation, совпадение stage_9/canonical артефактов и
+  git diff --check успешны. Общий план/score_table.md, UI, настройки и
+  SQLite asset не изменялись.
+
+При первой компиляции Android-фикстуры use() не подошёл для RoomDatabase;
+исправлено на try/finally с close(), повторный прогон успешен.
+Логи: build/stage9-unit.log, stage9-android.log, stage9-final.log,
+stage9-core.log (ignored). Сборки выполнялись последовательно.
+
 ## Последние настройки новой игры (этап 8)
 
 `data.settings` хранит только последние сложность и язык, отдельно от каталога
