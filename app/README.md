@@ -1,5 +1,85 @@
 # Android-приложение
 
+## Последние настройки новой игры (этап 8)
+
+`data.settings` хранит только последние сложность и язык, отдельно от каталога
+и рекордов. На первом запуске — `Difficulty.Easy` и `GameLanguage.Russian`.
+Файл: `filesDir/datastore/last_game_settings.preferences_pb`.
+
+| Ключ | Строковые коды | Default |
+|---|---|---|
+| difficulty | easy / medium / hard / expert | easy |
+| language | ru | ru |
+
+Коды заданы явно, не зависят от enum ordinal/name или переведённых подписей.
+Отсутствующий/неизвестный код и неверный тип дают default только своего поля.
+Чтение не переписывает файл и сохраняет неизвестные ключи/значения.
+Setters меняют один ключ атомарно, не перезаписывая устаревшую пару.
+Успешный возврат suspend setter означает завершённую запись. Последовательные
+изменения с ожиданием сохраняют последнее значение; конкурентные изменения
+разных полей сохраняются оба. Для одного поля порядок конкурентных операций
+определяется DataStore, а не временем запуска корутин.
+
+`SettingsStorage.get(applicationContext)` возвращает один ленивый репозиторий
+на процесс; он не удерживает Activity. Не создавать дополнительный DataStore
+на том же файле. Тестовая factory допускает отдельные пути/scope; перед
+повторным открытием файла прежний Job нужно отменить и дождаться завершения.
+
+```kotlin
+val settings = SettingsStorage.get(applicationContext)
+// В coroutine scope вызывающего кода:
+val previous = settings.read()
+settings.setDifficulty(Difficulty.Hard)
+settings.setLanguage(GameLanguage.Russian)
+// settings.settings — Flow согласованных пар LastGameSettings.
+```
+
+API не поглощает IO/CorruptionException/CancellationException. Ошибка не
+выдаётся за defaults или успешное сохранение. Для повторного чтения после
+устранения временной причины вызвать read() или заново собирать Flow;
+для записи — явно повторить setter. Повреждённый файл автоматически не
+удаляется и не заменяется. Отмена не отменяет уже завершённый commit:
+при сомнении перечитать настройки. UI восстановления здесь не реализован.
+
+GameSession, история, счёт, used IDs и черновик не сохраняются. Чтение настроек
+не создаёт партию и не загружает SQLite. MainActivity пока не подключена к
+компоненту; это хранилище для последующих этапов интерфейса.
+
+### Проверка этапа 8
+
+Проверено 8 ноября 2026 на Windows, JBR 21.0.10, эмуляторе
+CityGame_API_24 (Android 7.0/API 24, x86_64). Из корня, PowerShell:
+
+```powershell
+$env:JAVA_HOME = 'C:\Program Files\Android\Android Studio\jbr'
+.\gradlew.bat :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:connectedDebugAndroidTest --console=plain
+.\gradlew.bat -PcoreOnly=true :game-core:test :game-core:dependencies --configuration runtimeClasspath --console=plain
+```
+
+- Локально: 11 новых тестов настроек и 1 существующий тест приложения,
+  без ошибок. Проверены коды/defaults, реальный файл/reopen, два наблюдателя,
+  атомарные изменения, сохранность неизвестных ключей, ошибки чтения/Flow,
+  сбой записи после записи временных данных до commit, retry, повреждение
+  с сохранением байтов и отмена до commit. Планировщик управляемый, без sleep.
+- Android: 22 теста, 21 успешный и 1 штатно пропущенное измерение каталога,
+  0 failures/errors. Оба новых SettingsStorageTest прошли: production owner
+  использует applicationContext и разделяется; отдельный тестовый файл
+  сохраняет значения после закрытия scope/повторного открытия. SHA bundled
+  SQLite до/после работы настроек совпал. Production-настройки не стирались.
+- APK собран; lint: 0 ошибок, 19 предупреждений о версиях/конфигурации и
+  ресурсах. В новых settings-исходниках lint-проблем нет; обновление прочих
+  зависимостей/ресурсов в этот этап не включалось.
+- Ядро: 139 тестов, без ошибок; runtimeClasspath без DataStore/Coroutines.
+  Зафиксированы DataStore 1.3.0 и согласованные Coroutines core/test 1.10.2;
+  checkDebugAarMetadata и реальный запуск на API 24 успешны, minSdk прежний.
+- OpenSpec strict validation и git diff --check успешны; общий план,
+  MainActivity, game-core и каталог не менялись. Артефакты stage_8 совпадают
+  с openspec/changes/persist-last-game-settings. Подключение UI не выполнялось.
+
+Локальные логи: build/stage8-dependencies.log, stage8-unit.log,
+stage8-android.log, stage8-core.log (ignored). APK, Android-тесты и
+независимая сборка ядра запускались последовательно.
+
 ## Каталог городов: происхождение и поставка
 
 `src/main/assets/catalog/cities-ru.sqlite` — неизменённый выпуск
