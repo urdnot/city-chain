@@ -1,5 +1,112 @@
 # Android-приложение
 
+## Координатор и ViewModel (этап 10)
+
+`session.GameCoordinator` владеет одной RAM-партией и публикует
+`StateFlow<AppSessionState>`. `GameViewModel` делегирует ему события и закрывает
+в onCleared; `GameViewModelFactory` принимает repository/runtime зависимости
+или applicationContext. MainActivity пока не подключена: пользовательские
+экраны, кнопки, навигация и тексты будут следующими этапами.
+
+Состояние содержит route Menu/Game/Scores, Ready/Loading/Error настроек и TOP 10,
+authoritative GameSession snapshot, RAM-черновик, operation/problem и exitRequest.
+История/очки/used IDs/победа не копируются во второй mutable источник. Gate-поля
+canStart/canSubmit/canConfirm/canContinue/canFinish выводятся из snapshot и busy/exit.
+Initial route — Menu, session=null; Start→Game только после первого AI-города.
+Значение Scores предусмотрено контрактом; кнопочная навигация ещё не реализована.
+
+`start(state.actionToken)` фиксирует готовые настройки; их последующее изменение
+не меняет конфигурацию начатой партии. Start при Loading/Error(settings), busy
+или неосвобождённой сессии не создаёт engine. Сам EngineCommand.Start выполняет
+первый AI-ход, второго автоматического хода после него нет.
+
+`changeDraft(text)` меняет только RAM. Для `submit`, `confirm`, `cancelChoice`,
+`continueGame`, `finishGame` передаётся актуальный `state.inputContext`;
+подтверждение выбора дополнительно требует ChoiceToken/cityId. Контекст включает
+generation/sessionId/revision/draftVersion/actionToken. Повтор кнопки/IME со старым
+контекстом не исполняется на следующем ходе; вместо временного debounce работает
+проверка идентичности. Изменения read-only источников не инвалидируют игровой ввод.
+Пока идёт операция, несовместимые игровые события не накапливаются до будущего хода.
+
+Control actor последователен и не выполняет IO/engine.snapshot на Main.
+Синхронный runtime исполняет отдельный FIFO SerialGameWorker. Submit/Confirm,
+принятые движком, дают один automatic MakeAiMove по generation/revision;
+AwaitingChoice и AwaitingFinishOrContinue требуют явной команды. Continue сам
+выполняет AI-ответ, второй ответ не назначается. Кандидаты/токен возвращаются
+полностью, без rank-автовыбора и без подстановки подсказки (это этап 12).
+
+Rejected публикует типизированную причину, сохраняя accepted snapshot. Failed
+и исключение источника дают operation error; CancellationException — отдельную
+Cancelled-фазу, не NoMatch/победу. `retryOperation(state.operationId)` повторяет
+только сохранённую точную команду с прежним commandId/revision и новой попыткой
+доставки. После ошибки AI человеческий ход/очки не повторяются. Неуспешный Start
+закрывает runtime; retry открывает новый engine с прежними captured settings.
+Повторная доставка AlreadyApplied не дублирует AI/начисления.
+
+`requestExit(Menu/CloseApp)` хранит первую цель и блокирует новые игровые действия.
+Если идёт Start/Submit/AI, запрос ждёт согласованной границы, включая один AI после
+принятого Submit. При ошибке AI он остаётся Waiting до retry/отмены; после хода
+становится Ready. `cancelExit()` снимает запрос, не меняя snapshot/бизнес-фазу.
+Никаких Finish/Surrender/Abandon/qualifies/save или закрытия Activity от самого
+запроса нет. Диалоги, выбор по TOP 10 и сохранение/уход — этап 13.
+
+`releaseSession()` — технический вызов владельца/будущего подтверждённого выхода,
+не обработчик Back/крестика. Он инвалидирует generation, сбрасывает RAM-партию и
+ждёт worker cleanup прежде следующего Start. Старые completions не применяются.
+`close()` идемпотентен, nonblocking; действует и после отмены control scope.
+Cancellation handle сигнализирует native SQLite через CancellationSignal; обычный
+запрос выхода AI не отменяет. Worker доводит текущий вызов до результата/finally,
+затем закрывает собственный runtime/dispatcher. Нет post-commit cancellation
+check, который потерял бы Applied текущей команды. Cleanup не зависит от живого
+viewModelScope, Main не ждёт join/IO. Глобальные Room/DataStore владельцы не закрываются.
+
+AndroidGameRuntimeFactory использует собственный provider/bundle на lifecycle
+координатора; только worker вызывает getOrOpen/newEngine/sessionConfig/execute/close.
+Фабрика получает actual versions каталога и проверяет язык; bundle закрывается
+после последнего использования, в том числе при failed open/создании engine.
+Каталог не загружается заново на каждый ход. RandomSource и ID provider заменяемы
+в тестах; реализации game-core, каталога и repository не меняются.
+
+Настройки/TOP 10 только наблюдаются: independent source error и retry не сбрасывают
+партию, устаревшая попытка подписки не подменяет новую. На этапе 10 нет setters,
+eligibility и записи рекордов. Нет SessionRepository/SavedStateHandle/Bundle-
+сериализации: Activity recreation сохраняет ту же ViewModel в живом процессе,
+новый ViewModelStore начинает Menu без игры/черновика. Test-only SessionLifecycleHost
+находится в debug source set/manifest, не в release и не в навигации приложения.
+
+### Проверка этапа 10
+
+Проверено 9 ноября 2026 на Windows, JBR 21.0.10 из Android Studio,
+эмулятор CityGame_API_24 (Android 7.0 / API 24, x86_64).
+Для PowerShell перед командами: `$env:JAVA_HOME='C:\Program Files\Android\Android Studio\jbr'`.
+
+```powershell
+.\gradlew.bat :app:testDebugUnitTest :app:connectedDebugAndroidTest --console=plain
+.\gradlew.bat :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleRelease --console=plain
+.\gradlew.bat -PcoreOnly=true :game-core:test :game-core:dependencies --configuration runtimeClasspath --rerun-tasks --console=plain
+```
+
+Все команды завершились BUILD SUCCESSFUL. Результаты:
+
+- App unit: 30 тестов, включая 13 новых тестов координатора; ошибок нет.
+- Android: 37 тестов, 36 прошли, один штатно пропущен. Все пять новых тестов
+  runtime/lifecycle прошли. Пропущен прежний CatalogPerformanceTest: ему нужны
+  benchmark-сборка и физическое устройство; скорость на этом этапе не измерялась.
+- Независимое ядро: 139 тестов прошли. Runtime-зависимости — Kotlin stdlib 2.4.21
+  и annotations 13.0, без Android, Room и Coroutines.
+- Lint: 0 ошибок, 20 предупреждений; замечаний в новых session-файлах нет.
+  Debug/release APK собраны. SessionLifecycleHost отсутствует в release-манифестах
+  и во всех release DEX.
+
+Логи находятся в игнорируемой папке build: stage10-android.log,
+stage10-final.log, stage10-core.log. Добавлена явная зависимость
+lifecycle-viewmodel-ktx 2.9.4 (версия совпадает с прежней транзитивной).
+Код ядра, data-хранилищ, MainActivity, схемы, общий план и asset не менялись.
+SHA-256 cities-ru.sqlite:
+`44db369de0bf1dff0cef905e149d41fb6033c70cc6bde3f55813798109fcb412`.
+Canonical proposal/design/specs/tasks синхронизированы с codex-artifacts/stage_10;
+при завершении проверены OpenSpec strict validation и git diff --check.
+
 ## Единый TOP 10 (этап 9)
 
 `data.scores` объединяет неизменяемые стартовые пары из кода и пользовательские
