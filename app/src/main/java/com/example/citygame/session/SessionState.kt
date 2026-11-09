@@ -22,10 +22,17 @@ sealed interface SessionProblem {
 }
 data class InputContext(val generation: Long, val sessionId: String, val revision: Long, val draftVersion: Long, val actionToken: Long)
 
+sealed interface SettingsChange {
+    data object Idle : SettingsChange
+    data class Saving(val id: Long, val target: LastGameSettings, val setterCompleted: Boolean = false) : SettingsChange
+    data class Failed(val id: Long, val target: LastGameSettings, val cause: Exception) : SettingsChange
+}
+
 data class AppSessionState(
     val route: SessionRoute = SessionRoute.Menu,
     val settings: SourceState<LastGameSettings> = SourceState.Loading,
     val highScores: SourceState<List<HighScore>> = SourceState.Loading,
+    val settingsChange: SettingsChange = SettingsChange.Idle,
     val session: GameSession? = null,
     val draft: String = "",
     val draftVersion: Long = 0,
@@ -37,7 +44,14 @@ data class AppSessionState(
     val exitRequest: ExitRequest? = null,
 ) {
     val inputContext: InputContext? get() = session?.let { InputContext(generation, it.sessionId, it.revision, draftVersion, actionToken) }
-    val canStart get() = operation == OperationPhase.Idle && session == null && settings is SourceState.Ready
+    val canNavigateMenu get() = session == null && operation != OperationPhase.Starting && operation != OperationPhase.Executing && operation != OperationPhase.Disposing
+    val canOpenScores get() = route == SessionRoute.Menu && canNavigateMenu
+    val canReturnToMenu get() = route == SessionRoute.Scores && canNavigateMenu
+    val canStart get() = route == SessionRoute.Menu && operation == OperationPhase.Idle && session == null && settings is SourceState.Ready && settingsChange == SettingsChange.Idle
+    val canChangeDifficulty get() = canStart
+    val displayedSettings get() = (settingsChange as? SettingsChange.Saving)?.target ?: (settings as? SourceState.Ready)?.value
+    val canPreviousDifficulty get() = canChangeDifficulty && displayedSettings?.difficulty != Difficulty.Easy
+    val canNextDifficulty get() = canChangeDifficulty && displayedSettings?.difficulty != Difficulty.Expert
     private val available get() = operation == OperationPhase.Idle && exitRequest == null
     val canEdit get() = available && (session?.status == GameStatus.HumanTurn || session?.status == GameStatus.AwaitingChoice)
     val canSubmit get() = available && session?.status == GameStatus.HumanTurn

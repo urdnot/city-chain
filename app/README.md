@@ -1,19 +1,100 @@
 # Android-приложение
 
+## Меню и рекорды (этап 11)
+
+MainActivity показывает функциональное меню: Start, Scores, стрелки сложности,
+единственный Русский и крестик. Нейтральные Material3-компоненты имеют доступные
+названия и disabled-состояния; окончательное оформление — отдельный этап.
+Loading/read error, Saving/write error и Starting/start error видны раздельно,
+есть явные повторы. TOP 10 читает только highScores Flow, без сортировки,
+объединения имён или seed fallback в UI; Long сохраняется полностью.
+При недостатке высоты список допускает прокрутку, лимит остаётся десять.
+
+Одна GameViewModel получена через Activity ViewModelProvider и прежнюю production
+factory. Сбор состояния активен начиная с STARTED; recomposition/recreate не
+создают новую партию и не повторяют запись. AppRoot выбирает маршрут из state.
+Для проверки на телефоне запустите приложение, выберите сложность и нажмите Start:
+после открытия SQLite появится первый AI-город. Пока Game — read-only заглушка;
+игровой ввод появится в этапе 12, диалоги/игровой Back — в этапе 13. Сейчас в Game
+действует стандартный Back Activity, результат не сохраняется.
+
+Крестики Menu/Scores вызывают finish Activity без диалога/qualifies/save, в том
+числе при Start; cleanup не ждёт на Main. Стрелка и системный Back Scores
+возвращают Menu. При IME Back сначала скрывает клавиатуру; в Menu собственный
+Back-handler отсутствует. Activity/её callback не хранится во ViewModel.
+MenuTestHost с заменой фабрики существует только в debug для тестов того же
+production onCreate; global session singleton и session persistence нет.
+
+Маршрут остаётся в AppSessionState. `openScores(actionToken)` и
+`backToMenu(actionToken)` принимаются только с актуального экрана без партии
+или выполняемого Start. `canStart` разрешён только в Menu. Первое принятое
+событие Start/Scores инвалидирует второе; переход к рекордам не создаёт runtime.
+Ошибка чтения настроек не блокирует просмотр рекордов и возврат в меню.
+
+`changeDifficulty(-1/1, actionToken)` выбирает соседний Easy/Medium/Hard/Expert.
+На краях остановка; Russian — единственный язык, его стрелки не пишут в storage.
+SettingsChange отделён от engine OperationPhase: Saving блокирует селекторы/Start
+до успешного setter и подтверждения target в settings Flow (в любом порядке).
+Быстрые повторные клики не ставятся в очередь. Новая партия получает именно
+подтверждённый snapshot, дальнейшие preferences не меняют её config.
+
+При Failed показаны последнее подтверждённое значение и неуспешная цель:
+`retrySettingsChange(id)` повторяет её, `cancelSettingsChange(id)` снимает ошибку
+без записи отката. Ошибки чтения/записи независимы, retrySettings не подтверждает
+неудавшуюся запись. Cancellation — прерванное изменение, не успех; устаревший
+writeId/события после clear не публикуются. Крестик не ждёт запись и не обещает
+сохранить неподтверждённый выбор; новый владелец читает фактический DataStore.
+
+### Проверка этапа 11
+
+9 ноября 2026: Windows, JBR 21.0.10 из Android Studio, эмулятор
+CityGame_API_24 (Android 7.0 / API 24, x86_64, emulator-5554).
+PowerShell, из корня проекта:
+
+```powershell
+$env:JAVA_HOME='C:\Program Files\Android\Android Studio\jbr'
+.\gradlew.bat :app:testDebugUnitTest :app:connectedDebugAndroidTest :app:lintDebug :app:assembleDebug :app:assembleRelease --console=plain
+.\gradlew.bat -PcoreOnly=true :game-core:test --console=plain
+```
+
+Обе команды завершились BUILD SUCCESSFUL. Результаты XML:
+
+- App unit: 38 тестов, 0 ошибок (8 новых тестов меню/записи).
+- Android: 47 тестов, 46 прошли, 1 штатный skip прежнего CatalogPerformanceTest.
+  Все 10 новых тестов компонентов/Activity прошли, включая IME-first Back,
+  четыре режима, Start/retry, закрытие во время worker call, recreation Menu,
+  Scores, Saving, Starting, Game и свежего владельца без партии.
+- Изолированные настоящие DataStore/Room сохранили сложность и рекорд между
+  владельцами; обновление TOP 10 появилось на экране. Production MainActivity
+  с неизменёнными пользовательскими настройками открыла текущий asset и показала
+  первый AI-город; recreation сохранила ту же партию.
+- Ядро: 139 тестов без ошибок в сохранённых XML, coreOnly task UP-TO-DATE;
+  код и зависимости ядра не менялись.
+- Lint: 0 ошибок, 20 предупреждений. Debug/release собраны; MenuTestHost и
+  SessionLifecycleHost отсутствуют во всех release DEX и трёх release-манифестах.
+
+Сборка также установлена и запущена на эмуляторе. Логи: build/stage11-unit.log,
+stage11-ui.log (первый целевой прогон), stage11-full.log и stage11-core.log.
+Предыдущие planning artifacts, общий план, core, data storage/schemas и каталог
+не изменены; новых библиотек нет. SHA-256 asset cities-ru.sqlite по-прежнему
+`44db369de0bf1dff0cef905e149d41fb6033c70cc6bde3f55813798109fcb412`.
+При завершении проверены OpenSpec strict validation, git diff --check и точное
+совпадение четырёх canonical artifacts с codex-artifacts/stage_11.
+
 ## Координатор и ViewModel (этап 10)
 
 `session.GameCoordinator` владеет одной RAM-партией и публикует
 `StateFlow<AppSessionState>`. `GameViewModel` делегирует ему события и закрывает
 в onCleared; `GameViewModelFactory` принимает repository/runtime зависимости
-или applicationContext. MainActivity пока не подключена: пользовательские
-экраны, кнопки, навигация и тексты будут следующими этапами.
+или applicationContext. На этапе 10 MainActivity не подключалась;
+подключение меню и рекордов этапа 11 описано выше.
 
 Состояние содержит route Menu/Game/Scores, Ready/Loading/Error настроек и TOP 10,
 authoritative GameSession snapshot, RAM-черновик, operation/problem и exitRequest.
 История/очки/used IDs/победа не копируются во второй mutable источник. Gate-поля
 canStart/canSubmit/canConfirm/canContinue/canFinish выводятся из snapshot и busy/exit.
 Initial route — Menu, session=null; Start→Game только после первого AI-города.
-Значение Scores предусмотрено контрактом; кнопочная навигация ещё не реализована.
+Значение Scores предусмотрено контрактом; кнопочная навигация добавлена этапом 11.
 
 `start(state.actionToken)` фиксирует готовые настройки; их последующее изменение
 не меняет конфигурацию начатой партии. Start при Loading/Error(settings), busy

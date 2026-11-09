@@ -67,13 +67,67 @@ class GameCoordinator(
     fun retrySettings() = post { observeSettings() }
     fun retryScores() = post { observeScores() }
 
+    fun openScores(actionToken: Long) = post {
+        if (state.value.canOpenScores && state.value.actionToken == actionToken) publish(state.value.copy(route = SessionRoute.Scores))
+    }
+    fun backToMenu(actionToken: Long) = post {
+        if (state.value.canReturnToMenu && state.value.actionToken == actionToken) publish(state.value.copy(route = SessionRoute.Menu))
+    }
+
+    fun changeDifficulty(direction: Int, actionToken: Long) = post {
+        val before = state.value
+        if (!before.canChangeDifficulty || before.actionToken != actionToken || direction !in listOf(-1, 1)) return@post
+        val current = (before.settings as SourceState.Ready).value
+        val modes = listOf(Difficulty.Easy, Difficulty.Medium, Difficulty.Hard, Difficulty.Expert)
+        val next = modes.getOrNull(modes.indexOf(current.difficulty) + direction) ?: return@post
+        writeSettings(current.copy(difficulty = next))
+    }
+    // Only Russian exists; even a stale/programmatic language-arrow event cannot write.
+    fun changeLanguage(@Suppress("UNUSED_PARAMETER") direction: Int, @Suppress("UNUSED_PARAMETER") actionToken: Long) = Unit
+
+    private fun writeSettings(target: LastGameSettings) {
+        val id = ++sequence
+        publish(state.value.copy(settingsChange = SettingsChange.Saving(id, target)))
+        control.launch {
+            val failure = try { settingsRepository.setDifficulty(target.difficulty); null } catch (failure: Exception) { failure }
+            post {
+                val saving = state.value.settingsChange as? SettingsChange.Saving
+                if (saving?.id == id) {
+                    publish(state.value.copy(settingsChange = if (failure == null) saving.copy(setterCompleted = true)
+                        else SettingsChange.Failed(id, target, failure)))
+                    completeSettingsWrite()
+                }
+            }
+        }
+    }
+    private fun completeSettingsWrite() {
+        val current = state.value
+        val saving = current.settingsChange as? SettingsChange.Saving ?: return
+        if (saving.setterCompleted && (current.settings as? SourceState.Ready)?.value == saving.target) {
+            publish(current.copy(settingsChange = SettingsChange.Idle))
+        }
+    }
+    fun retrySettingsChange(id: Long) = post {
+        val failed = state.value.settingsChange as? SettingsChange.Failed
+        if (failed?.id == id && state.value.route == SessionRoute.Menu && state.value.canNavigateMenu) writeSettings(failed.target)
+    }
+    fun cancelSettingsChange(id: Long) = post {
+        val failed = state.value.settingsChange as? SettingsChange.Failed
+        if (failed?.id == id && state.value.route == SessionRoute.Menu && state.value.canNavigateMenu) {
+            publish(state.value.copy(settingsChange = SettingsChange.Idle))
+        }
+    }
+
     private fun observeSettings() {
         settingsJob?.cancel()
         val attempt = ++settingsAttempt
         publish(state.value.copy(settings = SourceState.Loading), false)
         settingsJob = control.launch {
             try { settingsRepository.settings.collect { value -> post {
-                if (attempt == settingsAttempt) publish(state.value.copy(settings = SourceState.Ready(value)), false)
+                if (attempt == settingsAttempt) {
+                    publish(state.value.copy(settings = SourceState.Ready(value)), false)
+                    completeSettingsWrite()
+                }
             } } }
             catch (cancelled: CancellationException) { throw cancelled }
             catch (failure: Exception) { post { if (attempt == settingsAttempt) publish(state.value.copy(settings = SourceState.Error(failure)), false) } }
@@ -189,6 +243,7 @@ class GameCoordinator(
 
     fun retryOperation(operationId: Long) = post {
         val work = retry
+        if (work?.selection != null && state.value.route != SessionRoute.Menu) return@post
         if (work != null && work.attempt == operationId && work.generation == epoch.get() && active == null) {
             launch(work.copy(attempt = ++sequence))
         }
