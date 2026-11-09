@@ -42,6 +42,7 @@ data class AppSessionState(
     val operationId: Long? = null,
     val problem: SessionProblem? = null,
     val exitRequest: ExitRequest? = null,
+    val game: GamePresentation = GamePresentation(),
 ) {
     val inputContext: InputContext? get() = session?.let { InputContext(generation, it.sessionId, it.revision, draftVersion, actionToken) }
     val canNavigateMenu get() = session == null && operation != OperationPhase.Starting && operation != OperationPhase.Executing && operation != OperationPhase.Disposing
@@ -53,8 +54,9 @@ data class AppSessionState(
     val canPreviousDifficulty get() = canChangeDifficulty && displayedSettings?.difficulty != Difficulty.Easy
     val canNextDifficulty get() = canChangeDifficulty && displayedSettings?.difficulty != Difficulty.Expert
     private val available get() = operation == OperationPhase.Idle && exitRequest == null
-    val canEdit get() = available && (session?.status == GameStatus.HumanTurn || session?.status == GameStatus.AwaitingChoice)
-    val canSubmit get() = available && session?.status == GameStatus.HumanTurn
+    val canEdit get() = exitRequest == null && (available || game.step == GameStep.CancellingChoice) &&
+        (session?.status == GameStatus.HumanTurn || session?.status == GameStatus.AwaitingChoice)
+    val canSubmit get() = available && (session?.status == GameStatus.HumanTurn || session?.status == GameStatus.AwaitingChoice)
     val canConfirm get() = available && session?.status == GameStatus.AwaitingChoice
     val canContinue get() = available && session?.status == GameStatus.AwaitingFinishOrContinue
     val canFinish get() = available && session?.humanVictory != null && session.status !is GameStatus.Finished

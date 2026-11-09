@@ -125,10 +125,8 @@ fun AppRoot(state: AppSessionState, coordinator: GameCoordinator, onClose: () ->
             onCancelWrite = { (state.settingsChange as? SettingsChange.Failed)?.let { coordinator.cancelSettingsChange(it.id) } },
             onRetryStart = { state.operationId?.let(coordinator::retryOperation) })
         SessionRoute.Scores -> HighScoresScreen(state, { coordinator.backToMenu(state.actionToken) }, onClose, coordinator::retryScores)
-        SessionRoute.Game -> Column(Modifier.fillMaxSize().safeDrawingPadding().padding(16.dp)) {
-            Text("Игра запущена")
-            Text("Компьютер: ${state.session?.history?.moves?.firstOrNull()?.playedName.orEmpty()}")
-            Text("Временный экран. Игровой ввод появится на следующем этапе.")
-        }
+        SessionRoute.Game -> GameScreen(state, coordinator::changeDraft,
+            { state.inputContext?.let(coordinator::submit) }, coordinator::tapHint,
+            { state.operationId?.let(coordinator::retryOperation) })
     }
 }

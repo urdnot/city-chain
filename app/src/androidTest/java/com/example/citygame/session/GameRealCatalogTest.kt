@@ -1,0 +1,80 @@
+package com.example.citygame.session
+
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.test.core.app.ActivityScenario
+import androidx.test.platform.app.InstrumentationRegistry
+import com.example.citygame.MainActivity
+import com.example.citygame.data.catalog.AndroidCatalogProvider
+import com.example.citygame.domain.catalog.AICandidateQuery
+import com.example.citygame.domain.language.*
+import com.example.citygame.domain.model.*
+import com.example.citygame.domain.scoring.PlayerScoreCalculator
+import com.example.citygame.domain.search.CityNameResolver
+import com.example.citygame.domain.validation.*
+import org.junit.Assert.*
+import org.junit.Rule
+import org.junit.Test
+
+class GameRealCatalogTest {
+    @get:Rule val ui = createEmptyComposeRule()
+    private fun waitState(model: GameViewModel, predicate: (AppSessionState) -> Boolean) {
+        ui.waitUntil(30000) { predicate(model.state.value) }; ui.waitForIdle()
+    }
+
+    @Test fun productionGameShowsVerifiedFuzzyThenAcceptsHumanAndAiFromCurrentAsset() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            lateinit var model: GameViewModel
+            scenario.onActivity { model = it.model }
+            waitState(model) { it.canStart }; ui.onNodeWithText("Start").performClick()
+            waitState(model) { it.canSubmit }
+            val initial = model.state.value.session!!
+            // A separate read-only test owner; production engine/random/settings remain untouched.
+            val bundle = AndroidCatalogProvider(InstrumentationRegistry.getInstrumentation().targetContext).getOrOpen()
+            data class Input(val candidate: ValidatedCandidate, val typo: String, val hint: String, val rank: Double)
+            val input = try {
+                val resolver = CityNameResolver(bundle.playerLookup)
+                val validator = PlayerMoveValidator(resolver, bundle.rulesVersion)
+                val rules = RussianCityLetterRules()
+                val context = ValidationContext(initial, initial.revision)
+                bundle.snapshot.cities.values.asSequence().map { it.names.getValue(initial.config.language).canonicalName }
+                    .filter { it.length >= 5 && (rules.firstSymbol(it) as? CitySymbolResult.Found)?.letter == initial.requiredFirstLetter }
+                    .mapNotNull { name ->
+                        val exact = validator.validate(name, context) as? ValidationResult.AcceptedCandidate ?: return@mapNotNull null
+                        var replyAvailable = false
+                        bundle.aiStore.visitCandidates(AICandidateQuery(exact.candidate.nextLetter, 1)) {
+                            if (it.cityId !in initial.usedCityIds && it.cityId != exact.candidate.cityId) replyAvailable = true
+                        }
+                        if (!replyAvailable) return@mapNotNull null
+                        val typo = name.removeRange(2, 3)
+                        val fuzzy = validator.validate(typo, context) as? ValidationResult.Suggestions ?: return@mapNotNull null
+                        var leader = fuzzy.candidates.first()
+                        var maximum = Double.NEGATIVE_INFINITY
+                        for (candidate in fuzzy.candidates) {
+                            val rank = bundle.gameplayLookup.find(candidate.cityId)!!.familiarityRank
+                            if (rank > maximum) { maximum = rank; leader = candidate }
+                        }
+                        Input(exact.candidate, typo, leader.playedName, bundle.gameplayLookup.find(exact.candidate.cityId)!!.familiarityRank)
+                    }.first()
+            } finally { bundle.close() }
+            ui.onNodeWithTag("city-input").performTextReplacement(input.typo)
+            waitState(model) { it.draft == input.typo && it.canSubmit }
+            ui.onNodeWithContentDescription("Подтвердить город").performClick()
+            waitState(model) { it.game.hint != null }
+            assertEquals(input.hint, model.state.value.game.hint!!.playedName)
+            assertEquals(initial.history.moves, model.state.value.session!!.history.moves)
+            ui.onNodeWithText("Может это '${input.hint}'?").assertExists()
+            ui.onNodeWithTag("city-input").performTextReplacement(input.candidate.playedName)
+            waitState(model) { it.draft == input.candidate.playedName && it.canSubmit }
+            ui.onNodeWithTag("city-input").performImeAction()
+            waitState(model) { it.session!!.history.moves.size == 3 && it.operation == OperationPhase.Idle }
+            val snapshot = model.state.value.session!!
+            assertEquals(input.candidate.cityId, snapshot.history.moves[1].cityId)
+            assertEquals(Player.Human, snapshot.history.moves[1].player); assertEquals(Player.App, snapshot.history.moves[2].player)
+            assertEquals(PlayerScoreCalculator.calculatePoints(input.rank), snapshot.humanScore)
+            ui.onNodeWithText("Очки: ${snapshot.humanScore}").assertExists()
+            ui.onNodeWithText("Молодец!").assertExists()
+            println("Stage12 real catalog: ${initial.history.moves.single().playedName} -> ${input.typo} -> ${input.candidate.playedName} -> ${snapshot.history.moves.last().playedName}; score=${snapshot.humanScore}")
+        }
+    }
+}

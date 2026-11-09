@@ -4,6 +4,7 @@ import com.example.citygame.data.settings.LastGameSettings
 import com.example.citygame.domain.engine.EngineCommand
 import com.example.citygame.domain.engine.EngineResult
 import com.example.citygame.domain.model.SessionConfig
+import com.example.citygame.domain.catalog.CityGameplayData
 import java.util.concurrent.CancellationException
 import java.util.concurrent.Executors
 
@@ -28,6 +29,7 @@ class OperationCancellation {
 
 interface GameRuntime {
     val config: SessionConfig
+    fun readGameplay(cityIds: List<String>, cancellation: OperationCancellation): List<CityGameplayData>
     fun execute(command: EngineCommand, cancellation: OperationCancellation): EngineResult
     fun close()
 }

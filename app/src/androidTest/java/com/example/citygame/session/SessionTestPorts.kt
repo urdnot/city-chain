@@ -44,6 +44,9 @@ internal class TinyRuntimeFactory : GameRuntimeFactory {
         val engine = GameEngine(InMemoryPlayerCitiesLookup(listOf(city), "v1"), memory, memory, RandomSource { 0.9 }, "rules")
         return object : GameRuntime {
             override val config = SessionConfig(settings.language, settings.difficulty, "rules", "v1")
+            override fun readGameplay(cityIds: List<String>, cancellation: OperationCancellation) = cityIds.map {
+                cancellation.throwIfCancelled(); check(it == "1"); CityGameplayData(it, settings.language, 1, 0.8)
+            }
             override fun execute(command: EngineCommand, cancellation: OperationCancellation): EngineResult {
                 entered?.countDown()
                 release?.let { check(it.await(20, TimeUnit.SECONDS)) }

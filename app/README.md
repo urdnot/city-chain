@@ -1,5 +1,96 @@
 # Android-приложение
 
+## Игровой ввод (этап 12)
+
+GameRuntime.readGameplay читает показатели выбранных cityIds через тот же
+AndroidCatalogBundle.gameplayLookup на FIFO worker. Каталог не переоткрывается;
+Main guard и OperationCancellation действуют и при чтении rank, cleanup ждёт его.
+Missing/несовместимые данные — техническая ошибка, без default rank=0.
+CandidatePolicy выбирает строго больший сохранённый rank, равенство сохраняет
+первого в API-порядке. Полный choice не сортируется и eligibility не фильтруется:
+отказ самого известного кандидата не заменяется менее известным.
+
+GamePresentation живёт у прежнего RAM-владельца, отдельно от authoritative
+GameSession: шаг Ranking/AutoConfirm/CancellingChoice, hint и тип сообщения.
+Сначала публикуется committed AwaitingChoice, затем читаются rank. Exact choice
+автоматически подтверждает лидера через прежний Confirm; Fuzzy только показывает
+подсказку. Ошибка rank повторяет чтение, Confirm/AI — прежнюю точную команду.
+Generation/attempt/choice fencing не пропускает поздний ответ к новой партии.
+
+Тап актуальной подсказки подставляет playedName, не принимает ход. Правка/clear
+снимает hint и выполняет CancelChoice; пока он идёт, ввод сохраняет последние
+правки, Submit выключен. Новая отправка проверяет текст заново. Повтор прежней
+опечатки отменяет выбор и повторяет Submit, не Confirm; правка инвалидирует это
+зафиксированное продолжение. Ошибка отмены повторяет только CancelChoice.
+
+Только новый принятый Human move даёт «Молодец!» и очищает draft; поощрение
+сохраняется через обычный AI-ответ. NoMatch — «Сорри, нет такого города(»;
+Fuzzy — «Может это '{playedName}'?». Буква, повтор, пустота/некорректный ввод,
+technical failure и cancellation различаются. AlreadyApplied не дублирует
+поощрение/очки/AI. История и humanScore не пересчитываются в presentation.
+
+GameScreen заменяет заглушку: LazyColumn принятых ходов с автором, playedName и
+bold-подсветкой исходной LetterRange, Long-счёт, сообщение, single-line поле,
+очистка и подтверждение справа. Кнопка/IME Done передают один inputContext.
+Длина названия проверяется прежним ядром (не лимитом 12 букв имени рекорда).
+При новом принятом ходе история прокручивается вниз; hint/error не добавляют строк.
+safeDrawing/ime padding и adjustResize сохраняют поле над клавиатурой на API 24.
+
+До этапа 13 в Game нет активных стрелки/крестика и диалогов завершения. Back с IME
+скрывает её, без IME оставляет партию/маршрут. Terminal/decision-фазы видны с
+отключённым вводом без автоматического Continue/Finish/save. Принудительное внешнее
+закрытие теряет RAM-партию. Menu/Scores закрытие/Back работают как прежде.
+
+Lifecycle-проверки через прежний debug MenuTestHost сохраняют owner/draft/hint и
+snapshot при recreation во время Ranking/CancelChoice/AI. Clear на активном rank
+не ждёт worker на Main, поздний hint игнорируется; новый owner начинает Menu без
+партии, черновика и presentation. Test screens в production не добавляются.
+
+Smoke настоящего MainActivity на API 24 использует production factory и текущий
+SQLite без изменения random/preferences/records. После случайного первого AI
+тест read-only подбирает допустимый ответ на требуемую букву и проверяет, что
+удаление символа действительно даёт Fuzzy. Проверяет подсказку по rank, вручную
+исправляет поле и отдельно отправляет: получается Human move и следующий AI,
+очки равны PlayerScoreCalculator по сохранённому rank. Произвольная опечатка
+не считается гарантированно находимой; fixture-сценарии покрывают пограничные случаи.
+
+### Проверка этапа 12
+
+9 ноября 2026, Windows / JBR 21.0.10, CityGame_API_24 (Android 7.0,
+API 24, x86_64, emulator-5554). Из корня проекта в PowerShell:
+
+```powershell
+$env:JAVA_HOME='C:\Program Files\Android\Android Studio\jbr'
+.\gradlew.bat :app:testDebugUnitTest :app:connectedDebugAndroidTest :app:lintDebug :app:assembleDebug :app:assembleRelease --console=plain
+.\gradlew.bat -PcoreOnly=true :game-core:test --console=plain
+```
+
+Обе команды завершились BUILD SUCCESSFUL:
+
+- App unit: 46 тестов, 0 ошибок, включая 8 новых проверок input pipeline.
+- Android: 55 тестов, 54 прошли и 1 штатно пропущен (прежний performance-тест
+  требует benchmark-сборку/физическое устройство). Все 8 новых тестов этапа 12
+  прошли: rank read/cancellation, rendering, hint/alias/IME/Back, recreation,
+  clear на rank и настоящая партия с проверенным Fuzzy и последующим AI.
+- CoreOnly: task UP-TO-DATE, существующие XML содержат 139 тестов без ошибок;
+  код и зависимости ядра не менялись.
+- Lint: 0 ошибок, 20 предупреждений. Debug/release APK собраны. Во всех release
+  DEX отсутствуют MenuTestHost, SessionLifecycleHost и новые test fixtures;
+  три release-манифеста также не содержат test hosts.
+
+Debug установлен/запущен на эмуляторе, игровой экран проверен визуально.
+APK для установки: app/build/outputs/apk/debug/app-debug.apk. Логи в build:
+stage12-runtime.log, stage12-unit.log, stage12-ui.log, stage12-game.log,
+stage12-full.log и stage12-core.log. Новый тест соответствует новой автоматической
+Exact-политике; прежний ручной choice-тест сохранён для Fuzzy/старого токена.
+
+Не изменены общий план/прежние planning artifacts, core/resolver, storage/schemas,
+SQLite asset; библиотек не добавлено. SHA-256 cities-ru.sqlite:
+`44db369de0bf1dff0cef905e149d41fb6033c70cc6bde3f55813798109fcb412`.
+Canonical комплект сверён byte-for-byte со stage_12; при завершении пройдены
+OpenSpec strict validation и git diff --check. Оформление и сценарий завершения
+партии не входят в эту проверку.
+
 ## Меню и рекорды (этап 11)
 
 MainActivity показывает функциональное меню: Start, Scores, стрелки сложности,
@@ -14,9 +105,9 @@ Loading/read error, Saving/write error и Starting/start error видны раз
 factory. Сбор состояния активен начиная с STARTED; recomposition/recreate не
 создают новую партию и не повторяют запись. AppRoot выбирает маршрут из state.
 Для проверки на телефоне запустите приложение, выберите сложность и нажмите Start:
-после открытия SQLite появится первый AI-город. Пока Game — read-only заглушка;
-игровой ввод появится в этапе 12, диалоги/игровой Back — в этапе 13. Сейчас в Game
-действует стандартный Back Activity, результат не сохраняется.
+после открытия SQLite появится первый AI-город. На этапе 11 Game был read-only
+заглушкой; игровой ввод и безопасный Back guard этапа 12 описаны выше.
+Диалоги завершения и запись рекорда остаются этапом 13.
 
 Крестики Menu/Scores вызывают finish Activity без диалога/qualifies/save, в том
 числе при Start; cleanup не ждёт на Main. Стрелка и системный Back Scores

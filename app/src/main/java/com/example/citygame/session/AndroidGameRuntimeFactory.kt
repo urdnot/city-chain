@@ -8,6 +8,7 @@ import com.example.citygame.domain.ai.KotlinRandomSource
 import com.example.citygame.domain.ai.RandomSource
 import com.example.citygame.domain.engine.EngineCommand
 import com.example.citygame.domain.engine.EngineResult
+import com.example.citygame.domain.catalog.CityGameplayData
 
 class AndroidGameRuntimeFactory internal constructor(
     private val provider: AndroidCatalogProvider,
@@ -25,6 +26,15 @@ class AndroidGameRuntimeFactory internal constructor(
                 val engine = bundle.newEngine(random())
                 object : GameRuntime {
                     override val config = sessionConfig
+                    override fun readGameplay(cityIds: List<String>, cancellation: OperationCancellation): List<CityGameplayData> =
+                        bundle.read(cancellation.signal()) {
+                            cityIds.map { id ->
+                                cancellation.throwIfCancelled()
+                                requireNotNull(bundle.gameplayLookup.find(id)) { "Missing gameplay data: $id" }.also {
+                                    check(it.cityId == id && it.language == config.language) { "Incompatible gameplay data: $id" }
+                                }
+                            }
+                        }
                     override fun execute(command: EngineCommand, cancellation: OperationCancellation): EngineResult =
                         bundle.execute(engine, command, cancellation.signal())
                     override fun close() = bundle.close()

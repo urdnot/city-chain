@@ -37,6 +37,14 @@ class AndroidGameRuntimeTest {
                 val result = runtime.execute(EngineCommand.Start(CommandHeader("start", "s", 0), runtime.config), OperationCancellation())
                 assertTrue(result is EngineResult.Applied)
                 assertEquals(1, result.snapshot!!.history.moves.size)
+                val id = result.snapshot!!.history.moves.single().cityId
+                assertEquals(id, runtime.readGameplay(listOf(id), OperationCancellation()).single().cityId)
+                instrumentation.runOnMainSync {
+                    try { runtime.readGameplay(listOf(id), OperationCancellation()); fail("Rank on Main accepted") }
+                    catch (_: IllegalStateException) { }
+                }
+                try { runtime.readGameplay(listOf("missing-stage12"), OperationCancellation()); fail("Missing rank hidden") }
+                catch (_: IllegalArgumentException) { }
             } finally { runtime.close() }
             assertEquals("44db369de0bf1dff0cef905e149d41fb6033c70cc6bde3f55813798109fcb412",
                 context.assets.open("catalog/cities-ru.sqlite").use { input ->
@@ -88,5 +96,26 @@ class AndroidGameRuntimeTest {
             assertTrue(bundle.isClosed)
             assertNull(coordinator.state.value.session)
         } finally { release.countDown(); coordinator.close(); worker.awaitClosed(); scope.cancel() }
+    }
+
+    @Test fun activeRankReadIsCancelledBeforeWorkerCleanup() = withProvider { provider, _, _ ->
+        val runtime = AndroidGameRuntimeFactory(provider).open(LastGameSettings(), OperationCancellation())
+        val bundle = provider.getOrOpen()
+        val entered = CountDownLatch(1); val release = CountDownLatch(1); val cancelled = CountDownLatch(1)
+        val signal = OperationCancellation(); val worker = TrackedWorker()
+        val ids = object : AbstractList<String>() {
+            override val size = 1
+            override fun get(index: Int): String { entered.countDown(); check(release.await(20, TimeUnit.SECONDS)); return "missing" }
+        }
+        worker.execute {
+            try { runtime.readGameplay(ids, signal); fail("Cancellation hidden") }
+            catch (_: CancellationException) { cancelled.countDown() }
+        }
+        try {
+            assertTrue(entered.await(20, TimeUnit.SECONDS))
+            instrumentation.runOnMainSync { signal.cancel(); worker.execute { runtime.close(); worker.close() } }
+            assertFalse(bundle.isClosed); release.countDown()
+            worker.awaitClosed(); assertTrue(cancelled.await(1, TimeUnit.SECONDS)); assertTrue(bundle.isClosed)
+        } finally { release.countDown() }
     }
 }

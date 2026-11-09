@@ -76,6 +76,9 @@ class GameCoordinatorTest {
             val engine = GameEngine(InMemoryPlayerCitiesLookup(cities, "fixture"), memory, ai, RandomSource { 0.99999 }, "rules")
             return object : GameRuntime {
                 override val config = SessionConfig(settings.language, settings.difficulty, "rules", "fixture")
+                override fun readGameplay(cityIds: List<String>, cancellation: OperationCancellation) = cityIds.map { id ->
+                    cancellation.throwIfCancelled(); candidates.single { it.cityId == id }.data
+                }
                 override fun execute(command: EngineCommand, cancellation: OperationCancellation): EngineResult {
                     check(!inside); inside = true
                     try {
@@ -186,11 +189,11 @@ class GameCoordinatorTest {
         } finally { f.close() }
     }
 
-    @Test fun fullChoiceRequiresExplicitCommandAndOldChoiceCannotConfirm() = runTest {
+    @Test fun fuzzyChoiceRetainsFullListAndOldChoiceCannotConfirm() = runTest {
         val f = Fixture(this)
         try {
-            f.start(); f.submit("Анапа")
-            assertTrue(f.state.canConfirm); assertFalse(f.state.canSubmit)
+            f.start(); f.submit("Анапо")
+            assertTrue(f.state.canConfirm); assertTrue(f.state.canSubmit)
             val snapshot = f.state.session!!
             val choice = snapshot.pendingChoice!!
             assertEquals(2, choice.candidates.size)

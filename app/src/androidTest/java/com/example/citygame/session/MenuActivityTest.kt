@@ -112,7 +112,7 @@ class MenuActivityTest {
                 val session = original.state.value.session!!
                 assertEquals(mode, session.config.difficulty); assertEquals(GameLanguage.Russian, session.config.language)
                 assertEquals(1, session.history.moves.size)
-                ui.onNodeWithText("Компьютер: Москва").assertExists()
+                ui.onNodeWithText("Москва").assertExists()
                 scenario.recreate(); assertSame(original, model(scenario))
                 assertSame(session, original.state.value.session); assertEquals(1, runtime.opens.get())
                 assertEquals(mode.ordinal, settings.writes.get())
@@ -271,7 +271,7 @@ class MenuActivityTest {
             assertEquals(selection.language, snapshot.config.language)
             assertEquals(1, snapshot.history.moves.size)
             assertEquals(Player.App, snapshot.history.moves.single().player)
-            ui.onNodeWithText("Компьютер: ${snapshot.history.moves.single().playedName}").assertExists()
+            ui.onNodeWithText(snapshot.history.moves.single().playedName).assertExists()
             scenario.recreate(); assertSame(model, model(scenario)); assertSame(snapshot, model.state.value.session)
         }
     }
