@@ -21,7 +21,7 @@ private class Dialogue(cities: List<City> = listOf(city("1", "Москва"), ci
     difficulty: Difficulty = Difficulty.Expert, rank: Double = 0.2, failAiAfterStart: Boolean = false) {
     private val memory = InMemoryPlayerCitiesLookup(cities, "fixture")
     val lookup = object : PlayerCitiesLookup by memory {
-        override fun findSimilar(normalizedKey: String, maxDistance: Int): List<CityNameMatch> = error("Fuzzy must never run")
+        override fun findSimilar(normalizedKey: String, maxDistance: Int, requiredFirstLetter: Char?): List<CityNameMatch> = error("Fuzzy must never run")
     }
     private val ai = InMemoryAICitiesStore(cities.map { AICandidate(it, CityGameplayData(it.id, GameLanguage.Russian, 1, rank)) }, "fixture")
     var visits = 0

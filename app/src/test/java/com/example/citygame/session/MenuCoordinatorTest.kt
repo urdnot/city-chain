@@ -17,9 +17,13 @@ class MenuCoordinatorTest {
         override val settings = values.map { it.getOrThrow() }
         override suspend fun read() = settings.first()
         val writes = mutableListOf<Difficulty>()
+        var inFlight = 0; var maximum = 0
         var write: suspend (Difficulty) -> Unit = { values.value = Result.success(LastGameSettings(it)) }
-        override suspend fun setDifficulty(difficulty: Difficulty) { writes.add(difficulty); write(difficulty) }
-        override suspend fun setLanguage(language: GameLanguage): Unit = error("No other languages")
+        override suspend fun setDifficulty(difficulty: Difficulty) {
+            writes.add(difficulty); inFlight++; maximum = maxOf(maximum, inFlight)
+            try { write(difficulty) } finally { inFlight-- }
+        }
+        override suspend fun setLanguage(language: GameLanguage): Unit = error("Disabled language")
     }
     private class Scores : HighScoresRepository {
         val values = MutableStateFlow(Result.success(emptyList<HighScore>()))
@@ -34,148 +38,128 @@ class MenuCoordinatorTest {
         override fun close() {}
     }
     private class Fixture(val test: TestScope) {
-        val settings = Settings()
-        val scores = Scores()
-        val worker = Worker()
-        var opens = 0
+        val settings = Settings(); val scores = Scores(); val worker = Worker()
+        val opened = mutableListOf<LastGameSettings>()
         val owner = SupervisorJob(test.coroutineContext[Job])
         val coordinator = GameCoordinator(CoroutineScope(test.coroutineContext + owner), settings, scores,
-            GameRuntimeFactory { _, _ -> opens++; error("Not needed by control tests") }, worker)
+            GameRuntimeFactory { selection, _ -> opened.add(selection); throw IOException("Open checkpoint") }, worker)
         val state get() = coordinator.state.value
         fun tick() = test.testScheduler.runCurrent()
         fun close() { coordinator.close(); owner.cancel(); while (worker.queue.isNotEmpty()) worker.queue.removeFirst()() }
     }
 
-    @Test fun navigationDoesNotCreateGameAndRejectsOldMenuEvents() = runTest {
+    @Test fun navigationAndStaleMenuContextsDoNotCreateHiddenGame() = runTest {
         val f = Fixture(this)
         try {
-            f.tick()
-            val menu = f.state.actionToken
+            f.tick(); val menu = f.state.menuContext
             f.coordinator.openScores(menu); f.coordinator.start(menu); f.tick()
-            assertEquals(SessionRoute.Scores, f.state.route)
-            assertFalse(f.state.canStart); assertEquals(0, f.opens); assertTrue(f.worker.queue.isEmpty())
-            f.coordinator.backToMenu(menu); f.tick()
-            assertEquals(SessionRoute.Scores, f.state.route)
-            f.coordinator.backToMenu(f.state.actionToken); f.tick()
-            assertTrue(f.state.canStart)
-            f.coordinator.openScores(menu); f.tick()
-            assertEquals(SessionRoute.Menu, f.state.route)
-        } finally { f.close() }
-    }
-
-    @Test fun acceptedStartBlocksNavigationAndDuplicateStart() = runTest {
-        val f = Fixture(this)
-        try {
-            f.tick(); val token = f.state.actionToken
+            assertEquals(SessionRoute.Scores, f.state.route); assertTrue(f.worker.queue.isEmpty())
+            f.coordinator.backToMenu(menu); f.tick(); assertEquals(SessionRoute.Scores, f.state.route)
+            f.coordinator.backToMenu(f.state.menuContext); f.tick()
+            f.coordinator.changeDifficulty(1, menu); f.coordinator.start(menu); f.tick()
+            assertEquals(Difficulty.Easy, f.state.displayedSettings!!.difficulty); assertTrue(f.worker.queue.isEmpty())
+            val token = f.state.menuContext
             f.coordinator.start(token); f.coordinator.openScores(token); f.coordinator.start(token); f.tick()
-            assertEquals(OperationPhase.Starting, f.state.operation)
-            assertEquals(SessionRoute.Menu, f.state.route)
-            assertFalse(f.state.canOpenScores); assertEquals(1, f.worker.queue.size)
+            assertEquals(1, f.worker.queue.size); assertEquals(OperationPhase.Starting, f.state.operation)
         } finally { f.close() }
     }
 
-    @Test fun selectorsAreBoundedAndPinOnlyConfirmedSettings() = runTest {
-        val f = Fixture(this)
+    @Test fun rapidClicksAndImmediateStartUseLatestSelectionBeforeAnySaveOrRender() = runTest {
+        val f = Fixture(this); val release = CompletableDeferred<Unit>()
         try {
-            f.tick()
-            f.coordinator.changeDifficulty(-1, f.state.actionToken)
-            f.coordinator.changeLanguage(1, f.state.actionToken); f.tick()
-            assertTrue(f.settings.writes.isEmpty()); assertFalse(f.state.canPreviousDifficulty)
-            for (mode in listOf(Difficulty.Medium, Difficulty.Hard, Difficulty.Expert)) {
-                val token = f.state.actionToken
-                f.coordinator.changeDifficulty(1, token); f.coordinator.changeDifficulty(1, token)
-                f.coordinator.start(token); f.tick()
-                assertEquals(mode, f.state.displayedSettings!!.difficulty)
-                assertTrue(f.state.canStart); assertNull(f.state.session); assertTrue(f.worker.queue.isEmpty())
-            }
-            assertFalse(f.state.canNextDifficulty)
-            f.coordinator.changeDifficulty(1, f.state.actionToken); f.tick()
-            assertEquals(3, f.settings.writes.size)
-            for (mode in listOf(Difficulty.Hard, Difficulty.Medium, Difficulty.Easy)) {
-                f.coordinator.changeDifficulty(-1, f.state.actionToken); f.tick()
-                assertEquals(mode, f.state.displayedSettings!!.difficulty)
-            }
-        } finally { f.close() }
+            f.settings.write = { release.await(); f.settings.values.value = Result.success(LastGameSettings(it)) }
+            f.tick(); val context = f.state.menuContext
+            repeat(3) { f.coordinator.changeDifficulty(1, context) }
+            f.coordinator.start(context); f.coordinator.start(context); f.tick()
+            assertEquals(Difficulty.Expert, f.state.displayedSettings!!.difficulty)
+            assertEquals(listOf(Difficulty.Medium), f.settings.writes)
+            assertEquals(1, f.worker.queue.size)
+            f.worker.queue.removeFirst()(); f.tick()
+            assertEquals(Difficulty.Expert, f.opened.single().difficulty)
+            release.complete(Unit); f.tick()
+            assertEquals(listOf(Difficulty.Medium, Difficulty.Hard, Difficulty.Expert), f.settings.writes)
+            assertEquals(1, f.settings.maximum); assertEquals(SettingsChange.Idle, f.state.settingsChange)
+            assertEquals(Difficulty.Expert, f.settings.read().difficulty)
+            assertEquals(Difficulty.Expert, f.state.displayedSettings!!.difficulty)
+        } finally { release.complete(Unit); f.close() }
     }
 
-    @Test fun startWaitsForSetterAndFlowInEitherOrder() = runTest {
-        for (flowFirst in listOf(true, false)) {
-            val f = Fixture(this)
-            try {
-                val release = CompletableDeferred<Unit>()
-                f.settings.write = { release.await() }; f.tick()
-                f.coordinator.changeDifficulty(1, f.state.actionToken); f.tick()
-                assertTrue(f.state.settingsChange is SettingsChange.Saving)
-                assertFalse(f.state.canStart); assertFalse(f.state.canChangeDifficulty)
-                if (flowFirst) f.settings.values.value = Result.success(LastGameSettings(Difficulty.Medium)) else release.complete(Unit)
-                f.tick(); f.coordinator.start(f.state.actionToken); f.tick()
-                assertFalse(f.state.canStart); assertTrue(f.worker.queue.isEmpty())
-                if (flowFirst) release.complete(Unit) else f.settings.values.value = Result.success(LastGameSettings(Difficulty.Medium))
-                f.tick(); assertTrue(f.state.canStart)
-                assertEquals(SettingsChange.Idle, f.state.settingsChange)
-            } finally { f.close() }
-        }
+    @Test fun directionChangesAreBoundedAndSavingDoesNotDisableControls() = runTest {
+        val f = Fixture(this); val release = CompletableDeferred<Unit>()
+        try {
+            f.settings.write = { release.await() }; f.tick(); val token = f.state.menuContext
+            f.coordinator.changeDifficulty(-1, token); f.coordinator.changeLanguage(1, token)
+            f.coordinator.changeDifficulty(1, token); f.coordinator.changeDifficulty(1, token); f.coordinator.changeDifficulty(-1, token)
+            f.tick(); assertEquals(Difficulty.Medium, f.state.displayedSettings!!.difficulty)
+            assertTrue(f.state.canStart); assertTrue(f.state.canPreviousDifficulty); assertTrue(f.state.canNextDifficulty)
+            repeat(4) { f.coordinator.changeDifficulty(1, token) }; f.tick()
+            assertEquals(Difficulty.Expert, f.state.displayedSettings!!.difficulty); assertFalse(f.state.canNextDifficulty)
+            repeat(4) { f.coordinator.changeDifficulty(-1, token) }; f.tick()
+            assertEquals(Difficulty.Easy, f.state.displayedSettings!!.difficulty); assertFalse(f.state.canPreviousDifficulty)
+        } finally { release.complete(Unit); f.tick(); f.close() }
     }
 
-    @Test fun failedWritesRetrySameTargetAndCancelWithoutRollbackWrite() = runTest {
+    @Test fun latestErrorRetainsSelectionAndAllowsStartAndRetryOnlyLatestVersion() = runTest {
         val f = Fixture(this)
         try {
             f.settings.write = { throw IOException("disk") }; f.tick()
-            f.coordinator.changeDifficulty(1, f.state.actionToken); f.tick()
-            val failure = f.state.settingsChange as SettingsChange.Failed
-            assertFalse(f.state.canStart); assertEquals(Difficulty.Easy, f.state.displayedSettings!!.difficulty)
+            f.coordinator.changeDifficulty(1, f.state.menuContext); f.tick()
+            val old = f.state.settingsChange as SettingsChange.Failed
+            assertEquals(Difficulty.Medium, f.state.displayedSettings!!.difficulty); assertTrue(f.state.canStart)
+            f.coordinator.changeDifficulty(1, f.state.menuContext); f.tick()
+            val latest = f.state.settingsChange as SettingsChange.Failed
+            f.coordinator.retrySettingsChange(old.id); f.tick()
+            assertEquals(2, f.settings.writes.size)
             f.settings.write = { throw CancellationException("interrupted") }
-            f.coordinator.retrySettingsChange(failure.id); f.tick()
-            val cancelled = f.state.settingsChange as SettingsChange.Failed
-            assertTrue(cancelled.cause is CancellationException); assertNotEquals(failure.id, cancelled.id)
-            f.coordinator.cancelSettingsChange(failure.id); f.tick()
-            assertEquals(cancelled, f.state.settingsChange)
-            f.coordinator.cancelSettingsChange(cancelled.id); f.tick()
-            assertTrue(f.state.canStart); assertEquals(listOf(Difficulty.Medium, Difficulty.Medium), f.settings.writes)
+            f.coordinator.retrySettingsChange(latest.id); f.tick()
+            assertTrue((f.state.settingsChange as SettingsChange.Failed).cause is CancellationException)
+            assertTrue(f.state.canStart); assertEquals(Difficulty.Hard, f.state.displayedSettings!!.difficulty)
+            f.coordinator.start(f.state.menuContext); f.tick(); f.worker.queue.removeFirst()(); f.tick()
+            assertEquals(Difficulty.Hard, f.opened.single().difficulty)
             f.settings.write = { f.settings.values.value = Result.success(LastGameSettings(it)) }
-            f.coordinator.changeDifficulty(1, f.state.actionToken); f.tick()
-            assertEquals(Difficulty.Medium, f.state.displayedSettings!!.difficulty)
+            f.coordinator.retrySettingsChange((f.state.settingsChange as SettingsChange.Failed).id); f.tick()
+            assertEquals(SettingsChange.Idle, f.state.settingsChange)
+            assertEquals(Difficulty.Hard, f.settings.read().difficulty)
         } finally { f.close() }
     }
 
-    @Test fun readRetryAndNavigationDoNotResolveFailedWrite() = runTest {
+    @Test fun oldWriteFailureDoesNotStopNewerWritesAndLateEmissionsCannotRollback() = runTest {
+        val f = Fixture(this); val release = CompletableDeferred<Unit>()
+        try {
+            f.settings.write = { if (it == Difficulty.Medium) { release.await(); throw IOException("old") }
+                f.settings.values.value = Result.success(LastGameSettings(it)) }
+            f.tick(); val token = f.state.menuContext
+            repeat(3) { f.coordinator.changeDifficulty(1, token) }; f.tick()
+            f.settings.values.value = Result.success(LastGameSettings(Difficulty.Easy)); f.tick()
+            assertEquals(Difficulty.Expert, f.state.displayedSettings!!.difficulty)
+            release.complete(Unit); f.tick()
+            assertEquals(SettingsChange.Idle, f.state.settingsChange)
+            assertEquals(Difficulty.Expert, f.settings.read().difficulty)
+            f.settings.values.value = Result.success(LastGameSettings(Difficulty.Medium)); f.tick()
+            assertEquals(Difficulty.Expert, f.state.displayedSettings!!.difficulty)
+        } finally { release.complete(Unit); f.close() }
+    }
+
+    @Test fun errorReadingAfterLocalChoiceDoesNotDiscardItAndInitialErrorStillBlocksStart() = runTest {
         val f = Fixture(this)
         try {
-            f.settings.write = { throw IOException("write") }; f.tick()
-            f.coordinator.changeDifficulty(1, f.state.actionToken); f.tick()
-            val failed = f.state.settingsChange
-            f.settings.values.value = Result.failure(IOException("read")); f.tick()
-            f.coordinator.openScores(f.state.actionToken); f.tick()
-            f.settings.values.value = Result.success(LastGameSettings())
-            f.coordinator.retrySettings(); f.tick()
-            f.coordinator.backToMenu(f.state.actionToken); f.tick()
-            assertEquals(failed, f.state.settingsChange); assertFalse(f.state.canStart)
-            f.coordinator.cancelSettingsChange((failed as SettingsChange.Failed).id); f.tick()
-            assertTrue(f.state.canStart)
+            f.settings.values.value = Result.failure(IOException("initial")); f.tick()
+            assertFalse(f.state.canStart)
+            f.coordinator.openScores(f.state.menuContext); f.tick()
+            f.coordinator.backToMenu(f.state.menuContext); f.tick()
+            f.settings.values.value = Result.success(LastGameSettings()); f.coordinator.retrySettings(); f.tick()
+            f.coordinator.changeDifficulty(1, f.state.menuContext); f.tick()
+            f.settings.values.value = Result.failure(IOException("later")); f.tick()
+            assertTrue(f.state.canStart); assertEquals(Difficulty.Medium, f.state.displayedSettings!!.difficulty)
         } finally { f.close() }
     }
 
-    @Test fun clearDuringWriteSuppressesEvenNonCancellableLateCompletion() = runTest {
-        val f = Fixture(this)
-        val release = CompletableDeferred<Unit>()
+    @Test fun clearDuringWriteSuppressesNonCancellableCompletionAndQueuedWrites() = runTest {
+        val f = Fixture(this); val release = CompletableDeferred<Unit>()
         f.settings.write = { withContext(NonCancellable) { release.await() } }
-        f.tick(); f.coordinator.changeDifficulty(1, f.state.actionToken); f.tick()
+        f.tick(); repeat(3) { f.coordinator.changeDifficulty(1, f.state.menuContext) }; f.tick()
         val before = f.state
         f.close(); release.complete(Unit); f.tick()
         assertSame(before, f.state); assertEquals(1, f.settings.writes.size)
-    }
-
-    @Test fun scoresRoundTripWorksWithBothReadErrors() = runTest {
-        val f = Fixture(this)
-        try {
-            f.settings.values.value = Result.failure(IOException("settings"))
-            f.scores.values.value = Result.failure(IOException("scores")); f.tick()
-            assertTrue(f.state.settings is SourceState.Error); assertFalse(f.state.canStart)
-            f.coordinator.openScores(f.state.actionToken); f.tick()
-            assertEquals(SessionRoute.Scores, f.state.route)
-            assertTrue(f.state.highScores is SourceState.Error)
-            f.coordinator.backToMenu(f.state.actionToken); f.tick()
-            assertEquals(SessionRoute.Menu, f.state.route); assertNull(f.state.session)
-        } finally { f.close() }
     }
 }

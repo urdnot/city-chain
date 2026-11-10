@@ -62,6 +62,8 @@ class GameRealCatalogTest {
             ui.onNodeWithContentDescription("Подтвердить город").performClick()
             waitState(model) { it.game.hint != null }
             assertEquals(input.hint, model.state.value.game.hint!!.playedName)
+            assertEquals(initial.requiredFirstLetter,
+                (RussianCityLetterRules().firstSymbol(input.hint) as CitySymbolResult.Found).letter)
             assertEquals(initial.history.moves, model.state.value.session!!.history.moves)
             ui.onNodeWithText("Может это '${input.hint}'?").assertExists()
             ui.onNodeWithTag("city-input").performTextReplacement(input.candidate.playedName)
@@ -74,6 +76,11 @@ class GameRealCatalogTest {
             assertEquals(PlayerScoreCalculator.calculatePoints(input.rank), snapshot.humanScore)
             ui.onNodeWithText("Очки: ${snapshot.humanScore}").assertExists()
             ui.onNodeWithText("Молодец!").assertExists()
+            ui.onNodeWithTag("game-history").performScrollToIndex(0)
+            ui.onNodeWithTag("move-0").assertIsDisplayed()
+            ui.onNodeWithTag("game-history").performScrollToIndex(2)
+            ui.onNodeWithTag("move-1").assertExists(); ui.onNodeWithTag("move-2").assertExists()
+            ui.onNodeWithText("Компьютер:").assertDoesNotExist(); ui.onNodeWithText("Вы:").assertDoesNotExist()
             println("Stage12 real catalog: ${initial.history.moves.single().playedName} -> ${input.typo} -> ${input.candidate.playedName} -> ${snapshot.history.moves.last().playedName}; score=${snapshot.humanScore}")
         }
     }

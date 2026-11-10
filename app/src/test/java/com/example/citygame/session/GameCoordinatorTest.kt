@@ -113,7 +113,7 @@ class GameCoordinatorTest {
             }
             error("Unexpected work loop")
         }
-        fun start() { control(); coordinator.start(state.actionToken); pump() }
+        fun start() { control(); coordinator.start(state.menuContext); pump() }
         fun submit(text: String) { coordinator.changeDraft(text); control(); coordinator.submit(state.inputContext!!); pump() }
         fun close() { coordinator.close(); pump(); parent.cancel() }
     }
@@ -124,7 +124,7 @@ class GameCoordinatorTest {
             try {
                 assertEquals(SessionRoute.Menu, f.state.route); assertNull(f.state.session); assertFalse(f.state.canStart)
                 f.control()
-                val token = f.state.actionToken
+                val token = f.state.menuContext
                 f.coordinator.start(token); f.coordinator.start(token); f.control()
                 assertEquals(OperationPhase.Starting, f.state.operation)
                 assertFalse(f.state.canSubmit); assertEquals(0, f.factory.opens)
@@ -135,7 +135,7 @@ class GameCoordinatorTest {
                 assertTrue(f.state.canSubmit)
                 f.settings.values.value = Result.success(LastGameSettings(Difficulty.Hard))
                 f.control(); assertEquals(mode, f.state.session!!.config.difficulty)
-                f.coordinator.start(f.state.actionToken); f.pump(); assertEquals(1, f.factory.opens)
+                f.coordinator.start(f.state.menuContext); f.pump(); assertEquals(1, f.factory.opens)
             } finally { f.close() }
         }
     }
@@ -144,7 +144,7 @@ class GameCoordinatorTest {
         val f = Fixture(this)
         try {
             f.settings.values.value = Result.failure(IOException("settings"))
-            f.control(); f.coordinator.start(f.state.actionToken); f.pump()
+            f.control(); f.coordinator.start(f.state.menuContext); f.pump()
             assertEquals(0, f.factory.opens); assertTrue(f.state.settings is SourceState.Error)
             f.settings.values.value = Result.success(LastGameSettings())
             f.coordinator.retrySettings(); f.start()
@@ -246,7 +246,7 @@ class GameCoordinatorTest {
         for (target in ExitTarget.entries) {
             val f = Fixture(this)
             try {
-                f.control(); f.coordinator.start(f.state.actionToken); f.control()
+                f.control(); f.coordinator.start(f.state.menuContext); f.control()
                 f.coordinator.requestExit(target); f.coordinator.requestExit(ExitTarget.CloseApp); f.control()
                 assertFalse(f.state.exitRequest!!.ready)
                 f.pump(); assertTrue(f.state.exitRequest!!.ready); assertEquals(target, f.state.exitRequest!!.target)
@@ -306,7 +306,7 @@ class GameCoordinatorTest {
 
     @Test fun parentCancellationAndReleaseBeforeWorkStillCleanupWithoutPublishing() = runTest {
         val f = Fixture(this)
-        f.control(); f.coordinator.start(f.state.actionToken); f.control()
+        f.control(); f.coordinator.start(f.state.menuContext); f.control()
         f.coordinator.releaseSession(); f.control(); f.pump()
         assertEquals(0, f.factory.opens)
         f.start()

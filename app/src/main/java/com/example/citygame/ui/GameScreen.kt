@@ -9,16 +9,21 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
@@ -45,24 +50,50 @@ private fun EngineRejection.message(): String = when (this) {
 }
 
 @Composable
-fun GameScreen(state: AppSessionState, onDraft: (String) -> Unit, onSubmit: () -> Unit, onHint: (GameHint) -> Unit, onRetry: () -> Unit) {
-    val session = state.session ?: return
+private fun CityHistory(session: GameSession) = key(session.sessionId) {
     val history = session.history.moves
     val list = rememberLazyListState()
-    LaunchedEffect(session.sessionId, history.size) { if (history.isNotEmpty()) list.scrollToItem(history.lastIndex) }
+    var lastSeenCount by rememberSaveable { mutableIntStateOf(0) }
+    LaunchedEffect(history.size) {
+        if (history.size > lastSeenCount) {
+            list.scrollToItem(history.lastIndex)
+            lastSeenCount = history.size
+        }
+    }
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val measurer = rememberTextMeasurer()
+        val density = LocalDensity.current
+        val style = MaterialTheme.typography.bodyLarge
+        val width = constraints.maxWidth
+        // Uniform slots keep two cities in view, including wrapped names and larger fonts.
+        val textHeight = remember(history.size, width, density.fontScale, style) {
+            maxOf(measurer.measure("Город", style).size.height,
+                history.maxOfOrNull { measurer.measure(moveText(it), style, constraints = Constraints(maxWidth = width)).size.height } ?: 0)
+        }
+        val rowHeight = with(density) { textHeight.toDp() } + 8.dp
+        LazyColumn(Modifier.height(rowHeight * 2).fillMaxWidth().testTag("game-history"), state = list) {
+            itemsIndexed(history, key = { index, _ -> "${session.sessionId}:$index" }) { index, move ->
+                Box(Modifier.fillMaxWidth().height(rowHeight).testTag("move-$index").padding(vertical = 4.dp)) {
+                    Text(moveText(move), Modifier.testTag("move-name-$index"), style = style)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun GameScreen(state: AppSessionState, onDraft: (String) -> Unit, onSubmit: () -> Unit, onHint: (GameHint) -> Unit, onRetry: () -> Unit) {
+    val session = state.session ?: return
     val imeVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
+    val inputFocus = remember(session.sessionId) { FocusRequester() }
+    fun retainOpenImeFocus() { if (imeVisible) inputFocus.requestFocus() }
+    fun submit() { if (state.canSubmit) { retainOpenImeFocus(); onSubmit() } }
     // Stage 13 replaces this guard with an exit dialog; IME keeps first priority.
     BackHandler(enabled = !imeVisible) { }
     Column(Modifier.fillMaxSize().safeDrawingPadding().imePadding().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("Города")
-        LazyColumn(Modifier.weight(1f).fillMaxWidth().testTag("game-history"), state = list) {
-            itemsIndexed(history, key = { index, _ -> "${session.sessionId}:$index" }) { index, move ->
-                Row(Modifier.fillMaxWidth().testTag("move-$index").padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(if (move.player == Player.App) "Компьютер:" else "Вы:")
-                    Text(moveText(move), Modifier.testTag("move-name-$index"))
-                }
-            }
-        }
+        CityHistory(session)
+        Spacer(Modifier.weight(1f))
         Text("Очки: ${session.humanScore}", Modifier.testTag("game-score"))
         when (session.status) {
             GameStatus.AwaitingFinishOrContinue -> Text("Вы победили! Игра ожидает решения.")
@@ -78,7 +109,7 @@ fun GameScreen(state: AppSessionState, onDraft: (String) -> Unit, onSubmit: () -
             state.game.hint != null -> {
                 val hint = state.game.hint
                 Text("Может это '${hint.playedName}'?", Modifier.testTag("game-hint")
-                    .clickable(enabled = state.canEdit) { onHint(hint) }.padding(8.dp))
+                    .clickable(enabled = state.canEdit) { retainOpenImeFocus(); onHint(hint) }.padding(8.dp))
             }
             else -> when (val message = state.game.message) {
                 GameMessage.Praise -> Text("Молодец!")
@@ -87,14 +118,17 @@ fun GameScreen(state: AppSessionState, onDraft: (String) -> Unit, onSubmit: () -
             }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            TextField(value = state.draft, onValueChange = onDraft, enabled = state.canEdit,
+            // Keep the input connection alive while logical gates reject forbidden edits.
+            TextField(value = state.draft, onValueChange = { if (state.canEdit) onDraft(it) },
                 label = { Text(session.requiredFirstLetter?.let { "Город на '$it'" } ?: "Название города") },
-                modifier = Modifier.weight(1f).testTag("city-input"), singleLine = true,
+                modifier = Modifier.weight(1f).focusRequester(inputFocus).testTag("city-input").semantics {
+                    stateDescription = if (state.canEdit) "Ввод города" else "Ввод города недоступен"
+                }, singleLine = true,
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
-                keyboardActions = KeyboardActions(onDone = { if (state.canSubmit) onSubmit() }),
+                keyboardActions = KeyboardActions(onDone = { submit() }),
                 trailingIcon = { if (state.draft.isNotEmpty()) TextButton(onClick = { onDraft("") }, enabled = state.canEdit,
                     modifier = Modifier.semantics { contentDescription = "Очистить город" }) { Text("×") } })
-            Button(onClick = onSubmit, enabled = state.canSubmit, modifier = Modifier.semantics { contentDescription = "Подтвердить город" }) { Text("→") }
+            Button(onClick = { submit() }, enabled = state.canSubmit, modifier = Modifier.semantics { contentDescription = "Подтвердить город" }) { Text("→") }
         }
     }
 }

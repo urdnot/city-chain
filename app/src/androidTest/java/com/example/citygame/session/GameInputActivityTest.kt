@@ -1,10 +1,16 @@
 package com.example.citygame.session
 
+import android.view.Choreographer
+import android.view.View
+import android.os.ParcelFileDescriptor
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.lifecycle.*
 import androidx.test.core.app.ActivityScenario
 import androidx.test.espresso.Espresso
+import androidx.test.platform.app.InstrumentationRegistry
 import com.example.citygame.data.settings.LastGameSettings
 import com.example.citygame.domain.ai.RandomSource
 import com.example.citygame.domain.catalog.*
@@ -16,6 +22,7 @@ import org.junit.Rule
 import org.junit.Test
 import java.util.concurrent.*
 import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicBoolean
 
 internal class InputRuntimeFactory : GameRuntimeFactory {
     val commands = CopyOnWriteArrayList<EngineCommand>()
@@ -28,8 +35,9 @@ internal class InputRuntimeFactory : GameRuntimeFactory {
         opens.incrementAndGet()
         fun city(id: String, name: String, aliases: List<String> = emptyList()) = City(id, mapOf(GameLanguage.Russian to CityNames(name, aliases)))
         val cities = listOf(city("s", "Москва"), city("one", "Анапа"), city("two", "Анапа"), city("a", "Астрахань", listOf("Астрахан")),
-            city("af", "Афины"), city("n", "Нью-Йорк"), city("k", "Казань"))
-        val data = cities.map { AICandidate(it, CityGameplayData(it.id, settings.language, 1, if (it.id == "two") 0.9 else 0.7)) }
+            city("af", "Афины"), city("n", "Нью-Йорк"), city("k", "Казань"), city("wrong-letter", "Бнапо"))
+        val data = cities.map { AICandidate(it, CityGameplayData(it.id, settings.language, 1,
+            when (it.id) { "wrong-letter" -> 1.0; "two" -> 0.9; else -> 0.7 })) }
         val memory = InMemoryAICitiesStore(data, "fixture")
         val ai = object : AICitiesStore by memory {
             override fun visitCandidates(query: AICandidateQuery, consume: (AICandidate) -> Unit) {
@@ -81,6 +89,129 @@ class GameInputActivityTest {
         waitState(model) { it.draft == text && it.canSubmit }
     }
     private fun send() = ui.onNodeWithContentDescription("Подтвердить город").performClick()
+
+    private class ImeFrames(private val root: View) : Choreographer.FrameCallback {
+        val shown = AtomicBoolean()
+        val recording = AtomicBoolean()
+        val hidden = AtomicBoolean()
+        val frames = AtomicInteger()
+        private val choreographer = Choreographer.getInstance()
+        fun start() = choreographer.postFrameCallback(this)
+        fun stop() = choreographer.removeFrameCallback(this)
+        override fun doFrame(frameTimeNanos: Long) {
+            val visible = ViewCompat.getRootWindowInsets(root)?.isVisible(WindowInsetsCompat.Type.ime()) == true
+            shown.set(visible)
+            if (recording.get() && !visible) hidden.set(true)
+            frames.incrementAndGet(); choreographer.postFrameCallback(this)
+        }
+    }
+    private fun frames(probe: ImeFrames) {
+        val target = probe.frames.get() + 4
+        ui.waitUntil(10000) { probe.frames.get() >= target }
+    }
+    private fun shell(command: String): String = ParcelFileDescriptor.AutoCloseInputStream(
+        InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(command)).bufferedReader().use { it.readText().trim() }
+    private fun withSoftIme(action: () -> Unit) {
+        val previous = shell("settings get secure show_ime_with_hard_keyboard")
+        check(previous == "null" || previous.toIntOrNull() != null)
+        try { shell("settings put secure show_ime_with_hard_keyboard 1"); action() }
+        finally {
+            shell(if (previous == "null") "settings delete secure show_ime_with_hard_keyboard" else "settings put secure show_ime_with_hard_keyboard $previous")
+            assertEquals(previous, shell("settings get secure show_ime_with_hard_keyboard"))
+        }
+    }
+
+    @Test fun historyManualPositionSurvivesActivityRecreationAndNextHumanMoveScrolls() {
+        val runtime = InputRuntimeFactory()
+        withGame(runtime) { scenario, model ->
+            enter(model, "Астрахан"); send()
+            waitState(model) { it.session!!.history.moves.size == 3 && it.operation == OperationPhase.Idle }
+            ui.onNodeWithTag("game-history").performScrollToIndex(0)
+            scenario.recreate(); scenario.onActivity { assertSame(model, it.model) }
+            ui.onNodeWithTag("move-0").assertIsDisplayed()
+            enter(model, "Казань"); send()
+            waitState(model) { it.session!!.history.moves.size == 4 && it.operation == OperationPhase.Idle }
+            ui.onNodeWithTag("move-3").assertIsDisplayed()
+            assertEquals(1, runtime.commands.count { it is EngineCommand.Start })
+            assertEquals(2, runtime.commands.count { it is EngineCommand.Submit })
+        }
+    }
+
+    @Test fun openImeAndFocusSurviveHintRankCancelSubmitAndAiWithoutAcceptingBusyInput() = withSoftIme {
+        for (imeSubmit in listOf(false, true)) {
+            val runtime = InputRuntimeFactory()
+            withGame(runtime) { scenario, model ->
+                val rank = CountDownLatch(1); val cancel = CountDownLatch(1); val ai = CountDownLatch(1)
+                lateinit var probe: ImeFrames
+                scenario.onActivity { probe = ImeFrames(it.window.decorView).also { it.start() } }
+                try {
+                    ui.onNodeWithTag("city-input").performClick(); enter(model, "Анапо")
+                    ui.waitUntil(10000) { probe.shown.get() }; probe.recording.set(true)
+                    runtime.beforeRank = { check(rank.await(20, TimeUnit.SECONDS)) }
+                    send(); waitState(model) { it.game.step == GameStep.Ranking }
+                    frames(probe); ui.onNodeWithTag("city-input").assertIsFocused()
+                    ui.onNodeWithTag("city-input").performTextInput("Запрещено")
+                    ui.onNodeWithTag("city-input").performImeAction()
+                    ui.runOnIdle { assertEquals("Анапо", model.state.value.draft) }
+                    assertEquals(1, runtime.commands.count { it is EngineCommand.Submit })
+                    assertTrue(probe.shown.get()); assertFalse(probe.hidden.get())
+                    rank.countDown(); waitState(model) { it.game.hint != null }
+                    runtime.before = { if (it is EngineCommand.CancelChoice) check(cancel.await(20, TimeUnit.SECONDS)) }
+                    ui.onNodeWithTag("game-hint").performClick()
+                    waitState(model) { it.game.step == GameStep.CancellingChoice }
+                    frames(probe); ui.onNodeWithTag("city-input").assertIsFocused()
+                    assertTrue(probe.shown.get()); assertFalse(probe.hidden.get())
+                    assertEquals(1, model.state.value.session!!.history.moves.size)
+                    cancel.countDown(); waitState(model) { it.canSubmit && it.draft == "Анапа" }
+                    runtime.before = { if (it is EngineCommand.MakeAiMove) check(ai.await(20, TimeUnit.SECONDS)) }
+                    if (imeSubmit) ui.onNodeWithTag("city-input").performImeAction() else send()
+                    waitState(model) { it.session!!.history.moves.size == 2 && it.operation == OperationPhase.Executing }
+                    frames(probe); ui.onNodeWithTag("city-input").assertIsFocused()
+                    ui.onNodeWithTag("city-input").performTextInput("Запрещено")
+                    ui.onNodeWithTag("city-input").performImeAction()
+                    ui.runOnIdle { assertEquals("", model.state.value.draft) }
+                    assertEquals(1, runtime.commands.count { it is EngineCommand.MakeAiMove })
+                    ai.countDown(); waitState(model) { it.session!!.history.moves.size == 3 && it.operation == OperationPhase.Idle }
+                    frames(probe); assertTrue(probe.shown.get()); assertFalse(probe.hidden.get())
+                    assertEquals(2, runtime.commands.count { it is EngineCommand.Submit })
+                } finally {
+                    rank.countDown(); cancel.countDown(); ai.countDown()
+                    InstrumentationRegistry.getInstrumentation().runOnMainSync { probe.stop() }
+                }
+            }
+        }
+    }
+
+    @Test fun explicitlyHiddenImeStaysHiddenAfterHintSubmitAndLateAi() = withSoftIme {
+        val runtime = InputRuntimeFactory()
+        withGame(runtime) { scenario, model ->
+            lateinit var probe: ImeFrames
+            val ai = CountDownLatch(1)
+            scenario.onActivity { probe = ImeFrames(it.window.decorView).also { it.start() } }
+            try {
+                frames(probe); assertFalse(probe.shown.get()) // A new game does not open IME.
+                ui.onNodeWithTag("city-input").performClick(); enter(model, "Анапо")
+                ui.waitUntil(10000) { probe.shown.get() }
+                send(); waitState(model) { it.game.hint != null }
+                Espresso.pressBack(); ui.waitUntil(10000) { !probe.shown.get() }
+                ui.onNodeWithTag("game-hint").performClick(); waitState(model) { it.canSubmit && it.draft == "Анапа" }
+                frames(probe); assertFalse(probe.shown.get())
+                // Open it explicitly, submit, then hide while the reply is still blocked.
+                ui.onNodeWithTag("city-input").performClick(); ui.waitUntil(10000) { probe.shown.get() }
+                runtime.before = { if (it is EngineCommand.MakeAiMove) check(ai.await(20, TimeUnit.SECONDS)) }
+                send(); waitState(model) { it.session!!.history.moves.size == 2 }
+                Espresso.pressBack(); ui.waitUntil(10000) { !probe.shown.get() }
+                ai.countDown(); waitState(model) { it.session!!.history.moves.size == 3 && it.operation == OperationPhase.Idle }
+                frames(probe); assertFalse(probe.shown.get()); assertEquals(SessionRoute.Game, model.state.value.route)
+                // A submission with an already hidden keyboard must not reopen it either.
+                model.coordinator.changeDraft("Абракадабра"); waitState(model) { it.draft == "Абракадабра" }
+                send(); waitState(model) { it.operation == OperationPhase.Idle && it.game.message is GameMessage.Rejected }
+                frames(probe); assertFalse(probe.shown.get())
+            } finally {
+                ai.countDown(); InstrumentationRegistry.getInstrumentation().runOnMainSync { probe.stop() }
+            }
+        }
+    }
 
     @Test fun hintTapRecreationAndImeSubmissionRequireSeparateAcceptance() {
         val runtime = InputRuntimeFactory()
@@ -160,6 +291,25 @@ class GameInputActivityTest {
             assertEquals(Lifecycle.State.RESUMED, scenario.state)
             assertEquals(1, model.state.value.session!!.history.moves.size)
             ui.onNodeWithContentDescription("Закрыть приложение").assertDoesNotExist()
+        }
+    }
+
+    @Test fun earlierCityStillRejectsRepeatAndErrorKeepsManualHistoryPosition() {
+        withGame { _, model ->
+            enter(model, "Астрахан"); send()
+            waitState(model) { it.session!!.history.moves.size == 3 && it.operation == OperationPhase.Idle }
+            val accepted = model.state.value.session!!
+            ui.onNodeWithTag("game-history").performScrollToIndex(0)
+            ui.onNodeWithTag("move-0").assertIsDisplayed()
+            ui.onNodeWithTag("move-1").assertIsDisplayed()
+            enter(model, "Москва"); send(); waitState(model) { it.operation == OperationPhase.Idle && it.game.message is GameMessage.Rejected }
+            ui.onNodeWithText("Этот город уже называли").assertExists()
+            assertSame(accepted, model.state.value.session)
+            assertEquals(accepted.humanScore, model.state.value.session!!.humanScore)
+            ui.onNodeWithTag("move-0").assertIsDisplayed()
+            enter(model, "Абракадабра"); send()
+            waitState(model) { it.operation == OperationPhase.Idle }
+            ui.onNodeWithTag("move-0").assertIsDisplayed()
         }
     }
 

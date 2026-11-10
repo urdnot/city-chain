@@ -1,5 +1,121 @@
 # Android-приложение
 
+## Прокрутка истории и клавиатура (city-history-carousel-small-corrections-of-ui)
+
+GameScreen использует всю принятую историю в компактном viewport на два города,
+без подписей автора. Высота двух одинаковых слотов учитывает bodyLarge/fontScale
+и перенос самого длинного playedName; исходный текст/LetterRange не обрезаются.
+Каждый принятый Human/AI append прокручивает к концу. Hint/error/draft без append
+не сбрасывают ручной просмотр. LazyList position и last-seen count — UI-скаляры
+в scope sessionId: recreation сохраняет их, новая партия начинает независимо.
+Это не сохранение GameSession, истории или игрового route.
+
+TextField остаётся включённым focus target во время busy/terminal, чтобы не
+разрывать input connection. onValueChange принимает текст только при canEdit;
+canSubmit и gates Clear/hint прежние, stateDescription объясняет запрет ввода.
+Тап hint/кнопки и custom onDone удерживают фокус только если IME уже открыта.
+Нет hide/clearFocus или show-цикла по завершению операций: Back остаётся явным
+скрытием, поздний AI не открывает IME снова. Черновик хранится только у coordinator.
+
+Проверки на API 24 используют существующий MenuTestHost: реальные insets IME
+наблюдаются каждый Choreographer frame при удержанных rank/CancelChoice/AI,
+проверяются фокус, отсутствие промежуточного hide и запрет busy-правок/IME submit.
+Параметр show_ime_with_hard_keyboard меняется только внутри теста и восстанавливается
+с проверкой исходного значения. Ручная позиция проверена через StateRestorationTester
+и настоящее ActivityScenario.recreate, без повторного engine Start.
+
+Приёмка 10 ноября 2026: JBR 21 из Android Studio, AVD CityGame_API_24,
+Android 7.0/API 24, emulator-5554. Физический телефон не использовался.
+Команды PowerShell из корня проекта:
+
+```powershell
+$env:JAVA_HOME = 'C:\Program Files\Android\Android Studio\jbr'
+$env:ANDROID_SERIAL = 'emulator-5554'
+.\gradlew.bat :app:testDebugUnitTest :app:connectedDebugAndroidTest :app:lintDebug :app:assembleDebug :app:assembleRelease --console=plain
+.\gradlew.bat -PcoreOnly=true :game-core:test --console=plain
+```
+
+Оба запуска BUILD SUCCESSFUL. App: 45 локальных тестов, Android XML — 64 теста,
+0 failures/errors, 1 штатный skip measurePreparedCatalog (эмулятор/debug,
+измерение требует физического устройства). Включены 4 rendering и 9 input Activity
+тестов, проверки scoped fuzzy, быстрого выбора сложности/Start и Menu/Scores Back.
+Gradle progress печатает 65, но итоговый XML содержит 64 testcase; источник счётчика
+здесь — XML. Core: task UP-TO-DATE, существующий отчёт содержит 141 тест.
+Lint: 0 ошибок, 20 предупреждений. Debug и release APK собраны; debug APK:
+app/build/outputs/apk/debug/app-debug.apk. Логи: build/carousel-full.log и
+build/carousel-core.log. Временная keyboard-настройка восстановлена и проверена.
+Сверка SHA-256 27 защищённых файлов исходного незакоммиченного baseline подтверждает,
+что этот change не меняет бизнес-логику, данные и прежние planning artifacts.
+
+## Исправления fuzzy-search-hint-issue
+
+Игровой validator передаёт requiredFirstLetter из session в optional search scope.
+Exact остаётся глобальным. Fuzzy берёт подготовленные имена нужной первой буквы
+до Levenshtein/collapse/take(5), учитывая playedName каждого алиаса. Без scope
+resolver сохраняет прежнее поведение. Android adapter делегирует тот же параметр
+snapshot lookup; метрика, лимит, rank, правила очков/ходов и AI не меняются.
+
+В этом исправлении история первоначально показывала takeLast(2) принятых moves.
+Текущий city-history-carousel-small-corrections-of-ui заменяет эту проекцию
+прокручиваемой полной историей в окне на два города (см. раздел выше).
+Видимых подписей автора нет; playedName/letterRange, used IDs и humanScore сохранены.
+Ранее названный город по-прежнему отклоняется как повтор.
+
+Сложность меню теперь использует selectedSettings/selectionVersion, отдельно от
+прочитанного source. Выбор меняется сразу, Start фиксирует его без ожидания записи
+или Flow confirmation. Initial loading/error без готового выбора по-прежнему
+блокирует Start; поздние source emissions не откатывают пользовательский выбор.
+Стабильный menuContext допускает несколько реальных arrow/Start событий до render,
+но инвалидируется навигацией/принятым Start; игровой InputContext не менялся.
+
+Один coroutine FIFO writer последовательно вызывает прежний SettingsRepository.
+Engine worker/control actor не ждут DataStore. Записи Medium→Hard→Expert выполняются
+в этом порядке, даже если первая медленная; completion/error относятся к версии.
+Ошибка старой записи не останавливает новые, ошибка последней сохраняет выбор и
+доступность Start. Retry сохраняет только текущий выбор; старый retry игнорируется.
+Нет автоматического rollback или кнопки «Отменить изменение». Close отменяет очередь
+без обещания durable для незавершённых записей; recreation сохраняет прежнего owner.
+
+Меню всегда оставляет селектор/Start/Scores на месте, Saving не добавляет строку
+и не отключает кнопки. Только реальные края/начатый Start ограничивают действия.
+Ошибка показана отдельно с Retry; схема DataStore и реализации storage прежние.
+
+Проверки используют прежний MenuTestHost и изолированный файл DataStore: Medium
+удерживается, UI принимает Hard/Expert, recreation сохраняет Expert без второго
+writer; после drain свежий владелец восстанавливает Expert. Отдельно проверяются
+ошибка последнего значения/Retry без сброса и запуск игры во время записи.
+Production smoke проверяет подсказку на требуемую букву и два последних имени
+без подписей, не меняя пользовательские preferences/рекорды/asset.
+
+### Проверка fuzzy-search-hint-issue
+
+10 ноября 2026, Windows, JBR 21.0.10, эмулятор CityGame_API_24 (Android 7.0 /
+API 24, x86_64, emulator-5554). PowerShell из корня проекта:
+
+```powershell
+$env:JAVA_HOME='C:\Program Files\Android\Android Studio\jbr'
+.\gradlew.bat -PcoreOnly=true :game-core:test --console=plain
+.\gradlew.bat :app:testDebugUnitTest :app:connectedDebugAndroidTest :app:lintDebug :app:assembleDebug :app:assembleRelease :console-game:test --console=plain
+```
+
+BUILD SUCCESSFUL: ядро 141 тест, app unit 45, консоль 18 — без ошибок. Android
+XML: 59 тестов, 58 прошли, 1 штатный skip CatalogPerformanceTest (нужны benchmark
+и физическое устройство). Пройдены scoped fuzzy с алиасом/ограничением пяти,
+двухстрочная история/скрытый повтор, immutable score/config, UI bounds при Saving,
+быстрые клики, немедленный Start до setter completion, FIFO/error/Retry, recreation
+и reopen настоящего DataStore после drain. Несовместимые confirmed-only и wrong-letter
+fuzzy ожидания старых тестов заменены новым контрактом; остальные проверки сохранены.
+
+Lint: 0 ошибок, 20 предупреждений; debug/release собраны. Логи в build:
+fuzzy-core.log, fuzzy-history.log, fuzzy-unit.log, fuzzy-menu.log, fuzzy-full.log.
+Первые попытки с отсутствующим эмулятором не считались успешными; после запуска
+настроенного API 24 выполнены целевой и полный прогоны. Новых библиотек и миграций нет.
+Правила engine/AI/scoring, asset/schema, реализации SettingsRepository и прежние
+planning artifacts не менялись. SHA-256 каталога прежний:
+`44db369de0bf1dff0cef905e149d41fb6033c70cc6bde3f55813798109fcb412`.
+При завершении выполнены OpenSpec strict validation, git diff --check и проверка
+release на отсутствие test hosts. APK: app/build/outputs/apk/debug/app-debug.apk.
+
 ## Игровой ввод (этап 12)
 
 GameRuntime.readGameplay читает показатели выбранных cityIds через тот же
@@ -29,11 +145,13 @@ Fuzzy — «Может это '{playedName}'?». Буква, повтор, пу�
 technical failure и cancellation различаются. AlreadyApplied не дублирует
 поощрение/очки/AI. История и humanScore не пересчитываются в presentation.
 
-GameScreen заменяет заглушку: LazyColumn принятых ходов с автором, playedName и
+GameScreen заменяет заглушку: LazyColumn принятых playedName с
 bold-подсветкой исходной LetterRange, Long-счёт, сообщение, single-line поле,
 очистка и подтверждение справа. Кнопка/IME Done передают один inputContext.
 Длина названия проверяется прежним ядром (не лимитом 12 букв имени рекорда).
 При новом принятом ходе история прокручивается вниз; hint/error не добавляют строк.
+Актуальная история без подписей автора прокручивается в окне на два города,
+как описано в city-history-carousel-small-corrections-of-ui выше.
 safeDrawing/ime padding и adjustResize сохраняют поле над клавиатурой на API 24.
 
 До этапа 13 в Game нет активных стрелки/крестика и диалогов завершения. Back с IME
@@ -116,25 +234,20 @@ Back-handler отсутствует. Activity/её callback не хранитс�
 MenuTestHost с заменой фабрики существует только в debug для тестов того же
 production onCreate; global session singleton и session persistence нет.
 
-Маршрут остаётся в AppSessionState. `openScores(actionToken)` и
-`backToMenu(actionToken)` принимаются только с актуального экрана без партии
+Маршрут остаётся в AppSessionState. `openScores(menuContext)` и
+`backToMenu(menuContext)` принимаются только с актуального экрана без партии
 или выполняемого Start. `canStart` разрешён только в Menu. Первое принятое
 событие Start/Scores инвалидирует второе; переход к рекордам не создаёт runtime.
 Ошибка чтения настроек не блокирует просмотр рекордов и возврат в меню.
 
-`changeDifficulty(-1/1, actionToken)` выбирает соседний Easy/Medium/Hard/Expert.
+`changeDifficulty(-1/1, menuContext)` выбирает соседний Easy/Medium/Hard/Expert.
 На краях остановка; Russian — единственный язык, его стрелки не пишут в storage.
-SettingsChange отделён от engine OperationPhase: Saving блокирует селекторы/Start
-до успешного setter и подтверждения target в settings Flow (в любом порядке).
-Быстрые повторные клики не ставятся в очередь. Новая партия получает именно
-подтверждённый snapshot, дальнейшие preferences не меняют её config.
-
-При Failed показаны последнее подтверждённое значение и неуспешная цель:
-`retrySettingsChange(id)` повторяет её, `cancelSettingsChange(id)` снимает ошибку
-без записи отката. Ошибки чтения/записи независимы, retrySettings не подтверждает
-неудавшуюся запись. Cancellation — прерванное изменение, не успех; устаревший
-writeId/события после clear не публикуются. Крестик не ждёт запись и не обещает
-сохранить неподтверждённый выбор; новый владелец читает фактический DataStore.
+Первоначальные confirmed-only gates этапа 11 заменены change fuzzy-search-hint-issue:
+выбор/Start не ждут Saving, принятые переключения сохраняются FIFO. Failed оставляет
+актуальный выбор и Retry без автоматического отката; cancelSettingsChange удалён.
+Подробный текущий контракт выбранного/сохранённого значения и menuContext — выше.
+Крестик не ждёт запись и не обещает сохранить неподтверждённый выбор; новый владелец
+читает фактический DataStore.
 
 ### Проверка этапа 11
 
@@ -187,9 +300,9 @@ canStart/canSubmit/canConfirm/canContinue/canFinish выводятся из snap
 Initial route — Menu, session=null; Start→Game только после первого AI-города.
 Значение Scores предусмотрено контрактом; кнопочная навигация добавлена этапом 11.
 
-`start(state.actionToken)` фиксирует готовые настройки; их последующее изменение
-не меняет конфигурацию начатой партии. Start при Loading/Error(settings), busy
-или неосвобождённой сессии не создаёт engine. Сам EngineCommand.Start выполняет
+`start(state.menuContext)` фиксирует выбранные настройки; их последующее изменение
+не меняет конфигурацию начатой партии. Start без начального готового выбора, при busy
+или неосвобождённой сессии не создаёт engine; persistence не блокирует его. Сам EngineCommand.Start выполняет
 первый AI-ход, второго автоматического хода после него нет.
 
 `changeDraft(text)` меняет только RAM. Для `submit`, `confirm`, `cancelChoice`,

@@ -8,7 +8,7 @@ class PlayerMoveValidator(private val resolver: CityNameResolver, val rulesVersi
 
     fun validate(input: String, context: ValidationContext): ValidationResult {
         contextFailure(context)?.let { return ValidationResult.Rejected(it) }
-        return when (val result = resolver.resolve(input)) {
+        return when (val result = resolver.resolve(input, context.session.requiredFirstLetter)) {
             is NameResolution.Invalid -> ValidationResult.Rejected(when (val reason = result.reason) {
                 is InputIssue.TooLong -> RejectionReason.InputTooLong(reason.maximum)
                 is InputIssue.InvalidName -> RejectionReason.InvalidName(reason.issue)

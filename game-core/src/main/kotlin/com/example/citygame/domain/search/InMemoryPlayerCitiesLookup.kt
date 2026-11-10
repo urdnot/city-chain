@@ -10,6 +10,7 @@ class InMemoryPlayerCitiesLookup(
     override val language: GameLanguage = GameLanguage.Russian,
 ) : PlayerCitiesLookup {
     private val prepared: List<CatalogName>
+    private val byFirstLetter: Map<Char, List<CatalogName>>
     private val exact: Map<String, List<CityNameMatch>>
     private val byIdentity: Map<Pair<String, String>, CatalogName>
 
@@ -33,14 +34,16 @@ class InMemoryPlayerCitiesLookup(
             }
         })
         exact = prepared.groupBy { it.normalizedKey }.mapValues { (_, names) -> immutableList(names.map { CityNameMatch(it, 0) }) }
+        byFirstLetter = prepared.groupBy { it.firstSymbol.letter }
         byIdentity = prepared.associateBy { it.cityId to it.playedName }
     }
 
     override fun findExact(normalizedKey: String): List<CityNameMatch> = exact[normalizedKey] ?: emptyList()
 
-    override fun findSimilar(normalizedKey: String, maxDistance: Int): List<CityNameMatch> {
+    override fun findSimilar(normalizedKey: String, maxDistance: Int, requiredFirstLetter: Char?): List<CityNameMatch> {
         require(maxDistance >= 0)
-        return immutableList(prepared.mapNotNull { name ->
+        val names = if (requiredFirstLetter == null) prepared else byFirstLetter[requiredFirstLetter].orEmpty()
+        return immutableList(names.mapNotNull { name ->
             when (val result = BoundedLevenshtein.distance(normalizedKey, name.normalizedKey, maxDistance)) {
                 is EditDistance.WithinLimit -> CityNameMatch(name, result.value)
                 EditDistance.ExceedsLimit -> null

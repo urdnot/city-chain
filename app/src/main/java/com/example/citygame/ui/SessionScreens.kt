@@ -47,7 +47,7 @@ fun MenuScreen(
     state: AppSessionState,
     onStart: () -> Unit, onScores: () -> Unit, onClose: () -> Unit,
     onPrevious: () -> Unit, onNext: () -> Unit, onRetrySettings: () -> Unit,
-    onRetryWrite: () -> Unit, onCancelWrite: () -> Unit, onRetryStart: () -> Unit,
+    onRetryWrite: () -> Unit, onRetryStart: () -> Unit,
 ) {
     Scaffold(modifier = Modifier.safeDrawingPadding(), topBar = { ScreenBar("Города", onClose) }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).padding(16.dp).verticalScroll(rememberScrollState()),
@@ -65,11 +65,10 @@ fun MenuScreen(
             ArrowSelector("Русский", "язык", false, false, {}, {})
             when (val change = state.settingsChange) {
                 SettingsChange.Idle -> Unit
-                is SettingsChange.Saving -> Text("Сохранение настроек…")
+                is SettingsChange.Saving -> Unit
                 is SettingsChange.Failed -> {
                     Text("Не удалось сохранить: ${change.target.difficulty.label()}")
                     Button(onClick = onRetryWrite) { Text("Повторить сохранение настроек") }
-                    TextButton(onClick = onCancelWrite) { Text("Отменить изменение") }
                 }
             }
             when (state.operation) {
@@ -115,16 +114,15 @@ fun ScoresBackHandler(state: AppSessionState, onBack: () -> Unit) {
 
 @Composable
 fun AppRoot(state: AppSessionState, coordinator: GameCoordinator, onClose: () -> Unit) {
-    ScoresBackHandler(state) { coordinator.backToMenu(state.actionToken) }
+    ScoresBackHandler(state) { coordinator.backToMenu(state.menuContext) }
     when (state.route) {
         SessionRoute.Menu -> MenuScreen(state,
-            onStart = { coordinator.start(state.actionToken) }, onScores = { coordinator.openScores(state.actionToken) }, onClose = onClose,
-            onPrevious = { coordinator.changeDifficulty(-1, state.actionToken) }, onNext = { coordinator.changeDifficulty(1, state.actionToken) },
+            onStart = { coordinator.start(state.menuContext) }, onScores = { coordinator.openScores(state.menuContext) }, onClose = onClose,
+            onPrevious = { coordinator.changeDifficulty(-1, state.menuContext) }, onNext = { coordinator.changeDifficulty(1, state.menuContext) },
             onRetrySettings = coordinator::retrySettings,
             onRetryWrite = { (state.settingsChange as? SettingsChange.Failed)?.let { coordinator.retrySettingsChange(it.id) } },
-            onCancelWrite = { (state.settingsChange as? SettingsChange.Failed)?.let { coordinator.cancelSettingsChange(it.id) } },
             onRetryStart = { state.operationId?.let(coordinator::retryOperation) })
-        SessionRoute.Scores -> HighScoresScreen(state, { coordinator.backToMenu(state.actionToken) }, onClose, coordinator::retryScores)
+        SessionRoute.Scores -> HighScoresScreen(state, { coordinator.backToMenu(state.menuContext) }, onClose, coordinator::retryScores)
         SessionRoute.Game -> GameScreen(state, coordinator::changeDraft,
             { state.inputContext?.let(coordinator::submit) }, coordinator::tapHint,
             { state.operationId?.let(coordinator::retryOperation) })

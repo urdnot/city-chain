@@ -32,6 +32,8 @@ class GameCoordinator(
     private val controlJob = SupervisorJob(scope.coroutineContext[Job])
     private val control = CoroutineScope(scope.coroutineContext + controlJob)
     private val messages = Channel<() -> Unit>(Channel.UNLIMITED)
+    private data class SettingsWrite(val version: Long, val target: LastGameSettings)
+    private val settingsWrites = Channel<SettingsWrite>(Channel.UNLIMITED)
     private val mutableState = MutableStateFlow(AppSessionState())
     val state: StateFlow<AppSessionState> = mutableState.asStateFlow()
     private var sequence = 0L
@@ -59,6 +61,20 @@ class GameCoordinator(
 
     init {
         control.launch { for (message in messages) if (!closed.get()) message() }
+        control.launch {
+            for (intent in settingsWrites) {
+                currentCoroutineContext().ensureActive()
+                val failure = try { settingsRepository.setDifficulty(intent.target.difficulty); null }
+                    catch (cancelled: CancellationException) { if (!currentCoroutineContext().isActive) throw cancelled; cancelled }
+                    catch (failure: Exception) { failure }
+                post {
+                    if (state.value.selectionVersion == intent.version) {
+                        publish(state.value.copy(settingsChange = if (failure == null) SettingsChange.Idle
+                            else SettingsChange.Failed(intent.version, intent.target, failure)), false)
+                    }
+                }
+            }
+        }
         controlJob.invokeOnCompletion { close() }
         post { observeSettings(); observeScores() }
     }
@@ -72,55 +88,33 @@ class GameCoordinator(
     fun retrySettings() = post { observeSettings() }
     fun retryScores() = post { observeScores() }
 
-    fun openScores(actionToken: Long) = post {
-        if (state.value.canOpenScores && state.value.actionToken == actionToken) publish(state.value.copy(route = SessionRoute.Scores))
+    fun openScores(menuContext: Long) = post {
+        if (state.value.canOpenScores && state.value.menuContext == menuContext) publish(state.value.copy(route = SessionRoute.Scores, menuContext = menuContext + 1))
     }
-    fun backToMenu(actionToken: Long) = post {
-        if (state.value.canReturnToMenu && state.value.actionToken == actionToken) publish(state.value.copy(route = SessionRoute.Menu))
+    fun backToMenu(menuContext: Long) = post {
+        if (state.value.canReturnToMenu && state.value.menuContext == menuContext) publish(state.value.copy(route = SessionRoute.Menu, menuContext = menuContext + 1))
     }
 
-    fun changeDifficulty(direction: Int, actionToken: Long) = post {
+    fun changeDifficulty(direction: Int, menuContext: Long) = post {
         val before = state.value
-        if (!before.canChangeDifficulty || before.actionToken != actionToken || direction !in listOf(-1, 1)) return@post
-        val current = (before.settings as SourceState.Ready).value
+        if (!before.canChangeDifficulty || before.menuContext != menuContext || direction !in listOf(-1, 1)) return@post
+        val current = requireNotNull(before.selectedSettings)
         val modes = listOf(Difficulty.Easy, Difficulty.Medium, Difficulty.Hard, Difficulty.Expert)
         val next = modes.getOrNull(modes.indexOf(current.difficulty) + direction) ?: return@post
         writeSettings(current.copy(difficulty = next))
     }
     // Only Russian exists; even a stale/programmatic language-arrow event cannot write.
-    fun changeLanguage(@Suppress("UNUSED_PARAMETER") direction: Int, @Suppress("UNUSED_PARAMETER") actionToken: Long) = Unit
+    fun changeLanguage(@Suppress("UNUSED_PARAMETER") direction: Int, @Suppress("UNUSED_PARAMETER") menuContext: Long) = Unit
 
     private fun writeSettings(target: LastGameSettings) {
-        val id = ++sequence
-        publish(state.value.copy(settingsChange = SettingsChange.Saving(id, target)))
-        control.launch {
-            val failure = try { settingsRepository.setDifficulty(target.difficulty); null } catch (failure: Exception) { failure }
-            post {
-                val saving = state.value.settingsChange as? SettingsChange.Saving
-                if (saving?.id == id) {
-                    publish(state.value.copy(settingsChange = if (failure == null) saving.copy(setterCompleted = true)
-                        else SettingsChange.Failed(id, target, failure)))
-                    completeSettingsWrite()
-                }
-            }
-        }
-    }
-    private fun completeSettingsWrite() {
-        val current = state.value
-        val saving = current.settingsChange as? SettingsChange.Saving ?: return
-        if (saving.setterCompleted && (current.settings as? SourceState.Ready)?.value == saving.target) {
-            publish(current.copy(settingsChange = SettingsChange.Idle))
-        }
+        val version = state.value.selectionVersion + 1
+        publish(state.value.copy(selectedSettings = target, selectionVersion = version, settingsChange = SettingsChange.Saving(version, target)))
+        settingsWrites.trySend(SettingsWrite(version, target))
     }
     fun retrySettingsChange(id: Long) = post {
         val failed = state.value.settingsChange as? SettingsChange.Failed
-        if (failed?.id == id && state.value.route == SessionRoute.Menu && state.value.canNavigateMenu) writeSettings(failed.target)
-    }
-    fun cancelSettingsChange(id: Long) = post {
-        val failed = state.value.settingsChange as? SettingsChange.Failed
-        if (failed?.id == id && state.value.route == SessionRoute.Menu && state.value.canNavigateMenu) {
-            publish(state.value.copy(settingsChange = SettingsChange.Idle))
-        }
+        if (failed?.id == id && id == state.value.selectionVersion && state.value.route == SessionRoute.Menu && state.value.canNavigateMenu)
+            writeSettings(requireNotNull(state.value.selectedSettings))
     }
 
     private fun observeSettings() {
@@ -130,8 +124,8 @@ class GameCoordinator(
         settingsJob = control.launch {
             try { settingsRepository.settings.collect { value -> post {
                 if (attempt == settingsAttempt) {
-                    publish(state.value.copy(settings = SourceState.Ready(value)), false)
-                    completeSettingsWrite()
+                    publish(state.value.copy(settings = SourceState.Ready(value),
+                        selectedSettings = if (state.value.selectionVersion == 0L) value else state.value.selectedSettings), false)
                 }
             } } }
             catch (cancelled: CancellationException) { throw cancelled }
@@ -151,12 +145,12 @@ class GameCoordinator(
         }
     }
 
-    fun start(actionToken: Long) = post {
+    fun start(menuContext: Long) = post {
         val before = state.value
-        if (!before.canStart || actionToken != before.actionToken) return@post
-        val selection = (before.settings as SourceState.Ready).value
+        if (!before.canStart || menuContext != before.menuContext) return@post
+        val selection = requireNotNull(before.selectedSettings)
         val generation = epoch.incrementAndGet()
-        publish(before.copy(generation = generation, draft = "", draftVersion = 0, problem = null, game = GamePresentation()))
+        publish(before.copy(generation = generation, menuContext = menuContext + 1, draft = "", draftVersion = 0, problem = null, game = GamePresentation()))
         launch(Work(generation, ++sequence, CommandHeader(newId(), newId(), 0), selection))
     }
 
@@ -338,7 +332,7 @@ class GameCoordinator(
         val generation = epoch.incrementAndGet()
         cancellation.getAndSet(null)?.cancel()
         active = null; retry = null; scheduledAi.clear()
-        publish(state.value.copy(route = SessionRoute.Menu, session = null, draft = "", draftVersion = 0, generation = generation,
+        publish(state.value.copy(route = SessionRoute.Menu, menuContext = state.value.menuContext + 1, session = null, draft = "", draftVersion = 0, generation = generation,
             operation = OperationPhase.Disposing, operationId = null, exitRequest = null, problem = null, game = GamePresentation()))
         synchronized(lifetime) {
             if (!closed.get()) worker.execute {
@@ -361,6 +355,7 @@ class GameCoordinator(
             cancellation.getAndSet(null)?.cancel()
             controlJob.cancel()
             messages.close()
+            settingsWrites.close()
             worker.execute { try { disposeRuntime() } finally { worker.close() } }
         }
     }

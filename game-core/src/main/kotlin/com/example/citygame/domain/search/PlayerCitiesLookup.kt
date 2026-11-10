@@ -29,11 +29,11 @@ data class CityNameMatch(val name: CatalogName, val distance: Int) {
     init { require(distance >= 0) }
 }
 
-/** All matching names, including aliases; never prefilter by game state or truncate fuzzy results. */
+/** All matching names including aliases. Fuzzy may scope by first game letter, but never truncates results. */
 interface PlayerCitiesLookup {
     val language: GameLanguage
     val catalogVersion: String
     fun findExact(normalizedKey: String): List<CityNameMatch>
-    fun findSimilar(normalizedKey: String, maxDistance: Int): List<CityNameMatch>
+    fun findSimilar(normalizedKey: String, maxDistance: Int, requiredFirstLetter: Char? = null): List<CityNameMatch>
     fun findName(cityId: String, playedName: String): CatalogName?
 }

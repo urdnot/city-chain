@@ -81,7 +81,7 @@ class GameInputTest {
         val state get() = coordinator.state.value
         fun tick() = test.testScheduler.runCurrent()
         fun pump() { repeat(100) { tick(); if (worker.queue.isEmpty()) return; worker.next() }; error("Work loop") }
-        fun start() { tick(); coordinator.start(state.actionToken); pump() }
+        fun start() { tick(); coordinator.start(state.menuContext); pump() }
         fun submit(text: String) { coordinator.changeDraft(text); pump(); coordinator.submit(state.inputContext!!); pump() }
         fun close() { coordinator.close(); pump(); parent.cancel() }
     }

@@ -32,7 +32,7 @@ class EngineChoiceTest {
         assertEquals(1, f.visits)
     }
 
-    @Test fun exactHomonymsRemainSeparateAndUnavailableFuzzyCandidatesRemainVisible() {
+    @Test fun exactHomonymsRemainSeparateAndWrongLetterFuzzyCandidatesAreExcluded() {
         val f = EngineFixture(listOf(rankedCity("m", "Москва", 1, 0.9),
             rankedCity("a", "Афины", 4, 0.0), rankedCity("b", "Афины", 2, 0.5)))
         f.start()
@@ -42,9 +42,8 @@ class EngineChoiceTest {
         assertTrue(choice.candidates.all { it.eligibility == CandidateEligibility.Available })
         val wrongLetter = EngineFixture()
         wrongLetter.start()
-        val suggestions = (wrongLetter.submit("Нью-Йор") as EngineResult.Applied).snapshot.pendingChoice!!
-        assertEquals("ny", suggestions.candidates.single().cityId)
-        assertTrue(suggestions.candidates.single().eligibility is CandidateEligibility.Unavailable)
+        val rejected = wrongLetter.submit("Нью-Йор") as EngineResult.Rejected
+        assertEquals(EngineRejection.InvalidMove(RejectionReason.NoMatch), rejected.reason)
     }
 
     @Test fun confirmsAgainstOriginalAcceptedContextExactlyOnce() {
@@ -101,8 +100,9 @@ class EngineChoiceTest {
 
         val unavailable = EngineFixture()
         unavailable.start()
-        val state = (unavailable.submit("Нью-Йор") as EngineResult.Applied).snapshot
-        assertTrue(unavailable.engine.execute(EngineCommand.Confirm(unavailable.header(), state.pendingChoice!!.token, "ny"))
+        val state = (unavailable.submit("Афини") as EngineResult.Applied).snapshot
+        unavailable.missingNames = setOf("athens")
+        assertTrue(unavailable.engine.execute(EngineCommand.Confirm(unavailable.header(), state.pendingChoice!!.token, "athens"))
             is EngineResult.Rejected)
         assertSame(state, unavailable.engine.snapshot())
         unavailable.metadataFailure = IllegalStateException("still offline")

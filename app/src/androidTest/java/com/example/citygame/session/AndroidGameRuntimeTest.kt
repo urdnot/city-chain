@@ -75,6 +75,16 @@ class AndroidGameRuntimeTest {
         assertEquals(1, source.opens.get()) // Reopened the verified installed copy.
     }
 
+    @Test fun androidLookupForwardsLetterBeforeFuzzyCandidatesAreBuilt() = withProvider { provider, _, _ ->
+        val bundle = provider.getOrOpen()
+        try {
+            val global = bundle.playerLookup.findSimilar("москв", 1)
+            assertTrue(global.isNotEmpty())
+            assertEquals(global, bundle.playerLookup.findSimilar("москв", 1, 'м'))
+            assertTrue(bundle.playerLookup.findSimilar("москв", 1, 'а').isEmpty())
+        } finally { bundle.close() }
+    }
+
     @Test fun clearSignalsNativeWorkAndClosesBundleOnlyAfterActiveReadEnds() = withProvider { provider, _, _ ->
         val bundle = provider.getOrOpen()
         val entered = CountDownLatch(1)
@@ -87,7 +97,7 @@ class AndroidGameRuntimeTest {
         val coordinator = GameCoordinator(scope, TestSettings, TestScores, factory, worker)
         try {
             val state = runBlocking { withTimeout(20000) { coordinator.state.first { it.canStart } } }
-            coordinator.start(state.actionToken)
+            coordinator.start(state.menuContext)
             assertTrue(entered.await(20, TimeUnit.SECONDS))
             instrumentation.runOnMainSync { coordinator.close() }
             assertFalse(bundle.isClosed)

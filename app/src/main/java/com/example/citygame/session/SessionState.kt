@@ -24,13 +24,16 @@ data class InputContext(val generation: Long, val sessionId: String, val revisio
 
 sealed interface SettingsChange {
     data object Idle : SettingsChange
-    data class Saving(val id: Long, val target: LastGameSettings, val setterCompleted: Boolean = false) : SettingsChange
+    data class Saving(val id: Long, val target: LastGameSettings) : SettingsChange
     data class Failed(val id: Long, val target: LastGameSettings, val cause: Exception) : SettingsChange
 }
 
 data class AppSessionState(
     val route: SessionRoute = SessionRoute.Menu,
     val settings: SourceState<LastGameSettings> = SourceState.Loading,
+    val selectedSettings: LastGameSettings? = (settings as? SourceState.Ready)?.value,
+    val selectionVersion: Long = 0,
+    val menuContext: Long = 0,
     val highScores: SourceState<List<HighScore>> = SourceState.Loading,
     val settingsChange: SettingsChange = SettingsChange.Idle,
     val session: GameSession? = null,
@@ -48,9 +51,9 @@ data class AppSessionState(
     val canNavigateMenu get() = session == null && operation != OperationPhase.Starting && operation != OperationPhase.Executing && operation != OperationPhase.Disposing
     val canOpenScores get() = route == SessionRoute.Menu && canNavigateMenu
     val canReturnToMenu get() = route == SessionRoute.Scores && canNavigateMenu
-    val canStart get() = route == SessionRoute.Menu && operation == OperationPhase.Idle && session == null && settings is SourceState.Ready && settingsChange == SettingsChange.Idle
+    val canStart get() = route == SessionRoute.Menu && operation == OperationPhase.Idle && session == null && selectedSettings != null
     val canChangeDifficulty get() = canStart
-    val displayedSettings get() = (settingsChange as? SettingsChange.Saving)?.target ?: (settings as? SourceState.Ready)?.value
+    val displayedSettings get() = selectedSettings
     val canPreviousDifficulty get() = canChangeDifficulty && displayedSettings?.difficulty != Difficulty.Easy
     val canNextDifficulty get() = canChangeDifficulty && displayedSettings?.difficulty != Difficulty.Expert
     private val available get() = operation == OperationPhase.Idle && exitRequest == null

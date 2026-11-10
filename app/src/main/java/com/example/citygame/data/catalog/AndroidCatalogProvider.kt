@@ -110,7 +110,7 @@ class AndroidPlayerCitiesLookup internal constructor(private val owner: AndroidC
     override val language = GameLanguage.Russian
     override val catalogVersion get() = owner.catalogVersion
     override fun findExact(normalizedKey: String): List<CityNameMatch> = owner.read { owner.snapshot.lookup.findExact(normalizedKey) }
-    override fun findSimilar(normalizedKey: String, maxDistance: Int): List<CityNameMatch> = owner.read { owner.snapshot.lookup.findSimilar(normalizedKey, maxDistance) }
+    override fun findSimilar(normalizedKey: String, maxDistance: Int, requiredFirstLetter: Char?): List<CityNameMatch> = owner.read { owner.snapshot.lookup.findSimilar(normalizedKey, maxDistance, requiredFirstLetter) }
     override fun findName(cityId: String, playedName: String): CatalogName? = owner.read { owner.snapshot.lookup.findName(cityId, playedName) }
 }
 

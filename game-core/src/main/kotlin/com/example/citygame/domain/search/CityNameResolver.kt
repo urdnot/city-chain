@@ -23,7 +23,7 @@ sealed interface NameResolution {
 class CityNameResolver(val lookup: PlayerCitiesLookup) {
     private val normalizer = RussianCityNameNormalizer()
 
-    fun resolve(input: String): NameResolution {
+    fun resolve(input: String, requiredFirstLetter: Char? = null): NameResolution {
         if (input.length > MAX_INPUT_LENGTH) return NameResolution.Invalid(InputIssue.TooLong(MAX_INPUT_LENGTH))
         val normalized = normalizer.normalize(input)
         if (normalized is NameNormalizationResult.InvalidName) return NameResolution.Invalid(InputIssue.InvalidName(normalized.issue))
@@ -31,7 +31,7 @@ class CityNameResolver(val lookup: PlayerCitiesLookup) {
         val exact = lookup.findExact(key)
         if (exact.isNotEmpty()) return NameResolution.Exact(collapse(exact, input, MatchKind.Exact))
         val limit = when (key.length) { in 0..3 -> return NameResolution.NoMatch; in 4..7 -> 1; else -> 2 }
-        val similar = collapse(lookup.findSimilar(key, limit), input, MatchKind.Fuzzy).take(MAX_SUGGESTIONS)
+        val similar = collapse(lookup.findSimilar(key, limit, requiredFirstLetter), input, MatchKind.Fuzzy).take(MAX_SUGGESTIONS)
         return if (similar.isEmpty()) NameResolution.NoMatch else NameResolution.Fuzzy(similar)
     }
 

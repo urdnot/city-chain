@@ -30,7 +30,7 @@ class CityNameResolverTest {
         var exactCalls = 0
         val spy = object : PlayerCitiesLookup by original {
             override fun findExact(normalizedKey: String): List<CityNameMatch> { exactCalls++; return original.findExact(normalizedKey) }
-            override fun findSimilar(normalizedKey: String, maxDistance: Int): List<CityNameMatch> = error("Fuzzy must not run")
+            override fun findSimilar(normalizedKey: String, maxDistance: Int, requiredFirstLetter: Char?): List<CityNameMatch> = error("Fuzzy must not run")
         }
         val resolver = CityNameResolver(spy)
         assertTrue(resolver.resolve("МОСКВА") is NameResolution.Exact)

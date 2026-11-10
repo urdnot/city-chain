@@ -131,17 +131,15 @@ class PlayerMoveValidatorTest {
         assertThrows(UnsupportedOperationException::class.java) { (ambiguous.candidates as MutableList).clear() }
     }
 
-    @Test fun invalidExactIsNotReplacedWithFuzzyAndWrongLetterSuggestionsRemainExplainable() {
+    @Test fun invalidExactIsNotReplacedWithFuzzyAndWrongLetterSuggestionsAreExcluded() {
         val delegate = lookup(listOf(paris,city("similar","Париз")))
         val spy = object : PlayerCitiesLookup by delegate {
-            override fun findSimilar(normalizedKey: String,maxDistance: Int): List<CityNameMatch> = error("No fuzzy after exact")
+            override fun findSimilar(normalizedKey: String,maxDistance: Int, requiredFirstLetter: Char?): List<CityNameMatch> = error("No fuzzy after exact")
         }
         val service = PlayerMoveValidator(CityNameResolver(spy),config.rulesVersion)
         assertEquals(RejectionReason.WrongFirstLetter('а','п'),reason(service.validate("Париж",context())))
         val fuzzyService = validator(paris)
-        val fuzzy = fuzzyService.validate("Париз",context()) as ValidationResult.Suggestions
-        assertEquals(CandidateEligibility.Unavailable(RejectionReason.WrongFirstLetter('а','п')),fuzzy.candidates.single().eligibility)
-        assertEquals(RejectionReason.WrongFirstLetter('а','п'),reason(fuzzyService.confirm(fuzzy.pending,"paris",context())))
+        assertEquals(RejectionReason.NoMatch, reason(fuzzyService.validate("Париз",context())))
     }
 
     @Test fun gameDifficultyDoesNotFilterHumanCityLookup() {
@@ -182,7 +180,7 @@ class PlayerMoveValidatorTest {
         var available = true
         val spy = object : PlayerCitiesLookup by delegate {
             override fun findExact(normalizedKey: String): List<CityNameMatch> { exactCalls++; return delegate.findExact(normalizedKey) }
-            override fun findSimilar(normalizedKey: String,maxDistance: Int): List<CityNameMatch> { fuzzyCalls++; return delegate.findSimilar(normalizedKey,maxDistance) }
+            override fun findSimilar(normalizedKey: String,maxDistance: Int, requiredFirstLetter: Char?): List<CityNameMatch> { fuzzyCalls++; return delegate.findSimilar(normalizedKey,maxDistance,requiredFirstLetter) }
             override fun findName(cityId: String,playedName: String): CatalogName? { nameCalls++; return if(available) delegate.findName(cityId,playedName) else null }
         }
         val service = PlayerMoveValidator(CityNameResolver(spy),config.rulesVersion)

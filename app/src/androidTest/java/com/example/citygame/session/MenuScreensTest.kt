@@ -18,10 +18,10 @@ class MenuScreensTest {
 
     @Test fun menuShowsAllGatesAndErrorsWithExplicitCallbacks() {
         var state by mutableStateOf(AppSessionState())
-        var next = 0; var previous = 0; var starts = 0; var retries = 0; var cancels = 0; var closes = 0
+        var next = 0; var previous = 0; var starts = 0; var retries = 0; var closes = 0
         ui.setContent {
             CityGameTheme { MenuScreen(state, { starts++ }, {}, { closes++ }, { previous++ }, { next++ },
-                { retries++ }, { retries++ }, { cancels++ }, { retries++ }) }
+                { retries++ }, { retries++ }, { retries++ }) }
         }
         ui.onNodeWithText("Загрузка настроек…").assertExists()
         ui.onNodeWithText("Start").assertIsNotEnabled()
@@ -37,15 +37,19 @@ class MenuScreensTest {
             else ui.onNodeWithContentDescription("Следующая сложность").performClick()
             ui.onNodeWithText("Start").performClick()
         }
+        val selectorBounds = ui.onNodeWithContentDescription("Следующая сложность").fetchSemanticsNode().boundsInRoot
+        val startBounds = ui.onNodeWithText("Start").fetchSemanticsNode().boundsInRoot
         ui.runOnIdle {
             assertEquals(3, next); assertEquals(3, previous); assertEquals(4, starts)
             state = state.copy(settingsChange = SettingsChange.Saving(1, LastGameSettings(Difficulty.Hard)))
         }
-        ui.onNodeWithText("Сохранение настроек…").assertExists()
-        ui.onNodeWithText("Start").assertIsNotEnabled()
+        ui.onNodeWithText("Сохранение настроек…").assertDoesNotExist()
+        ui.onNodeWithText("Start").assertIsEnabled()
+        assertEquals(selectorBounds, ui.onNodeWithContentDescription("Следующая сложность").fetchSemanticsNode().boundsInRoot)
+        assertEquals(startBounds, ui.onNodeWithText("Start").fetchSemanticsNode().boundsInRoot)
         ui.runOnIdle { state = state.copy(settingsChange = SettingsChange.Failed(1, LastGameSettings(Difficulty.Hard), IOException())) }
+        assertEquals(selectorBounds, ui.onNodeWithContentDescription("Следующая сложность").fetchSemanticsNode().boundsInRoot)
         ui.onNodeWithText("Повторить сохранение настроек").performScrollTo().performClick()
-        ui.onNodeWithText("Отменить изменение").performScrollTo().performClick()
         ui.runOnIdle { state = AppSessionState(settings = SourceState.Error(IOException())) }
         ui.onNodeWithText("Повторить чтение настроек").performClick()
         ui.runOnIdle { state = AppSessionState(operation = OperationPhase.Failed, operationId = 2) }
@@ -54,7 +58,7 @@ class MenuScreensTest {
         ui.onNodeWithText("Запуск игры…").assertExists()
         ui.onNodeWithText("Scores").assertIsNotEnabled()
         ui.onNodeWithContentDescription("Закрыть приложение").performClick()
-        ui.runOnIdle { assertEquals(3, retries); assertEquals(1, cancels); assertEquals(1, closes) }
+        ui.runOnIdle { assertEquals(3, retries); assertEquals(1, closes) }
     }
 
     @Test fun boardRendersSourceOrderDuplicatesLongAndIndependentErrors() {

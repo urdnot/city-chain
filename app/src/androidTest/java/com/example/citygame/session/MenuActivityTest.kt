@@ -44,11 +44,14 @@ class MenuActivityTest {
     private class Settings : LastGameSettingsRepository {
         val values = MutableStateFlow(LastGameSettings())
         val writes = AtomicInteger()
+        val history = java.util.concurrent.CopyOnWriteArrayList<Difficulty>()
         var pause: CompletableDeferred<Unit>? = null
+        var failure: Exception? = null
         override val settings = values
         override suspend fun read() = values.value
         override suspend fun setDifficulty(difficulty: Difficulty) {
-            writes.incrementAndGet(); pause?.await(); values.value = values.value.copy(difficulty = difficulty)
+            writes.incrementAndGet(); history.add(difficulty); pause?.await()
+            failure?.let { throw it }; values.value = values.value.copy(difficulty = difficulty)
         }
         override suspend fun setLanguage(language: GameLanguage): Unit = error("Disabled language")
     }
@@ -105,7 +108,7 @@ class MenuActivityTest {
                 scenario.recreate(); assertSame(original, model(scenario))
                 ui.onNodeWithText("TOP 10").assertExists()
                 ui.onNodeWithContentDescription("В главное меню").performClick(); waitState(original) { it.canStart }
-                val oldToken = original.state.value.actionToken
+                val oldToken = original.state.value.menuContext
                 ui.onNodeWithText("Start").performClick()
                 original.coordinator.start(oldToken)
                 waitState(original) { it.route == SessionRoute.Game }
@@ -134,15 +137,16 @@ class MenuActivityTest {
                 ui.onNodeWithContentDescription("Следующая сложность").performClick()
                 waitState(original) { it.settingsChange is SettingsChange.Saving }
                 scenario.recreate(); assertSame(original, model(scenario))
-                ui.onNodeWithText("Start").assertIsNotEnabled(); assertEquals(1, settings.writes.get())
-                settings.pause!!.complete(Unit); waitState(original) { it.canStart }
+                ui.onNodeWithText("Start").assertIsEnabled(); assertEquals(1, settings.writes.get())
                 ui.onNodeWithText("Start").performClick()
                 assertTrue(runtime.entered!!.await(10, TimeUnit.SECONDS))
                 scenario.recreate(); assertSame(original, model(scenario))
                 ui.onNodeWithText("Запуск игры…").assertExists()
                 ui.onNodeWithText("Start").assertIsNotEnabled()
+                settings.pause!!.complete(Unit)
                 runtime.release!!.countDown(); waitState(original) { it.route == SessionRoute.Game }
                 assertEquals(1, runtime.opens.get()); assertEquals(1, original.state.value.session!!.history.moves.size)
+                assertEquals(Difficulty.Medium, original.state.value.session!!.config.difficulty)
             }
         } finally { settings.pause!!.complete(Unit); runtime.release!!.countDown() }
     }
@@ -206,7 +210,7 @@ class MenuActivityTest {
                     val keyboard = LocalSoftwareKeyboardController.current
                     val visible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
                     SideEffect { ime.set(visible) }
-                    ScoresBackHandler(state) { model.coordinator.backToMenu(state.actionToken) }
+                    ScoresBackHandler(state) { model.coordinator.backToMenu(state.menuContext) }
                     Column { BasicTextField("", {}, Modifier.focusRequester(requester).testTag("fixture-input")) }
                     LaunchedEffect(Unit) { requester.requestFocus(); keyboard?.show() }
                 }
@@ -230,10 +234,24 @@ class MenuActivityTest {
             val firstDb = HighScoresStorage.openDatabase(context, scoresFile)
             try {
                 val scores = RoomHighScoresRepository(firstDb)
-                withHost(Factory(firstSettings, scores)) { _, model ->
+                val gate = CompletableDeferred<Unit>()
+                val writes = java.util.concurrent.CopyOnWriteArrayList<Difficulty>()
+                val paused = object : LastGameSettingsRepository by firstSettings {
+                    override suspend fun setDifficulty(difficulty: Difficulty) {
+                        writes.add(difficulty); gate.await(); firstSettings.setDifficulty(difficulty)
+                    }
+                }
+                withHost(Factory(paused, scores)) { scenario, model ->
                     assertEquals(Difficulty.Easy, model.state.value.displayedSettings!!.difficulty)
-                    ui.onNodeWithContentDescription("Следующая сложность").performClick()
-                    waitState(model) { it.canStart && it.displayedSettings?.difficulty == Difficulty.Medium }
+                    repeat(3) { ui.onNodeWithContentDescription("Следующая сложность").performClick() }
+                    waitState(model) { it.displayedSettings?.difficulty == Difficulty.Expert }
+                    assertEquals(listOf(Difficulty.Medium), writes)
+                    scenario.recreate(); assertSame(model, model(scenario))
+                    ui.onNodeWithText("Эксперт").assertExists(); assertEquals(1, writes.size)
+                    gate.complete(Unit)
+                    waitState(model) { it.canStart && it.settingsChange == SettingsChange.Idle }
+                    assertEquals(listOf(Difficulty.Medium, Difficulty.Hard, Difficulty.Expert), writes)
+                    runBlocking { assertEquals(Difficulty.Expert, firstSettings.read().difficulty) }
                     ui.onNodeWithText("Scores").performClick()
                     waitState(model) { it.route == SessionRoute.Scores && it.highScores is SourceState.Ready }
                     ui.onNodeWithText("1. ACE").assertExists()
@@ -249,7 +267,7 @@ class MenuActivityTest {
             try {
                 withHost(Factory(reopenedSettings, RoomHighScoresRepository(secondDb))) { _, model ->
                     assertNull(model.state.value.session); assertEquals("", model.state.value.draft)
-                    assertEquals(Difficulty.Medium, model.state.value.displayedSettings!!.difficulty)
+                    assertEquals(Difficulty.Expert, model.state.value.displayedSettings!!.difficulty)
                     ui.onNodeWithText("Scores").performClick()
                     waitState(model) { it.highScores is SourceState.Ready && it.route == SessionRoute.Scores }
                     ui.onNodeWithText("1. REAL").assertExists()
@@ -259,6 +277,35 @@ class MenuActivityTest {
             check(directory.canonicalPath.startsWith(context.cacheDir.canonicalPath + File.separator))
             directory.deleteRecursively()
         }
+    }
+
+    @Test fun rapidSelectionKeepsControlsStableThroughWriteFailureAndRetry() {
+        val settings = Settings().apply { pause = CompletableDeferred(); failure = IOException("write fixture") }
+        val runtime = TinyRuntimeFactory()
+        try {
+            withHost(Factory(settings, runtime = runtime)) { scenario, model ->
+                val bounds = ui.onNodeWithContentDescription("Следующая сложность").fetchSemanticsNode().boundsInRoot
+                val startBounds = ui.onNodeWithText("Start").fetchSemanticsNode().boundsInRoot
+                repeat(3) { ui.onNodeWithContentDescription("Следующая сложность").performClick() }
+                waitState(model) { it.displayedSettings?.difficulty == Difficulty.Expert }
+                ui.onNodeWithText("Эксперт").assertExists()
+                ui.onNodeWithText("Сохранение настроек…").assertDoesNotExist()
+                assertEquals(bounds, ui.onNodeWithContentDescription("Следующая сложность").fetchSemanticsNode().boundsInRoot)
+                assertEquals(startBounds, ui.onNodeWithText("Start").fetchSemanticsNode().boundsInRoot)
+                ui.onNodeWithText("Start").assertIsEnabled()
+                scenario.recreate(); assertSame(model, model(scenario)); assertEquals(1, settings.writes.get())
+                settings.pause!!.complete(Unit); waitState(model) { it.settingsChange is SettingsChange.Failed }
+                ui.onNodeWithText("Эксперт").assertExists(); ui.onNodeWithText("Start").assertIsEnabled()
+                ui.onNodeWithContentDescription("Предыдущая сложность").assertIsEnabled()
+                ui.onNodeWithText("Отменить изменение").assertDoesNotExist()
+                settings.failure = null
+                ui.onNodeWithText("Повторить сохранение настроек").performClick()
+                waitState(model) { it.settingsChange == SettingsChange.Idle }
+                assertEquals(listOf(Difficulty.Medium, Difficulty.Hard, Difficulty.Expert, Difficulty.Expert), settings.history)
+                ui.onNodeWithText("Start").performClick(); waitState(model) { it.route == SessionRoute.Game }
+                assertEquals(Difficulty.Expert, model.state.value.session!!.config.difficulty)
+            }
+        } finally { settings.pause!!.complete(Unit) }
     }
 
     @Test fun productionMainActivityStartsRealAssetWithoutChangingUserSettings() {

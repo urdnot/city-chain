@@ -4,6 +4,9 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.StateRestorationTester
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import com.example.citygame.domain.engine.EngineRejection
 import com.example.citygame.domain.model.*
 import com.example.citygame.domain.validation.RejectionReason
@@ -31,13 +34,86 @@ class GameScreenRenderingTest {
         val text = ui.onNodeWithTag("move-name-1").fetchSemanticsNode().config[SemanticsProperties.Text].single()
         assertEquals("Астрахан", text.text); assertEquals(7, text.spanStyles.single().start); assertEquals(8, text.spanStyles.single().end)
         ui.onNodeWithTag("move-3").assertDoesNotExist()
+        ui.onNodeWithTag("game-history").performScrollToIndex(0)
+        ui.onNodeWithTag("move-0").assertIsDisplayed()
+        ui.onNodeWithText("Компьютер:").assertDoesNotExist()
+        ui.onNodeWithText("Вы:").assertDoesNotExist()
         ui.runOnIdle { state = state.copy(game = GamePresentation(message = GameMessage.Rejected(EngineRejection.InvalidMove(RejectionReason.NoMatch)))) }
         ui.onNodeWithText("Сорри, нет такого города(").assertExists()
         ui.onNodeWithText("Очки: ${Long.MAX_VALUE - 10}").assertExists()
         ui.runOnIdle { state = state.copy(session = session.withAcceptedHistory(session.history.moves, GameResult.AppWon())) }
         ui.onNodeWithText("Игра завершена").assertExists()
-        ui.onNodeWithTag("city-input").assertIsNotEnabled()
+        ui.onNodeWithTag("city-input").assertIsEnabled().performTextReplacement("Запрещённая правка")
+        assertEquals("", ui.onNodeWithTag("city-input").fetchSemanticsNode().config[SemanticsProperties.EditableText].text)
         ui.onNodeWithContentDescription("Подтвердить город").assertIsNotEnabled()
         ui.onNodeWithContentDescription("Закрыть приложение").assertDoesNotExist()
+    }
+
+    @Test fun compactHistoryWindowScrollsThroughAllAcceptedMoves() {
+        fun move(id: String, player: Player, name: String) = Move(player, City(id, mapOf(GameLanguage.Russian to CityNames(name))),
+            GameLanguage.Russian, 'а', LetterRange(name.lastIndex, name.length), if (player == Player.Human) 10 else 0)
+        val moves = listOf(move("a", Player.App, "Москва"), move("b", Player.Human, "Анапа"),
+            move("c", Player.App, "Астана"), move("d", Player.Human, "Александра"))
+        val initial = GameSession.newGame("window", SessionConfig(GameLanguage.Russian, Difficulty.Easy, "r", "c"))
+        var state by mutableStateOf(AppSessionState(route = SessionRoute.Game, session = initial))
+        ui.setContent { CityGameTheme { GameScreen(state, {}, {}, {}, {}) } }
+        for (size in 0..moves.size) {
+            ui.runOnIdle { state = state.copy(session = initial.withAcceptedHistory(moves.take(size))) }
+            if (size == 0) ui.onNodeWithTag("move-0").assertDoesNotExist()
+            for (index in 0 until size) {
+                ui.onNodeWithTag("game-history").performScrollToIndex(index)
+                ui.onNodeWithTag("move-$index").assertIsDisplayed()
+            }
+            if (size >= 2) {
+                val viewport = ui.onNodeWithTag("game-history").fetchSemanticsNode().boundsInRoot.height
+                val row = ui.onNodeWithTag("move-${size - 1}").fetchSemanticsNode().boundsInRoot.height
+                assertEquals(row * 2, viewport, 1f)
+            }
+        }
+        assertEquals(4, state.session!!.history.moves.size)
+        assertEquals(4, state.session!!.usedCityIds.size); assertEquals(20L, state.session!!.humanScore)
+    }
+
+    @Test fun onlyAcceptedAppendsScrollAndManualPositionSurvivesRestoration() {
+        fun move(index: Int) = Move(if (index % 2 == 0) Player.App else Player.Human,
+            City("$index", mapOf(GameLanguage.Russian to CityNames("Анапа"))), GameLanguage.Russian, 'а', LetterRange(4, 5))
+        val initial = GameSession.newGame("scroll", SessionConfig(GameLanguage.Russian, Difficulty.Easy, "r", "c"))
+        val moves = (0..8).map(::move)
+        var state by mutableStateOf(AppSessionState(route = SessionRoute.Game, session = initial.withAcceptedHistory(moves.take(3))))
+        val restoration = StateRestorationTester(ui)
+        restoration.setContent { CityGameTheme { GameScreen(state, {}, {}, {}, {}) } }
+        ui.onNodeWithTag("move-2").assertIsDisplayed()
+        ui.onNodeWithTag("game-history").performScrollToIndex(0)
+        ui.runOnIdle { state = state.copy(draft = "Анапо", game = GamePresentation(message = GameMessage.Praise)) }
+        ui.onNodeWithTag("move-0").assertIsDisplayed()
+        restoration.emulateSavedInstanceStateRestore()
+        ui.onNodeWithTag("move-0").assertIsDisplayed()
+        // Human and then AI each return a user who browsed old moves to the end.
+        for (size in listOf(4, 5, 9)) {
+            ui.onNodeWithTag("game-history").performScrollToIndex(0)
+            ui.runOnIdle { state = state.copy(session = initial.withAcceptedHistory(moves.take(size))) }
+            ui.onNodeWithTag("move-${size - 1}").assertIsDisplayed()
+        }
+        ui.runOnIdle { state = state.copy(session = GameSession.newGame("other", initial.config).withAcceptedHistory(moves.take(2))) }
+        ui.onNodeWithTag("move-1").assertIsDisplayed()
+        ui.onNodeWithTag("move-8").assertDoesNotExist()
+    }
+
+    @Test fun twoSlotsAccommodateLongPlayedNameAndLargerFontWithoutChangingRange() {
+        val name = "Петропавловск-Камчатский"
+        val city = City("long", mapOf(GameLanguage.Russian to CityNames(name)))
+        val move = Move(Player.App, city, GameLanguage.Russian, 'и', LetterRange(name.length - 2, name.length - 1))
+        val session = GameSession.newGame("large", SessionConfig(GameLanguage.Russian, Difficulty.Easy, "r", "c"))
+            .withAcceptedHistory(listOf(move))
+        ui.setContent {
+            val density = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(density.density, 1.5f)) {
+                CityGameTheme { GameScreen(AppSessionState(route = SessionRoute.Game, session = session), {}, {}, {}, {}) }
+            }
+        }
+        val row = ui.onNodeWithTag("move-0").fetchSemanticsNode().boundsInRoot.height
+        assertEquals(row * 2, ui.onNodeWithTag("game-history").fetchSemanticsNode().boundsInRoot.height, 1f)
+        val text = ui.onNodeWithTag("move-name-0").fetchSemanticsNode().config[SemanticsProperties.Text].single()
+        assertEquals(name, text.text); assertEquals(move.letterRange.startInclusive, text.spanStyles.single().start)
     }
 }

@@ -106,7 +106,7 @@ class EngineInvariantsTest {
 
         val fuzzy = EngineFixture()
         val broken = object : PlayerCitiesLookup by fuzzy.names {
-            override fun findSimilar(normalizedKey: String, maxDistance: Int): List<CityNameMatch> = error("fuzzy source failed")
+            override fun findSimilar(normalizedKey: String, maxDistance: Int, requiredFirstLetter: Char?): List<CityNameMatch> = error("fuzzy source failed")
         }
         val engine = GameEngine(broken, fuzzy.data, fuzzy.ai, RandomSource { Math.nextDown(1.0) }, fuzzy.config.rulesVersion)
         val started = engine.startSession(CommandHeader("start", "s", 0), fuzzy.config) as EngineResult.Applied

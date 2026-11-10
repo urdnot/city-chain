@@ -33,7 +33,7 @@ class GameViewModelLifecycleTest {
             ActivityScenario.launch(SessionLifecycleHost::class.java).use { scenario ->
                 scenario.onActivity { original = it.model }
                 val settings = ready(original)
-                original.coordinator.start(settings.actionToken)
+                original.coordinator.start(settings.menuContext)
                 val snapshot = runBlocking { withTimeout(20000) { original.state.first { it.canSubmit }.session!! } }
                 original.coordinator.changeDraft("Черновик")
                 runBlocking { withTimeout(20000) { original.state.first { it.draft == "Черновик" } } }
@@ -69,7 +69,7 @@ class GameViewModelLifecycleTest {
         try {
             lateinit var model: GameViewModel
             scenario.onActivity { model = it.model }
-            model.coordinator.start(ready(model).actionToken)
+            model.coordinator.start(ready(model).menuContext)
             assertTrue(runtime.entered!!.await(20, TimeUnit.SECONDS))
             scenario.close() // Must return while release is still blocked.
             assertEquals(1L, runtime.release!!.count)
