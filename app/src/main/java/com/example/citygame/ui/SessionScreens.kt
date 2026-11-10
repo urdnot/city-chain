@@ -25,7 +25,7 @@ fun Difficulty.label(): String = when (this) {
 }
 
 @Composable
-private fun ScreenBar(title: String, onClose: () -> Unit, onBack: (() -> Unit)? = null) {
+internal fun ScreenBar(title: String, onClose: () -> Unit, onBack: (() -> Unit)? = null) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
         if (onBack != null) TextButton(onClick = onBack, modifier = Modifier.semantics { contentDescription = "В главное меню" }) { Text("←") }
         Text(title, modifier = Modifier.weight(1f).padding(16.dp))
@@ -125,6 +125,9 @@ fun AppRoot(state: AppSessionState, coordinator: GameCoordinator, onClose: () ->
         SessionRoute.Scores -> HighScoresScreen(state, { coordinator.backToMenu(state.menuContext) }, onClose, coordinator::retryScores)
         SessionRoute.Game -> GameScreen(state, coordinator::changeDraft,
             { state.inputContext?.let(coordinator::submit) }, coordinator::tapHint,
-            { state.operationId?.let(coordinator::retryOperation) })
+            { state.operationId?.let(coordinator::retryOperation) }, coordinator::requestExit)
     }
+    state.completion?.let { modal -> CompletionDialog(modal, state.session?.config?.difficulty,
+        { coordinator.changeRecordName(modal.id, it) }, { coordinator.confirmCompletion(modal.id) },
+        { coordinator.dismissCompletion(modal.id) }, { coordinator.retryCompletion(modal.id) }) }
 }

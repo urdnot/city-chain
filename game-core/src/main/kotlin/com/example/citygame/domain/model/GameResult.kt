@@ -1,6 +1,6 @@
 package com.example.citygame.domain.model
 
-enum class AiDefeatReason { AiNoMoves, AiVoluntarySurrender }
+enum class AiDefeatReason { AiNoMoves, AiVoluntarySurrender, AiLevelExhausted }
 enum class HumanDefeatReason { HumanSurrendered }
 
 sealed class GameResult(val winner: Player?) {

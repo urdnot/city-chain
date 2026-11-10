@@ -114,6 +114,7 @@ class ConsoleGame(
             is EngineEvent.HumanVictoryAchieved -> line(when (event.reason) {
                 AiDefeatReason.AiNoMoves -> "У компьютера нет ходов."
                 AiDefeatReason.AiVoluntarySurrender -> "Компьютер сдался."
+                AiDefeatReason.AiLevelExhausted -> "У компьютера закончились города текущего уровня."
             })
             else -> Unit
         }

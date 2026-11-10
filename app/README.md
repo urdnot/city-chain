@@ -1,5 +1,93 @@
 # Android-приложение
 
+## Этап 13: завершение и рекорды
+
+GameCoordinator владеет CompletionState (Exit/LevelWin/FullWin), именем, фазой,
+целью и RAM-receipt. До готового Exit завершается принятая цепочка human/rank/
+Confirm→AI. Первая цель сохраняется, старые input/scenario events игнорируются.
+Menu закрывается крестиком без диалога; Scores arrow→Menu, cross→Activity.finish.
+В игре arrow и Back без IME запрашивают Exit→Menu, cross→Exit→CloseApp.
+Отмена Exit сохраняет ordinary snapshot/draft/hint. LevelWin-dismiss/Continue
+выполняет один Continue с Expert (в том числе после AiLevelExhausted); настройка
+следующей игры не меняется. FullWin (Expert no-moves) outside/Back подтверждает
+уход в Menu. Первый Back всегда только скрывает открытую IME, включая Dialog.
+
+Все три окна показывают clearable name с пустым value и placeholder «Введите имя».
+Пустое имя не ошибка, кнопка при Ready активна: repository не вызывается, выход
+разрешён даже при Loading/Error TOP 10. Непустое имя использует прежний фильтр:
+≤12 Latin code points, включая диакритику; invalid proposed edit целиком отвергается.
+Ни trim, ни преобразования, ни сохранения placeholder нет. Новый сценарий сбрасывает
+имя, recreation того же сохраняет. Dialog не выбирается по qualification.
+
+save вызывается только по подтверждению непустого имени; Saved и NotQualified
+разрешают уход, второе не выдаётся за сохранение и не открывает новое окно.
+Exception/InvalidInput сохраняют окно с ошибкой и retry/исправлением/очисткой.
+Exit-cancel/LevelWin-Continue не сохраняют имя, FullWin-dismiss использует его.
+Saving/Finalizing закрывают repeat/cancel/edit gates. RAM-receipt устанавливается
+до Finish/Surrender, cleanup и target; retry finalization использует commandId
+и не пишет второй рекорд. После commit возврат к набору очков запрещён.
+CloseApp доставляется как однократно потребляемый RAM-effect живой Activity,
+без Activity-ссылок в coordinator, убийства процесса или replay при recreation.
+
+JVM-проверки используют управляемый worker/dispatcher, реальный маленький engine
+и задерживаемый save. Проверены matrix трёх окон/обеих целей/пустого и непустого
+имени/Saved и NotQualified, фильтр, stale events, commit-barrier, ошибки записи/
+финализации/cleanup и retry без повторной записи. Core/console проверки подтверждают
+AiLevelExhausted и первый Expert-ответ. Process death не восстанавливает сессию:
+Room содержит только фактический commit, автоматического retry save нет.
+
+### Проверки этапа 13 — 10 ноября 2026
+
+Среда: Android Studio JBR 21.0.10, AVD CityGame_API_24, Android 7.0/API 24,
+emulator-5554. Физический телефон не использовался. Из корня в PowerShell:
+
+```powershell
+$env:JAVA_HOME = 'C:\Program Files\Android\Android Studio\jbr'
+$env:ANDROID_SERIAL = 'emulator-5554'
+.\gradlew.bat :app:testDebugUnitTest :app:connectedDebugAndroidTest :app:lintDebug :app:assembleDebug :app:assembleRelease --console=plain
+.\gradlew.bat -PcoreOnly=true :game-core:test :console-game:test --console=plain
+```
+
+Оба запуска BUILD SUCCESSFUL. App local: 50 тестов, 0 failures. Android XML:
+72 теста, 0 failures/errors, 1 штатный skip measurePreparedCatalog (измерение
+для физического устройства, не для debug/эмулятора). В том числе 8 новых
+CompletionActivityTest, 9 GameInputActivityTest, 9 MenuActivityTest и production
+GameRealCatalogTest. Progress Gradle печатает 73, источник итогового количества
+здесь XML (копия полного отчёта: build/stage13-full-android.xml).
+Core: 144 теста, 0 failures. Console: 18 тестов, 0 failures; заключительная задача
+UP-TO-DATE, отчёт после успешного запуска с обновлённым протоколом. Lint: 0 ошибок,
+20 предупреждений. Debug и release APK собраны, test-host в release DEX отсутствуют.
+APK для установки: app/build/outputs/apk/debug/app-debug.apk.
+Логи: build/stage13-full.log и build/stage13-core.log. Один первоначальный общий
+запуск остановился при передаче APK через ADB до тестов; после reconnect полный
+прогон повторён успешно, остановленный запуск успешным не считается.
+
+Android-тесты используют реальную IME: первый Back скрывает её во всех трёх
+диалогах, следующий выполняет их разные действия. show_ime_with_hard_keyboard
+временно включается только внутри тестов и восстанавливается с проверкой значения.
+Recreate проверен во время Continue, save и finalization, с сохранением owner/name/
+receipt и единственным close. Отдельные Room/DataStore файлы подтверждают TOP 10,
+непопадание без ошибки, одинаковые рекорды разных партий и свежую игру на исходной
+сложности после продолжения Expert. Чужие пользовательские файлы не подменяются.
+Исторические ограничения этапов 10–12 ниже заменены этим разделом в части выхода,
+диалогов, записи и продолжения; старые planning artifacts не переписывались.
+
+Финальная дополнительная проверка (после расширения smoke assertions):
+
+```powershell
+.\gradlew.bat :app:connectedDebugAndroidTest '-Pandroid.testInstrumentationRunnerArguments.class=com.example.citygame.session.CompletionActivityTest,com.example.citygame.session.GameRealCatalogTest' :app:lintDebug --console=plain
+```
+
+BUILD SUCCESSFUL, 9 тестов без failures/skip; лог build/stage13-final-smoke.log.
+Outside для LevelWin/FullWin проверен с открытой IME и настоящим touchscreen
+MotionEvent; имя FullWin сохраняется, LevelWin продолжает без записи. На production
+SQLite проверены fuzzy→приём человека→AI→Exit с введённым именем→«Отмена»:
+тот же snapshot, настройки и таблица рекордов, без записи результата.
+Сравнение с build/stage13-baseline.json ограничивает правки согласованными UI/
+coordinator, engine/model/console compatibility и тестами/README. Каталог, настройки,
+формулы/пороги/алгоритм выбора, прежние planning artifacts и пользовательские
+prompts/макеты сохранены относительно исходного состояния.
+
 ## Прокрутка истории и клавиатура (city-history-carousel-small-corrections-of-ui)
 
 GameScreen использует всю принятую историю в компактном viewport на два города,

@@ -9,6 +9,20 @@ import com.example.citygame.domain.model.*
 enum class SessionRoute { Menu, Game, Scores }
 enum class ExitTarget { Menu, CloseApp }
 data class ExitRequest(val target: ExitTarget, val ready: Boolean = false)
+enum class CompletionKind { Exit, LevelWin, FullWin }
+enum class CompletionPhase { Ready, Saving, SaveFailed, Finalizing, FinalizeFailed }
+data class CompletionState(
+    val id: String,
+    val kind: CompletionKind,
+    val target: ExitTarget,
+    val score: Long,
+    val name: String = "",
+    val phase: CompletionPhase = CompletionPhase.Ready,
+    val recordSaved: Boolean = false,
+    val error: String? = null,
+) {
+    val canDecide get() = phase == CompletionPhase.Ready || phase == CompletionPhase.SaveFailed
+}
 sealed interface SourceState<out T> {
     data object Loading : SourceState<Nothing>
     data class Ready<T>(val value: T) : SourceState<T>
@@ -45,22 +59,26 @@ data class AppSessionState(
     val operationId: Long? = null,
     val problem: SessionProblem? = null,
     val exitRequest: ExitRequest? = null,
+    val completion: CompletionState? = null,
+    val closeEffect: String? = null,
     val game: GamePresentation = GamePresentation(),
 ) {
     val inputContext: InputContext? get() = session?.let { InputContext(generation, it.sessionId, it.revision, draftVersion, actionToken) }
-    val canNavigateMenu get() = session == null && operation != OperationPhase.Starting && operation != OperationPhase.Executing && operation != OperationPhase.Disposing
+    val canNavigateMenu get() = closeEffect == null && session == null && operation != OperationPhase.Starting && operation != OperationPhase.Executing && operation != OperationPhase.Disposing
     val canOpenScores get() = route == SessionRoute.Menu && canNavigateMenu
     val canReturnToMenu get() = route == SessionRoute.Scores && canNavigateMenu
-    val canStart get() = route == SessionRoute.Menu && operation == OperationPhase.Idle && session == null && selectedSettings != null
+    val canStart get() = closeEffect == null && route == SessionRoute.Menu && operation == OperationPhase.Idle && session == null && selectedSettings != null
     val canChangeDifficulty get() = canStart
     val displayedSettings get() = selectedSettings
     val canPreviousDifficulty get() = canChangeDifficulty && displayedSettings?.difficulty != Difficulty.Easy
     val canNextDifficulty get() = canChangeDifficulty && displayedSettings?.difficulty != Difficulty.Expert
-    private val available get() = operation == OperationPhase.Idle && exitRequest == null
-    val canEdit get() = exitRequest == null && (available || game.step == GameStep.CancellingChoice) &&
+    private val available get() = operation == OperationPhase.Idle && exitRequest == null && completion == null
+    val canEdit get() = completion == null && exitRequest == null && (available || game.step == GameStep.CancellingChoice) &&
         (session?.status == GameStatus.HumanTurn || session?.status == GameStatus.AwaitingChoice)
     val canSubmit get() = available && (session?.status == GameStatus.HumanTurn || session?.status == GameStatus.AwaitingChoice)
     val canConfirm get() = available && session?.status == GameStatus.AwaitingChoice
-    val canContinue get() = available && session?.status == GameStatus.AwaitingFinishOrContinue
-    val canFinish get() = available && session?.humanVictory != null && session.status !is GameStatus.Finished
+    private val decisionAvailable get() = operation == OperationPhase.Idle && exitRequest == null &&
+        (completion == null || completion.kind == CompletionKind.LevelWin && completion.canDecide)
+    val canContinue get() = decisionAvailable && session?.status == GameStatus.AwaitingFinishOrContinue
+    val canFinish get() = decisionAvailable && session?.humanVictory != null && session.status !is GameStatus.Finished
 }

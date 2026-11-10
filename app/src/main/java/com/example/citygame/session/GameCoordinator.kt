@@ -1,6 +1,6 @@
 package com.example.citygame.session
 
-import com.example.citygame.data.scores.HighScoresRepository
+import com.example.citygame.data.scores.*
 import com.example.citygame.data.settings.LastGameSettings
 import com.example.citygame.data.settings.LastGameSettingsRepository
 import com.example.citygame.domain.engine.*
@@ -24,6 +24,7 @@ class GameCoordinator(
     private val newId: () -> String = { UUID.randomUUID().toString() },
     // Enables deterministic delayed-result delivery, without delaying production work.
     private val deliverResult: ((() -> Unit) -> Unit) = { it() },
+    private val saveDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) : AutoCloseable {
     private val lifetime = Any()
     private val closed = AtomicBoolean()
@@ -46,6 +47,7 @@ class GameCoordinator(
     private val scheduledAi = mutableSetOf<Pair<Long, Long>>()
     // Accessed only by the FIFO worker, never through engine.snapshot() on Main.
     private var runtime: GameRuntime? = null
+    private val closeDelivery = AtomicReference<String?>()
 
     private data class Work(
         val generation: Long,
@@ -56,6 +58,7 @@ class GameCoordinator(
         val rankChoice: GameChoice? = null,
         val step: GameStep = GameStep.Engine,
         val continuation: InputContext? = null,
+        val finishing: Boolean = false,
     )
     private data class Outcome(val result: EngineResult? = null, val error: Exception? = null, val chosen: ValidatedCandidate? = null)
 
@@ -159,7 +162,7 @@ class GameCoordinator(
     }
     private fun editDraft(text: String) {
         val before = state.value
-        val failedInput = before.operation == OperationPhase.Failed && before.session?.status == GameStatus.HumanTurn && before.exitRequest == null
+        val failedInput = before.operation == OperationPhase.Failed && before.session?.status == GameStatus.HumanTurn && before.exitRequest == null && before.completion == null
         if (before.canEdit || failedInput) {
             val cancelling = before.game.step == GameStep.CancellingChoice
             if (!cancelling) retry = null
@@ -198,10 +201,16 @@ class GameCoordinator(
         if (matches(context) && state.value.canConfirm && state.value.session?.pendingChoice?.token == token) command { EngineCommand.CancelChoice(it, token) }
     }
     fun continueGame(context: InputContext) = post {
-        if (matches(context) && state.value.canContinue) command { EngineCommand.Continue(it) }
+        if (matches(context) && state.value.canContinue) {
+            publish(state.value.copy(completion = null, exitRequest = null))
+            command { EngineCommand.Continue(it) }
+        }
     }
     fun finishGame(context: InputContext) = post {
-        if (matches(context) && state.value.canFinish) command { EngineCommand.Finish(it) }
+        if (matches(context) && state.value.canFinish) {
+            publish(state.value.copy(completion = null))
+            command { EngineCommand.Finish(it) }
+        }
     }
     private fun command(build: (CommandHeader) -> EngineCommand) {
         val snapshot = requireNotNull(state.value.session)
@@ -256,7 +265,9 @@ class GameCoordinator(
             val problem = if (outcome.result is EngineResult.Failed) SessionProblem.Failed(outcome.result.failure)
                 else if (failure is CancellationException) null else SessionProblem.SourceFailure(requireNotNull(failure))
             publish(state.value.copy(operation = if (failure is CancellationException) OperationPhase.Cancelled else OperationPhase.Failed,
-                operationId = work.attempt, problem = problem))
+                operationId = work.attempt, problem = problem,
+                completion = if (work.finishing) state.value.completion?.copy(phase = CompletionPhase.FinalizeFailed,
+                    error = "Не удалось завершить игру") else state.value.completion))
             return
         }
         if (work.rankChoice != null) {
@@ -288,6 +299,12 @@ class GameCoordinator(
             game = state.value.game.copy(step = GameStep.Idle, hint = null,
                 message = if (result is EngineResult.Rejected) GameMessage.Rejected(result.reason)
                     else if (acceptedHuman) GameMessage.Praise else state.value.game.message)))
+        if (work.finishing) {
+            if (result is EngineResult.Applied || result is EngineResult.AlreadyApplied) cleanupCompletion()
+            else publish(state.value.copy(completion = state.value.completion?.copy(
+                phase = CompletionPhase.FinalizeFailed, error = "Не удалось завершить игру")))
+            return
+        }
         if (work.command is EngineCommand.CancelChoice && (result is EngineResult.Applied || result is EngineResult.AlreadyApplied)) {
             val context = work.continuation
             if (context != null && context.generation == epoch.get() && context.draftVersion == state.value.draftVersion &&
@@ -307,24 +324,126 @@ class GameCoordinator(
 
     fun retryOperation(operationId: Long) = post {
         val work = retry
+        if (work?.finishing == true) return@post
         if (work?.selection != null && state.value.route != SessionRoute.Menu) return@post
         if (work != null && work.attempt == operationId && work.generation == epoch.get() && active == null) {
             launch(work.copy(attempt = ++sequence))
         }
     }
     fun requestExit(target: ExitTarget) = post {
-        if (state.value.exitRequest == null && (state.value.session != null || state.value.operation == OperationPhase.Starting)) {
+        if (state.value.completion == null && state.value.exitRequest == null && (state.value.session != null || state.value.operation == OperationPhase.Starting)) {
             publish(state.value.copy(exitRequest = ExitRequest(target)))
             readyExit()
         }
     }
     private fun readyExit() {
         val current = state.value
-        if (current.exitRequest != null && current.session != null && current.operation == OperationPhase.Idle && current.session.status != GameStatus.AppTurn) {
-            publish(current.copy(exitRequest = current.exitRequest.copy(ready = true)))
+        val session = current.session ?: return
+        if (current.completion != null || current.operation != OperationPhase.Idle || session.status == GameStatus.AppTurn) return
+        val kind = when {
+            current.exitRequest != null -> CompletionKind.Exit
+            session.status == GameStatus.AwaitingFinishOrContinue -> CompletionKind.LevelWin
+            session.status is GameStatus.Finished -> CompletionKind.FullWin
+            else -> return
+        }
+        publish(current.copy(exitRequest = current.exitRequest?.copy(ready = true), completion = CompletionState(
+            newId(), kind, current.exitRequest?.target ?: ExitTarget.Menu, session.humanScore)))
+    }
+    fun cancelExit() = post {
+        val modal = state.value.completion
+        if (modal != null) dismissCompletionNow(modal.id)
+        else if (state.value.exitRequest != null) publish(state.value.copy(exitRequest = null))
+    }
+
+    fun changeRecordName(id: String, text: String) = post {
+        val modal = state.value.completion ?: return@post
+        if (modal.id == id && modal.canDecide && (text.isEmpty() || HighScoreValidation.validate(text, modal.score) == null))
+            publish(state.value.copy(completion = modal.copy(name = text, error = null)), false)
+    }
+    fun dismissCompletion(id: String) = post { dismissCompletionNow(id) }
+    private fun dismissCompletionNow(id: String) {
+        val modal = state.value.completion ?: return
+        if (modal.id != id || !modal.canDecide) return
+        if (modal.kind == CompletionKind.FullWin) { confirmCompletionNow(id); return }
+        publish(state.value.copy(completion = null, exitRequest = null))
+        when (state.value.session?.status) {
+            GameStatus.AwaitingFinishOrContinue -> command { EngineCommand.Continue(it) }
+            is GameStatus.Finished -> readyExit()
+            else -> Unit
         }
     }
-    fun cancelExit() = post { if (state.value.exitRequest != null) publish(state.value.copy(exitRequest = null)) }
+    fun confirmCompletion(id: String) = post { confirmCompletionNow(id) }
+    private fun confirmCompletionNow(id: String) {
+        val modal = state.value.completion ?: return
+        if (modal.id != id || !modal.canDecide) return
+        if (modal.name.isEmpty()) {
+            publish(state.value.copy(completion = modal.copy(phase = CompletionPhase.Finalizing, error = null)))
+            finalizeCompletion(); return
+        }
+        val generation = epoch.get()
+        publish(state.value.copy(completion = modal.copy(phase = CompletionPhase.Saving, error = null)))
+        control.launch(saveDispatcher) {
+            val outcome = try { Result.success(scoresRepository.save(modal.name, modal.score)) }
+                catch (failure: Exception) { Result.failure(failure) }
+            // No cancellation check after commit: the owned actor must receive the receipt.
+            post {
+                val current = state.value.completion
+                if (epoch.get() != generation || current?.id != id || current.phase != CompletionPhase.Saving) return@post
+                val result = outcome.getOrNull()
+                if (result == SaveScoreResult.Saved || result == SaveScoreResult.NotQualified) {
+                    publish(state.value.copy(completion = current.copy(phase = CompletionPhase.Finalizing,
+                        recordSaved = result == SaveScoreResult.Saved)))
+                    finalizeCompletion()
+                } else publish(state.value.copy(completion = current.copy(phase = CompletionPhase.SaveFailed,
+                    error = if (result is SaveScoreResult.InvalidInput) "Проверьте имя рекорда" else "Не удалось сохранить рекорд")))
+            }
+        }
+    }
+    private fun finalizeCompletion() {
+        val snapshot = state.value.session ?: return
+        if (snapshot.status is GameStatus.Finished) { cleanupCompletion(); return }
+        val header = CommandHeader(newId(), snapshot.sessionId, snapshot.revision)
+        val command = if (snapshot.humanVictory != null) EngineCommand.Finish(header) else EngineCommand.Surrender(header)
+        launch(Work(epoch.get(), ++sequence, header, command = command, finishing = true))
+    }
+    fun retryCompletion(id: String) = post {
+        val modal = state.value.completion ?: return@post
+        if (modal.id != id) return@post
+        if (modal.phase == CompletionPhase.SaveFailed) { confirmCompletionNow(id); return@post }
+        if (modal.phase != CompletionPhase.FinalizeFailed) return@post
+        publish(state.value.copy(completion = modal.copy(phase = CompletionPhase.Finalizing, error = null)))
+        val failed = retry
+        if (failed?.finishing == true) launch(failed.copy(attempt = ++sequence)) else cleanupCompletion()
+    }
+    private fun cleanupCompletion() {
+        val modal = state.value.completion ?: return
+        val generation = epoch.get()
+        publish(state.value.copy(operation = OperationPhase.Disposing))
+        worker.execute {
+            val failure = try { disposeRuntime(); null } catch (failure: Exception) { failure }
+            post {
+                if (epoch.get() != generation || state.value.completion?.id != modal.id) return@post
+                if (failure != null) {
+                    retry = null
+                    publish(state.value.copy(operation = OperationPhase.Failed, completion = modal.copy(
+                        phase = CompletionPhase.FinalizeFailed, error = "Не удалось освободить игру")))
+                } else {
+                    active = null; retry = null; scheduledAi.clear()
+                    val effect = if (modal.target == ExitTarget.CloseApp) newId() else null
+                    closeDelivery.set(effect)
+                    publish(state.value.copy(route = SessionRoute.Menu, menuContext = state.value.menuContext + 1,
+                        session = null, draft = "", draftVersion = 0, generation = epoch.incrementAndGet(),
+                        operation = OperationPhase.Idle, operationId = null, problem = null, exitRequest = null,
+                        completion = null, closeEffect = effect, game = GamePresentation()))
+                }
+            }
+        }
+    }
+    fun consumeCloseEffect(id: String): Boolean {
+        val claimed = !closed.get() && closeDelivery.compareAndSet(id, null)
+        if (claimed) post { if (state.value.closeEffect == id) publish(state.value.copy(closeEffect = null), false) }
+        return claimed
+    }
 
     /** Technical release, not a user-facing exit/confirmation action. */
     fun releaseSession() = post {
@@ -333,7 +452,7 @@ class GameCoordinator(
         cancellation.getAndSet(null)?.cancel()
         active = null; retry = null; scheduledAi.clear()
         publish(state.value.copy(route = SessionRoute.Menu, menuContext = state.value.menuContext + 1, session = null, draft = "", draftVersion = 0, generation = generation,
-            operation = OperationPhase.Disposing, operationId = null, exitRequest = null, problem = null, game = GamePresentation()))
+            operation = OperationPhase.Disposing, operationId = null, exitRequest = null, completion = null, problem = null, game = GamePresentation()))
         synchronized(lifetime) {
             if (!closed.get()) worker.execute {
                 val failure = try { disposeRuntime(); null } catch (problem: Exception) { problem }
@@ -344,8 +463,8 @@ class GameCoordinator(
     }
     private fun disposeRuntime() {
         val previous = runtime
-        runtime = null
         previous?.close()
+        runtime = null
     }
 
     override fun close() {

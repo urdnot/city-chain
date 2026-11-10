@@ -81,6 +81,17 @@ class GameRealCatalogTest {
             ui.onNodeWithTag("game-history").performScrollToIndex(2)
             ui.onNodeWithTag("move-1").assertExists(); ui.onNodeWithTag("move-2").assertExists()
             ui.onNodeWithText("Компьютер:").assertDoesNotExist(); ui.onNodeWithText("Вы:").assertDoesNotExist()
+            val scoresBeforeExit = model.state.value.highScores
+            val settingsBeforeExit = model.state.value.selectedSettings
+            ui.onNodeWithContentDescription("В главное меню").performClick()
+            waitState(model) { it.completion?.kind == CompletionKind.Exit }
+            ui.onNodeWithTag("record-name").performTextReplacement("CANCEL")
+            waitState(model) { it.completion?.name == "CANCEL" }
+            ui.onNodeWithText("Отмена").performClick()
+            waitState(model) { it.completion == null && it.canSubmit }
+            assertSame(snapshot, model.state.value.session)
+            assertEquals(scoresBeforeExit, model.state.value.highScores)
+            assertEquals(settingsBeforeExit, model.state.value.selectedSettings)
             println("Stage12 real catalog: ${initial.history.moves.single().playedName} -> ${input.typo} -> ${input.candidate.playedName} -> ${snapshot.history.moves.last().playedName}; score=${snapshot.humanScore}")
         }
     }

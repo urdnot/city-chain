@@ -82,16 +82,16 @@ private fun CityHistory(session: GameSession) = key(session.sessionId) {
 }
 
 @Composable
-fun GameScreen(state: AppSessionState, onDraft: (String) -> Unit, onSubmit: () -> Unit, onHint: (GameHint) -> Unit, onRetry: () -> Unit) {
+fun GameScreen(state: AppSessionState, onDraft: (String) -> Unit, onSubmit: () -> Unit, onHint: (GameHint) -> Unit, onRetry: () -> Unit,
+    onExit: (ExitTarget) -> Unit = {}) {
     val session = state.session ?: return
     val imeVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
     val inputFocus = remember(session.sessionId) { FocusRequester() }
     fun retainOpenImeFocus() { if (imeVisible) inputFocus.requestFocus() }
     fun submit() { if (state.canSubmit) { retainOpenImeFocus(); onSubmit() } }
-    // Stage 13 replaces this guard with an exit dialog; IME keeps first priority.
-    BackHandler(enabled = !imeVisible) { }
+    BackHandler(enabled = !imeVisible && state.completion == null) { onExit(ExitTarget.Menu) }
     Column(Modifier.fillMaxSize().safeDrawingPadding().imePadding().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("Города")
+        ScreenBar("Города", { onExit(ExitTarget.CloseApp) }, { onExit(ExitTarget.Menu) })
         CityHistory(session)
         Spacer(Modifier.weight(1f))
         Text("Очки: ${session.humanScore}", Modifier.testTag("game-score"))

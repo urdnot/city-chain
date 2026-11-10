@@ -25,11 +25,17 @@ class GameCoordinatorTest {
         override suspend fun setLanguage(language: GameLanguage): Unit = error("Read-only boundary")
     }
     private class Scores : HighScoresRepository {
+        val saves = mutableListOf<HighScore>()
+        var result: SaveScoreResult = SaveScoreResult.Saved
+        var failure: Exception? = null
+        var pause: CompletableDeferred<Unit>? = null
         val values = MutableStateFlow(Result.success(emptyList<HighScore>()))
         override val topTen = values.map { it.getOrThrow() }
         override suspend fun readTopTen() = topTen.first()
         override suspend fun qualifies(score: Long): Boolean = error("No eligibility in stage 10")
-        override suspend fun save(playerName: String, score: Long): SaveScoreResult = error("No saves in stage 10")
+        override suspend fun save(playerName: String, score: Long): SaveScoreResult {
+            saves.add(HighScore(playerName, score)); pause?.await(); failure?.let { throw it }; return result
+        }
     }
     private class ManualWorker : GameWorker {
         val tasks = ArrayDeque<() -> Unit>()
@@ -43,6 +49,7 @@ class GameCoordinatorTest {
         var closes = 0
         var failOpen = false
         var replaySubmit = false
+        var closeFailure: Exception? = null
         var before: (EngineCommand) -> Unit = {}
         var after: (EngineCommand, OperationCancellation) -> Unit = { _, _ -> }
         var inside = false
@@ -89,7 +96,7 @@ class GameCoordinatorTest {
                         return if (replaySubmit && command is EngineCommand.Submit) engine.execute(command) else result
                     } finally { inside = false }
                 }
-                override fun close() { check(!inside); closes++ }
+                override fun close() { check(!inside); closeFailure?.let { throw it }; closes++ }
             }
         }
     }
@@ -102,7 +109,7 @@ class GameCoordinatorTest {
         var id = 0
         val parent = SupervisorJob(test.coroutineContext[Job])
         val coordinator = GameCoordinator(CoroutineScope(test.coroutineContext + parent), settings, scores, factory,
-            worker, { "id-${++id}" }, deliver)
+            worker, { "id-${++id}" }, deliver, StandardTestDispatcher(test.testScheduler))
         val state get() = coordinator.state.value
         fun control() = test.testScheduler.runCurrent()
         fun pump() {
@@ -116,6 +123,144 @@ class GameCoordinatorTest {
         fun start() { control(); coordinator.start(state.menuContext); pump() }
         fun submit(text: String) { coordinator.changeDraft(text); control(); coordinator.submit(state.inputContext!!); pump() }
         fun close() { coordinator.close(); pump(); parent.cancel() }
+    }
+
+    private fun Fixture.reach(kind: CompletionKind, target: ExitTarget = ExitTarget.Menu) {
+        start()
+        if (kind == CompletionKind.Exit) { coordinator.requestExit(target); pump() }
+        else { submit("Афины"); submit("Казань") }
+        assertEquals(kind, state.completion!!.kind)
+    }
+
+    @Test fun completionMatrixOptionalNameQualificationAndTargets() = runTest {
+        for (kind in CompletionKind.entries) for (name in listOf("", "ACE"))
+            for (saved in listOf(true, false)) for (target in ExitTarget.entries) {
+                val f = Fixture(this, if (kind == CompletionKind.LevelWin) Difficulty.Easy else Difficulty.Expert)
+                try {
+                    f.scores.result = if (saved) SaveScoreResult.Saved else SaveScoreResult.NotQualified
+                    f.reach(kind, target)
+                    val modal = f.state.completion!!
+                    assertEquals("", modal.name); assertTrue(modal.canDecide)
+                    val score = f.state.session!!.humanScore
+                    f.coordinator.changeRecordName(modal.id, name); f.control()
+                    f.coordinator.confirmCompletion(modal.id); f.coordinator.confirmCompletion(modal.id); f.pump()
+                    assertNull(f.state.session); assertNull(f.state.completion)
+                    assertEquals(if (name.isEmpty()) emptyList<HighScore>() else listOf(HighScore(name, score)), f.scores.saves)
+                    assertEquals(1, f.factory.closes)
+                    if (kind == CompletionKind.Exit && target == ExitTarget.CloseApp) {
+                        val effect = f.state.closeEffect!!
+                        assertFalse(f.state.canStart)
+                        assertTrue(f.coordinator.consumeCloseEffect(effect)); assertFalse(f.coordinator.consumeCloseEffect(effect)); f.control()
+                    } else assertNull(f.state.closeEffect)
+                    assertTrue(f.state.canStart)
+                } finally { f.close() }
+            }
+    }
+
+    @Test fun dismissLevelContinuesExpertAndFullWinDismissUsesName() = runTest {
+        val f = Fixture(this, Difficulty.Easy)
+        try {
+            f.reach(CompletionKind.LevelWin)
+            val modal = f.state.completion!!
+            f.coordinator.changeRecordName(modal.id, "ACE"); f.control()
+            f.coordinator.dismissCompletion(modal.id); f.coordinator.dismissCompletion(modal.id); f.pump()
+            assertEquals(1, f.factory.commands.count { it is EngineCommand.Continue })
+            assertEquals(Difficulty.Easy, f.state.selectedSettings!!.difficulty)
+            assertEquals(Difficulty.Expert, f.state.session!!.effectiveAiDifficulty)
+            assertEquals(CompletionKind.FullWin, f.state.completion!!.kind)
+            assertEquals("", f.state.completion!!.name)
+            assertTrue(f.scores.saves.isEmpty())
+            val full = f.state.completion!!
+            f.coordinator.changeRecordName(full.id, "WIN"); f.control()
+            f.coordinator.dismissCompletion(full.id); f.pump()
+            assertEquals("WIN", f.scores.saves.single().playerName)
+            assertNull(f.state.session)
+        } finally { f.close() }
+    }
+
+    @Test fun namesAreFilteredAndCancelKeepsOrdinaryGameAndStaleEventsAreIgnored() = runTest {
+        val f = Fixture(this)
+        try {
+            f.start(); f.coordinator.changeDraft("draft"); f.control()
+            val snapshot = f.state.session; val staleInput = f.state.inputContext!!
+            f.coordinator.requestExit(ExitTarget.Menu); f.control()
+            val modal = f.state.completion!!
+            f.coordinator.changeRecordName(modal.id, "ÉABCDEFGHIJK"); f.control()
+            assertEquals(12, f.state.completion!!.name.codePointCount(0, f.state.completion!!.name.length))
+            for (invalid in listOf("ABCDEFGHIJKLM", "Ася", "A B", "A1", "A!", "😀", "e\u0301")) {
+                f.coordinator.changeRecordName(modal.id, invalid); f.control()
+                assertEquals("ÉABCDEFGHIJK", f.state.completion!!.name)
+            }
+            f.coordinator.submit(staleInput); f.control(); assertSame(snapshot, f.state.session)
+            f.coordinator.changeRecordName(modal.id, ""); f.control(); assertEquals("", f.state.completion!!.name)
+            f.coordinator.dismissCompletion(modal.id); f.control()
+            assertSame(snapshot, f.state.session); assertEquals("draft", f.state.draft)
+            f.coordinator.requestExit(ExitTarget.CloseApp); f.control()
+            f.coordinator.confirmCompletion(modal.id); f.coordinator.changeRecordName(modal.id, "OLD"); f.pump()
+            assertEquals("", f.state.completion!!.name); assertTrue(f.scores.saves.isEmpty())
+        } finally { f.close() }
+    }
+
+    @Test fun saveBarrierFailureCancelAndFinalizationReceiptRetry() = runTest {
+        val f = Fixture(this)
+        try {
+            f.reach(CompletionKind.Exit)
+            val modal = f.state.completion!!
+            f.coordinator.changeRecordName(modal.id, "ACE"); f.control()
+            val gate = CompletableDeferred<Unit>(); f.scores.pause = gate
+            f.scores.failure = IOException("save")
+            f.coordinator.confirmCompletion(modal.id); f.control()
+            f.coordinator.dismissCompletion(modal.id); f.coordinator.confirmCompletion(modal.id)
+            f.coordinator.changeRecordName(modal.id, "OTHER"); f.control()
+            assertEquals(CompletionPhase.Saving, f.state.completion!!.phase)
+            assertEquals("ACE", f.state.completion!!.name)
+            gate.complete(Unit); f.pump()
+            assertEquals(CompletionPhase.SaveFailed, f.state.completion!!.phase)
+            assertFalse(f.state.session!!.status is GameStatus.Finished)
+            f.coordinator.dismissCompletion(modal.id); f.control(); assertNull(f.state.completion)
+            f.scores.failure = null; f.scores.pause = null; f.scores.saves.clear()
+            f.coordinator.requestExit(ExitTarget.Menu); f.control()
+            val next = f.state.completion!!
+            f.coordinator.changeRecordName(next.id, "ACE"); f.control()
+            f.factory.before = { if (it is EngineCommand.Surrender) throw IOException("finish") }
+            f.coordinator.confirmCompletion(next.id); f.pump()
+            assertTrue(f.state.completion!!.recordSaved)
+            assertEquals(CompletionPhase.FinalizeFailed, f.state.completion!!.phase)
+            f.coordinator.dismissCompletion(next.id); f.control(); assertNotNull(f.state.completion)
+            f.factory.before = {}; f.factory.closeFailure = IOException("cleanup")
+            f.coordinator.retryCompletion(next.id); f.pump()
+            assertEquals(CompletionPhase.FinalizeFailed, f.state.completion!!.phase)
+            f.factory.closeFailure = null
+            f.coordinator.retryCompletion(next.id); f.pump()
+            assertNull(f.state.session); assertEquals(1, f.scores.saves.size)
+            val commands = f.factory.commands.filterIsInstance<EngineCommand.Surrender>()
+            assertEquals(2, commands.size); assertEquals(commands[0].header, commands[1].header)
+        } finally { f.close() }
+    }
+
+    @Test fun repositoryValidationFailureCanBeClearedAndOldSaveCannotNavigateNewGame() = runTest {
+        val f = Fixture(this)
+        try {
+            f.reach(CompletionKind.Exit)
+            val modal = f.state.completion!!
+            f.scores.result = SaveScoreResult.InvalidInput(ScoreInputIssue.NonLatinName)
+            f.coordinator.changeRecordName(modal.id, "ACE"); f.control()
+            f.coordinator.confirmCompletion(modal.id); f.pump()
+            assertEquals(CompletionPhase.SaveFailed, f.state.completion!!.phase)
+            f.scores.values.value = Result.failure(IOException("board offline")); f.control()
+            f.coordinator.changeRecordName(modal.id, ""); f.control()
+            f.coordinator.confirmCompletion(modal.id); f.pump()
+            assertTrue(f.state.canStart); assertEquals(1, f.scores.saves.size)
+            f.start(); f.coordinator.requestExit(ExitTarget.CloseApp); f.control()
+            val next = f.state.completion!!
+            val gate = CompletableDeferred<Unit>(); f.scores.pause = gate; f.scores.result = SaveScoreResult.Saved
+            f.coordinator.changeRecordName(next.id, "ACE"); f.control()
+            f.coordinator.confirmCompletion(next.id); f.control()
+            f.coordinator.releaseSession(); f.pump(); f.start()
+            val fresh = f.state.session
+            gate.complete(Unit); f.pump()
+            assertSame(fresh, f.state.session); assertNull(f.state.completion); assertNull(f.state.closeEffect)
+        } finally { f.close() }
     }
 
     @Test fun initialStateAndAllModesPinSettingsAndStartExactlyOnce() = runTest {
@@ -274,8 +419,6 @@ class GameCoordinatorTest {
             val victory = f.state.session!!.humanVictory
             val historySize = f.state.session!!.history.moves.size
             val aiCalls = f.factory.commands.count { it is EngineCommand.MakeAiMove }
-            f.coordinator.requestExit(ExitTarget.Menu); f.control(); f.coordinator.cancelExit(); f.control()
-            assertTrue(f.state.canContinue)
             f.coordinator.continueGame(f.state.inputContext!!); f.pump()
             assertEquals(historySize + 1, f.state.session!!.history.moves.size)
             assertEquals(aiCalls, f.factory.commands.count { it is EngineCommand.MakeAiMove })
@@ -283,8 +426,7 @@ class GameCoordinatorTest {
             f.coordinator.finishGame(f.state.inputContext!!); f.pump()
             assertTrue(f.state.session!!.status is GameStatus.Finished)
             assertFalse(f.state.canStart); assertFalse(f.state.canSubmit)
-            f.coordinator.requestExit(ExitTarget.CloseApp); f.control(); f.coordinator.cancelExit(); f.control()
-            assertTrue(f.state.session!!.status is GameStatus.Finished)
+            assertEquals(CompletionKind.FullWin, f.state.completion!!.kind)
         } finally { f.close() }
     }
 

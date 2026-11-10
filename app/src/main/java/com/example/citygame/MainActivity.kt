@@ -28,6 +28,12 @@ open class MainActivity : ComponentActivity() {
             LaunchedEffect(model, lifecycle) {
                 lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { model.state.collect { state = it } }
             }
+            val closeEffect = state.closeEffect
+            LaunchedEffect(closeEffect, lifecycle) {
+                if (closeEffect != null) lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                    if (model.coordinator.consumeCloseEffect(closeEffect)) finish()
+                }
+            }
             CityGameTheme { AppRoot(state, model.coordinator, ::finish) }
         }
     }

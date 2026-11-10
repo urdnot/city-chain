@@ -18,12 +18,16 @@ class GameSession private constructor(
     val requiredFirstLetter: Char? get() = history.moves.lastOrNull()?.gameLetter
     val nextPlayer: Player? get() = status.nextPlayer
     val result: GameResult? get() = (status as? GameStatus.Finished)?.result
+    val effectiveAiDifficulty: Difficulty get() = if (continuedAfterVictory) Difficulty.Expert else config.difficulty
+
+    private val continuableVictory: Boolean get() = humanVictory == AiDefeatReason.AiVoluntarySurrender ||
+        humanVictory == AiDefeatReason.AiLevelExhausted
 
     init {
         requireSessionId(sessionId)
         require(revision >= 0) { "revision must be nonnegative" }
         require(history.language == config.language) { "history must use session language" }
-        require(!continuedAfterVictory || humanVictory == AiDefeatReason.AiVoluntarySurrender)
+        require(!continuedAfterVictory || continuableVictory)
         require((status == GameStatus.AwaitingChoice) == (pendingChoice != null))
         require((status is GameStatus.Finished) == (completionReason != null))
         when (status) {
@@ -38,7 +42,7 @@ class GameSession private constructor(
             }
             GameStatus.AwaitingFinishOrContinue -> {
                 require(history.moves.isNotEmpty() && activeStatus(history) == GameStatus.AppTurn)
-                require(humanVictory == AiDefeatReason.AiVoluntarySurrender && !continuedAfterVictory)
+                require(continuableVictory && !continuedAfterVictory)
             }
             is GameStatus.Finished -> when (val final = status.result) {
                 is GameResult.HumanWon -> {
@@ -55,7 +59,7 @@ class GameSession private constructor(
             }
         }
         if (humanVictory != null && status !is GameStatus.Finished) {
-            require(humanVictory == AiDefeatReason.AiVoluntarySurrender)
+            require(continuableVictory)
             require(continuedAfterVictory || status == GameStatus.AwaitingFinishOrContinue)
         }
     }

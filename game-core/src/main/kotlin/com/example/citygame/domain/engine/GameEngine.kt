@@ -102,15 +102,15 @@ class GameEngine(
         return data
     }
 
-    private fun selectAiMove(session: GameSession): Move? {
-        val candidate = planner.chooseMove(session.config.difficulty, session.requiredFirstLetter, session.usedCityIds) ?: return null
+    private fun selectAiMove(session: GameSession, difficulty: Difficulty = session.effectiveAiDifficulty): Move? {
+        val candidate = planner.chooseMove(difficulty, session.requiredFirstLetter, session.usedCityIds) ?: return null
         val name = playerLookup.findName(candidate.cityId, candidate.canonicalName)
             ?: inconsistent("Missing canonical name for ${candidate.cityId}")
         val data = indicators(session, candidate.cityId)
         if (name.cityId != candidate.cityId || name.language != session.config.language || name.nameKind != CityNameKind.Canonical ||
             name.playedName != candidate.canonicalName || name.canonicalName != candidate.canonicalName ||
             candidate.data != data || candidate.cityId in session.usedCityIds ||
-            data.difficulty > DifficultyProfile.forDifficulty(session.config.difficulty).maxCityDifficulty ||
+            data.difficulty > DifficultyProfile.forDifficulty(difficulty).maxCityDifficulty ||
             (session.requiredFirstLetter != null && session.requiredFirstLetter != name.firstSymbol.letter)) {
             inconsistent("Invalid selected AI candidate ${candidate.cityId}")
         }
@@ -186,10 +186,16 @@ class GameEngine(
     }
 
     private fun aiReply(session: GameSession, continued: Boolean = session.continuedAfterVictory): EngineResult.Applied {
-        val move = selectAiMove(session)
+        val difficulty = if (continued) Difficulty.Expert else session.effectiveAiDifficulty
+        val move = selectAiMove(session, difficulty)
         if (move != null) {
             val next = session.transition(GameStatus.HumanTurn, session.history.moves + move, continuedAfterVictory = continued)
             return EngineResult.Applied(next, listOf(EngineEvent.MoveAccepted(move)))
+        }
+        if (difficulty != Difficulty.Expert) {
+            val reason = AiDefeatReason.AiLevelExhausted
+            val next = session.transition(GameStatus.AwaitingFinishOrContinue, humanVictory = reason)
+            return EngineResult.Applied(next, listOf(EngineEvent.HumanVictoryAchieved(reason)))
         }
         val victory = session.humanVictory ?: AiDefeatReason.AiNoMoves
         val next = session.transition(GameStatus.Finished(GameResult.HumanWon(victory)), humanVictory = victory,

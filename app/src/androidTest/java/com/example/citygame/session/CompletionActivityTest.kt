@@ -1,0 +1,333 @@
+package com.example.citygame.session
+
+import android.os.ParcelFileDescriptor
+import android.os.SystemClock
+import android.view.MotionEvent
+import android.view.InputDevice
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.lifecycle.*
+import androidx.room.Room
+import androidx.test.core.app.ActivityScenario
+import androidx.test.espresso.Espresso
+import androidx.test.platform.app.InstrumentationRegistry
+import com.example.citygame.data.scores.*
+import com.example.citygame.data.settings.*
+import com.example.citygame.domain.ai.RandomSource
+import com.example.citygame.domain.catalog.*
+import com.example.citygame.domain.engine.*
+import com.example.citygame.domain.model.*
+import com.example.citygame.domain.search.InMemoryPlayerCitiesLookup
+import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.*
+import org.junit.Assert.*
+import org.junit.Rule
+import org.junit.Test
+import java.util.UUID
+import java.io.File
+import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
+
+class CompletionActivityTest {
+    @get:Rule val ui = createEmptyComposeRule()
+    private val instrumentation get() = InstrumentationRegistry.getInstrumentation()
+    private class Settings(mode: Difficulty) : LastGameSettingsRepository {
+        override val settings = MutableStateFlow(LastGameSettings(mode))
+        override suspend fun read() = settings.value
+        override suspend fun setDifficulty(difficulty: Difficulty): Unit = error("Continuation must not write settings")
+        override suspend fun setLanguage(language: GameLanguage): Unit = error("No language change")
+    }
+    private class Scores : HighScoresRepository {
+        override val topTen = MutableStateFlow(emptyList<HighScore>())
+        val calls = AtomicInteger()
+        var gate: CompletableDeferred<Unit>? = null
+        override suspend fun readTopTen() = topTen.value
+        override suspend fun qualifies(score: Long): Boolean = error("No preview")
+        override suspend fun save(playerName: String, score: Long): SaveScoreResult {
+            calls.incrementAndGet(); gate?.await(); topTen.value = listOf(HighScore(playerName, score)); return SaveScoreResult.Saved
+        }
+    }
+    private class Runtime : GameRuntimeFactory {
+        val commands = CopyOnWriteArrayList<EngineCommand>()
+        val closes = AtomicInteger()
+        var before: (EngineCommand) -> Unit = {}
+        override fun open(settings: LastGameSettings, cancellation: OperationCancellation): GameRuntime {
+            fun candidate(id: String, name: String, difficulty: Int) = AICandidate(
+                City(id, mapOf(GameLanguage.Russian to CityNames(name))), CityGameplayData(id, settings.language, difficulty, 0.0))
+            val entries = listOf(candidate("start", "Москва", 1)) +
+                listOf("Ава", "Ага", "Ада").mapIndexed { i, name -> candidate("app-$i", name, 4) } +
+                listOf("Аба", "Ана", "Аса", "Ата").mapIndexed { i, name -> candidate("human-$i", name, 4) }
+            val memory = InMemoryAICitiesStore(entries, "completion")
+            val ai = object : AICitiesStore by memory {
+                override fun visitCandidates(query: AICandidateQuery, consume: (AICandidate) -> Unit) {
+                    memory.visitCandidates(query) {
+                        if (if (query.requiredFirstLetter == null) it.cityId == "start" else it.cityId.startsWith("app-")) consume(it)
+                    }
+                }
+            }
+            val engine = GameEngine(InMemoryPlayerCitiesLookup(entries.map { it.city }, "completion"), memory, ai, RandomSource { .99 }, "rules")
+            return object : GameRuntime {
+                override val config = SessionConfig(settings.language, settings.difficulty, "rules", "completion")
+                override fun execute(command: EngineCommand, cancellation: OperationCancellation): EngineResult {
+                    commands.add(command); before(command); cancellation.throwIfCancelled(); return engine.execute(command)
+                }
+                override fun readGameplay(cityIds: List<String>, cancellation: OperationCancellation) = cityIds.map { id -> memory.find(id)!! }
+                override fun close() { closes.incrementAndGet() }
+            }
+        }
+    }
+    private class Factory(val settings: LastGameSettingsRepository, val scores: HighScoresRepository, val runtime: Runtime) : ViewModelProvider.Factory {
+        val workers = mutableListOf<TrackedWorker>()
+        override fun <T : ViewModel> create(modelClass: Class<T>): T {
+            val worker = TrackedWorker().also { workers.add(it) }
+            @Suppress("UNCHECKED_CAST")
+            return GameViewModel { GameCoordinator(it, settings, scores, runtime, worker) } as T
+        }
+    }
+    private fun waitState(model: GameViewModel, predicate: (AppSessionState) -> Boolean) {
+        ui.waitUntil(20000) { predicate(model.state.value) }; ui.waitForIdle()
+    }
+    private fun withGame(mode: Difficulty = Difficulty.Expert, scores: HighScoresRepository = Scores(),
+        runtime: Runtime = Runtime(), settings: LastGameSettingsRepository = Settings(mode),
+        action: (ActivityScenario<MenuTestHost>, GameViewModel, Factory) -> Unit) {
+        val factory = Factory(settings, scores, runtime); MenuTestHost.factory = factory
+        try {
+            ActivityScenario.launch(MenuTestHost::class.java).use { scenario ->
+                lateinit var model: GameViewModel
+                scenario.onActivity { model = it.model }
+                waitState(model) { it.canStart }; ui.onNodeWithText("Start").performClick()
+                waitState(model) { it.canSubmit }; action(scenario, model, factory)
+            }
+        } finally { MenuTestHost.factory = null; factory.workers.forEach { it.awaitClosed() } }
+    }
+    private fun submit(model: GameViewModel, name: String) {
+        ui.onNodeWithTag("city-input").performTextReplacement(name)
+        waitState(model) { it.draft == name }
+        ui.onNodeWithContentDescription("Подтвердить город").performClick()
+        waitState(model) { it.operation == OperationPhase.Idle }
+    }
+    private fun fullWin(model: GameViewModel) {
+        for (name in listOf("Аба", "Ана", "Аса", "Ата")) submit(model, name)
+        waitState(model) { it.completion?.kind == CompletionKind.FullWin }
+        assertEquals(400L, model.state.value.session!!.humanScore)
+    }
+    private fun outside() {
+        val now = SystemClock.uptimeMillis()
+        for (action in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) {
+            val event = MotionEvent.obtain(now, SystemClock.uptimeMillis(), action, 2f,
+                instrumentation.targetContext.resources.displayMetrics.heightPixels / 2f, 0)
+            event.source = InputDevice.SOURCE_TOUCHSCREEN
+            try { assertTrue(instrumentation.uiAutomation.injectInputEvent(event, true)) } finally { event.recycle() }
+        }
+        ui.waitForIdle()
+    }
+    private fun shell(command: String) = ParcelFileDescriptor.AutoCloseInputStream(
+        instrumentation.uiAutomation.executeShellCommand(command)).bufferedReader().use { it.readText().trim() }
+    private fun softIme(action: () -> Unit) {
+        val previous = shell("settings get secure show_ime_with_hard_keyboard")
+        check(previous == "null" || previous.toIntOrNull() != null)
+        try { shell("settings put secure show_ime_with_hard_keyboard 1"); action() }
+        finally {
+            shell(if (previous == "null") "settings delete secure show_ime_with_hard_keyboard" else "settings put secure show_ime_with_hard_keyboard $previous")
+            assertEquals(previous, shell("settings get secure show_ime_with_hard_keyboard"))
+        }
+    }
+
+    @Test fun exitPlaceholderFilterCancelAndKeyboardBackPriority() = softIme {
+        withGame { scenario, model, _ ->
+            ui.onNodeWithContentDescription("В главное меню").performClick()
+            waitState(model) { it.completion != null }
+            val snapshot = model.state.value.session
+            ui.onNodeWithText("Введите имя").assertExists()
+            ui.onNodeWithText("Сохранить и выйти").assertIsEnabled()
+            ui.onNodeWithTag("record-name").performTextReplacement("ABCDEFGHIJKL")
+            waitState(model) { it.completion?.name == "ABCDEFGHIJKL" }
+            for (invalid in listOf("ABCDEFGHIJKLM", "Москва", "A B", "A1")) {
+                ui.onNodeWithTag("record-name").performTextReplacement(invalid); ui.waitForIdle()
+                assertEquals("ABCDEFGHIJKL", model.state.value.completion!!.name)
+            }
+            ui.onNodeWithTag("record-name").performClick()
+            ui.waitUntil(10000) { shell("dumpsys input_method").contains("mInputShown=true") }
+            Espresso.pressBack(); ui.waitForIdle()
+            assertNotNull(model.state.value.completion)
+            ui.waitUntil(10000) { !shell("dumpsys input_method").contains("mInputShown=true") }
+            Espresso.pressBack(); waitState(model) { it.completion == null }
+            assertSame(snapshot, model.state.value.session)
+            Espresso.pressBack(); waitState(model) { it.completion?.target == ExitTarget.Menu }
+            scenario.recreate(); scenario.onActivity { assertSame(model, it.model) }
+            ui.onNodeWithText("Введите имя").assertExists()
+            ui.onNodeWithText("Отмена").performClick(); waitState(model) { it.completion == null }
+        }
+    }
+
+    @Test fun levelOutsideContinuesExpertDuringRecreationWithoutSaving() = softIme {
+        val scores = Scores(); val runtime = Runtime()
+        val entered = CountDownLatch(1); val release = CountDownLatch(1)
+        try {
+            withGame(Difficulty.Easy, scores, runtime) { scenario, model, _ ->
+                submit(model, "Аба"); waitState(model) { it.completion?.kind == CompletionKind.LevelWin }
+                ui.onNodeWithText("Продолжить").assertExists()
+                ui.onNodeWithTag("record-name").performTextReplacement("ACE")
+                waitState(model) { it.completion?.name == "ACE" }
+                ui.onNodeWithTag("record-name").performClick()
+                ui.waitUntil(10000) { shell("dumpsys input_method").contains("mInputShown=true") }
+                runtime.before = { if (it is EngineCommand.Continue) { entered.countDown(); check(release.await(20, TimeUnit.SECONDS)) } }
+                outside(); assertTrue(entered.await(10, TimeUnit.SECONDS))
+                scenario.recreate(); scenario.onActivity { assertSame(model, it.model) }
+                release.countDown(); waitState(model) { it.canSubmit }
+                assertEquals(Difficulty.Expert, model.state.value.session!!.effectiveAiDifficulty)
+                assertEquals(Difficulty.Easy, model.state.value.selectedSettings!!.difficulty)
+                assertEquals(4, runtime.commands.size)
+                assertEquals(0, scores.calls.get())
+                assertEquals(3, model.state.value.session!!.history.moves.size)
+            }
+        } finally { release.countDown() }
+    }
+
+    @Test fun fullWinOutsideSavesRealRoomAndFreshOwnerReadsTopTen() = softIme {
+        val context = instrumentation.targetContext
+        val name = "completion-${UUID.randomUUID()}.db"
+        val database = Room.databaseBuilder(context, HighScoresDatabase::class.java, name)
+            .addCallback(HighScoresDatabase.constraints).build()
+        try {
+            val scores = RoomHighScoresRepository(database)
+            runBlocking { assertEquals(SaveScoreResult.Saved, scores.save("OLD", 300)) }
+            val before = runBlocking { scores.readTopTen() }
+            assertTrue(before.contains(HighScore("OLD", 300)))
+            assertFalse(before.contains(HighScore("ROO", 300)))
+            withGame(scores = scores) { _, model, _ ->
+                ui.onNodeWithContentDescription("В главное меню").performClick()
+                waitState(model) { it.completion != null }
+                ui.onNodeWithTag("record-name").performTextReplacement("ZERO")
+                waitState(model) { it.completion?.name == "ZERO" }
+                ui.onNodeWithText("Сохранить и выйти").performClick()
+                waitState(model) { it.canStart }
+                assertEquals(before, runBlocking { scores.readTopTen() })
+            }
+            withGame(scores = scores) { _, model, _ ->
+                fullWin(model)
+                ui.onNodeWithText("Продолжить").assertDoesNotExist()
+                ui.onNodeWithTag("record-name").performTextReplacement("WIN")
+                waitState(model) { it.completion?.name == "WIN" }
+                ui.onNodeWithTag("record-name").performClick()
+                ui.waitUntil(10000) { shell("dumpsys input_method").contains("mInputShown=true") }
+                outside(); waitState(model) { it.canStart }
+                assertNull(model.state.value.session)
+            }
+            database.close()
+            val reopened = Room.databaseBuilder(context, HighScoresDatabase::class.java, name).build()
+            try {
+                val fresh = RoomHighScoresRepository(reopened)
+                val board = runBlocking { fresh.readTopTen() }
+                assertFalse(board.contains(HighScore("OLD", 300)))
+                assertTrue(board.contains(HighScore("WIN", 400)))
+                repeat(2) { assertEquals(SaveScoreResult.Saved, runBlocking { fresh.save("WIN", 1000) }) }
+                assertEquals(2, runBlocking { fresh.readTopTen() }.count { it == HighScore("WIN", 1000) })
+            } finally { reopened.close() }
+        } finally { database.close(); context.deleteDatabase(name) }
+    }
+
+    @Test fun fullWinBackUsesNameAndKeyboardHasPriority() = softIme {
+        val scores = Scores()
+        withGame(scores = scores) { _, model, _ ->
+            fullWin(model)
+            ui.onNodeWithTag("record-name").performTextReplacement("ACE")
+            waitState(model) { it.completion?.name == "ACE" }
+            ui.onNodeWithTag("record-name").performClick()
+            ui.waitUntil(10000) { shell("dumpsys input_method").contains("mInputShown=true") }
+            Espresso.pressBack(); ui.waitForIdle(); assertNotNull(model.state.value.completion)
+            ui.waitUntil(10000) { !shell("dumpsys input_method").contains("mInputShown=true") }
+            Espresso.pressBack(); waitState(model) { it.canStart }
+            assertEquals(listOf(HighScore("ACE", 400)), scores.topTen.value)
+        }
+    }
+
+    @Test fun levelWinBackHidesImeThenContinuesExpert() = softIme {
+        val scores = Scores()
+        withGame(Difficulty.Easy, scores) { _, model, _ ->
+            submit(model, "Аба"); waitState(model) { it.completion?.kind == CompletionKind.LevelWin }
+            ui.onNodeWithTag("record-name").performTextReplacement("ACE")
+            waitState(model) { it.completion?.name == "ACE" }
+            ui.onNodeWithTag("record-name").performClick()
+            ui.waitUntil(10000) { shell("dumpsys input_method").contains("mInputShown=true") }
+            Espresso.pressBack(); ui.waitForIdle(); assertNotNull(model.state.value.completion)
+            ui.waitUntil(10000) { !shell("dumpsys input_method").contains("mInputShown=true") }
+            Espresso.pressBack(); waitState(model) { it.canSubmit }
+            assertEquals(Difficulty.Expert, model.state.value.session!!.effectiveAiDifficulty)
+            assertEquals(0, scores.calls.get())
+        }
+    }
+
+    @Test fun delayedSaveAndFinalizationSurviveRecreationAndCloseOnce() {
+        val scores = Scores(); val runtime = Runtime()
+        val save = CompletableDeferred<Unit>(); scores.gate = save
+        val entered = CountDownLatch(1); val release = CountDownLatch(1)
+        try {
+            withGame(scores = scores, runtime = runtime) { scenario, model, _ ->
+                runtime.before = { if (it is EngineCommand.Surrender) { entered.countDown(); check(release.await(20, TimeUnit.SECONDS)) } }
+                ui.onNodeWithContentDescription("Закрыть приложение").performClick()
+                waitState(model) { it.completion != null }
+                ui.onNodeWithTag("record-name").performTextReplacement("ACE")
+                waitState(model) { it.completion?.name == "ACE" }
+                ui.onNodeWithText("Сохранить и выйти").performClick()
+                waitState(model) { it.completion?.phase == CompletionPhase.Saving }
+                scenario.recreate(); scenario.onActivity { assertSame(model, it.model) }
+                ui.onNodeWithText("Сохранить и выйти").assertIsNotEnabled()
+                save.complete(Unit); assertTrue(entered.await(10, TimeUnit.SECONDS))
+                waitState(model) { it.completion?.recordSaved == true }
+                scenario.recreate(); scenario.onActivity { assertSame(model, it.model) }
+                assertEquals(1, scores.calls.get()); release.countDown()
+                ui.waitUntil(20000) { scenario.state == Lifecycle.State.DESTROYED }
+                assertEquals(1, runtime.closes.get())
+            }
+        } finally { save.complete(Unit); release.countDown() }
+    }
+
+    @Test fun emptyNameCloseSkipsStorageAndDestroysActivity() {
+        val scores = Scores()
+        withGame(scores = scores) { scenario, model, _ ->
+            ui.onNodeWithContentDescription("Закрыть приложение").performClick()
+            waitState(model) { it.completion != null }
+            ui.onNodeWithText("Сохранить и выйти").performClick()
+            ui.waitUntil(20000) { scenario.state == Lifecycle.State.DESTROYED }
+            assertEquals(0, scores.calls.get())
+        }
+    }
+
+    @Test fun expertContinuationLeavesDurableSettingsAndFreshGameOnOriginalDifficulty() {
+        val context = instrumentation.targetContext
+        val directory = File(context.cacheDir, "completion-${UUID.randomUUID()}").also { it.mkdirs() }
+        val file = File(directory, "settings.preferences_pb")
+        val scoresFile = File(directory, "scores.sqlite")
+        val firstJob = SupervisorJob()
+        val secondJob = SupervisorJob()
+        val database = HighScoresStorage.openDatabase(context, scoresFile)
+        try {
+            val settings = SettingsStorage.create(file, CoroutineScope(firstJob + Dispatchers.IO))
+            runBlocking { settings.setDifficulty(Difficulty.Easy) }
+            withGame(scores = RoomHighScoresRepository(database), settings = settings) { _, model, _ ->
+                submit(model, "Аба"); waitState(model) { it.completion?.kind == CompletionKind.LevelWin }
+                ui.onNodeWithText("Продолжить").performClick(); waitState(model) { it.canSubmit }
+                assertEquals(Difficulty.Expert, model.state.value.session!!.effectiveAiDifficulty)
+                assertEquals(Difficulty.Easy, runBlocking { settings.read() }.difficulty)
+                ui.onNodeWithContentDescription("В главное меню").performClick()
+                waitState(model) { it.completion != null }
+                ui.onNodeWithText("Сохранить и выйти").performClick(); waitState(model) { it.canStart }
+            }
+            runBlocking { firstJob.cancelAndJoin() }
+            val fresh = SettingsStorage.create(file, CoroutineScope(secondJob + Dispatchers.IO))
+            assertEquals(Difficulty.Easy, runBlocking { fresh.read() }.difficulty)
+            withGame(scores = RoomHighScoresRepository(database), settings = fresh) { _, model, _ ->
+                assertEquals(Difficulty.Easy, model.state.value.session!!.effectiveAiDifficulty)
+                assertFalse(model.state.value.session!!.continuedAfterVictory)
+            }
+        } finally {
+            runBlocking { firstJob.cancelAndJoin(); secondJob.cancelAndJoin() }
+            database.close()
+            check(directory.canonicalPath.startsWith(context.cacheDir.canonicalPath + File.separator))
+            directory.deleteRecursively()
+        }
+    }
+}
