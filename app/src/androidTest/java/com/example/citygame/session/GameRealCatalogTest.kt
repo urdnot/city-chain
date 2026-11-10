@@ -26,7 +26,7 @@ class GameRealCatalogTest {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             lateinit var model: GameViewModel
             scenario.onActivity { model = it.model }
-            waitState(model) { it.canStart }; ui.onNodeWithText("Start").performClick()
+            waitState(model) { it.canStart }; ui.onNodeWithText("Старт").performClick()
             waitState(model) { it.canSubmit }
             val initial = model.state.value.session!!
             // A separate read-only test owner; production engine/random/settings remain untouched.

@@ -104,12 +104,12 @@ class MenuActivityTest {
                     ui.onNodeWithContentDescription("Следующая сложность").performClick()
                     waitState(original) { it.canStart && it.displayedSettings?.difficulty?.ordinal == index + 1 }
                 }
-                ui.onNodeWithText("Scores").performClick(); waitState(original) { it.route == SessionRoute.Scores }
+                ui.onNodeWithText("Рекорды").performClick(); waitState(original) { it.route == SessionRoute.Scores }
                 scenario.recreate(); assertSame(original, model(scenario))
                 ui.onNodeWithText("TOP 10").assertExists()
                 ui.onNodeWithContentDescription("В главное меню").performClick(); waitState(original) { it.canStart }
                 val oldToken = original.state.value.menuContext
-                ui.onNodeWithText("Start").performClick()
+                ui.onNodeWithText("Старт").performClick()
                 original.coordinator.start(oldToken)
                 waitState(original) { it.route == SessionRoute.Game }
                 val session = original.state.value.session!!
@@ -119,7 +119,7 @@ class MenuActivityTest {
                 scenario.recreate(); assertSame(original, model(scenario))
                 assertSame(session, original.state.value.session); assertEquals(1, runtime.opens.get())
                 assertEquals(mode.ordinal, settings.writes.get())
-                ui.onNodeWithText("Start").assertDoesNotExist()
+                ui.onNodeWithText("Старт").assertDoesNotExist()
             }
             withHost(factory) { _, fresh ->
                 assertNull(fresh.state.value.session); assertEquals(mode, fresh.state.value.displayedSettings!!.difficulty)
@@ -137,12 +137,12 @@ class MenuActivityTest {
                 ui.onNodeWithContentDescription("Следующая сложность").performClick()
                 waitState(original) { it.settingsChange is SettingsChange.Saving }
                 scenario.recreate(); assertSame(original, model(scenario))
-                ui.onNodeWithText("Start").assertIsEnabled(); assertEquals(1, settings.writes.get())
-                ui.onNodeWithText("Start").performClick()
+                ui.onNodeWithText("Старт").assertIsEnabled(); assertEquals(1, settings.writes.get())
+                ui.onNodeWithText("Старт").performClick()
                 assertTrue(runtime.entered!!.await(10, TimeUnit.SECONDS))
                 scenario.recreate(); assertSame(original, model(scenario))
                 ui.onNodeWithText("Запуск игры…").assertExists()
-                ui.onNodeWithText("Start").assertIsNotEnabled()
+                ui.onNodeWithText("Старт").assertIsNotEnabled()
                 settings.pause!!.complete(Unit)
                 runtime.release!!.countDown(); waitState(original) { it.route == SessionRoute.Game }
                 assertEquals(1, runtime.opens.get()); assertEquals(1, original.state.value.session!!.history.moves.size)
@@ -158,7 +158,7 @@ class MenuActivityTest {
             tiny.open(settings, signal)
         }
         withHost(Factory(runtime = runtime)) { _, model ->
-            ui.onNodeWithText("Start").performClick(); waitState(model) { it.operation == OperationPhase.Failed }
+            ui.onNodeWithText("Старт").performClick(); waitState(model) { it.operation == OperationPhase.Failed }
             assertNull(model.state.value.session); assertEquals(SessionRoute.Menu, model.state.value.route)
             ui.onNodeWithText("Не удалось запустить игру").assertExists()
             ui.onNodeWithText("Повторить запуск").performClick(); waitState(model) { it.route == SessionRoute.Game }
@@ -170,9 +170,9 @@ class MenuActivityTest {
         for (scores in listOf(false, true)) {
             withHost(Factory()) { scenario, model ->
                 if (scores) {
-                    ui.onNodeWithText("Scores").performClick(); waitState(model) { it.route == SessionRoute.Scores }
+                    ui.onNodeWithText("Рекорды").performClick(); waitState(model) { it.route == SessionRoute.Scores }
                     Espresso.pressBack(); waitState(model) { it.route == SessionRoute.Menu }
-                    ui.onNodeWithText("Scores").performClick(); waitState(model) { it.route == SessionRoute.Scores }
+                    ui.onNodeWithText("Рекорды").performClick(); waitState(model) { it.route == SessionRoute.Scores }
                 }
                 ui.onNodeWithContentDescription("Закрыть приложение").performClick()
                 ui.waitUntil(10000) { scenario.state == androidx.lifecycle.Lifecycle.State.DESTROYED }
@@ -189,7 +189,7 @@ class MenuActivityTest {
         val runtime = TinyRuntimeFactory().apply { entered = CountDownLatch(1); release = CountDownLatch(1) }
         try {
             withHost(Factory(runtime = runtime)) { scenario, model ->
-                ui.onNodeWithText("Start").performClick(); assertTrue(runtime.entered!!.await(10, TimeUnit.SECONDS))
+                ui.onNodeWithText("Старт").performClick(); assertTrue(runtime.entered!!.await(10, TimeUnit.SECONDS))
                 ui.onNodeWithContentDescription("Закрыть приложение").performClick()
                 ui.waitUntil(10000) { scenario.state == androidx.lifecycle.Lifecycle.State.DESTROYED }
                 assertEquals(0, runtime.closes.get()); assertNull(model.state.value.session)
@@ -201,7 +201,7 @@ class MenuActivityTest {
 
     @Test fun keyboardConsumesFirstBackBeforeScoresNavigation() {
         withHost(Factory()) { scenario, model ->
-            ui.onNodeWithText("Scores").performClick(); waitState(model) { it.route == SessionRoute.Scores }
+            ui.onNodeWithText("Рекорды").performClick(); waitState(model) { it.route == SessionRoute.Scores }
             val ime = AtomicBoolean()
             scenario.onActivity { activity ->
                 activity.setContent {
@@ -252,7 +252,7 @@ class MenuActivityTest {
                     waitState(model) { it.canStart && it.settingsChange == SettingsChange.Idle }
                     assertEquals(listOf(Difficulty.Medium, Difficulty.Hard, Difficulty.Expert), writes)
                     runBlocking { assertEquals(Difficulty.Expert, firstSettings.read().difficulty) }
-                    ui.onNodeWithText("Scores").performClick()
+                    ui.onNodeWithText("Рекорды").performClick()
                     waitState(model) { it.route == SessionRoute.Scores && it.highScores is SourceState.Ready }
                     ui.onNodeWithText("1. ACE").assertExists()
                     runBlocking { assertEquals(SaveScoreResult.Saved, scores.save("REAL", 4000)) }
@@ -268,7 +268,7 @@ class MenuActivityTest {
                 withHost(Factory(reopenedSettings, RoomHighScoresRepository(secondDb))) { _, model ->
                     assertNull(model.state.value.session); assertEquals("", model.state.value.draft)
                     assertEquals(Difficulty.Expert, model.state.value.displayedSettings!!.difficulty)
-                    ui.onNodeWithText("Scores").performClick()
+                    ui.onNodeWithText("Рекорды").performClick()
                     waitState(model) { it.highScores is SourceState.Ready && it.route == SessionRoute.Scores }
                     ui.onNodeWithText("1. REAL").assertExists()
                 }
@@ -285,24 +285,24 @@ class MenuActivityTest {
         try {
             withHost(Factory(settings, runtime = runtime)) { scenario, model ->
                 val bounds = ui.onNodeWithContentDescription("Следующая сложность").fetchSemanticsNode().boundsInRoot
-                val startBounds = ui.onNodeWithText("Start").fetchSemanticsNode().boundsInRoot
+                val startBounds = ui.onNodeWithText("Старт").fetchSemanticsNode().boundsInRoot
                 repeat(3) { ui.onNodeWithContentDescription("Следующая сложность").performClick() }
                 waitState(model) { it.displayedSettings?.difficulty == Difficulty.Expert }
                 ui.onNodeWithText("Эксперт").assertExists()
                 ui.onNodeWithText("Сохранение настроек…").assertDoesNotExist()
                 assertEquals(bounds, ui.onNodeWithContentDescription("Следующая сложность").fetchSemanticsNode().boundsInRoot)
-                assertEquals(startBounds, ui.onNodeWithText("Start").fetchSemanticsNode().boundsInRoot)
-                ui.onNodeWithText("Start").assertIsEnabled()
+                assertEquals(startBounds, ui.onNodeWithText("Старт").fetchSemanticsNode().boundsInRoot)
+                ui.onNodeWithText("Старт").assertIsEnabled()
                 scenario.recreate(); assertSame(model, model(scenario)); assertEquals(1, settings.writes.get())
                 settings.pause!!.complete(Unit); waitState(model) { it.settingsChange is SettingsChange.Failed }
-                ui.onNodeWithText("Эксперт").assertExists(); ui.onNodeWithText("Start").assertIsEnabled()
+                ui.onNodeWithText("Эксперт").assertExists(); ui.onNodeWithText("Старт").assertIsEnabled()
                 ui.onNodeWithContentDescription("Предыдущая сложность").assertIsEnabled()
                 ui.onNodeWithText("Отменить изменение").assertDoesNotExist()
                 settings.failure = null
                 ui.onNodeWithText("Повторить сохранение настроек").performClick()
                 waitState(model) { it.settingsChange == SettingsChange.Idle }
                 assertEquals(listOf(Difficulty.Medium, Difficulty.Hard, Difficulty.Expert, Difficulty.Expert), settings.history)
-                ui.onNodeWithText("Start").performClick(); waitState(model) { it.route == SessionRoute.Game }
+                ui.onNodeWithText("Старт").performClick(); waitState(model) { it.route == SessionRoute.Game }
                 assertEquals(Difficulty.Expert, model.state.value.session!!.config.difficulty)
             }
         } finally { settings.pause!!.complete(Unit) }
@@ -312,7 +312,7 @@ class MenuActivityTest {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             val model = model(scenario); waitState(model) { it.canStart }
             val selection = model.state.value.displayedSettings!!
-            ui.onNodeWithText("Start").performClick(); waitState(model) { it.route == SessionRoute.Game }
+            ui.onNodeWithText("Старт").performClick(); waitState(model) { it.route == SessionRoute.Game }
             val snapshot = model.state.value.session!!
             assertEquals(selection.difficulty, snapshot.config.difficulty)
             assertEquals(selection.language, snapshot.config.language)

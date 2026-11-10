@@ -2,8 +2,6 @@ package com.example.citygame.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.*
@@ -16,6 +14,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.example.citygame.domain.model.Difficulty
 import com.example.citygame.session.*
+import com.example.citygame.ui.menu.*
 
 fun Difficulty.label(): String = when (this) {
     Difficulty.Easy -> "Легкая"
@@ -34,54 +33,43 @@ internal fun ScreenBar(title: String, onClose: () -> Unit, onBack: (() -> Unit)?
 }
 
 @Composable
-private fun ArrowSelector(value: String, name: String, previous: Boolean, next: Boolean, onPrevious: () -> Unit, onNext: () -> Unit) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        TextButton(onClick = onPrevious, enabled = previous, modifier = Modifier.semantics { contentDescription = if (name == "язык") "Предыдущий язык" else "Предыдущая $name" }) { Text("←") }
-        Text(value, Modifier.padding(16.dp))
-        TextButton(onClick = onNext, enabled = next, modifier = Modifier.semantics { contentDescription = if (name == "язык") "Следующий язык" else "Следующая $name" }) { Text("→") }
-    }
-}
-
-@Composable
 fun MenuScreen(
     state: AppSessionState,
     onStart: () -> Unit, onScores: () -> Unit, onClose: () -> Unit,
     onPrevious: () -> Unit, onNext: () -> Unit, onRetrySettings: () -> Unit,
     onRetryWrite: () -> Unit, onRetryStart: () -> Unit,
 ) {
-    Scaffold(modifier = Modifier.safeDrawingPadding(), topBar = { ScreenBar("Города", onClose) }) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding).padding(16.dp).verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            when (state.settings) {
-                SourceState.Loading -> Text("Загрузка настроек…")
-                is SourceState.Error -> {
-                    Text("Не удалось прочитать настройки")
-                    Button(onClick = onRetrySettings) { Text("Повторить чтение настроек") }
-                }
-                is SourceState.Ready -> Unit
-            }
-            ArrowSelector(state.displayedSettings?.difficulty?.label() ?: "Сложность недоступна", "сложность",
-                state.canPreviousDifficulty, state.canNextDifficulty, onPrevious, onNext)
-            ArrowSelector("Русский", "язык", false, false, {}, {})
-            when (val change = state.settingsChange) {
-                SettingsChange.Idle -> Unit
-                is SettingsChange.Saving -> Unit
-                is SettingsChange.Failed -> {
-                    Text("Не удалось сохранить: ${change.target.difficulty.label()}")
-                    Button(onClick = onRetryWrite) { Text("Повторить сохранение настроек") }
-                }
-            }
-            when (state.operation) {
-                OperationPhase.Starting -> Text("Запуск игры…")
-                OperationPhase.Failed, OperationPhase.Cancelled -> {
-                    Text(if (state.operation == OperationPhase.Cancelled) "Запуск прерван" else "Не удалось запустить игру")
-                    Button(onClick = onRetryStart, enabled = state.operationId != null) { Text("Повторить запуск") }
-                }
-                else -> Unit
-            }
-            Button(onClick = onStart, enabled = state.canStart) { Text("Start") }
-            Button(onClick = onScores, enabled = state.canOpenScores) { Text("Scores") }
+    val notices = buildList {
+        when (state.settings) {
+            SourceState.Loading -> add(MenuNotice("Загрузка настроек…"))
+            is SourceState.Error -> add(MenuNotice("Не удалось прочитать настройки", MenuRetry.ReadSettings, "Повторить чтение настроек"))
+            is SourceState.Ready -> Unit
         }
+        (state.settingsChange as? SettingsChange.Failed)?.let { change ->
+            add(MenuNotice("Не удалось сохранить: ${change.target.difficulty.label()}", MenuRetry.WriteSettings, "Повторить сохранение настроек"))
+        }
+        when (state.operation) {
+            OperationPhase.Starting -> add(MenuNotice("Запуск игры…"))
+            OperationPhase.Failed, OperationPhase.Cancelled -> add(MenuNotice(
+                if (state.operation == OperationPhase.Cancelled) "Запуск прерван" else "Не удалось запустить игру",
+                MenuRetry.Start, "Повторить запуск", retryEnabled = state.operationId != null))
+            else -> Unit
+        }
+    }
+    MenuDesignTheme {
+        MainMenuContent(
+            difficulty = state.displayedSettings?.difficulty?.label() ?: "Сложность недоступна",
+            canPrevious = state.canPreviousDifficulty, canNext = state.canNextDifficulty,
+            canStart = state.canStart, canOpenScores = state.canOpenScores,
+            onPrevious = onPrevious, onNext = onNext, onStart = onStart,
+            onScores = onScores, onClose = onClose,
+            onRetry = { when (it) {
+                MenuRetry.ReadSettings -> onRetrySettings()
+                MenuRetry.WriteSettings -> onRetryWrite()
+                MenuRetry.Start -> onRetryStart()
+            } },
+            notices = notices,
+        )
     }
 }
 

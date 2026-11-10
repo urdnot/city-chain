@@ -789,3 +789,99 @@ bundle. Геттеры версий — готовые значения без I
 Подключение выпуска, известные пропуски и откат описаны в [заметке активации](docs/catalog-activation-pplc-ppla-review-v1.md).
 Измерения в docs/stage7-catalog-performance.md и stage7-measurements относятся к прежнему stage3-difficulty-v1 и не измеряют новый файл.
 После обновления APK требуется новое открытие каталога/перезапуск приложения; уже открытый снимок не меняется посреди партии. Очищать данные приложения не нужно.
+## Этап 14: утверждённое меню и изолированный прототип
+
+Пользователь утвердил iteration-001. Штатный MenuScreen переиспользует тот же
+MainMenuContent под локальной MenuDesignTheme. Его значения/доступность/повторы
+и события приходят из существующего AppSessionState и координатора. Штатный
+«Старт» создаёт настоящую партию, «Рекорды» открывают прежнюю таблицу, крестик
+закрывает Activity без диалога, системная Back передаётся системе. Четыре уровня
+останавливаются на краях; язык только русский, обе его стрелки отключены.
+Выбор немедленный, запись остаётся асинхронной FIFO, Start не ждёт её завершения.
+Прототип использует отдельную debug Activity без GameViewModel, БД и DataStore.
+Тема ограничена меню, остальные экраны не меняются.
+
+Russo One Regular поставляется локально, включая кириллицу, без runtime-загрузок.
+Источник: https://github.com/google/fonts/tree/main/ofl/russoone
+Файл: `app/src/main/res/font/russo_one_regular.ttf`; лицензия SIL OFL 1.1:
+`app/src/main/res/raw/russo_one_license.txt` (сведения об авторстве внутри).
+
+Запуск из корня проекта, PowerShell (serial выбирать явно):
+
+```powershell
+$env:JAVA_HOME = 'C:\Program Files\Android\Android Studio\jbr'
+$env:Path = "$env:JAVA_HOME\bin;$env:Path"
+$adb = "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe"
+.\gradlew.bat :app:assembleDebug :app:assembleDebugAndroidTest
+& $adb -s emulator-5554 install -r app/build/outputs/apk/debug/app-debug.apk
+& $adb -s emulator-5554 shell am start -S -n com.example.citygame/.design.MainMenuPrototypeActivity --es fixture ready --ei difficulty 0
+```
+
+`difficulty`: 0–3 = Легкая/Средняя/Сложная/Эксперт. Фикстуры: `ready`,
+`loading`, `read-error`, `saving`, `write-error`, `starting`, `start-error`,
+`start-cancelled`. Параметры считываются при новом запуске Activity; `-S`
+останавливает прежний процесс. Изменения сложности здесь только локальные,
+«Старт»/«Рекорды» записывают событие в logcat (`MenuPrototype`), крестик
+закрывает host, retry возвращает Ready. Никакая настоящая партия не создаётся.
+
+Базовый AVD: CityGame_API_24, 1080×1920 px, 420 dpi, portrait, fontScale=1.
+На API 24 панель навигации остаётся чёрной для читаемости светлых системных
+кнопок; белый фон приложения и статусная область не подделывают системные значки.
+Проверки увеличенного текста: fontScale 1.3/2.0 и landscape; после ручной
+проверки вернуть прежние настройки устройства.
+
+Скриншот (не использовать текстовый конвейер PowerShell для PNG):
+
+```powershell
+$preview = 'build/design-previews/stage_14/iteration-001'
+New-Item -ItemType Directory -Force $preview | Out-Null
+& $adb -s emulator-5554 shell screencap -p /sdcard/stage14-menu.png
+& $adb -s emulator-5554 pull /sdcard/stage14-menu.png "$preview/main-menu-ready.png"
+& $adb -s emulator-5554 shell rm /sdcard/stage14-menu.png
+```
+
+Рядом сохранять metadata.json: номер итерации, reference SHA-256, revision и
+незакоммиченные изменения, AVD/API/serial, px/dpi/fontScale/locale/orientation,
+insets/IME, fixture, изменения и команду запуска. Для следующего review увеличивать
+номер итерации; утверждённые эталоны позднее сохраняются в ui-design/approved/stage_14.
+
+Проверки прототипа:
+
+```powershell
+$env:ANDROID_SERIAL = 'emulator-5554'
+.\gradlew.bat :app:connectedDebugAndroidTest '-Pandroid.testInstrumentationRunnerArguments.class=com.example.citygame.design.MainMenuPresentationTest'
+```
+
+Проверяются порядок/равная ширина, callbacks и края селекторов, отключённый язык,
+состояния и retry, заголовок/семантика, минимальные touch targets, крупный шрифт,
+локальные кириллические глифы и лицензия. Скриншот не заменяет review и проверку
+TalkBack. Подключение и регрессии настоящего меню выполняются после утверждения.
+
+Первая итерация: 7 UI-тестов успешно; debug/release-сборки успешны;
+lintDebug — 0 ошибок и 20 предупреждений. Подписи #626262 на белом имеют
+контраст 6.10:1, чёрный/белый — 21:1. На текущем AVD TalkBack не установлен:
+ручное озвучивание не проверено, семантика проверена UI-тестами и XML-деревом.
+Эталон и подтверждение: `ui-design/approved/stage_14/` в корне проекта.
+
+Запуск настоящего приложения после сборки и установки APK:
+
+```powershell
+& $adb -s emulator-5554 shell am start -S -n com.example.citygame/.MainActivity
+```
+
+Проверки подключённого меню:
+
+```powershell
+.\gradlew.bat :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleRelease
+.\gradlew.bat :app:connectedDebugAndroidTest '-Pandroid.testInstrumentationRunnerArguments.class=com.example.citygame.session.MenuActivityTest,com.example.citygame.session.MenuScreensTest,com.example.citygame.design.MainMenuPresentationTest'
+```
+
+Контрольный снимок штатного меню сохраняется отдельно в
+`build/design-previews/stage_14/integrated/`; утверждённый исходник не перезаписывается.
+
+Подключение проверено: 50 app unit tests и 18 UI-тестов прошли, debug/release APK
+собраны, lintDebug — 0 ошибок/20 предупреждений. Область приложения на контрольном
+Ready-снимке совпадает с утверждённым эталоном: 0 отличающихся пикселей; системные
+часы и панель навигации исключены. Проверка сообщения ошибки обнаружила сдвиг
+кнопок: исправлен layout, исходная регрессионная проверка сохранена и проходит.
+Код остальных экранов и координатора не менялся. Debug-host отсутствует в release.

@@ -78,7 +78,7 @@ class GameInputActivityTest {
             ActivityScenario.launch(MenuTestHost::class.java).use { scenario ->
                 lateinit var model: GameViewModel
                 scenario.onActivity { model = it.model }
-                waitState(model) { it.canStart }; ui.onNodeWithText("Start").performClick()
+                waitState(model) { it.canStart }; ui.onNodeWithText("Старт").performClick()
                 waitState(model) { it.canSubmit }
                 action(scenario, model)
             }
@@ -326,7 +326,7 @@ class GameInputActivityTest {
             ActivityScenario.launch(MenuTestHost::class.java).use { scenario ->
                 lateinit var original: GameViewModel
                 scenario.onActivity { original = it.model }
-                waitState(original) { it.canStart }; ui.onNodeWithText("Start").performClick()
+                waitState(original) { it.canStart }; ui.onNodeWithText("Старт").performClick()
                 waitState(original) { it.canSubmit }
                 runtime.beforeRank = { entered.countDown(); check(release.await(20, TimeUnit.SECONDS)) }
                 enter(original, "Анапо"); send(); assertTrue(entered.await(10, TimeUnit.SECONDS))

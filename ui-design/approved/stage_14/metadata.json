@@ -1,0 +1,109 @@
+{
+  "iteration": 1,
+  "approval": "awaiting-user-review",
+  "createdAt": "2026-11-10T22:03:52.727Z",
+  "reference": {
+    "path": "ui-design/main-menu-screen-russo-one.png",
+    "sha256": "0e5ba73a180de36182397225a3f5887acc54c952d8c39f2ba54e34a0d3072836"
+  },
+  "revision": "c150b2d1d2d0b16cced335afd872f33543d2aaa7",
+  "workingTreeDirty": true,
+  "sourceSha256": {
+    "app/src/main/java/com/example/citygame/ui/menu/MainMenuContent.kt": "a63877eddbf1740d35b345872369dbb162b91c5c420c0224718bc4a3bf696fbf",
+    "app/src/main/java/com/example/citygame/ui/menu/MenuDesignTheme.kt": "d81dc83c49a08e34fb3240be1dbb2b74a6d4b26d7e4c1a863f5341ef301251f2",
+    "app/src/debug/java/com/example/citygame/design/MainMenuPrototypeActivity.kt": "83aeccaaf53a616d438416a6f5593f93f80b51ecf16999081a653637f218224f",
+    "app/src/main/res/font/russo_one_regular.ttf": "bc0abcc660bd8b7ad3000ecb2898a27c58a29a50f7ec81652fa12e75148d09df"
+  },
+  "apkSha256": "d6ad5fbc8b275a8fee34d2a38dfc08b2393586a363b967cf6bc465fc56a91237",
+  "serial": "emulator-5554",
+  "avd": "CityGame_API_24",
+  "api": 24,
+  "dpi": 420,
+  "localeSetting": "en-US",
+  "systemImageLocale": "en-US",
+  "portraitSystemInsetsPx": {
+    "top": 63,
+    "bottom": 126,
+    "left": 0,
+    "right": 0
+  },
+  "captures": [
+    {
+      "file": "main-menu-expert.png",
+      "sha256": "c0f17d53cb99e09d5f4965eed4d418e05c6fbbf7f72fc00e11eb6de12779d13d",
+      "fixture": "ready",
+      "difficulty": 3,
+      "fontScale": 1,
+      "orientation": "portrait",
+      "widthPx": 1080,
+      "heightPx": 1920,
+      "imeVisible": false
+    },
+    {
+      "file": "main-menu-landscape.png",
+      "sha256": "3c0720178c494484702f23084c8b745c3e44e572b9e6b92934534d2e83968dea",
+      "fixture": "ready",
+      "difficulty": 0,
+      "fontScale": 1,
+      "orientation": "landscape",
+      "widthPx": 1920,
+      "heightPx": 1080,
+      "imeVisible": false
+    },
+    {
+      "file": "main-menu-large-font.png",
+      "sha256": "fd7619034db4748130862b8bacb1168955b3c16043a86ae1f34768e889d419a5",
+      "fixture": "ready",
+      "difficulty": 0,
+      "fontScale": 2,
+      "orientation": "portrait",
+      "widthPx": 1080,
+      "heightPx": 1920,
+      "imeVisible": false
+    },
+    {
+      "file": "main-menu-ready.png",
+      "sha256": "87fc21890b95283d3c2b8f43bd44e105d407e469a92948a64ed2786beb95530b",
+      "fixture": "ready",
+      "difficulty": 0,
+      "fontScale": 1,
+      "orientation": "portrait",
+      "widthPx": 1080,
+      "heightPx": 1920,
+      "imeVisible": false
+    },
+    {
+      "file": "main-menu-write-error.png",
+      "sha256": "b6996c57055d5ebb3619d4dc676dd4b96bc2e44ef409d9258a34052901b66594",
+      "fixture": "write-error",
+      "difficulty": 2,
+      "fontScale": 1,
+      "orientation": "portrait",
+      "widthPx": 1080,
+      "heightPx": 1920,
+      "imeVisible": false
+    }
+  ],
+  "launch": "adb -s emulator-5554 shell am start -S -W -n com.example.citygame/.design.MainMenuPrototypeActivity --es fixture ready --ei difficulty 0",
+  "changes": [
+    "Native stateless Compose menu with bundled Russo One",
+    "Local white/black theme and 48dp actions",
+    "Disabled chevrons use opaque blended color"
+  ],
+  "validation": {
+    "uiTests": {
+      "total": 7,
+      "failed": 0,
+      "skipped": 0
+    },
+    "lintErrors": 0,
+    "lintWarnings": 20,
+    "talkBack": "not installed; spoken traversal not tested"
+  },
+  "restore": {
+    "font_scale": null,
+    "system_locales": null,
+    "user_rotation": null,
+    "accelerometer_rotation": 1
+  }
+}

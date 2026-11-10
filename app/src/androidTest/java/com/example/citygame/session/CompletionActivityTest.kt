@@ -97,7 +97,7 @@ class CompletionActivityTest {
             ActivityScenario.launch(MenuTestHost::class.java).use { scenario ->
                 lateinit var model: GameViewModel
                 scenario.onActivity { model = it.model }
-                waitState(model) { it.canStart }; ui.onNodeWithText("Start").performClick()
+                waitState(model) { it.canStart }; ui.onNodeWithText("Старт").performClick()
                 waitState(model) { it.canSubmit }; action(scenario, model, factory)
             }
         } finally { MenuTestHost.factory = null; factory.workers.forEach { it.awaitClosed() } }
