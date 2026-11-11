@@ -29,7 +29,7 @@ class GameScreenRenderingTest {
             .withAcceptedHistory(listOf(start, human, app))
         var state by mutableStateOf(AppSessionState(route = SessionRoute.Game, session = session))
         ui.setContent { CityGameTheme { GameScreen(state, {}, {}, {}, {}) } }
-        ui.onNodeWithText("Очки: ${Long.MAX_VALUE - 10}").assertExists()
+        ui.onNodeWithTag("game-score").assertTextEquals((Long.MAX_VALUE - 10).toString())
         ui.onNodeWithTag("game-history").performScrollToIndex(1)
         val text = ui.onNodeWithTag("move-name-1").fetchSemanticsNode().config[SemanticsProperties.Text].single()
         assertEquals("Астрахан", text.text); assertEquals(7, text.spanStyles.single().start); assertEquals(8, text.spanStyles.single().end)
@@ -40,7 +40,7 @@ class GameScreenRenderingTest {
         ui.onNodeWithText("Вы:").assertDoesNotExist()
         ui.runOnIdle { state = state.copy(game = GamePresentation(message = GameMessage.Rejected(EngineRejection.InvalidMove(RejectionReason.NoMatch)))) }
         ui.onNodeWithText("Сорри, нет такого города(").assertExists()
-        ui.onNodeWithText("Очки: ${Long.MAX_VALUE - 10}").assertExists()
+        ui.onNodeWithTag("game-score").assertTextEquals((Long.MAX_VALUE - 10).toString())
         ui.runOnIdle { state = state.copy(session = session.withAcceptedHistory(session.history.moves, GameResult.AppWon())) }
         ui.onNodeWithText("Игра завершена").assertExists()
         ui.onNodeWithTag("city-input").assertIsEnabled().performTextReplacement("Запрещённая правка")

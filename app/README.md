@@ -970,3 +970,129 @@ lintDebug — 0 ошибок/20 предупреждений. Таблица и 
 исключены. Release не содержит debug-host/фикстуры; шрифт и лицензия проверены
 по содержимому, поскольку AAPT сокращает пути ресурсов. Ручной TalkBack остаётся
 непроверенным из-за отсутствия пакета на AVD.
+
+## Этап 16: прототип игрового экрана
+
+`GamePrototypeActivity` — самостоятельная debug-оболочка: она не создаёт движок,
+БД или ViewModel и не принимает введённые города. Submit/Hint/Clear/Retry/Back/Close
+записываются как различимые UI-события в logcat (`GamePrototype`); только черновик
+редактируется локально. Штатный GameScreen будет подключён после явного утверждения
+снимков с открытой и закрытой клавиатурой. Общий GameContent уже предназначен для
+повторного использования, данные и все команды поступают извне.
+
+Первая итерация использует общую CitiesTopAppBar и локальную MenuDesignTheme:
+Russo One, белый фон, чёрные рамки, подчёркнутый исходный LetterRange, история
+24/30 sp, полный Long-счёт 32/40 sp, сообщения и ввод 18/24 sp. Горизонтальные
+поля 28 dp, вертикальные интервалы 24 dp (Full) и 8 dp (Compact), действия ≥48 dp.
+Чёрный/белый дают контраст 21:1; вспомогательный #626262/белый — 6.10:1.
+
+История содержит все сыгранные имена без авторских подписей и имеет собственную
+прокрутку в конечном двухстрочном окне. Позиция ключуется sessionId и сохраняется
+при recreation; каждый append прокручивает к последнему ходу, изменения черновика,
+подсказки или IME не сбрасывают ручной просмотр. Перенос длинных имён увеличивает
+высоту двух слотов; исходный диапазон выделения не пересчитывается.
+
+Тело измеряет реальные компоненты один раз в одном Layout, сохраняя единственный
+редактор/его InputConnection. Insets потребляются корневым Column, панель закреплена.
+С открытой IME: Compact → CompactWithoutScore → ScrollWithoutScore, выбирается первый
+помещающийся вариант по высоте viewport. Внешний scroll имеет нулевой диапазон, пока
+содержимое помещается. Скрытый score не размещается в layout и не является доступной
+целью. При закрытой IME счёт возвращается; для низкого viewport допускается ScrollWithScore.
+Внешняя прокрутка независима от истории; bringIntoView показывает сфокусированный
+редактор, не вызывая клавиатуру и не захватывая фокус. Поле остаётся enabled в busy,
+но callbacks правки/очистки/подсказки/подтверждения проверяют логические gates.
+Подсказка лишь подставляет название, отправка остаётся отдельным действием.
+
+Запуск из корня проекта (PowerShell):
+
+```powershell
+$env:JAVA_HOME = 'C:\Program Files\Android\Android Studio\jbr'
+$env:ANDROID_HOME = "$env:LOCALAPPDATA\Android\Sdk"
+$env:ANDROID_SERIAL = 'emulator-5554'
+$adb = "$env:ANDROID_HOME\platform-tools\adb.exe"
+.\gradlew.bat :app:assembleDebug
+& $adb -s $env:ANDROID_SERIAL install -r app/build/outputs/apk/debug/app-debug.apk
+& $adb -s $env:ANDROID_SERIAL shell am start -S -W -f 0x10008000 -n com.example.citygame/.design.GamePrototypeActivity --es fixture ready
+```
+
+Фикстуры: ready, long-history, hint, no-match, wrong-letter, busy, retry, long-content.
+Клавиатура открывается нажатием на поле; начального autofocus нет. Флаги NEW_TASK и
+CLEAR_TASK дают чистый запуск фикстуры без восстановления прежнего фокуса Android.
+Если аппаратная
+клавиатура мешает показу IME, временно включить `show_ime_with_hard_keyboard`, сохранив
+и затем восстановив исходное значение. PNG снимаются настоящим screencap/pull в
+`build/design-previews/stage_16/iteration-NNN/`; metadata фиксирует IME и геометрию.
+
+```powershell
+.\gradlew.bat :app:testDebugUnitTest
+.\gradlew.bat :app:connectedDebugAndroidTest '-Pandroid.testInstrumentationRunnerArguments.class=com.example.citygame.design.GamePresentationTest'
+```
+
+Первая демонстрация: 51 модульный тест и 7 новых UI-сценариев прошли, debug APK
+собран, lintDebug — 0 ошибок/20 предупреждений. UI-проверки включают реальные IME,
+покадровый контроль отсутствия hide при hint/submit/busy/reflow, отказ от запрещённых
+правок, явное скрытие и поздние обновления, историю/recreation и измеренные границы
+режимов. Для чистого debug-старта фокус получает пустое полотно, а не редактор;
+после нажатия пользователя фокус остаётся у того же редактора при адаптации.
+Это не новый обработчик Back или игровая логика.
+
+Снимки/metadata первой итерации находятся в `build/design-previews/stage_16/iteration-001/`.
+Настоящая LatinIME на AVD использует английскую раскладку; язык игры русский.
+Контрольные состояния включают fontScale 1.3/2.0 и landscape. При внешнем scroll
+часть истории/сообщения может оказаться выше viewport: прокрутка возвращает её,
+а активный ввод остаётся над IME. На API 24 после смены системного fontScale
+иногда получалась чёрная поверхность IME при HAS_DRAWN; контрольные снимки
+пересняты после повторного открытия настоящей клавиатуры, пиксели не редактировались.
+Ручной TalkBack не проверен: пакет отсутствует, семантика проверена UI-тестами.
+
+Ожидается отзыв пользователя по обоим основным PNG. GameScreen пока использует
+прежний вид; подключение и интеграционные проверки идут после визуального утверждения.
+
+Iteration-002 по правкам пользователя: история 28.8/36 sp (+20%), счёт 44.8/56 sp
+(+40%), текст сообщений и подсказки #626262 (контраст с белым 6.10:1), подтверждение
+квадратное 48×48 dp с прямыми углами. Высота строк увеличена вместе со шрифтом;
+приоритет адаптации и входные gates сохранены. Debug-сборка и все 7 UI-сценариев
+повторно прошли (`build/stage16-iteration002-tests.log`). Снимки этой версии —
+`build/design-previews/stage_16/iteration-002/`. Визуальное утверждение ещё ожидается.
+
+Iteration-003: исходная игровая буква красная (#B3261E), подчёркивание сохраняется.
+Подпись поля постоянно размещается на верхней рамке и использует #626262 как
+сообщения, включая пустое поле без фокуса. Для этого стабильный OutlinedTextField
+имеет отдельную неподвижную надпись на белом фоне; её половина измеренной высоты
+задаёт верхний отступ рамки при любом fontScale. Доступное имя принадлежит редактору,
+декоративная надпись не дублируется в озвучивании. Положение проверено UI-тестами
+до ввода, после заполнения/очистки и при IME; все 7 сценариев прошли
+(`build/stage16-iteration003-tests.log`). PNG/metadata — в `iteration-003/`.
+
+Iteration-004: эффект отдаления истории. Последний принятый город сохраняет
+28.8/36 sp и исходные цвета; предыдущие используют 25.92/32.4 sp (90%), основной
+и красный цвет смешиваются с белым на 10%. Ослабление одинаковое для всех ранних
+ходов и не накапливается. Высота двух слотов и правила прокрутки сохранены.
+Сборка и 7 UI-сценариев прошли (`build/stage16-iteration004-tests.log`).
+Снимки обоих состояний IME и длинной истории — в `iteration-004/`.
+
+Этап 16 подключён после утверждения iteration-004. Эталоны и решение находятся в
+`ui-design/approved/stage_16/`. GameScreen использует тот же GameContent через
+AppSessionState/прежние callbacks, GameHint-токены и единственный BackHandler.
+Сохранены история, Long-score, сообщения, busy/edit/submit/retry gates и выход;
+AppRoot/CompletionDialog/координатор/алгоритмы не изменены. Демонстрационный host
+остаётся отдельным средством разработки и отсутствует в release.
+
+Итог: 51 unit test и 30 уникальных UI-сценариев прошли с целевыми повторами;
+debug/release APK собраны, lintDebug — 0 ошибок/20 предупреждений. В первом прогоне
+один сценарий ввода завершился timeout ожидания, весь набор ввода затем прошёл;
+обнаруженная проблема видимости retry исправлена и перепроверена. Шрифт/лицензия
+и отсутствие debug-классов в release проверены. TalkBack вручную не проверен.
+
+Контрольные снимки в `build/design-previews/stage_16/integrated/` получены через
+настоящие MainActivity/AppRoot/координатор и изолированные тестовые порты, без очистки
+пользовательских записей. Игра с закрытой/открытой IME, меню и таблица совпадают
+со своими эталонами: 0 отличающихся пикселей в области приложения. Отдельный
+GameRealCatalogTest проверяет MainActivity с текущим реальным каталогом.
+
+```powershell
+$env:JAVA_HOME = 'C:\Program Files\Android\Android Studio\jbr'
+$env:ANDROID_SERIAL = 'emulator-5554'
+.\gradlew.bat :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleRelease
+.\gradlew.bat :app:connectedDebugAndroidTest '-Pandroid.testInstrumentationRunnerArguments.class=com.example.citygame.session.GameInputActivityTest,com.example.citygame.session.CompletionActivityTest,com.example.citygame.session.GameScreenRenderingTest,com.example.citygame.session.GameRealCatalogTest,com.example.citygame.design.GamePresentationTest,com.example.citygame.session.GameApprovedSnapshotTest'
+```

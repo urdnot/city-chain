@@ -1,0 +1,97 @@
+package com.example.citygame.session
+
+import android.graphics.Bitmap
+import android.os.ParcelFileDescriptor
+import android.os.SystemClock
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.test.core.app.ActivityScenario
+import androidx.test.platform.app.InstrumentationRegistry
+import com.example.citygame.data.scores.TopTenPolicy
+import com.example.citygame.domain.catalog.CityGameplayData
+import com.example.citygame.domain.engine.*
+import com.example.citygame.domain.model.*
+import kotlinx.coroutines.flow.flowOf
+import org.junit.Assert.*
+import org.junit.Rule
+import org.junit.Test
+import java.io.File
+
+/** Production MainActivity/AppRoot/coordinator wiring, with isolated fixture ports and no user-data writes. */
+class GameApprovedSnapshotTest {
+    @get:Rule val ui = createEmptyComposeRule()
+    private val instrumentation get() = InstrumentationRegistry.getInstrumentation()
+    private fun shell(command: String) = ParcelFileDescriptor.AutoCloseInputStream(
+        instrumentation.uiAutomation.executeShellCommand(command)).bufferedReader().use { it.readText().trim() }
+
+    @Test fun approvedPositionThroughProductionWiring() {
+        val workers = mutableListOf<TrackedWorker>()
+        val scores = object : com.example.citygame.data.scores.HighScoresRepository by TestScores {
+            override val topTen = flowOf(TopTenPolicy.starters)
+            override suspend fun readTopTen() = TopTenPolicy.starters
+        }
+        var starts = 0
+        val runtime = GameRuntimeFactory { settings, _ -> object : GameRuntime {
+            override val config = SessionConfig(settings.language, settings.difficulty, "snapshot-rules", "snapshot-catalog")
+            override fun readGameplay(cityIds: List<String>, cancellation: OperationCancellation): List<CityGameplayData> = error("Snapshot must not query catalog")
+            override fun execute(command: EngineCommand, cancellation: OperationCancellation): EngineResult {
+                check(command is EngineCommand.Start)
+                starts++
+                fun move(id: String, name: String, player: Player, letter: Char, points: Long = 0) = Move(player,
+                    City(id, mapOf(GameLanguage.Russian to CityNames(name))), GameLanguage.Russian, letter,
+                    LetterRange(name.lastIndex, name.length), points)
+                val accepted = listOf(move("k", "Киев", Player.App, 'в'), move("v", "Волгоград", Player.Human, 'д', 1000), move("d", "Днепр", Player.App, 'р'))
+                return EngineResult.AlreadyApplied(GameSession.newGame(command.header.sessionId, config).withAcceptedHistory(accepted))
+            }
+            override fun close() = Unit
+        } }
+        MenuTestHost.factory = object : ViewModelProvider.Factory {
+            override fun <T : ViewModel> create(modelClass: Class<T>): T {
+                val worker = TrackedWorker().also(workers::add)
+                @Suppress("UNCHECKED_CAST")
+                return GameViewModel { GameCoordinator(it, TestSettings, scores, runtime, worker) } as T
+            }
+        }
+        val previous = shell("settings get secure show_ime_with_hard_keyboard")
+        try {
+            shell("settings put secure show_ime_with_hard_keyboard 1")
+            ActivityScenario.launch(MenuTestHost::class.java).use { scenario ->
+                lateinit var model: GameViewModel
+                scenario.onActivity { model = it.model }
+                ui.waitUntil(20000) { model.state.value.canStart }
+                fun capture(name: String) {
+                    ui.waitForIdle(); instrumentation.waitForIdleSync(); SystemClock.sleep(300)
+                    val dir = File(instrumentation.targetContext.getExternalFilesDir(null), "stage16-integrated").apply { mkdirs() }
+                    val file = File(dir, "$name.png")
+                    file.outputStream().use { instrumentation.uiAutomation.takeScreenshot().compress(Bitmap.CompressFormat.PNG, 100, it) }
+                    // UTP uninstalls the test app afterwards; preserve only these generated captures.
+                    shell("mkdir -p /data/local/tmp/stage16-integrated")
+                    shell("cp ${file.absolutePath} /data/local/tmp/stage16-integrated/$name.png")
+                }
+                capture("menu-ready")
+                ui.onNodeWithText("Рекорды").performClick()
+                ui.onNodeWithTag("scores-list").assertExists()
+                capture("scores-ready")
+                ui.onNodeWithContentDescription("В главное меню").performClick()
+                ui.onNodeWithText("Старт").performClick()
+                ui.waitUntil(20000) { model.state.value.canSubmit }
+                ui.onNodeWithTag("move-name-2").assertTextEquals("Днепр")
+                ui.onNodeWithTag("game-score").assertTextEquals("1000")
+                capture("game-ime-closed")
+                ui.onNodeWithTag("city-input").performClick()
+                ui.waitUntil(10000) { ui.onNodeWithTag("game-body").fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsProperties.StateDescription] == "Compact" }
+                ui.onNodeWithTag("city-input").assertIsFocused()
+                capture("game-ime-open")
+                assertEquals(1, starts)
+                assertEquals(3, model.state.value.session!!.history.moves.size)
+                assertEquals(1000L, model.state.value.session!!.humanScore)
+            }
+        } finally {
+            shell(if (previous == "null") "settings delete secure show_ime_with_hard_keyboard" else "settings put secure show_ime_with_hard_keyboard $previous")
+            MenuTestHost.factory = null
+            workers.forEach { it.awaitClosed() }
+        }
+    }
+}

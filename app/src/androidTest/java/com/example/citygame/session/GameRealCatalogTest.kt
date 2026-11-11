@@ -74,7 +74,7 @@ class GameRealCatalogTest {
             assertEquals(input.candidate.cityId, snapshot.history.moves[1].cityId)
             assertEquals(Player.Human, snapshot.history.moves[1].player); assertEquals(Player.App, snapshot.history.moves[2].player)
             assertEquals(PlayerScoreCalculator.calculatePoints(input.rank), snapshot.humanScore)
-            ui.onNodeWithText("Очки: ${snapshot.humanScore}").assertExists()
+            ui.onNodeWithTag("game-score").assertTextEquals(snapshot.humanScore.toString())
             ui.onNodeWithText("Молодец!").assertExists()
             ui.onNodeWithTag("game-history").performScrollToIndex(0)
             ui.onNodeWithTag("move-0").assertIsDisplayed()
