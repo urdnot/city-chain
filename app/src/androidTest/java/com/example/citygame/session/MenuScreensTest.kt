@@ -74,15 +74,15 @@ class MenuScreensTest {
             state = state.copy(highScores = SourceState.Ready(TopTenPolicy.starters)) }
         TopTenPolicy.starters.forEachIndexed { index, row ->
             ui.onNodeWithTag("scores-list").performScrollToIndex(index)
-            ui.onNodeWithTag("score-$index").assert(hasAnyDescendant(hasText("${index + 1}. ${row.playerName}")))
+            ui.onNodeWithTag("score-$index").assert(hasText("${index + 1}.")).assert(hasText(row.playerName))
             ui.onNodeWithText(row.score.toString()).assertExists()
         }
         val rows = listOf(HighScore("SAME", 5), HighScore("SAME", 5), HighScore("LONG", Long.MAX_VALUE)) + TopTenPolicy.starters.take(7)
         ui.runOnIdle { state = state.copy(highScores = SourceState.Ready(rows)) }
         rows.forEachIndexed { index, row ->
             ui.onNodeWithTag("scores-list").performScrollToIndex(index)
-            ui.onNodeWithTag("score-$index").assert(hasAnyDescendant(hasText("${index + 1}. ${row.playerName}")))
-            ui.onNodeWithTag("score-$index").assert(hasAnyDescendant(hasText(row.score.toString())))
+            ui.onNodeWithTag("score-$index").assert(hasText("${index + 1}.")).assert(hasText(row.playerName))
+            ui.onNodeWithTag("score-$index").assert(hasText(row.score.toString()))
         }
     }
 }

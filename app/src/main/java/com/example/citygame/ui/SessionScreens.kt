@@ -2,19 +2,18 @@ package com.example.citygame.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.example.citygame.domain.model.Difficulty
 import com.example.citygame.session.*
 import com.example.citygame.ui.menu.*
+import com.example.citygame.ui.scores.HighScoresContent
+import com.example.citygame.ui.scores.HighScoresUiState
 
 fun Difficulty.label(): String = when (this) {
     Difficulty.Easy -> "Легкая"
@@ -75,23 +74,12 @@ fun MenuScreen(
 
 @Composable
 fun HighScoresScreen(state: AppSessionState, onBack: () -> Unit, onClose: () -> Unit, onRetry: () -> Unit) {
-    Scaffold(modifier = Modifier.safeDrawingPadding(), topBar = { ScreenBar("TOP 10", onClose, onBack) }) { padding ->
-        when (val scores = state.highScores) {
-            SourceState.Loading -> Text("Загрузка рекордов…", Modifier.padding(padding).padding(16.dp))
-            is SourceState.Error -> Column(Modifier.padding(padding).padding(16.dp)) {
-                Text("Не удалось прочитать рекорды")
-                Button(onClick = onRetry) { Text("Повторить чтение рекордов") }
-            }
-            is SourceState.Ready -> LazyColumn(Modifier.fillMaxSize().padding(padding).testTag("scores-list")) {
-                itemsIndexed(scores.value) { index, score ->
-                    Row(Modifier.fillMaxWidth().testTag("score-$index").padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("${index + 1}. ${score.playerName}")
-                        Text(score.score.toString())
-                    }
-                }
-            }
-        }
+    val scores = when (val source = state.highScores) {
+        SourceState.Loading -> HighScoresUiState.Loading
+        is SourceState.Error -> HighScoresUiState.Error
+        is SourceState.Ready -> HighScoresUiState.Ready(source.value)
     }
+    MenuDesignTheme { HighScoresContent(scores, onBack, onClose, onRetry) }
 }
 
 @Composable

@@ -885,3 +885,88 @@ Ready-снимке совпадает с утверждённым эталоно
 часы и панель навигации исключены. Проверка сообщения ошибки обнаружила сдвиг
 кнопок: исправлен layout, исходная регрессионная проверка сохранена и проходит.
 Код остальных экранов и координатора не менялся. Debug-host отсутствует в release.
+
+## Этап 15: прототип таблицы рекордов
+
+Пользователь утвердил iteration-001; штатный HighScoresScreen подключён к тому же
+HighScoresContent. Изолированный debug HighScoresPrototypeActivity сохранён для
+дальнейших визуальных проверок и не входит в release.
+HighScoresContent получает готовый снимок Loading/Error/Ready и callbacks; не
+сортирует, не отсекает записи, не объединяет дубли и не вызывает хранилища.
+Прототип использует существующие MenuDesignTheme и локальный Russo One.
+
+Общая CitiesTopAppBar выделена из меню с сохранением его размеров/семантики:
+для рекордов добавлена стрелка «В главное меню», для меню стрелки по-прежнему нет.
+Игра, диалоги, координатор и штатное чтение/сохранение рекордов не менялись.
+Исходные параметры списка: поля 28 dp, вертикальные поля 24 dp, строки минимум
+48 dp, имя/очки 20/26 sp, место 14/20 sp. В узком режиме имя и полные очки
+располагаются на отдельных строках; увеличенный текст не заменяется многоточием.
+
+Запуск из корня проекта, PowerShell:
+
+```powershell
+$env:JAVA_HOME = 'C:\Program Files\Android\Android Studio\jbr'
+$env:Path = "$env:JAVA_HOME\bin;$env:Path"
+$adb = "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe"
+$env:ANDROID_SERIAL = 'emulator-5554' # выбрать фактический serial
+.\gradlew.bat :app:assembleDebug
+& $adb -s emulator-5554 install -r app/build/outputs/apk/debug/app-debug.apk
+& $adb -s emulator-5554 shell am start -S -W -n com.example.citygame/.design.HighScoresPrototypeActivity --es fixture ready
+```
+
+Фикстуры: `ready` (10 starters), `duplicates`, `extreme` (12 букв и Long.MAX_VALUE),
+`loading`, `error`, `updated`. Выбираются extra `fixture` при новом запуске.
+Retry локально показывает Loading, затем Ready; стрелка/крестик закрывают host
+и логируют разные события Back/Close с тегом HighScoresPrototype. Репозиторий,
+ViewModel, каталог и движок не создаются; реальные пользовательские данные не меняются.
+
+Проверки прототипа и сохранения утверждённого меню:
+
+```powershell
+.\gradlew.bat :app:connectedDebugAndroidTest '-Pandroid.testInstrumentationRunnerArguments.class=com.example.citygame.design.HighScoresPresentationTest,com.example.citygame.design.MainMenuPresentationTest'
+```
+
+Снимки: `build/design-previews/stage_15/iteration-001/` в корне проекта, рядом
+metadata.json с fixture, hash источника/APK, AVD/API/serial, px/dpi/fontScale,
+locale/orientation/insets/IME и командой запуска. Новые review — новые номера
+итераций; утверждённый PNG позднее сохраняется в ui-design/approved/stage_15.
+PNG получать через `adb shell screencap -p /sdcard/stage15.png` и `adb pull`,
+не через текстовый конвейер PowerShell. Временные параметры AVD после проверки
+возвращаются к исходным. Политика Back/реальная Room-доска проверяются при подключении,
+не имитируются внутри прототипа. Эталон и решение пользователя находятся в
+`ui-design/approved/stage_15/` в корне проекта.
+
+Первая итерация: 8 новых UI-тестов таблицы и 7 UI-тестов меню прошли;
+debug/release APK собраны, lintDebug — 0 ошибок/20 предупреждений.
+В области приложения меню после выделения общей панели совпало с эталоном
+этапа 14 (0 отличающихся пикселей). Контрольные PNG включают fontScale 1.3/2.0,
+Long.MAX_VALUE и landscape с прокруткой к последней строке. Все параметры
+эмулятора после проверки восстановлены. TalkBack на AVD не установлен:
+ручное озвучивание не проверено, семантика проверена инструментально.
+
+Штатная таблица использует AppSessionState.highScores и прежние callbacks,
+ScoresBackHandler не дублируется. Стрелка и Back без IME возвращают меню,
+крестик закрывает Activity без диалога; первый Back при IME только скрывает её.
+Loading/Error/retry и обновления отражают настоящий источник, UI не вызывает
+qualifies/save, не сортирует и не дублирует владение доской.
+
+Проверки подключённого экрана:
+
+```powershell
+.\gradlew.bat :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleRelease
+.\gradlew.bat :app:connectedDebugAndroidTest '-Pandroid.testInstrumentationRunnerArguments.class=com.example.citygame.session.MenuScreensTest,com.example.citygame.session.MenuActivityTest,com.example.citygame.design.HighScoresPresentationTest,com.example.citygame.design.MainMenuPresentationTest'
+```
+
+Контрольные снимки штатной таблицы — в `build/design-previews/stage_15/integrated/`.
+Для сравнения сохраняются одинаковые данные и параметры; пользовательские записи
+ради эталона не очищаются. При других реальных данных использовать отдельно
+обозначенную тестовую базу для сравнения и smoke MainActivity с фактической доской.
+
+Подключение завершено: 50 unit tests и все 26 уникальных UI-сценариев проверены
+успешно (один сценарий Room повторён после замены устаревшего текстового поиска
+на проверку места/имени/очков объединённой строки). Debug/release APK собраны,
+lintDebug — 0 ошибок/20 предупреждений. Таблица и меню в области приложения
+совпадают с утверждёнными эталонами: 0 отличающихся пикселей, системные панели
+исключены. Release не содержит debug-host/фикстуры; шрифт и лицензия проверены
+по содержимому, поскольку AAPT сокращает пути ресурсов. Ручной TalkBack остаётся
+непроверенным из-за отсутствия пакета на AVD.

@@ -1,0 +1,155 @@
+{
+  "iteration": 1,
+  "approval": "awaiting-user-review",
+  "createdAt": "2026-11-11T14:47:41.895Z",
+  "reference": {
+    "path": "ui-design/score-screen.jpg",
+    "sha256": "3543d5e2bafbfc9f55c8cc8d42e97839c3a791ab54765da9ca003df881b62fc0"
+  },
+  "styleReference": {
+    "path": "ui-design/approved/stage_14/main-menu-ready.png",
+    "sha256": "87fc21890b95283d3c2b8f43bd44e105d407e469a92948a64ed2786beb95530b"
+  },
+  "revision": "8a5b2387ce132e6adf4e7bc2f9a491a1555c30a5",
+  "workingTreeDirty": true,
+  "sourceSha256": {
+    "app/src/main/java/com/example/citygame/ui/components/CitiesTopAppBar.kt": "5b60d88dd1d371510d401d701d60cdb938ef481fa93adcadba21e4351755aec8",
+    "app/src/main/java/com/example/citygame/ui/scores/HighScoresContent.kt": "75f45315658e0311abba202216791f6382c53759d719c20b607191d7c94c2cb5",
+    "app/src/debug/java/com/example/citygame/design/HighScoresPrototypeActivity.kt": "cd3a89bc317838bb5c3e3ff7136e5870d16b7cda3e93fa844fa9109960993d62"
+  },
+  "apkSha256": "c691c099114ad36746c55b497c1c501364b2e8c9d643e9bc484f9e19a513f089",
+  "serial": "emulator-5554",
+  "avd": "CityGame_API_24",
+  "api": 24,
+  "dpi": 420,
+  "localeSetting": "en-US",
+  "systemImageLocale": "en-US",
+  "portraitSystemInsetsPx": {
+    "top": 63,
+    "bottom": 126
+  },
+  "launch": "adb -s emulator-5554 shell am start -S -W -n com.example.citygame/.design.HighScoresPrototypeActivity --es fixture ready",
+  "snapshots": [
+    {
+      "file": "menu-regression.png",
+      "fixture": "ready",
+      "fontScale": 1,
+      "orientation": "portrait",
+      "widthPx": 1080,
+      "heightPx": 1920,
+      "imeVisible": false
+    },
+    {
+      "file": "high-scores-ready.png",
+      "fixture": "ready",
+      "fontScale": 1,
+      "orientation": "portrait",
+      "widthPx": 1080,
+      "heightPx": 1920,
+      "imeVisible": false
+    },
+    {
+      "file": "high-scores-loading.png",
+      "fixture": "loading",
+      "fontScale": 1,
+      "orientation": "portrait",
+      "widthPx": 1080,
+      "heightPx": 1920,
+      "imeVisible": false
+    },
+    {
+      "file": "high-scores-error.png",
+      "fixture": "error",
+      "fontScale": 1,
+      "orientation": "portrait",
+      "widthPx": 1080,
+      "heightPx": 1920,
+      "imeVisible": false
+    },
+    {
+      "file": "high-scores-duplicates.png",
+      "fixture": "duplicates",
+      "fontScale": 1,
+      "orientation": "portrait",
+      "widthPx": 1080,
+      "heightPx": 1920,
+      "imeVisible": false
+    },
+    {
+      "file": "high-scores-extreme.png",
+      "fixture": "extreme",
+      "fontScale": 1,
+      "orientation": "portrait",
+      "widthPx": 1080,
+      "heightPx": 1920,
+      "imeVisible": false
+    },
+    {
+      "file": "high-scores-updated.png",
+      "fixture": "updated",
+      "fontScale": 1,
+      "orientation": "portrait",
+      "widthPx": 1080,
+      "heightPx": 1920,
+      "imeVisible": false
+    },
+    {
+      "file": "high-scores-font-1.3.png",
+      "fixture": "ready",
+      "fontScale": 1.3,
+      "orientation": "portrait",
+      "widthPx": 1080,
+      "heightPx": 1920,
+      "imeVisible": false
+    },
+    {
+      "file": "high-scores-font-2.png",
+      "fixture": "ready",
+      "fontScale": 2,
+      "orientation": "portrait",
+      "widthPx": 1080,
+      "heightPx": 1920,
+      "imeVisible": false
+    },
+    {
+      "file": "high-scores-extreme-font-2.png",
+      "fixture": "extreme",
+      "fontScale": 2,
+      "orientation": "portrait",
+      "widthPx": 1080,
+      "heightPx": 1920,
+      "imeVisible": false
+    },
+    {
+      "file": "high-scores-landscape.png",
+      "fixture": "ready",
+      "fontScale": 1,
+      "orientation": "landscape",
+      "widthPx": 1920,
+      "heightPx": 1080,
+      "imeVisible": false
+    },
+    {
+      "file": "high-scores-landscape-bottom.png",
+      "fixture": "ready",
+      "fontScale": 1,
+      "orientation": "landscape",
+      "widthPx": 1920,
+      "heightPx": 1080,
+      "imeVisible": false
+    }
+  ],
+  "changes": [
+    "Native score table using existing Russo One and light theme",
+    "Shared bar extracted without changing menu appearance",
+    "Adaptive rows keep complete Long values and duplicate records"
+  ],
+  "validation": {
+    "highScoresTests": 8,
+    "menuTests": 7,
+    "talkBack": "not installed; spoken traversal not tested",
+    "lintErrors": 0,
+    "lintWarnings": 20,
+    "menuContentPixelDifferences": 0
+  }
+}

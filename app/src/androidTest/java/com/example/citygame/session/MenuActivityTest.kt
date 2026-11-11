@@ -106,7 +106,7 @@ class MenuActivityTest {
                 }
                 ui.onNodeWithText("Рекорды").performClick(); waitState(original) { it.route == SessionRoute.Scores }
                 scenario.recreate(); assertSame(original, model(scenario))
-                ui.onNodeWithText("TOP 10").assertExists()
+                ui.onNodeWithText("Рекорды").assertExists()
                 ui.onNodeWithContentDescription("В главное меню").performClick(); waitState(original) { it.canStart }
                 val oldToken = original.state.value.menuContext
                 ui.onNodeWithText("Старт").performClick()
@@ -254,10 +254,10 @@ class MenuActivityTest {
                     runBlocking { assertEquals(Difficulty.Expert, firstSettings.read().difficulty) }
                     ui.onNodeWithText("Рекорды").performClick()
                     waitState(model) { it.route == SessionRoute.Scores && it.highScores is SourceState.Ready }
-                    ui.onNodeWithText("1. ACE").assertExists()
+                    ui.onNodeWithTag("score-0").assert(hasText("1.")).assert(hasText("ACE")).assert(hasText("3500"))
                     runBlocking { assertEquals(SaveScoreResult.Saved, scores.save("REAL", 4000)) }
                     waitState(model) { (it.highScores as? SourceState.Ready)?.value?.firstOrNull()?.playerName == "REAL" }
-                    ui.onNodeWithText("1. REAL").assertExists()
+                    ui.onNodeWithTag("score-0").assert(hasText("1.")).assert(hasText("REAL")).assert(hasText("4000"))
                 }
             } finally { runBlocking { firstJob.cancelAndJoin() }; firstDb.close() }
 
@@ -270,7 +270,7 @@ class MenuActivityTest {
                     assertEquals(Difficulty.Expert, model.state.value.displayedSettings!!.difficulty)
                     ui.onNodeWithText("Рекорды").performClick()
                     waitState(model) { it.highScores is SourceState.Ready && it.route == SessionRoute.Scores }
-                    ui.onNodeWithText("1. REAL").assertExists()
+                    ui.onNodeWithTag("score-0").assert(hasText("1.")).assert(hasText("REAL")).assert(hasText("4000"))
                 }
             } finally { runBlocking { secondJob.cancelAndJoin() }; secondDb.close() }
         } finally {

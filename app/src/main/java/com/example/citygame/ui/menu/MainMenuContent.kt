@@ -2,7 +2,6 @@ package com.example.citygame.ui.menu
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -13,8 +12,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.testTag
@@ -23,6 +20,7 @@ import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.constrainHeight
 import kotlin.math.roundToInt
+import com.example.citygame.ui.components.CitiesTopAppBar
 
 internal enum class MenuRetry { ReadSettings, WriteSettings, Start }
 internal data class MenuNotice(val text: String, val retry: MenuRetry? = null, val retryLabel: String = "Повторить", val retryEnabled: Boolean = true)
@@ -48,28 +46,7 @@ internal fun MainMenuContent(
     Scaffold(
         modifier = modifier.fillMaxSize().safeDrawingPadding(),
         containerColor = MaterialTheme.colorScheme.background,
-        topBar = {
-            Column {
-                CenterAlignedTopAppBar(
-                    title = { Text("Города", style = MaterialTheme.typography.titleLarge,
-                        modifier = Modifier.semantics { heading() }) },
-                    actions = {
-                        IconButton(onClick = onClose, modifier = Modifier.size(48.dp)
-                            .semantics { contentDescription = "Закрыть приложение" }) {
-                            val color = MaterialTheme.colorScheme.onSurface
-                            Canvas(Modifier.size(16.dp)) {
-                                drawLine(color, Offset(2.dp.toPx(), 2.dp.toPx()), Offset(size.width - 2.dp.toPx(), size.height - 2.dp.toPx()), 1.6.dp.toPx(), StrokeCap.Square)
-                                drawLine(color, Offset(size.width - 2.dp.toPx(), 2.dp.toPx()), Offset(2.dp.toPx(), size.height - 2.dp.toPx()), 1.6.dp.toPx(), StrokeCap.Square)
-                            }
-                        }
-                    },
-                    colors = TopAppBarDefaults.centerAlignedTopAppBarColors(containerColor = MaterialTheme.colorScheme.surface),
-                    windowInsets = WindowInsets(0, 0, 0, 0),
-                )
-                Box(Modifier.fillMaxWidth().height(1.dp).background(Brush.horizontalGradient(
-                    listOf(MaterialTheme.colorScheme.surface, Color(0xFFD0D0D0), MaterialTheme.colorScheme.surface))))
-            }
-        },
+        topBar = { CitiesTopAppBar("Города", onClose) },
     ) { padding ->
         BoxWithConstraints(Modifier.fillMaxSize().padding(padding)) {
             val availableHeight = maxHeight

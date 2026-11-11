@@ -1,0 +1,145 @@
+package com.example.citygame.design
+
+import android.content.Intent
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
+import androidx.test.core.app.ActivityScenario
+import androidx.test.platform.app.InstrumentationRegistry
+import com.example.citygame.data.scores.HighScore
+import com.example.citygame.ui.menu.MenuDesignTheme
+import com.example.citygame.ui.scores.*
+import org.junit.Assert.*
+import org.junit.Rule
+import org.junit.Test
+
+class HighScoresPresentationTest {
+    @get:Rule val ui = createEmptyComposeRule()
+
+    private fun withHost(fixture: String = "ready", block: (ActivityScenario<HighScoresPrototypeActivity>) -> Unit) {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        ActivityScenario.launch<HighScoresPrototypeActivity>(Intent(context, HighScoresPrototypeActivity::class.java)
+            .putExtra("fixture", fixture)).use { scenario ->
+            ui.onNodeWithText("Рекорды").assertExists()
+            block(scenario)
+        }
+    }
+
+    private fun node(tag: String) = ui.onNodeWithTag(tag, useUnmergedTree = true)
+
+    @Test fun tenRowsFitAndColumnsAlign() = withHost { _ ->
+        val names = (0..9).map { node("score-name-$it").assertIsDisplayed().fetchSemanticsNode().boundsInRoot }
+        val scores = (0..9).map { node("score-value-$it").assertIsDisplayed().fetchSemanticsNode().boundsInRoot }
+        names.forEach { assertEquals(names[0].left, it.left, .5f) }
+        scores.forEach { assertEquals(scores[0].right, it.right, .5f) }
+        names.zipWithNext().forEach { (a,b) -> assertTrue(a.bottom < b.top) }
+        names.zip(scores).forEach { (a,b) -> assertTrue(a.right <= b.left) }
+        ui.onNodeWithTag("scores-list").assert(SemanticsMatcher("All baseline rows fit") {
+            it.config[SemanticsProperties.VerticalScrollAxisRange].maxValue() == 0f
+        })
+    }
+
+    @Test fun duplicateRowsAreSeparateAndSnapshotsKeepSourceOrder() = withHost("duplicates") { scenario ->
+        node("score-name-0").assertTextEquals("SAME")
+        node("score-name-1").assertTextEquals("SAME")
+        node("score-place-0").assertTextEquals("1.")
+        node("score-place-1").assertTextEquals("2.")
+        val rows = listOf(HighScore("LOW", 1), HighScore("HIGH", Long.MAX_VALUE), HighScore("LOW", 1))
+        scenario.onActivity { it.setContent {
+            MenuDesignTheme { HighScoresContent(HighScoresUiState.Ready(rows), {}, {}, {}) }
+        } }
+        node("score-name-0").assertTextEquals("LOW")
+        node("score-value-1").assertTextEquals(Long.MAX_VALUE.toString())
+        node("score-name-2").assertTextEquals("LOW")
+        node("score-3").assertDoesNotExist()
+    }
+
+    @Test fun errorAndLoadingAreExplicitAndRetryIsLocal() = withHost("error") { scenario ->
+        ui.onNodeWithText("Не удалось прочитать рекорды").assertExists()
+        ui.onNodeWithTag("scores-list").assertDoesNotExist()
+        ui.onNodeWithText("Повторить чтение рекордов").assertHeightIsAtLeast(48.dp).performClick()
+        ui.waitUntil(5000) { ui.onAllNodesWithTag("scores-list").fetchSemanticsNodes().isNotEmpty() }
+        node("score-name-0").assertTextEquals("ACE")
+        scenario.onActivity { assertEquals("Retry", it.lastEvent) }
+    }
+
+    @Test fun loadingHasNavigationWithoutAFakeBoard() = withHost("loading") { _ ->
+        ui.onNodeWithText("Загрузка рекордов…").assertExists()
+        ui.onNodeWithTag("scores-list").assertDoesNotExist()
+        ui.onNodeWithContentDescription("В главное меню").assertIsEnabled()
+        ui.onNodeWithContentDescription("Закрыть приложение").assertIsEnabled()
+    }
+
+    @Test fun headerAndRowsHaveAccessibleSemantics() = withHost { _ ->
+        ui.onNodeWithText("Рекорды").assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
+        for (description in listOf("В главное меню", "Закрыть приложение")) {
+            ui.onNodeWithContentDescription(description).assertWidthIsAtLeast(48.dp).assertHeightIsAtLeast(48.dp)
+        }
+        ui.onNodeWithTag("score-0").assert(hasText("1.")).assert(hasText("ACE")).assert(hasText("3500"))
+            .assert(SemanticsMatcher.keyNotDefined(SemanticsActions.OnClick))
+    }
+
+    @Test fun backAndCloseHaveDistinctEvents() {
+        for ((description, event) in listOf("В главное меню" to "Back", "Закрыть приложение" to "Close")) {
+            withHost { scenario ->
+                lateinit var host: HighScoresPrototypeActivity
+                scenario.onActivity { host = it }
+                ui.onNodeWithContentDescription(description).performClick()
+                ui.waitUntil(5000) { host.isFinishing }
+                assertEquals(event, host.lastEvent)
+            }
+        }
+    }
+
+    @Test fun largeFontPreservesFullExtremeValuesAndLastRow() = withHost { scenario ->
+        for (scale in listOf(1.3f, 2f)) {
+            scenario.onActivity { activity -> activity.setContent {
+                val density = LocalDensity.current.density
+                CompositionLocalProvider(LocalDensity provides Density(density, scale)) {
+                    MenuDesignTheme { HighScoresContent(HighScoresFixtures.state("extreme"), {}, {}, {}) }
+                }
+            } }
+            // A new font scale preserves LazyColumn's scroll position; inspect the first row explicitly.
+            ui.onNodeWithTag("scores-list").performScrollToIndex(0)
+            node("score-name-0").assertTextEquals("WWWWWWWWWWWW")
+            node("score-value-0").assertTextEquals(Long.MAX_VALUE.toString())
+            for (tag in listOf("score-name-0", "score-value-0")) {
+                val layouts = mutableListOf<TextLayoutResult>()
+                node(tag).performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+                assertTrue(layouts.isNotEmpty())
+                assertFalse("Clipped $tag at $scale", layouts.single().hasVisualOverflow)
+            }
+            val name = node("score-name-0").fetchSemanticsNode().boundsInRoot
+            val value = node("score-value-0").fetchSemanticsNode().boundsInRoot
+            assertTrue(name.bottom <= value.top)
+            ui.onNodeWithTag("scores-list").performScrollToIndex(9)
+            node("score-9").assertIsDisplayed()
+            ui.onNodeWithContentDescription("В главное меню").assertIsDisplayed()
+        }
+    }
+
+    @Test fun smallHeightAllowsScrollingWithoutMovingAppBar() = withHost { scenario ->
+        scenario.onActivity { activity -> activity.setContent {
+            MenuDesignTheme {
+                Box(Modifier.fillMaxWidth().height(300.dp)) {
+                    HighScoresContent(HighScoresFixtures.state("ready"), {}, {}, {})
+                }
+            }
+        } }
+        val top = ui.onNodeWithContentDescription("В главное меню").fetchSemanticsNode().boundsInRoot
+        ui.onNodeWithTag("scores-list").performScrollToIndex(9)
+        node("score-9").assertIsDisplayed()
+        assertEquals(top, ui.onNodeWithContentDescription("В главное меню").fetchSemanticsNode().boundsInRoot)
+    }
+}
