@@ -27,14 +27,15 @@ import kotlinx.coroutines.flow.MutableStateFlow
 internal class PreviewImeCache : ImeLayoutCachePort {
     override val imeCache = MutableStateFlow(ImeCacheState(ready = true))
     val writes = mutableListOf<ImeLayoutCache>()
-    override fun observeImeHeight(heightPx: Int, successfulBase: Boolean) {
-        val next = ImeLayoutCache(heightPx, if (successfulBase) heightPx else imeCache.value.heights.baseAvailableHeightPx)
+    override fun observeImeHeight(heightPx: Int, acceptedBaseHeightPx: Int?) {
+        val next = ImeLayoutCache(heightPx, acceptedBaseHeightPx ?: imeCache.value.heights.baseAvailableHeightPx)
         if (next != imeCache.value.heights) { writes.add(next); imeCache.value = ImeCacheState(true, next) }
     }
 }
 internal class ResizeFixtureModel : ViewModel() {
     val cache = PreviewImeCache()
-    val controller = ImeResizeController(cache)
+    val controller = StableImeController(cache)
+    val frames = mutableListOf<ImeFrame>()
 }
 
 /** Static presentation fixtures, not a second game engine. Test owners may replace snapshots. */
@@ -67,6 +68,7 @@ class GamePrototypeActivity : ComponentActivity() {
     internal var resizeModel: ResizeFixtureModel? = null
     internal var resizeIme by mutableStateOf<Boolean?>(null)
     internal var resizeHeightPx by mutableStateOf<Int?>(null)
+    internal var motionOverride by mutableStateOf<ImeMotion?>(null)
     internal var snapshot by mutableStateOf(GameFixtures.state("ready"))
     internal var historyFrame: HistoryFrame? = null
     internal var editorFlags: Pair<Int, Int>? = null
@@ -88,6 +90,9 @@ class GamePrototypeActivity : ComponentActivity() {
         snapshot = GameFixtures.state(intent.getStringExtra("fixture") ?: "ready")
         run {
             resizeModel = ViewModelProvider(this)[ResizeFixtureModel::class.java]
+            if (intent.getBooleanExtra("recordFrames", false)) {
+                resizeModel!!.controller.onFrame = { resizeModel!!.frames.add(it) }
+            }
             if (savedInstanceState == null) {
                 val base = intent.getIntExtra("baseHeight", 0).takeIf { it > 0 }
                 resizeModel!!.cache.imeCache.value = ImeCacheState(true, ImeLayoutCache(base, base))
@@ -118,7 +123,8 @@ class GamePrototypeActivity : ComponentActivity() {
                 onRetry = { event("Retry") }, onBack = { event("Back") }, onClose = { event("Close") },
                 onHistoryFrame = { historyFrame = it; Log.i("GameCorrectionHistory", it.toString()) },
                 onEditorInfo = { inputType, options -> editorFlags = inputType to options; Log.i("GameCorrectionInput", "inputType=$inputType imeOptions=$options") },
-                resize = resizeModel?.controller, resizeViewportPx = resizeHeightPx, imeOverride = resizeIme)
+                resize = resizeModel?.controller, resizeViewportPx = resizeHeightPx, imeOverride = resizeIme,
+                motionOverride = motionOverride)
             }
         }
     }

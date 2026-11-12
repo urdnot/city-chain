@@ -28,7 +28,7 @@ private fun EngineRejection.message(): String = when (this) {
 /** Maps the live session to the approved presentation without owning commands or data. */
 @Composable
 internal fun GameScreen(state: AppSessionState, onDraft: (String) -> Unit, onSubmit: () -> Unit, onHint: (GameHint) -> Unit, onRetry: () -> Unit,
-    onExit: (ExitTarget) -> Unit = {}, resize: ImeResizeController? = null) {
+    onExit: (ExitTarget) -> Unit = {}, resize: StableImeController? = null) {
     val session = state.session ?: return
     val imeVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
     BackHandler(enabled = !imeVisible && state.completion == null) { onExit(ExitTarget.Menu) }

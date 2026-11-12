@@ -45,7 +45,7 @@ class ImeCacheIntegrationTest {
             val first = owner()
             runBlocking { first.read(); first.setDifficulty(Difficulty.Hard) }
             // Controlled successful A, then genuine keyboard B through the production screen.
-            first.observeImeHeight(1000, true)
+            first.observeImeHeight(1000, 1000)
             ui.waitUntil(10000) { !first.imeCache.value.pending }
             MenuTestHost.factory = factory(first)
             var initialBounds: androidx.compose.ui.geometry.Rect? = null
@@ -60,7 +60,7 @@ class ImeCacheIntegrationTest {
                 val token = model.state.value.actionToken
                 val session = model.state.value.session
                 ui.onNodeWithTag("city-input").performClick()
-                ui.waitUntil(10000) { first.imeCache.value.heights.imeAvailableHeightPx == 785 && !first.imeCache.value.pending }
+                ui.waitUntil(10000) { first.imeCache.value.heights.imeAvailableHeightPx.let { it != null && it < 1000 } && !first.imeCache.value.pending }
                 assertEquals(1000, first.imeCache.value.heights.baseAvailableHeightPx)
                 assertEquals(token, model.state.value.actionToken); assertSame(session, model.state.value.session)
                 ui.onNodeWithContentDescription("В главное меню").performClick()
@@ -72,7 +72,7 @@ class ImeCacheIntegrationTest {
                 ui.waitUntil(10000) { model.state.value.completion == null }
             }
             workers.forEach { it.awaitClosed() }; workers.clear()
-            first.observeImeHeight(500, false)
+            first.observeImeHeight(500, null)
             ui.waitUntil(10000) { !first.imeCache.value.pending }
             runBlocking { jobs.last().cancelAndJoin() }
             val fresh = owner()

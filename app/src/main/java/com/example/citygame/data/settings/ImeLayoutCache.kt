@@ -10,14 +10,16 @@ data class ImeCacheState(val ready: Boolean = false, val heights: ImeLayoutCache
 /** Measurements belong to the settings owner, never to a saved game or engine config. */
 interface ImeLayoutCachePort {
     val imeCache: StateFlow<ImeCacheState>
-    fun observeImeHeight(heightPx: Int, successfulBase: Boolean)
+    /** Only a confirmed open observation; baseline is the chosen block, not necessarily heightPx. */
+    fun observeImeHeight(heightPx: Int, acceptedBaseHeightPx: Int?)
 }
 
 /** Standalone previews/test hosts; production receives the shared settings owner. */
 internal class MemoryImeLayoutCache : ImeLayoutCachePort {
     override val imeCache = MutableStateFlow(ImeCacheState(ready = true))
-    override fun observeImeHeight(heightPx: Int, successfulBase: Boolean) {
+    override fun observeImeHeight(heightPx: Int, acceptedBaseHeightPx: Int?) {
+        require(heightPx > 0 && (acceptedBaseHeightPx == null || acceptedBaseHeightPx > 0))
         val old = imeCache.value.heights
-        imeCache.value = ImeCacheState(true, ImeLayoutCache(heightPx, if (successfulBase) heightPx else old.baseAvailableHeightPx))
+        imeCache.value = ImeCacheState(true, ImeLayoutCache(heightPx, acceptedBaseHeightPx ?: old.baseAvailableHeightPx))
     }
 }

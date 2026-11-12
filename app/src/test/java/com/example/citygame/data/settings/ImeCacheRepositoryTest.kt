@@ -29,7 +29,7 @@ class ImeCacheRepositoryTest {
         val job = SupervisorJob()
         val owner = SettingsStorage.create(path, CoroutineScope(job + StandardTestDispatcher(testScheduler)))
         owner.read(); owner.setDifficulty(Difficulty.Hard)
-        owner.observeImeHeight(900, true); owner.observeImeHeight(600, false)
+        owner.observeImeHeight(900, 900); owner.observeImeHeight(1100, 1000)
         advanceUntilIdle()
         assertFalse(owner.imeCache.value.pending)
         job.cancelAndJoin()
@@ -37,7 +37,7 @@ class ImeCacheRepositoryTest {
         try {
             val fresh = SettingsStorage.create(path, CoroutineScope(nextJob + StandardTestDispatcher(testScheduler)))
             assertEquals(Difficulty.Hard, fresh.read().difficulty)
-            assertEquals(ImeLayoutCache(600, 900), fresh.imeCache.value.heights)
+            assertEquals(ImeLayoutCache(1100, 1000), fresh.imeCache.value.heights)
         } finally { nextJob.cancelAndJoin() }
     }
 
@@ -63,9 +63,9 @@ class ImeCacheRepositoryTest {
             backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { owner.settings.toList(settings) }
             runCurrent(); assertEquals(1, fake.reads)
             fake.gate = CompletableDeferred()
-            owner.observeImeHeight(900, true); runCurrent()
-            owner.observeImeHeight(600, false); owner.observeImeHeight(1000, true)
-            repeat(10) { owner.observeImeHeight(1000, true) }
+            owner.observeImeHeight(900, 900); runCurrent()
+            owner.observeImeHeight(600, null); owner.observeImeHeight(1000, 1000)
+            repeat(10) { owner.observeImeHeight(1000, 1000) }
             assertEquals(ImeLayoutCache(1000, 1000), owner.imeCache.value.heights)
             assertEquals(1, settings.size)
             val difficulty = launch { owner.setDifficulty(Difficulty.Expert) }
@@ -86,15 +86,15 @@ class ImeCacheRepositoryTest {
         val fake = FakeStore(); val job = SupervisorJob()
         val owner = SharedSettingsRepository(fake, CoroutineScope(job + StandardTestDispatcher(testScheduler)))
         owner.read(); fake.failure = true
-        owner.observeImeHeight(900, true); runCurrent()
+        owner.observeImeHeight(900, 900); runCurrent()
         assertNotNull(owner.imeCache.value.error)
         assertEquals(ImeLayoutCache(900, 900), owner.imeCache.value.heights)
-        repeat(10) { owner.observeImeHeight(900, true) }; runCurrent(); assertEquals(1, fake.writes)
-        owner.observeImeHeight(600, false); runCurrent()
+        repeat(10) { owner.observeImeHeight(900, 900) }; runCurrent(); assertEquals(1, fake.writes)
+        owner.observeImeHeight(600, null); runCurrent()
         assertNull(owner.imeCache.value.error)
         assertEquals(ImeLayoutCache(600, 900), SettingsPreferences.decodeIme(fake.values.value))
         fake.gate = CompletableDeferred()
-        owner.observeImeHeight(1000, true); runCurrent(); job.cancelAndJoin()
+        owner.observeImeHeight(1000, 1000); runCurrent(); job.cancelAndJoin()
         assertEquals(ImeLayoutCache(1000, 1000), owner.imeCache.value.heights)
         assertEquals(ImeLayoutCache(600, 900), SettingsPreferences.decodeIme(fake.values.value))
     }

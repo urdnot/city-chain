@@ -8,7 +8,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.SideEffect
 import com.example.citygame.data.settings.ImeLayoutCachePort
 import com.example.citygame.data.settings.MemoryImeLayoutCache
-import com.example.citygame.ui.game.ImeResizeController
+import com.example.citygame.ui.game.StableImeController
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
@@ -96,7 +96,7 @@ fun ScoresBackHandler(state: AppSessionState, onBack: () -> Unit) {
 @Composable
 fun AppRoot(state: AppSessionState, coordinator: GameCoordinator, onClose: () -> Unit,
     imeLayoutCache: ImeLayoutCachePort? = null) {
-    val resize = remember(imeLayoutCache) { ImeResizeController(imeLayoutCache ?: MemoryImeLayoutCache()) }
+    val resize = remember(imeLayoutCache) { StableImeController(imeLayoutCache ?: MemoryImeLayoutCache()) }
     SideEffect { resize.observationsEnabled = state.route == SessionRoute.Game && state.completion == null }
     ScoresBackHandler(state) { coordinator.backToMenu(state.menuContext) }
     when (state.route) {

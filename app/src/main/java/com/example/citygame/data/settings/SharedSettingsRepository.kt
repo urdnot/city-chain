@@ -82,10 +82,10 @@ internal class SharedSettingsRepository(private val store: DataStore<Preferences
             snapshot.value = Snapshot(requireNotNull(snapshot.value.game).copy(language = language))
         }
     }
-    override fun observeImeHeight(heightPx: Int, successfulBase: Boolean) = synchronized(lock) {
-        require(heightPx > 0)
+    override fun observeImeHeight(heightPx: Int, acceptedBaseHeightPx: Int?) = synchronized(lock) {
+        require(heightPx > 0 && (acceptedBaseHeightPx == null || acceptedBaseHeightPx > 0))
         check(cache.value.ready) { "Settings must be loaded before measuring the game" }
-        val next = ImeLayoutCache(heightPx, if (successfulBase) heightPx else cache.value.heights.baseAvailableHeightPx)
+        val next = ImeLayoutCache(heightPx, acceptedBaseHeightPx ?: cache.value.heights.baseAvailableHeightPx)
         if (next == cache.value.heights) return@synchronized
         ownsCache = true
         cache.value = ImeCacheState(true, next, pending = true)

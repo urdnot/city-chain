@@ -68,11 +68,12 @@ internal fun GameContent(
     imeOverride: Boolean? = null,
     onHistoryFrame: ((HistoryFrame) -> Unit)? = null,
     onEditorInfo: ((Int, Int) -> Unit)? = null,
-    resize: ImeResizeController? = null,
+    resize: StableImeController? = null,
     resizeViewportPx: Int? = null,
+    motionOverride: ImeMotion? = null,
 ) {
     MenuDesignTheme {
-        val controller = resize ?: remember { ImeResizeController(com.example.citygame.data.settings.MemoryImeLayoutCache()) }
+        val controller = resize ?: remember { StableImeController(com.example.citygame.data.settings.MemoryImeLayoutCache()) }
         val density = LocalDensity.current
         var inputFrameHeight by remember { mutableStateOf(56.dp) }
         val inputLabel = state.requiredLetter?.let { "Город на '$it'" } ?: "Название города"
@@ -90,9 +91,7 @@ internal fun GameContent(
             CitiesTopAppBar("Города", onClose, onBack = onBack)
             BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().testTag("game-viewport")) {
                 val viewport = resizeViewportPx?.coerceIn(1, constraints.maxHeight) ?: constraints.maxHeight
-                ImeResizeLayout(controller, viewport, ime,
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 28.dp),
-                    content = {
+                val sections: @Composable () -> Unit = {
                         PositionedCityHistory(state.sessionId, state.history, onHistoryFrame)
                         Box(Modifier.fillMaxWidth()) {
                             Text(state.score.toString(), Modifier.fillMaxWidth().testTag("game-score").semantics {
@@ -151,8 +150,10 @@ internal fun GameContent(
                             }
                           }
                         }
-                    },
-                )
+                    }
+                val bodyModifier = Modifier.fillMaxWidth().padding(horizontal = 28.dp)
+                val motion = motionOverride ?: imeOverride?.let { ImeMotion(if (it) 1 else 0, if (it) 1 else 0, if (it) 1 else 0) }
+                StableImeLayout(controller, viewport, bodyModifier, motion, sections)
             }
         }
     }

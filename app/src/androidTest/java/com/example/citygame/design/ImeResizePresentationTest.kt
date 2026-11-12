@@ -33,7 +33,7 @@ class ImeResizePresentationTest {
         .bufferedReader().use { it.readText().trim() }
     private fun host(fixture: String = "three-lines", block: (ActivityScenario<GamePrototypeActivity>) -> Unit) {
         ActivityScenario.launch<GamePrototypeActivity>(Intent(instrumentation.targetContext, GamePrototypeActivity::class.java)
-            .putExtra("resize", true).putExtra("fixture", fixture)).use {
+            .putExtra("resize", true).putExtra("baseHeight", 900).putExtra("fixture", fixture)).use {
             node("city-input").assertExists(); ui.waitForIdle(); block(it)
         }
     }
@@ -44,11 +44,11 @@ class ImeResizePresentationTest {
         var model: ResizeFixtureModel? = null
         scenario.onActivity { model = it.resizeModel }
         val controller = model!!.controller
-        assertEquals(controller.closedHeight * 2 / 3, controller.placement!!.targetHeight)
+        assertEquals(900, controller.placement!!.targetHeight)
         scenario.onActivity { it.resizeHeightPx = 1000; it.resizeIme = true }
         settle()
         assertEquals(ImeScenario.A, controller.placement!!.scenario)
-        assertEquals(1000, model!!.cache.imeCache.value.heights.baseAvailableHeightPx)
+        assertEquals(900, model!!.cache.imeCache.value.heights.baseAvailableHeightPx)
         val a = node("city-input").fetchSemanticsNode().boundsInRoot
         scenario.onActivity { it.resizeHeightPx = null; it.resizeIme = false }
         settle()
@@ -61,7 +61,7 @@ class ImeResizePresentationTest {
         settle()
         assertEquals(ImeScenario.B, controller.placement!!.scenario)
         node("game-score").assertIsNotDisplayed()
-        assertEquals(1000, model!!.cache.imeCache.value.heights.baseAvailableHeightPx)
+        assertEquals(900, model!!.cache.imeCache.value.heights.baseAvailableHeightPx)
         scenario.onActivity { it.resizeHeightPx = without - 1 }
         settle()
         assertEquals(ImeScenario.C, controller.placement!!.scenario)
@@ -76,7 +76,7 @@ class ImeResizePresentationTest {
         assertEquals(0, scenarioEventCount(scenario))
         scenario.recreate(); settle()
         scenario.onActivity { assertSame(model, it.resizeModel) }
-        assertEquals(1000, controller.placement!!.targetHeight)
+        assertEquals(900, controller.placement!!.targetHeight)
     }
     private fun scenarioEventCount(scenario: ActivityScenario<GamePrototypeActivity>): Int {
         var count = 0; scenario.onActivity { count = it.eventCount }; return count
