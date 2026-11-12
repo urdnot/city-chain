@@ -1,5 +1,40 @@
 # Каталог городов — этап 3
 
+## Текущий формат: схема v2 и названия стран
+
+Подключён выпуск `country-names-v1`: 244 русских названия стран, без пропусков.
+
+Текущие build-вызовы дополнительно требуют `--country-info geo-names/countryInfo.txt`
+и `--country-names-as-of 2026-11-12`. Эта дата задаётся явно, а не берётся из часов
+компьютера; дата скачивания источников остаётся `unknown`, если она неизвестна.
+Только коды окончательной cities и язык ru попадают в country_names.
+
+Для дополнения существующей базы **без переимпорта городов и пересчёта рангов**:
+
+```powershell
+$env:JAVA_HOME = 'C:\Program Files\Android\Android Studio\jbr'
+.\catalog-tool\build\install\catalog-tool\bin\catalog-tool.bat enrich-countries `
+  --input app/src/main/assets/catalog/cities-ru.sqlite `
+  --country-info geo-names/countryInfo.txt `
+  --alternate-names geo-names/alternateNamesV2.txt `
+  --country-names-as-of 2026-11-12 `
+  --catalog-version countries-next --output-dir catalog-tool/build/catalog/countries-next
+```
+
+Выходная папка должна быть новой. Операция читает v1/v2 и публикует v2 после
+двустороннего сравнения всех строк cities/city_names. Вход неизменён. Структурная
+ошибка оставляет только incomplete-папку, не заменяя выпуск. Один потоковый
+проход большого alternateNames хранит только маленький набор country-кандидатов.
+Отбор: действующее неисторическое имя, затем preferred, short, отсутствие
+colloquial, меньший alternateNameId. Используются полные candidate/coverage TSV.
+Отсутствие ru не удаляет города; английские записи не импортируются, резерв — код.
+
+`recalculate` сохраняет country_names и её provenance; v1 остаётся v1, v2 — v2.
+Хеши alternateNames для городов и стран раздельные: enrich не переписывает старый
+source_names_sha256 городов. Аудит PPLC/PPLA при enrich заново не выполняется.
+Ниже сохранены команды и результаты предшествующих этапов; для нового build
+к ним необходимо добавить два country-параметра, указанные выше.
+
 Отдельная JVM-утилита создаёт SQLite для игры из уже скачанных файлов
 `geo-names/cities5000.txt` и `geo-names/alternateNamesV2.txt` в корне проекта.
 Android SDK и эмулятор не нужны. Для сборки нужна JDK 21 и Gradle Wrapper;

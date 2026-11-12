@@ -4,17 +4,21 @@ import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption
 import java.sql.Connection
+import java.time.LocalDate
 
 class CatalogTool {
     fun build(cities: Path, names: Path, centers: Path, model: Path, overrides: Path?, version: String, output: Path,
+        countryInfo: Path, countryAsOf: LocalDate,
         beforeReport: (Path, Connection) -> Unit = { _, _ -> }): Path {
         val snapshot = ModelSnapshot.load(model, centers)
         requireVersion(version)
         val report = QualityReport("build")
         return publish(output) { directory ->
             try {
-                val imported = Importer(report).load(cities, names, overrides)
-                val metadata = baseMetadata(version, snapshot) + imported.hashes + mapOf(
+                val countryImport=CountryImport(countryInfo,countryAsOf)
+                val imported = Importer(report).load(cities, names, overrides,countryImport)
+                val countries=countryImport.finish(imported.cities.map { it.country }.toSet(),imported.hashes.getValue("source_names_sha256"))
+                val metadata = baseMetadata(version, snapshot) + imported.hashes + countries.metadata + mapOf(
                     "import_policy_version" to IMPORT_POLICY_VERSION,
                     "source_cities" to "geo-names/cities5000.txt | https://download.geonames.org/export/dump/cities5000.zip",
                     "source_names" to "geo-names/alternateNamesV2.txt | https://download.geonames.org/export/dump/alternateNamesV2.zip",
@@ -25,6 +29,7 @@ class CatalogTool {
                 CatalogDatabase.connect(directory.resolve(DB_NAME)).use { connection ->
                     CatalogDatabase.create(connection)
                     CatalogDatabase.write(connection, imported, snapshot.model, metadata)
+                    countries.write(connection,directory)
                     CatalogDatabase.validate(connection)
                     beforeReport(directory, connection)
                     report.write(directory, connection, metadata)
@@ -55,7 +60,7 @@ class CatalogTool {
                     // Use provenance from the copied snapshot if a live source changed between reads.
                     val copiedMetadata = CatalogDatabase.validate(connection)
                     require(version != copiedMetadata["catalog_version"]) { "New catalog_version must differ from parent" }
-                    val metadata = copiedMetadata + baseMetadata(version, snapshot) + ("parent_catalog_version" to copiedMetadata.getValue("catalog_version"))
+                    val metadata = copiedMetadata + baseMetadata(version, snapshot) + mapOf("schema_version" to copiedMetadata.getValue("schema_version"), "parent_catalog_version" to copiedMetadata.getValue("catalog_version"))
                     CatalogDatabase.recalculate(connection, snapshot.model, metadata, afterUpdate)
                     CatalogDatabase.validate(connection)
                     report.write(directory, connection, metadata)
@@ -66,6 +71,44 @@ class CatalogTool {
     }
 
     fun validate(input: Path): Map<String, String> = CatalogDatabase.connect(input, true).use(CatalogDatabase::validate)
+
+    fun enrichCountries(input: Path, info: Path, names: Path, asOf: LocalDate, version: String, output: Path): Path {
+        requireVersion(version)
+        val source=input.toRealPath()
+        val inputHash=fileHash(source)
+        return CatalogDatabase.connect(source,true).use { original ->
+            val parent=CatalogDatabase.validate(original)
+            require(version!=parent["catalog_version"]) { "New catalog_version must differ from parent" }
+            publish(output) { directory ->
+                val target=directory.resolve(DB_NAME)
+                original.prepareStatement("VACUUM INTO ?").use { it.setString(1,target.toString()); it.execute() }
+                CatalogDatabase.connect(target).use { c ->
+                    val copied=CatalogDatabase.validate(c)
+                    require(copied==parent && fileHash(source)==inputHash) { "Source catalog changed during copy" }
+                    if(copied["schema_version"]=="1") c.createStatement().use { it.execute(COUNTRY_DDL) }
+                    val importer=CountryImport(info,asOf)
+                    val namesHash=readSource(names,importer::accept)
+                    val countries=importer.finish(countryCodes(c),namesHash)
+                    val metadata=copied+countries.metadata+mapOf("schema_version" to SCHEMA_VERSION,"generator_version" to GENERATOR_VERSION,
+                        "catalog_version" to version,"parent_catalog_version" to copied.getValue("catalog_version"),"source_catalog_sha256" to inputHash)
+                    CatalogDatabase.transaction(c) { countries.write(c,directory); CatalogDatabase.putMetadata(c,metadata) }
+                    CatalogDatabase.validate(c)
+                    // ATTACH uses a read-only URI, then compares SQLite values, not rounded JDBC text.
+                    c.prepareStatement("ATTACH DATABASE ? AS original").use { it.setString(1,source.toUri().toString()+"?mode=ro"); it.execute() }
+                    for(table in listOf("cities","city_names")) {
+                        for((left,right) in listOf("main" to "original","original" to "main")) {
+                            require(CatalogDatabase.count(c,"SELECT COUNT(*) FROM (SELECT * FROM $left.$table EXCEPT SELECT * FROM $right.$table)")==0L) { "Game data changed: $table" }
+                        }
+                    }
+                    c.createStatement().use { it.execute("DETACH DATABASE original") }
+                    QualityReport("enrich-countries").write(directory,c,metadata)
+                    val snapshot=ModelSnapshot.fromBytes(metadata.getValue("model_config").toByteArray(Charsets.UTF_8),metadata.getValue("centers_config").toByteArray(Charsets.UTF_8))
+                    writeSnapshots(directory,snapshot)
+                }
+                require(fileHash(source)==inputHash) { "Input changed during enrichment" }
+            }
+        }
+    }
 
     private fun baseMetadata(version: String, snapshot: ModelSnapshot) = mapOf(
         "schema_version" to SCHEMA_VERSION, "catalog_version" to version, "generator_version" to GENERATOR_VERSION,

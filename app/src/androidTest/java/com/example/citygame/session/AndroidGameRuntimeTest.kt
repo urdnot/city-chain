@@ -33,7 +33,7 @@ class AndroidGameRuntimeTest {
             assertNotEquals(Looper.getMainLooper(), Looper.myLooper())
             val runtime = factory.open(LastGameSettings(), OperationCancellation())
             try {
-                assertEquals("pplc-ppla-review-v1", runtime.config.catalogVersion)
+                assertEquals("country-names-v1", runtime.config.catalogVersion)
                 val result = runtime.execute(EngineCommand.Start(CommandHeader("start", "s", 0), runtime.config), OperationCancellation())
                 assertTrue(result is EngineResult.Applied)
                 assertEquals(1, result.snapshot!!.history.moves.size)
@@ -46,7 +46,7 @@ class AndroidGameRuntimeTest {
                 try { runtime.readGameplay(listOf("missing-stage12"), OperationCancellation()); fail("Missing rank hidden") }
                 catch (_: IllegalArgumentException) { }
             } finally { runtime.close() }
-            assertEquals("44db369de0bf1dff0cef905e149d41fb6033c70cc6bde3f55813798109fcb412",
+            assertEquals("c1b2d2747f23084fb98874b75b9910a4e0aa66f4b415d81a45a5f139f9363efc",
                 context.assets.open("catalog/cities-ru.sqlite").use { input ->
                     val digest = java.security.MessageDigest.getInstance("SHA-256")
                     val bytes = ByteArray(65536)

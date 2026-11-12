@@ -1,5 +1,9 @@
 # Exact and fuzzy search benchmark
 
+Текущий каталог по умолчанию — asset `country-names-v1`, схема v2 с country_names.
+Загрузчик поддерживает явно v1/v2, проверяет новую таблицу и provenance в v2;
+поиск использует прежние города и алгоритмы. После замены asset обновите installDist.
+
 Отдельная JVM-программа использует неизменённые CityNameResolver и
 InMemoryPlayerCitiesLookup из game-core. SQLite — источник полного ru-каталога
 с canonical/алиасами и сложностями. Загрузка выполняется один раз и показывается

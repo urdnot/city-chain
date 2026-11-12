@@ -55,7 +55,7 @@ fun readSource(path: Path, action: (Long, List<String>) -> Unit): String {
 }
 
 class Importer(private val report: QualityReport) {
-    fun load(citiesPath: Path, namesPath: Path, overridesPath: Path?): ImportedCatalog {
+    fun load(citiesPath: Path, namesPath: Path, overridesPath: Path?, countryImport: CountryImport? = null): ImportedCatalog {
         val cities = TreeMap<Long, SourceCity>()
         val seenCityIds = hashSetOf<Long>()
         val citiesHash = readSource(citiesPath) { line, f ->
@@ -87,6 +87,7 @@ class Importer(private val report: QualityReport) {
         val seenNameIds = hashSetOf<Long>()
         val candidates = mutableListOf<SourceName>()
         val namesHash = readSource(namesPath) { line, f ->
+            countryImport?.accept(line,f)
             report.count("names.rows")
             val auditRow = report.priorityAudit.name(f, namesPath.fileName.toString(), line)
             fun rejectName(code: String, detail: String) { report.reject(code, detail); auditRow?.reject(code) }

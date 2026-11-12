@@ -23,7 +23,7 @@ internal object SmallCatalog {
                 db.execSQL("INSERT INTO city_names VALUES (2,1,'ru','Столица','столица','с','а',6,7,0,1,0.8)")
                 db.execSQL("INSERT INTO city_names VALUES (3,9000000000,'ru','Москва','москва','м','а',5,6,1,1,0.7)")
             }
-            action(file, baseline.copy(sha256 = fileHash(file, null), sizeBytes = file.length(), cities = 2, names = 3, aliases = 1,
+            action(file, baseline.copy(sha256 = fileHash(file, null), sizeBytes = file.length(), cities = 2, names = 3, aliases = 1,countryCodes=1,countryNames=0,
                 difficultyCounts = listOf(2, 0, 0, 0)))
         } finally { file.delete() }
     }
@@ -73,8 +73,8 @@ class CatalogSnapshotTest {
         try {
             context.assets.open("catalog/cities-ru.sqlite").use { input -> file.outputStream().use { input.copyTo(it) } }
             val manifest = CatalogManifest.read(context)
-            assertEquals("pplc-ppla-review-v1", manifest.metadata.getValue("catalog_version"))
-            assertEquals("44db369de0bf1dff0cef905e149d41fb6033c70cc6bde3f55813798109fcb412", fileHash(file, null))
+            assertEquals("country-names-v1", manifest.metadata.getValue("catalog_version"))
+            assertEquals("c1b2d2747f23084fb98874b75b9910a4e0aa66f4b415d81a45a5f139f9363efc", fileHash(file, null))
             CatalogCompatibility.open(file).use { db ->
                 CatalogCompatibility.validate(db, manifest, null)
                 val snapshot = CatalogSnapshot.prepare(db, manifest, null)

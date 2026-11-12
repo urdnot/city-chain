@@ -42,9 +42,23 @@ object ConsoleCatalogLoader {
                             require(put(key, rows.text("value")) == null) { "Duplicate metadata $key" }
                         } }
                     }
-                    require(metadata["schema_version"] == "1" && metadata["normalization_version"] == "russian-stage2-v1" &&
+                    require(metadata["schema_version"] in setOf("1","2") && metadata["normalization_version"] == "russian-stage2-v1" &&
                         metadata["letter_rules_version"] == "russian-stage2-v1" && metadata["algorithm_version"] == "fr-v3") { "Несовместимые версии каталога" }
                     val version = requireNotNull(metadata["catalog_version"]).also { require(it.isNotBlank()) }
+            if(metadata["schema_version"]=="2") {
+                val expected="CREATE TABLE country_names (countryCode TEXT NOT NULL, languageCode TEXT NOT NULL, name TEXT NOT NULL, PRIMARY KEY (countryCode, languageCode))"
+                fun normalized(sql:String)=sql.lowercase(java.util.Locale.ROOT).replace(Regex("\\s+"),"")
+                db.createStatement().use { s ->
+                    s.executeQuery("SELECT sql FROM sqlite_master WHERE name='country_names'").use { r ->
+                        require(r.next() && normalized(r.getString(1))==normalized(expected)) { "Invalid country_names schema" }
+                    }
+                    s.executeQuery("SELECT COUNT(*) FROM country_names WHERE languageCode!='ru' OR trim(name)='' OR countryCode NOT IN (SELECT countryCode FROM cities)").use { r ->
+                        require(r.next() && r.getLong(1)==0L) { "Invalid country translation" }
+                    }
+                }
+                require(metadata["country_import_policy_version"]=="country-names-v1" &&
+                    listOf("source_country_info_sha256","country_names_source_sha256").all { metadata[it]?.matches(Regex("[0-9a-f]{64}"))==true }) { "Invalid country provenance" }
+            }
                     data class Source(val country: String, val population: Long, val location: GeoPoint)
                     data class Name(val display: String, val key: String, val first: String, val last: String, val start: Int, val end: Int,
                         val canonical: Boolean, val difficulty: Int, val rank: Double)

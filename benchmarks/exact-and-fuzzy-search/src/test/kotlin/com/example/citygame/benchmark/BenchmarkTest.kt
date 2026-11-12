@@ -13,6 +13,11 @@ import java.sql.DriverManager
 import kotlin.random.Random
 
 class BenchmarkTest {
+    @Test fun v2WithoutCountryTableIsRejected() {
+        val path=fixture()
+        DriverManager.getConnection("jdbc:sqlite:$path").use { c -> c.createStatement().use { it.execute("UPDATE catalog_metadata SET value='2' WHERE key='schema_version'") } }
+        assertThrows(Exception::class.java) { loadCatalog(path) }
+    }
     @get:Rule val temp = TemporaryFolder()
     private val ru = GameLanguage.Russian
     private fun named(id: String,name: String, difficulty: Int=1,vararg aliases: String) =
@@ -67,10 +72,10 @@ class BenchmarkTest {
         val root = java.nio.file.Path.of(System.getProperty("cityGameRoot"))
         val path = Options.parse(emptyArray(), root).db
         val catalog = loadCatalog(path)
-        assertEquals("pplc-ppla-review-v1", catalog.version)
+        assertEquals("country-names-v1", catalog.version)
         assertEquals(33401, catalog.cities.size)
         assertEquals(34428, catalog.nameCount)
-        assertEquals("44db369de0bf1dff0cef905e149d41fb6033c70cc6bde3f55813798109fcb412", fileHash(path))
+        assertEquals("c1b2d2747f23084fb98874b75b9910a4e0aa66f4b415d81a45a5f139f9363efc", fileHash(path))
     }
 
     @Test fun invalidSchemaAndMissingCanonicalFail() {

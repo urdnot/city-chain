@@ -2,10 +2,12 @@ package com.example.citygame.catalog
 
 import java.io.PrintStream
 import java.nio.file.Path
+import java.time.LocalDate
 import kotlin.system.exitProcess
 
 private const val HELP = """catalog-tool (JVM, local GeoNames TSV)
-build --cities <tsv> --alternate-names <tsv> --centers <tsv> --model <properties> [--name-overrides <tsv>] --catalog-version <id> --output-dir <new-dir>
+build --cities <tsv> --alternate-names <tsv> --country-info <tsv> --country-names-as-of <YYYY-MM-DD> --centers <tsv> --model <properties> [--name-overrides <tsv>] --catalog-version <id> --output-dir <new-dir>
+enrich-countries --input <sqlite> --country-info <tsv> --alternate-names <tsv> --country-names-as-of <YYYY-MM-DD> --catalog-version <id> --output-dir <new-dir>
 recalculate --input <sqlite> --centers <tsv> --model <properties> --catalog-version <new-id> --output-dir <new-dir>
 validate --input <sqlite>
 Paths are explicit. Existing outputs are never overwritten. --help prints this text.
@@ -17,7 +19,8 @@ fun runCli(args: Array<String>, out: PrintStream = System.out, err: PrintStream 
         require(args.isNotEmpty()) { "Command required. Use --help" }
         val command = args[0]
         val required = when (command) {
-            "build" -> setOf("cities", "alternate-names", "centers", "model", "catalog-version", "output-dir")
+            "build" -> setOf("cities", "alternate-names", "centers", "model", "catalog-version", "output-dir", "country-info", "country-names-as-of")
+            "enrich-countries" -> setOf("input","country-info","alternate-names","country-names-as-of","catalog-version","output-dir")
             "recalculate" -> setOf("input", "centers", "model", "catalog-version", "output-dir")
             "validate" -> setOf("input")
             else -> error("Unknown command: $command. Use --help")
@@ -34,7 +37,8 @@ fun runCli(args: Array<String>, out: PrintStream = System.out, err: PrintStream 
         fun path(key: String) = Path.of(options.getValue(key))
         val tool = CatalogTool()
         val result = when (command) {
-            "build" -> tool.build(path("cities"), path("alternate-names"), path("centers"), path("model"), options["name-overrides"]?.let(Path::of), options.getValue("catalog-version"), path("output-dir")).toString()
+            "build" -> tool.build(path("cities"), path("alternate-names"), path("centers"), path("model"), options["name-overrides"]?.let(Path::of), options.getValue("catalog-version"), path("output-dir"),path("country-info"),LocalDate.parse(options.getValue("country-names-as-of"))).toString()
+            "enrich-countries" -> tool.enrichCountries(path("input"),path("country-info"),path("alternate-names"),LocalDate.parse(options.getValue("country-names-as-of")),options.getValue("catalog-version"),path("output-dir")).toString()
             "recalculate" -> tool.recalculate(path("input"), path("centers"), path("model"), options.getValue("catalog-version"), path("output-dir")).toString()
             else -> "VALID: " + tool.validate(path("input")).getValue("catalog_version")
         }

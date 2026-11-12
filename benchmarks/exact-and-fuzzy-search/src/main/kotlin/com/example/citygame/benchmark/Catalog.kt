@@ -25,8 +25,22 @@ fun loadCatalog(path: Path): Catalog {
             val metadata = connection.createStatement().use { s -> s.executeQuery("SELECT key,value FROM catalog_metadata").use { r ->
                 buildMap { while (r.next()) put(r.getString(1), r.getString(2)) }
             } }
-            require(metadata["schema_version"] == "1" && !metadata["catalog_version"].isNullOrBlank()) { "Incompatible catalog metadata" }
+            require(metadata["schema_version"] in setOf("1","2") && !metadata["catalog_version"].isNullOrBlank()) { "Incompatible catalog metadata" }
             data class Source(val id: Long, val country: String, val latitude: Double, val longitude: Double, val population: Long)
+            if(metadata["schema_version"]=="2") {
+                val expected="CREATE TABLE country_names (countryCode TEXT NOT NULL, languageCode TEXT NOT NULL, name TEXT NOT NULL, PRIMARY KEY (countryCode, languageCode))"
+                fun normalized(sql:String)=sql.lowercase(java.util.Locale.ROOT).replace(Regex("\\s+"),"")
+                connection.createStatement().use { s ->
+                    s.executeQuery("SELECT sql FROM sqlite_master WHERE name='country_names'").use { r ->
+                        require(r.next() && normalized(r.getString(1))==normalized(expected)) { "Invalid country_names schema" }
+                    }
+                    s.executeQuery("SELECT COUNT(*) FROM country_names WHERE languageCode!='ru' OR trim(name)='' OR countryCode NOT IN (SELECT countryCode FROM cities)").use { r ->
+                        require(r.next() && r.getLong(1)==0L) { "Invalid country translation" }
+                    }
+                }
+                require(metadata["country_import_policy_version"]=="country-names-v1" &&
+                    listOf("source_country_info_sha256","country_names_source_sha256").all { metadata[it]?.matches(Regex("[0-9a-f]{64}"))==true }) { "Invalid country provenance" }
+            }
             data class Name(val display: String, val canonical: Boolean, val difficulty: Int)
             val sources = connection.createStatement().use { s -> s.executeQuery("SELECT * FROM cities ORDER BY id").use { r ->
                 buildMap { while (r.next()) {

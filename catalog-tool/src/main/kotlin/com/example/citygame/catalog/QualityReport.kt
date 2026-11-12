@@ -45,6 +45,11 @@ class QualityReport(val operation: String) {
             "aliases" to CatalogDatabase.count(connection, "SELECT COUNT(*) FROM city_names WHERE isCanonical=0"),
             "homonym_keys" to CatalogDatabase.count(connection, "SELECT COUNT(*) FROM (SELECT language,normalizedKey FROM city_names GROUP BY language,normalizedKey HAVING COUNT(DISTINCT cityId)>1)")
         )
+        if(metadata["schema_version"]=="2") {
+            val targeted=CatalogDatabase.count(connection,"SELECT COUNT(DISTINCT countryCode) FROM cities")
+            val selected=CatalogDatabase.count(connection,"SELECT COUNT(*) FROM country_names")
+            output["country_codes"]=targeted; output["country_names"]=selected; output["country_names_missing"]=targeted-selected
+        }
         fun groups(sql: String, initial: Map<String, Long> = emptyMap()): Map<String, Long> {
             val result = TreeMap(initial)
             connection.createStatement().use { statement -> statement.executeQuery(sql).use { rows -> while (rows.next()) result[rows.getString(1)] = rows.getLong(2) } }
@@ -80,7 +85,9 @@ class QualityReport(val operation: String) {
             appendLine(); appendLine("Сложности канонических имён: $difficulty")
             appendLine("Все проверки целостности, языковых инвариантов и повторного расчёта модели успешны.")
             appendLine(); appendLine("## Исходники и исключения"); appendLine()
-            appendLine(if (operation == "recalculate") "TSV не читались; исходное происхождение сохранено в metadata." else "Счётчики кандидатов и городов относятся к разным уровням и не складываются в единый показатель потерь.")
+            appendLine(when(operation) { "recalculate" -> "TSV не читались; исходное происхождение сохранено в metadata."
+                "enrich-countries" -> "Прочитаны только исходники стран. Города, ранги и их происхождение сохранены; исходное покрытие городов заново не оценивалось."
+                else -> "Счётчики кандидатов и городов относятся к разным уровням и не складываются в единый показатель потерь." })
             counters.forEach { (key, value) -> appendLine("- $key: $value") }
             appendLine(); appendLine("## Покрытие PPLC/PPLA"); appendLine()
             if (priorityAudit.finished) {

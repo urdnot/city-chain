@@ -4,8 +4,8 @@ import java.nio.file.Path
 import java.sql.Connection
 import java.sql.DriverManager
 
-const val SCHEMA_VERSION = "1"
-const val GENERATOR_VERSION = "catalog-tool-2"
+const val SCHEMA_VERSION = "2"
+const val GENERATOR_VERSION = "catalog-tool-3"
 const val LANGUAGE_VERSION = "russian-stage2-v1"
 const val ALGORITHM_VERSION = "fr-v3"
 
@@ -33,8 +33,9 @@ object CatalogDatabase {
         }
     }
 
-    fun create(connection: Connection) {
+    fun create(connection: Connection, version: String = SCHEMA_VERSION) {
         schema.forEach { sql -> connection.createStatement().use { it.execute(sql) } }
+        if(version=="2") connection.createStatement().use { it.execute(COUNTRY_DDL) }
     }
 
     fun write(connection: Connection, imported: ImportedCatalog, model: RankingModel, metadata: Map<String, String>) {
@@ -100,7 +101,8 @@ object CatalogDatabase {
 
     fun validate(connection: Connection): Map<String, String> {
         val meta = metadata(connection)
-        require(meta["schema_version"] == SCHEMA_VERSION) { "Incompatible schema_version" }
+        val version=meta["schema_version"]
+        require(version in setOf("1","2")) { "Incompatible schema_version" }
         require(meta["normalization_version"] == LANGUAGE_VERSION && meta["letter_rules_version"] == LANGUAGE_VERSION) { "Incompatible language rules" }
         val required = setOf("catalog_version", "generator_version", "algorithm_version", "model_sha256", "centers_sha256", "source_cities_sha256",
             "source_names_sha256", "source_overrides_sha256", "source_snapshot_date", "source_cities", "source_names", "license", "attribution")
@@ -110,7 +112,9 @@ object CatalogDatabase {
                 buildList { while (rows.next()) add(normalizeSql(rows.getString(1))) }.toSet()
             }
         }
-        require(actualSchema == schema.map(::normalizeSql).toSet()) { "Incompatible catalog schema/indexes" }
+        val expected=if(version=="2") schema+COUNTRY_DDL else schema
+        require(actualSchema == expected.map(::normalizeSql).toSet()) { "Incompatible catalog schema/indexes" }
+        if(version=="2") validateCountries(connection,meta)
         check(singleString(connection, "PRAGMA integrity_check") == "ok") { "SQLite integrity_check failed" }
         connection.createStatement().use { statement -> statement.executeQuery("PRAGMA foreign_key_check").use { require(!it.next()) { "Foreign key violation" } } }
         require(count(connection, "SELECT COUNT(*) FROM cities") > 0) { "Empty catalog" }

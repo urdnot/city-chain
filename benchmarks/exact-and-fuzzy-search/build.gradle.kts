@@ -26,6 +26,7 @@ tasks.named<JavaExec>("run") {
     systemProperty("cityGameRoot", rootProject.file("../..").canonicalPath)
 }
 tasks.test {
+    inputs.file(rootProject.file("../../app/src/main/assets/catalog/cities-ru.sqlite"))
     systemProperty("file.encoding", "UTF-8")
     systemProperty("cityGameRoot", rootProject.file("../..").canonicalPath)
 }

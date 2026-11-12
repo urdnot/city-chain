@@ -27,7 +27,7 @@ class CatalogTest {
     private fun imported(cities: List<String>, names: List<String>, report: QualityReport = QualityReport("test"), overrides: Path? = null): ImportedCatalog =
         Importer(report).load(source("cities.txt", cities.joinToString("\n")), source("names.txt", names.joinToString("\n")), overrides)
     private fun build(output: String = "release", cities: List<String> = listOf(city(),city(2,"0")), names: List<String> = listOf(name(),name(11,1,"Москова"),name(12,2,"Москва"))): Path =
-        tool.build(source("cities.txt",cities.joinToString("\n")),source("names.txt",names.joinToString("\n")),centers,model,null,"fixture-v1",path(output))
+        tool.build(source("cities.txt",cities.joinToString("\n")),source("names.txt",names.joinToString("\n")),centers,model,null,"fixture-v1",path(output),countryFixture(temp.root.toPath()),COUNTRY_TEST_DATE)
     private fun rows(connection: Connection, sql: String): List<List<String?>> = connection.createStatement().use { s -> s.executeQuery(sql).use { r ->
         buildList { while(r.next()) add((1..r.metaData.columnCount).map { r.getString(it) }) }
     } }
@@ -166,7 +166,7 @@ class CatalogTest {
         val badModel=source("bad.properties","wrong=1")
         assertThrows(Exception::class.java) { tool.recalculate(db,centers,badModel,"v2",path("bad-config")) }
         assertFalse(Files.exists(path("bad-config"))); assertEquals(hash,fileHash(db))
-        CatalogDatabase.connect(db).use { c -> c.createStatement().use { it.execute("UPDATE catalog_metadata SET value='2' WHERE key='schema_version'") } }
+        CatalogDatabase.connect(db).use { c -> c.createStatement().use { it.execute("UPDATE catalog_metadata SET value='99' WHERE key='schema_version'") } }
         assertThrows(Exception::class.java) { tool.recalculate(db,centers,model,"v2",path("incompatible")) }
     }
     @Test fun cliHelpArgumentsExitCodesAndSuccessfulValidate() {
@@ -188,7 +188,7 @@ class CatalogTest {
         assertEquals("keep",Files.readString(parentFile))
         val sourceHash=fileHash(db)
         assertThrows(Exception::class.java) {
-            tool.build(path("cities.txt"),source("invalid-utf8-names", "bad"),centers,model,null,"bad",path("empty-output"))
+            tool.build(path("cities.txt"),source("invalid-utf8-names", "bad"),centers,model,null,"bad",path("empty-output"),countryFixture(temp.root.toPath()),COUNTRY_TEST_DATE)
         }
         assertFalse(Files.exists(path("empty-output")))
         assertEquals(sourceHash,fileHash(db))

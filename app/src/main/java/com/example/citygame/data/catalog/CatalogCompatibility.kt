@@ -51,11 +51,14 @@ internal data class CatalogManifest(
     val names: Int,
     val aliases: Int,
     val difficultyCounts: List<Int>,
+    val countryCodes: Int = 0,
+    val countryNames: Int = 0,
 ) {
     init {
         require(sha256.matches(Regex("[0-9a-f]{64}")))
         require(sizeBytes > 0 && cities > 0 && names == cities + aliases && aliases >= 0)
         require(difficultyCounts.size == 4 && difficultyCounts.all { it >= 0 } && difficultyCounts.sum() == cities)
+        require(countryCodes >= 0 && countryNames in 0..countryCodes)
     }
 
     fun checkFile(file: File, signal: CancellationSignal?) {
@@ -74,13 +77,13 @@ internal data class CatalogManifest(
             return CatalogManifest(json.getString("sha256"), json.getLong("size_bytes"),
                 Collections.unmodifiableMap(metadata.keys().asSequence().associateWith { metadata.getString(it) }),
                 counts.getInt("cities"), counts.getInt("names"), counts.getInt("aliases"),
-                (1..4).map { json.getJSONObject("difficulty_canonical").getInt(it.toString()) })
+                (1..4).map { json.getJSONObject("difficulty_canonical").getInt(it.toString()) }, counts.getInt("country_codes"),counts.getInt("country_names"))
         }
     }
 }
 
 internal object CatalogCompatibility {
-    // This is the producer's v1 DDL, not a schema to create or migrate on the device.
+    // Producer v2 DDL; installation copies a new release, never migrates the live read-only file.
     val ddl = listOf(
         """CREATE TABLE cities (id INTEGER PRIMARY KEY, countryCode TEXT NOT NULL, featureCode TEXT NOT NULL,
             latitude REAL NOT NULL CHECK(latitude BETWEEN -90 AND 90), longitude REAL NOT NULL CHECK(longitude BETWEEN -180 AND 180),
@@ -95,6 +98,7 @@ internal object CatalogCompatibility {
         "CREATE INDEX idx_city_names_ai ON city_names(language, firstLetter, difficulty, familiarityRank) WHERE isCanonical = 1",
         "CREATE UNIQUE INDEX idx_city_names_canonical ON city_names(cityId, language) WHERE isCanonical = 1",
         "CREATE UNIQUE INDEX idx_city_names_unique ON city_names(cityId, language, normalizedKey)",
+        "CREATE TABLE country_names (countryCode TEXT NOT NULL, languageCode TEXT NOT NULL, name TEXT NOT NULL, PRIMARY KEY (countryCode, languageCode))",
     )
 
     fun open(file: File): SQLiteDatabase = SQLiteDatabase.openDatabase(file.path, null,
@@ -116,7 +120,7 @@ internal object CatalogCompatibility {
                 buildMap { while (rows.moveToNext()) { checkCancellation(signal); put(rows.getString(0), rows.getString(1)) } }
             }
             require(metadata == manifest.metadata) { "Catalog metadata differs from manifest" }
-            require(metadata["schema_version"] == "1" && metadata["algorithm_version"] == "fr-v3" &&
+            require(metadata["schema_version"] == "2" && metadata["algorithm_version"] == "fr-v3" &&
                 metadata["normalization_version"] == "russian-stage2-v1" && metadata["letter_rules_version"] == "russian-stage2-v1") {
                 "Unsupported catalog versions"
             }
@@ -124,6 +128,10 @@ internal object CatalogCompatibility {
                 "source_cities", "source_names", "source_cities_sha256", "source_names_sha256", "source_overrides_sha256",
                 "model_sha256", "centers_sha256", "model_config", "centers_config")
             require(required.all { !metadata[it].isNullOrBlank() }) { "Missing provenance metadata" }
+            require(metadata["country_import_policy_version"]=="country-names-v1" && !metadata["source_country_info"].isNullOrBlank()) { "Missing country policy/source" }
+            for(key in listOf("source_country_info_sha256","country_names_source_sha256"))
+                require(metadata[key]?.matches(Regex("[0-9a-f]{64}"))==true) { "Missing country source hash" }
+            require(metadata["country_names_as_of"]?.matches(Regex("[0-9]{4}-[0-9]{2}-[0-9]{2}"))==true) { "Missing country reference date" }
             for (name in listOf("model", "centers")) require(digest(metadata.getValue("${name}_config")) == metadata["${name}_sha256"]) {
                 "Configuration hash mismatch: $name"
             }
@@ -139,6 +147,13 @@ internal object CatalogCompatibility {
             require(scalar("SELECT COUNT(*) FROM cities").toInt() == manifest.cities)
             require(scalar("SELECT COUNT(*) FROM city_names").toInt() == manifest.names)
             require(scalar("SELECT COUNT(*) FROM city_names WHERE isCanonical=0").toInt() == manifest.aliases)
+            require(scalar("SELECT COUNT(DISTINCT countryCode) FROM cities").toInt()==manifest.countryCodes)
+            require(scalar("SELECT COUNT(*) FROM country_names").toInt()==manifest.countryNames)
+            zero("SELECT COUNT(*) FROM country_names WHERE languageCode!='ru' OR countryCode NOT IN (SELECT countryCode FROM cities)")
+            query(db,"SELECT name FROM country_names",signal).use { rows -> while(rows.moveToNext()) {
+                val name=rows.getString(0)
+                require(name.isNotBlank() && !name.any { Character.isISOControl(it) }) { "Invalid country name" }
+            } }
             for (level in 1..4) require(scalar("SELECT COUNT(*) FROM city_names WHERE isCanonical=1 AND difficulty=$level").toInt() == manifest.difficultyCounts[level - 1])
             zero("""SELECT COUNT(*) FROM cities c WHERE
                 (SELECT COUNT(*) FROM city_names n WHERE n.cityId=c.id AND n.language='ru' AND n.isCanonical=1) != 1""")

@@ -36,6 +36,28 @@ internal fun withProvider(action: (AndroidCatalogProvider, TestCatalogSource, Fi
 }
 
 class CatalogLifecycleTest {
+    @Test fun v1CachedCopyDoesNotReplaceV2OrTouchOtherStorage() = SmallCatalog.withFile { file,manifest ->
+        val dir=File(file.parentFile,"upgrade-${System.nanoTime()}").apply { mkdirs() }
+        val old=File(dir,"old.sqlite"); file.copyTo(old)
+        SQLiteDatabase.openDatabase(old.path,null,SQLiteDatabase.NO_LOCALIZED_COLLATORS).use { db ->
+            db.execSQL("DROP TABLE country_names")
+            db.execSQL("UPDATE catalog_metadata SET value='1' WHERE key='schema_version'")
+        }
+        val oldHash=fileHash(old,null)
+        val cached=File(dir,"cities-$oldHash.sqlite"); check(old.renameTo(cached))
+        val settings=File(dir,"settings.preferences_pb").apply { writeText("settings-sentinel") }
+        val scores=File(dir,"scores.sqlite").apply { writeText("records-sentinel") }
+        try {
+            val source=TestCatalogSource(file,manifest)
+            val installed=CatalogInstaller(dir,source).install(null)
+            installed.database.use { db ->
+                assertNotEquals(cached,installed.file)
+                assertEquals(oldHash,fileHash(cached,null))
+                db.rawQuery("SELECT COUNT(*) FROM country_names",null).use { r -> assertTrue(r.moveToFirst()) }
+                assertEquals("settings-sentinel",settings.readText()); assertEquals("records-sentinel",scores.readText())
+            }
+        } finally { check(dir.canonicalPath.startsWith(file.parentFile!!.canonicalPath+File.separator)); dir.deleteRecursively() }
+    }
     @Test fun reviewedAssetRetainsLivePreviousFixture() = withProvider { provider, source, dir ->
         // Give the small fixture a distinct, internally consistent previous release identity.
         SmallCatalog.withFile { previousFile, previousManifest ->
@@ -51,8 +73,8 @@ class CatalogLifecycleTest {
                 val context = InstrumentationRegistry.getInstrumentation().targetContext
                 val nextProvider = AndroidCatalogProvider(CatalogInstaller(dir, BundledCatalogSource(context)))
                 nextProvider.getOrOpen().use { newer ->
-                    assertEquals("pplc-ppla-review-v1", newer.catalogVersion)
-                    assertEquals("44db369de0bf1dff0cef905e149d41fb6033c70cc6bde3f55813798109fcb412", newer.catalogSha256)
+                    assertEquals("country-names-v1", newer.catalogVersion)
+                    assertEquals("c1b2d2747f23084fb98874b75b9910a4e0aa66f4b415d81a45a5f139f9363efc", newer.catalogSha256)
                     assertEquals(33401, newer.snapshot.cities.size)
                     assertNotEquals(old.databaseFile, newer.databaseFile)
                     assertEquals(oldHash, fileHash(old.databaseFile, null))

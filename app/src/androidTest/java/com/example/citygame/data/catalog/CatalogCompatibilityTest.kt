@@ -64,4 +64,14 @@ class CatalogCompatibilityTest {
         val signal = CancellationSignal().apply { cancel() }
         try { manifest.checkFile(file, signal); fail("Cancelled check succeeded") } catch (_: CancellationException) { }
     }
+    @Test fun invalidCountryNamesAreRejected() {
+        for(sql in listOf("UPDATE country_names SET name='' WHERE countryCode='RU'",
+            "UPDATE country_names SET languageCode='en' WHERE countryCode='RU'",
+            "UPDATE country_names SET countryCode='ZZ' WHERE countryCode='RU'", "DROP TABLE country_names")) {
+            fixture { file,manifest ->
+                SQLiteDatabase.openDatabase(file.path,null,SQLiteDatabase.NO_LOCALIZED_COLLATORS).use { it.execSQL(sql) }
+                CatalogCompatibility.open(file).use { db -> rejects { CatalogCompatibility.validate(db,manifest,null) } }
+            }
+        }
+    }
 }

@@ -31,6 +31,7 @@ distributions {
 val sanityTestClass = "**/CitiesDbHumanSanityCheckTest.class"
 tasks.test {
     workingDir = rootProject.projectDir
+    inputs.file(rootProject.file("app/src/main/assets/catalog/cities-ru.sqlite"))
     exclude(sanityTestClass)
 }
 

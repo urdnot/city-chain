@@ -20,15 +20,15 @@ class PriorityReleaseTest {
         beforeReport: (Path, Connection) -> Unit = { _, _ -> }): Path {
         val cityFile = Files.writeString(temp.root.toPath().resolve("cities.txt"), cities.joinToString("\n"))
         val nameFile = Files.writeString(temp.root.toPath().resolve("names.txt"), names.joinToString("\n"))
-        return tool.build(cityFile, nameFile, centers, model, null, label, temp.root.toPath().resolve(label), beforeReport)
+        return tool.build(cityFile, nameFile, centers, model, null, label, temp.root.toPath().resolve(label), countryFixture(temp.root.toPath()), COUNTRY_TEST_DATE, beforeReport)
     }
 
     @Test fun completeCoverageCanHaveExcludedAliasesAndPolicyProvenance() {
         val db = build()
         val metadata = tool.validate(db)
         assertEquals(IMPORT_POLICY_VERSION, metadata["import_policy_version"])
-        assertEquals("catalog-tool-2", metadata["generator_version"])
-        assertEquals("1", metadata["schema_version"])
+        assertEquals("catalog-tool-3", metadata["generator_version"])
+        assertEquals("2", metadata["schema_version"])
         val directory = db.parent
         val report = Files.readString(directory.resolve("quality-report.json"))
         assertTrue(report.contains("\"coverage_complete\": true"))
@@ -50,7 +50,7 @@ class PriorityReleaseTest {
         val err = ByteArrayOutputStream()
         val code = runCli(arrayOf("build", "--cities", temp.root.toPath().resolve("cities.txt").toString(), "--alternate-names",
             temp.root.toPath().resolve("names.txt").toString(), "--centers", centers.toString(), "--model", model.toString(),
-            "--catalog-version", "cli", "--output-dir", temp.root.toPath().resolve("cli").toString()), PrintStream(out), PrintStream(err))
+            "--country-info", countryFixture(temp.root.toPath()).toString(), "--country-names-as-of", COUNTRY_TEST_DATE.toString(), "--catalog-version", "cli", "--output-dir", temp.root.toPath().resolve("cli").toString()), PrintStream(out), PrintStream(err))
         assertEquals(err.toString(), 0, code)
         assertTrue(out.toString().contains("PPLA: 0/1, missing=1"))
         assertTrue(out.toString().contains("coverage_complete=false"))
@@ -83,7 +83,7 @@ class PriorityReleaseTest {
         assertFalse(Files.exists(temp.root.toPath().resolve("write-failed")))
         val cityFile = Files.writeString(temp.root.toPath().resolve("valid-cities.txt"), priorityCity())
         val namesFile = Files.write(temp.root.toPath().resolve("invalid-names.txt"), byteArrayOf(0xff.toByte()))
-        assertThrows(Exception::class.java) { tool.build(cityFile,namesFile,centers,model,null,"utf-failed",temp.root.toPath().resolve("utf-failed")) }
+        assertThrows(Exception::class.java) { tool.build(cityFile,namesFile,centers,model,null,"utf-failed",temp.root.toPath().resolve("utf-failed"),countryFixture(temp.root.toPath()),COUNTRY_TEST_DATE) }
         assertFalse(Files.exists(temp.root.toPath().resolve("utf-failed")))
         Files.list(temp.root.toPath()).use { paths ->
             val incomplete = paths.filter { it.fileName.toString().startsWith(".utf-failed.incomplete-") }.findFirst().get()

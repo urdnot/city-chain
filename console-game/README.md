@@ -1,5 +1,10 @@
 # Города в консоли
 
+Текущий asset — `country-names-v1`, схема v2. Загрузчик явно поддерживает v1/v2,
+для v2 проверяет таблицу country_names и её происхождение. Игровые модели и
+отображение консоли прежние; имена стран пока не выводятся. Неизвестная версия
+отклоняется. Перед запуском после обновления пересоберите installDist.
+
 Запускать из корня репозитория CityGame. Нужен JDK 21; Android SDK и телефон не нужны.
 База по умолчанию — `app/src/main/assets/catalog/cities-ru.sqlite`, профиль — Expert.
 `--db <путь>` выбирает другой совместимый файл, `--difficulty easy|medium|hard|expert`
@@ -92,7 +97,7 @@ CityGameplayData получает готовые difficulty/familiarityRank, б�
 используют готовые in-memory источники game-core. Все ходы/очки/победа принадлежат
 GameEngine, стандартные RandomSource и профили AI не меняются.
 
-Текущий asset pplc-ppla-review-v1: 33 401 город, 1 027 алиасов; canonical по уровням —
+Предыдущий asset pplc-ppla-review-v1: 33 401 город, 1 027 алиасов; canonical по уровням —
 597/2406/10002/20396. Файл не изменяется. Нет импорта TSV, новых индексов,
 зависимости от ignored catalog-tool/build, Android runtime или benchmark-модуля.
 
