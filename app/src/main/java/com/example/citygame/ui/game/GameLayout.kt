@@ -1,7 +1,8 @@
 package com.example.citygame.ui.game
 
 /** All heights are measured pixels, after insets; the editor is never recomposed to measure fit. */
-internal enum class GameLayoutMode { Full, Compact, CompactWithoutScore, ScrollWithoutScore, ScrollWithScore }
+internal enum class GameLayoutMode { Full, Compact, CompactWithoutScore, ScrollWithoutScore, ScrollWithScore,
+    Stable, FullBalanced, CompactBalanced, WithoutScoreBalanced, FullScroll }
 
 internal data class GameLayoutInfo(
     val mode: GameLayoutMode,
@@ -10,7 +11,7 @@ internal data class GameLayoutInfo(
     val compactWithScore: Int,
     val compactWithoutScore: Int,
 ) {
-    val scoreVisible get() = mode != GameLayoutMode.CompactWithoutScore && mode != GameLayoutMode.ScrollWithoutScore
+    val scoreVisible get() = mode != GameLayoutMode.CompactWithoutScore && mode != GameLayoutMode.ScrollWithoutScore && mode != GameLayoutMode.WithoutScoreBalanced
     val scrollable get() = contentHeight > viewport
 }
 

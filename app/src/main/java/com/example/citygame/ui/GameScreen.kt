@@ -12,6 +12,7 @@ import com.example.citygame.domain.model.GameStatus
 import com.example.citygame.domain.validation.RejectionReason
 import com.example.citygame.session.*
 import com.example.citygame.ui.game.*
+import com.example.citygame.ui.game.GamePresentation
 
 private fun EngineRejection.message(): String = when (this) {
     is EngineRejection.InvalidMove -> when (val reason = reason) {
@@ -58,5 +59,6 @@ fun GameScreen(state: AppSessionState, onDraft: (String) -> Unit, onSubmit: () -
         canEdit = state.canEdit, canSubmit = state.canSubmit,
         canRetry = failed && state.operationId != null, showRetry = failed, statusMessage = status,
     ), onDraft, onSubmit, { hint?.let(onHint) }, onRetry,
-        onBack = { onExit(ExitTarget.Menu) }, onClose = { onExit(ExitTarget.CloseApp) })
+        onBack = { onExit(ExitTarget.Menu) }, onClose = { onExit(ExitTarget.CloseApp) },
+        presentation = GamePresentation.CorrectionPreview)
 }

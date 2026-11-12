@@ -15,6 +15,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusTarget
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import com.example.citygame.domain.model.LetterRange
 import com.example.citygame.ui.game.*
 
@@ -33,6 +35,12 @@ internal object GameFixtures {
             "retry" -> base.copy(message = "Не удалось выполнить действие", canRetry = true)
             "long-content" -> base.copy(history = listOf(city("Петропавловск-Камчатский"), city("Сан-Хосе-де-лос-Арройос")),
                 score = Long.MAX_VALUE, hint = "Петропавловск-Камчатский", draft = "Очень длинный черновик названия города")
+            "mixed-lines" -> base.copy(history = listOf(city("Петропавловск-Камчатский"), city("Рим")))
+            "mixed-reversed" -> base.copy(history = listOf(city("Рим"), city("Петропавловск-Камчатский")))
+            "three-lines" -> base.copy(history = listOf(city("Киев"), city("Волгоград"), city("Днепр")))
+            "long-name" -> base.copy(history = listOf(city("Сан-Хосе-де-лос-Арройос-Петропавловск-Камчатский"), city("Рим")))
+            "full-scroll" -> base.copy(message = List(9) { "Длинное сообщение для проверки доступности ввода и прокрутки." }.joinToString("\n"))
+            "history-scroll" -> base.copy(history = listOf("Самара", "Анапа", "Астрахан", "Рим", "Волгоград", "Днепр", "Новосибирск", "Москва", "Осло", "Омск", "Киев").map(::city))
             else -> base
         }
     }
@@ -41,6 +49,9 @@ internal object GameFixtures {
 class GamePrototypeActivity : ComponentActivity() {
     internal var snapshot by mutableStateOf(GameFixtures.state("ready"))
     internal var layoutInfo: GameLayoutInfo? = null
+    internal var correctionLayout: CorrectionPlacement? = null
+    internal var historyFrame: HistoryFrame? = null
+    internal var editorFlags: Pair<Int, Int>? = null
     var lastEvent: String? = null
         private set
     var eventCount = 0
@@ -69,13 +80,17 @@ class GamePrototypeActivity : ComponentActivity() {
             var draft by rememberSaveable { mutableStateOf(snapshot.draft) }
             // An unlabelled focus target on the debug canvas prevents Android's initial
             // editor focus; it adds no accessibility action or text to the presentation.
-            Box(Modifier.fillMaxSize().focusRequester(initialFocus).focusTarget()) {
+            Box(Modifier.fillMaxSize().focusRequester(initialFocus).focusTarget().semantics { testTagsAsResourceId = true }) {
               GameContent(snapshot.copy(draft = draft),
                 onDraft = { event(if (it.isEmpty()) "Clear" else "Draft:$it"); draft = it },
                 onSubmit = { event("Submit:$draft") },
                 onHint = { event("Hint"); draft = snapshot.hint.orEmpty() },
                 onRetry = { event("Retry") }, onBack = { event("Back") }, onClose = { event("Close") },
-                onLayout = { layoutInfo = it; Log.i("GamePrototypeLayout", it.toString()) })
+                onLayout = { layoutInfo = it; Log.i("GamePrototypeLayout", it.toString()) },
+                presentation = if (intent.getBooleanExtra("correction", false)) GamePresentation.CorrectionPreview else GamePresentation.ApprovedStage16,
+                onCorrectionLayout = { correctionLayout = it; Log.i("GameCorrectionLayout", it.toString()) },
+                onHistoryFrame = { historyFrame = it; Log.i("GameCorrectionHistory", it.toString()) },
+                onEditorInfo = { inputType, options -> editorFlags = inputType to options; Log.i("GameCorrectionInput", "inputType=$inputType imeOptions=$options") })
             }
         }
     }

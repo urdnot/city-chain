@@ -67,7 +67,8 @@ class GameScreenRenderingTest {
             if (size >= 2) {
                 val viewport = ui.onNodeWithTag("game-history").fetchSemanticsNode().boundsInRoot.height
                 val row = ui.onNodeWithTag("move-${size - 1}").fetchSemanticsNode().boundsInRoot.height
-                assertEquals(row * 2, viewport, 1f)
+                // Three natural one-line slots; dp/px rounding may differ by one px per row.
+                assertEquals(row * 3, viewport, 3f)
             }
         }
         assertEquals(4, state.session!!.history.moves.size)
@@ -99,12 +100,14 @@ class GameScreenRenderingTest {
         ui.onNodeWithTag("move-8").assertDoesNotExist()
     }
 
-    @Test fun twoSlotsAccommodateLongPlayedNameAndLargerFontWithoutChangingRange() {
+    @Test fun mixedLinesFitFiniteHistoryAtLargerFontWithoutChangingRange() {
         val name = "Петропавловск-Камчатский"
         val city = City("long", mapOf(GameLanguage.Russian to CityNames(name)))
         val move = Move(Player.App, city, GameLanguage.Russian, 'и', LetterRange(name.length - 2, name.length - 1))
         val session = GameSession.newGame("large", SessionConfig(GameLanguage.Russian, Difficulty.Easy, "r", "c"))
-            .withAcceptedHistory(listOf(move))
+            .withAcceptedHistory(listOf(move, Move(Player.Human,
+                City("short", mapOf(GameLanguage.Russian to CityNames("Рим"))),
+                GameLanguage.Russian, 'м', LetterRange(2, 3))))
         ui.setContent {
             val density = LocalDensity.current
             CompositionLocalProvider(LocalDensity provides Density(density.density, 1.5f)) {
@@ -112,7 +115,12 @@ class GameScreenRenderingTest {
             }
         }
         val row = ui.onNodeWithTag("move-0").fetchSemanticsNode().boundsInRoot.height
-        assertEquals(row * 2, ui.onNodeWithTag("game-history").fetchSemanticsNode().boundsInRoot.height, 1f)
+        val single = ui.onNodeWithTag("move-1").fetchSemanticsNode().boundsInRoot.height
+        val viewport = ui.onNodeWithTag("game-history").fetchSemanticsNode().boundsInRoot.height
+        assertTrue(viewport >= row + single - 1f)
+        assertTrue(viewport < row * 2)
+        ui.onNodeWithTag("move-0").assertIsDisplayed()
+        ui.onNodeWithTag("move-1").assertIsDisplayed()
         val text = ui.onNodeWithTag("move-name-0").fetchSemanticsNode().config[SemanticsProperties.Text].single()
         assertEquals(name, text.text); assertEquals(move.letterRange.startInclusive, text.spanStyles.single().start)
     }

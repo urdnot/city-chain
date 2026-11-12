@@ -26,6 +26,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.*
@@ -115,9 +116,16 @@ internal fun GameContent(
     modifier: Modifier = Modifier,
     imeOverride: Boolean? = null,
     onLayout: (GameLayoutInfo) -> Unit = {},
+    presentation: GamePresentation = GamePresentation.ApprovedStage16,
+    onCorrectionLayout: ((CorrectionPlacement) -> Unit)? = null,
+    onHistoryFrame: ((HistoryFrame) -> Unit)? = null,
+    onEditorInfo: ((Int, Int) -> Unit)? = null,
 ) {
     MenuDesignTheme {
+        val corrected = presentation == GamePresentation.CorrectionPreview
         val density = LocalDensity.current
+        var inputFrameHeight by remember { mutableStateOf(56.dp) }
+        var closedPlacement by remember(state.sessionId) { mutableStateOf<CorrectionPlacement?>(null) }
         val inputLabel = state.requiredLetter?.let { "Город на '$it'" } ?: "Название города"
         val inputLabelStyle = MaterialTheme.typography.labelMedium
         val labelMeasurer = rememberTextMeasurer()
@@ -145,7 +153,8 @@ internal fun GameContent(
                     modifier = Modifier.fillMaxWidth().verticalScroll(outer).padding(horizontal = 28.dp)
                         .testTag("game-body").semantics { stateDescription = info?.mode?.name ?: "Measuring" },
                     content = {
-                        PlayedHistory(state.sessionId, state.history)
+                        if (corrected) PositionedCityHistory(state.sessionId, state.history, onHistoryFrame)
+                        else PlayedHistory(state.sessionId, state.history)
                         Box(Modifier.fillMaxWidth()) {
                             Text(state.score.toString(), Modifier.fillMaxWidth().testTag("game-score").semantics {
                                 contentDescription = "Очки: ${state.score}"
@@ -165,17 +174,22 @@ internal fun GameContent(
                             }
                             if (state.showRetry || state.canRetry) TextButton(onClick = onRetry, enabled = state.canRetry, modifier = Modifier.heightIn(min = 48.dp)) { Text("Повторить действие") }
                         }
-                        Row(Modifier.fillMaxWidth().bringIntoViewRequester(bring), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Row(Modifier.fillMaxWidth().bringIntoViewRequester(bring), horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = if (corrected) Alignment.Top else Alignment.CenterVertically) {
+                          CityKeyboardPolicy(corrected, onEditorInfo) {
                             Box(Modifier.weight(1f)) {
                               OutlinedTextField(state.draft, { if (state.canEdit) onDraft(it) },
-                                Modifier.fillMaxWidth().padding(top = labelHalfHeight).focusRequester(focus).onFocusChanged { focused = it.isFocused }
+                                Modifier.fillMaxWidth().padding(top = labelHalfHeight).onSizeChanged {
+                                    if (corrected) inputFrameHeight = with(density) { it.height.toDp() }.coerceAtLeast(48.dp)
+                                }.focusRequester(focus).onFocusChanged { focused = it.isFocused }
                                     .testTag("city-input").semantics {
                                         contentDescription = inputLabel
                                         stateDescription = if (state.canEdit) "Ввод города" else "Ввод города недоступен"
                                     },
                                 textStyle = MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp, lineHeight = 24.sp),
                                 singleLine = true, shape = RectangleShape,
-                                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
+                                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done,
+                                    autoCorrectEnabled = if (corrected) false else null),
                                 keyboardActions = KeyboardActions(onDone = { submit() }),
                                 trailingIcon = { if (state.draft.isNotEmpty()) IconButton(onClick = { if (state.canEdit) { retainFocus(); onDraft("") } }, enabled = state.canEdit,
                                     modifier = Modifier.size(48.dp).semantics { contentDescription = "Очистить город" }) { Text("×", style = MaterialTheme.typography.headlineSmall) } },
@@ -187,18 +201,27 @@ internal fun GameContent(
                                   .clearAndSetSemantics { testTag = "city-input-label" },
                                   style = inputLabelStyle, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
+                          }
+                          Box(Modifier.padding(top = if (corrected) labelHalfHeight else 0.dp)) {
                             FilledIconButton(onClick = { submit() }, enabled = state.canSubmit, shape = RectangleShape,
-                                modifier = Modifier.size(48.dp).testTag("city-submit").semantics { contentDescription = "Подтвердить город" }) {
+                                modifier = Modifier.size(if (corrected) inputFrameHeight else 48.dp).testTag("city-submit").semantics { contentDescription = "Подтвердить город" }) {
                                 val color = if (state.canSubmit) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface.copy(alpha = .38f)
                                 Canvas(Modifier.size(20.dp)) {
                                     drawPath(Path().apply { moveTo(size.width * .2f, 0f); lineTo(size.width, size.height / 2); lineTo(size.width * .2f, size.height); close() }, color)
                                 }
                             }
+                          }
                         }
                     },
                 ) { children, constraints ->
                     val sizes = children.map { it.measure(Constraints(maxWidth = constraints.maxWidth)) }
-                    val measured = gameLayoutInfo(ime, viewport, sizes.map { it.height }, 24.dp.roundToPx(), 8.dp.roundToPx())
+                    val placement = if (corrected) correctionPlacement(ime, viewport, sizes.map { it.height },
+                        24.dp.roundToPx(), 8.dp.roundToPx(), closedPlacement) else null
+                    if (placement != null) {
+                        if (!ime && closedPlacement != placement) closedPlacement = placement
+                        onCorrectionLayout?.invoke(placement)
+                    }
+                    val measured = placement?.info ?: gameLayoutInfo(ime, viewport, sizes.map { it.height }, 24.dp.roundToPx(), 8.dp.roundToPx())
                     // Publishing geometry does not select/replace composition slots, especially the editor.
                     if (info != measured) { info = measured; onLayout(measured) }
                     val gap = if (measured.mode == GameLayoutMode.Full) 24.dp.roundToPx() else 8.dp.roundToPx()
@@ -206,7 +229,7 @@ internal fun GameContent(
                         var y = gap
                         sizes.forEachIndexed { index, child ->
                             if (index != 1 || measured.scoreVisible) {
-                                child.placeRelative(0, y)
+                                child.placeRelative(0, placement?.offsets?.get(index) ?: y)
                                 y += child.height + gap
                             }
                         }

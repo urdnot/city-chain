@@ -64,11 +64,13 @@ class GamePresentationTest {
     }
     private fun frames(probe: Frames) { val next = probe.count.get() + 8; ui.waitUntil(10000) { probe.count.get() >= next } }
     private fun labelStaysOnOutline() {
-        val label = node("city-input-label").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
-        val editor = node("city-input").fetchSemanticsNode().boundsInRoot
-        assertEquals("Caption stays centred on the top outline", editor.top, label.center.y, 2f)
+        // IME window animations run outside Compose's clock; sample a matching settled frame.
+        ui.waitUntil(10000) {
+            val label = node("city-input-label").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+            val editor = node("city-input").fetchSemanticsNode().boundsInRoot
+            kotlin.math.abs(editor.top - label.center.y) <= 2f
+        }
     }
-
     @Test fun baselineGeometryAccessibilityAndDistinctCallbacks() = host { scenario ->
         scenario.onActivity {
             assertFalse("Prototype starts with keyboard closed", ViewCompat.getRootWindowInsets(it.window.decorView)?.isVisible(WindowInsetsCompat.Type.ime()) == true)

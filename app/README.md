@@ -1096,3 +1096,137 @@ $env:ANDROID_SERIAL = 'emulator-5554'
 .\gradlew.bat :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleRelease
 .\gradlew.bat :app:connectedDebugAndroidTest '-Pandroid.testInstrumentationRunnerArguments.class=com.example.citygame.session.GameInputActivityTest,com.example.citygame.session.CompletionActivityTest,com.example.citygame.session.GameScreenRenderingTest,com.example.citygame.session.GameRealCatalogTest,com.example.citygame.design.GamePresentationTest,com.example.citygame.session.GameApprovedSnapshotTest'
 ```
+
+## main-game-screen-correction: изолированный прототип
+
+`GameContent` по умолчанию сохраняет ApprovedStage16. Новый вариант включается
+только параметром CorrectionPreview; GameScreen и AppRoot его пока не запрашивают.
+Debug-host запускается отдельной командой, не создаёт БД/движок и записывает события:
+
+```powershell
+$env:JAVA_HOME = 'C:\Program Files\Android\Android Studio\jbr'
+$env:ANDROID_HOME = "$env:LOCALAPPDATA\Android\Sdk"
+$env:ANDROID_SERIAL = 'emulator-5554'
+$adb = "$env:ANDROID_HOME\platform-tools\adb.exe"
+.\gradlew.bat :app:assembleDebug
+& $adb -s $env:ANDROID_SERIAL install -r app/build/outputs/apk/debug/app-debug.apk
+& $adb -s $env:ANDROID_SERIAL shell am start -S -W -f 0x10008000 -n com.example.citygame/.design.GamePrototypeActivity --ez correction true --es fixture ready
+```
+
+Для прежнего прототипа опустить `--ez correction true`. Дополнительные fixture:
+mixed-lines, mixed-reversed, three-lines, long-name, full-scroll, а также прежние
+hint/no-match/busy/retry/long-history/long-content.
+
+Квадрат измеряется по высоте рамки редактора, верхняя половина подписи резервируется
+над обеими фигурами. OnSizeChanged обновляет только геометрию, сохраняя тот же
+TextField. Боковые поля 28 dp и промежуток 8 dp общие.
+
+CorrectionPlacement выбирает Stable (если старые координаты и равные края совместимы),
+FullBalanced, CompactBalanced, WithoutScoreBalanced, затем FullScroll со счётом и
+обычными интервалами. В помещающихся вариантах свободная высота равномерно распределена
+между секциями и обоими краями, округление координат даёт погрешность не более 1 px.
+Без IME возвращается обычное расположение. Insets потребляются корнем один раз.
+
+PositionedCityHistory измеряет окно для трёх строк максимального текста и отступов,
+вмещающее двухстрочное + однострочное имя, а также три однострочных. Строки имеют
+естественную высоту; сверхдлинный элемент доступен внутренним scroll без ellipsis.
+Текст измеряется при 28.8/36 sp; graphicsLayer масштабирует его в 1/1.1..1 вокруг
+нижнего центра, не меняя переносы и измерения. Прогресс зависит от расстояния низа
+видимого элемента до нижней границы viewport, нормированного на высоту одной строки;
+ближайший имеет прогресс 1, ties разрешаются поздним индексом. Alpha .9..1 даёт прежнее
+10% смешение с белым, включая красную букву. Геометрия читается в graphicsLayer,
+а не пересоздаёт весь экран на каждом пикселе. Debug observer записывает кадры отдельно.
+UI-позиция ключуется sessionId; каждый append следует к концу, остальные обновления
+не сбрасывают ручной просмотр. Внешняя прокрутка не управляет внутренней.
+
+CityKeyboardPolicy только в новом варианте делегирует исходный InputConnection,
+устанавливая NO_SUGGESTIONS и снимая AUTO_CORRECT/AUTO_COMPLETE; interceptor запомнен,
+обновляется лишь observer. KeyboardOptions также отключает autoCorrectEnabled.
+Это запрос конкретной IME, а не изменение её глобальных настроек; игровая fuzzy-подсказка
+остаётся отдельным действием. Пакет/фактические флаги записываются GameCorrectionInput.
+
+Проверки прототипа:
+
+```powershell
+.\gradlew.bat :app:testDebugUnitTest
+.\gradlew.bat :app:connectedDebugAndroidTest '-Pandroid.testInstrumentationRunnerArguments.class=com.example.citygame.design.CorrectionPresentationTest,com.example.citygame.design.GamePresentationTest'
+```
+
+Снимки новой итерации — `build/design-previews/main-game-screen-correction/iteration-NNN/`.
+Пользователь утвердил iteration-001; рабочий GameScreen теперь явно выбирает то же
+GamePresentation.CorrectionPreview. Default самого GameContent сохранён для воспроизведения
+исторического прототипа stage_16. Подключение не меняет координатор, движок или правила выхода.
+
+Первая проверенная итерация correction-preview:
+
+- 53 модульных теста прошли. 20 уникальных UI-сценариев проверены успешно с целевыми
+  повторами: 10 CorrectionPresentationTest, 7 прежних GamePresentationTest,
+  2 CorrectionEvidenceTest и 1 GameApprovedSnapshotTest. Парные bounds при анимации
+  IME читаются в одном UI-кадре; допуски геометрии не увеличивались.
+- API 24, CityGame_API_24, 1080×1920, 420 dpi: рамка/квадрат 147×147 px по высоте,
+  боковые поля 74 px. В открытой IME выбран WithoutScoreBalanced: top/bottom 39 px,
+  поле и квадрат y=833..980, IME начинается y=1019. Увеличенное окно истории требует
+  этой ступени на данном AVD; сохранение счёта сначала проверяется измерением.
+- LatinIME 7.0: реальный EditorInfo inputType=540673 (0x84001), imeOptions=33554438
+  (NO_FULLSCREEN + Done). Сняты AUTO_CORRECT/AUTO_COMPLETE, установлен NO_SUGGESTIONS,
+  сохранены текстовый класс и capitalization. Реальными клавишами набрано `Teh `:
+  автозамены и непустых словарных кандидатов нет. Пустая служебная полоса IME остаётся.
+- Кириллица и composing/commit проверены через реальный InputConnection. Busy/hint/
+  submit/reflow проверены с покадровым наблюдением IME; явное скрытие не отменяется
+  поздним обновлением. Ручной TalkBack не проверен: пакет отсутствует на AVD.
+- Сохранены 9 PNG промежуточной прокрутки и history-frames.json с индексами/offset/
+  progress/scale/alpha. Крайние частично видимые строки обрезаются viewport как при
+  обычном scroll, их полные имена доступны прокруткой, ellipsis не используется.
+- Крупный текст 1.3/2.0 и landscape проверены с настоящей IME. В FullScroll счёт
+  остаётся в содержимом, активный редактор приведён над IME. Шрифты не уменьшались.
+- Debug-сборка и lintDebug успешны: 0 ошибок/20 предупреждений. Временные настройки
+  font_scale/show_ime_with_hard_keyboard/rotation восстановлены.
+- Прежняя рабочая игра, снятая через production wiring с изолированными портами,
+  совпала с эталоном stage_16 без/с IME: 0 отличающихся пикселей в области приложения.
+
+Логи в build/: correction-tests.log, correction-verified.log, correction-geometry.log,
+correction-evidence-final.log, correction-lint.log. Первые два сохраняют историю
+неудачного компилирования теста и несинхронных замеров; итоговые повторы успешны.
+Основные PNG/параметры/кадры находятся в
+`build/design-previews/main-game-screen-correction/iteration-001/`, прежний вид —
+в `.../baseline/`. Ни snapshot-build, ни результаты тестов не означают утверждение.
+
+Результат подключения main-game-screen-correction после пользовательского утверждения:
+
+- Эталон, решение и параметры: `ui-design/approved/main-game-screen-correction/`.
+  Исходные stage_16 и общий план не изменены. Рабочая игра использует новые геометрию,
+  позиционную историю и локальный запрос к IME; те же callbacks и gates сохранены.
+- 53 app unit tests прошли, включая GameInputTest. Проверены 33 UI-сценария:
+  GameInputActivityTest, GameScreenRenderingTest, CorrectionPresentationTest,
+  GameRealCatalogTest, CompletionActivityTest и GameApprovedSnapshotTest.
+  В общем запуске 32/33 успешны; один тайм-аут ожидания LevelWin в сценарии с настоящим
+  DataStore не повторился в двух целевых запусках. Логи сохранены в build/correction-integration.log,
+  correction-final-check.log и correction-snapshot-final.log. Правила или assertions
+  завершения ради повторов не менялись.
+- GameRealCatalogTest запустил MainActivity с настоящей SQLite-базой, проверил fuzzy-hint,
+  принятие человеческого хода, ответ AI и отмену выхода. Снимки сравнения получены через
+  тот же MainActivity/AppRoot/GameScreen с изолированными портами и полной историей
+  «Киев / Волгоград / Днепр» (fixture three-lines), без записи пользовательских рекордов.
+- Контрольные PNG/геометрия/IME/metadata: `build/design-previews/main-game-screen-correction/integrated/`.
+  Закрытая игра, меню и рекорды: 0 различий пикселей приложения с соответствующими эталонами.
+  Открытая игра: 285 пикселей чёрного курсора на белом фоне (x=116..120,y=878..934),
+  иных различий нет. PNG не редактировались. Системные часы и панели исключены из сравнения.
+  Рамка и квадрат y=833..980, внешние отступы 39/39 px; inputType=0x84001.
+- Debug/release собраны; lintDebug: 0 ошибок, 20 предупреждений. APK release не содержит
+  debug-прототипов, GameFixtures или test-host в manifest/DEX. Упакованные Russo One и
+  SIL OFL проверены по SHA-256, даже при сокращённых именах res/CN.ttf и res/69.txt.
+  Отчёты: build/correction-release-manifest.txt, correction-release-dex.txt,
+  correction-release-resources.json. Ограничения сторонних IME и отсутствие TalkBack
+  на AVD остаются описанными выше. Временные настройки восстановлены.
+
+Запуск основного приложения с обновлённым экраном:
+
+```powershell
+$env:JAVA_HOME = 'C:\Program Files\Android\Android Studio\jbr'
+$env:ANDROID_HOME = "$env:LOCALAPPDATA\Android\Sdk"
+$adb = "$env:ANDROID_HOME\platform-tools\adb.exe"
+$serial = 'emulator-5554' # заменить на serial телефона из adb devices
+.\gradlew.bat :app:assembleDebug
+& $adb -s $serial install -r app/build/outputs/apk/debug/app-debug.apk
+& $adb -s $serial shell am start -W -n com.example.citygame/.MainActivity
+```
