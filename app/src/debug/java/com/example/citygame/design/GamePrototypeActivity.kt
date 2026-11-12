@@ -19,6 +19,23 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import com.example.citygame.domain.model.LetterRange
 import com.example.citygame.ui.game.*
+import com.example.citygame.data.settings.*
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import kotlinx.coroutines.flow.MutableStateFlow
+
+internal class PreviewImeCache : ImeLayoutCachePort {
+    override val imeCache = MutableStateFlow(ImeCacheState(ready = true))
+    val writes = mutableListOf<ImeLayoutCache>()
+    override fun observeImeHeight(heightPx: Int, successfulBase: Boolean) {
+        val next = ImeLayoutCache(heightPx, if (successfulBase) heightPx else imeCache.value.heights.baseAvailableHeightPx)
+        if (next != imeCache.value.heights) { writes.add(next); imeCache.value = ImeCacheState(true, next) }
+    }
+}
+internal class ResizeFixtureModel : ViewModel() {
+    val cache = PreviewImeCache()
+    val controller = ImeResizeController(cache)
+}
 
 /** Static presentation fixtures, not a second game engine. Test owners may replace snapshots. */
 internal object GameFixtures {
@@ -47,9 +64,10 @@ internal object GameFixtures {
 }
 
 class GamePrototypeActivity : ComponentActivity() {
+    internal var resizeModel: ResizeFixtureModel? = null
+    internal var resizeIme by mutableStateOf<Boolean?>(null)
+    internal var resizeHeightPx by mutableStateOf<Int?>(null)
     internal var snapshot by mutableStateOf(GameFixtures.state("ready"))
-    internal var layoutInfo: GameLayoutInfo? = null
-    internal var correctionLayout: CorrectionPlacement? = null
     internal var historyFrame: HistoryFrame? = null
     internal var editorFlags: Pair<Int, Int>? = null
     var lastEvent: String? = null
@@ -68,6 +86,18 @@ class GamePrototypeActivity : ComponentActivity() {
         enableEdgeToEdge(statusBarStyle = SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.light(Color.WHITE, Color.BLACK))
         snapshot = GameFixtures.state(intent.getStringExtra("fixture") ?: "ready")
+        run {
+            resizeModel = ViewModelProvider(this)[ResizeFixtureModel::class.java]
+            if (savedInstanceState == null) {
+                val base = intent.getIntExtra("baseHeight", 0).takeIf { it > 0 }
+                resizeModel!!.cache.imeCache.value = ImeCacheState(true, ImeLayoutCache(base, base))
+                resizeModel!!.controller.closedHeight = intent.getIntExtra("closedHeight", 0)
+            }
+            if (intent.hasExtra("availableHeight")) {
+                resizeHeightPx = intent.getIntExtra("availableHeight", 0).takeIf { it > 0 }
+                resizeIme = true
+            }
+        }
         setContent {
             val initialFocus = remember { FocusRequester() }
             // Android may focus the first text editor when a new window enters touch mode.
@@ -86,11 +116,9 @@ class GamePrototypeActivity : ComponentActivity() {
                 onSubmit = { event("Submit:$draft") },
                 onHint = { event("Hint"); draft = snapshot.hint.orEmpty() },
                 onRetry = { event("Retry") }, onBack = { event("Back") }, onClose = { event("Close") },
-                onLayout = { layoutInfo = it; Log.i("GamePrototypeLayout", it.toString()) },
-                presentation = if (intent.getBooleanExtra("correction", false)) GamePresentation.CorrectionPreview else GamePresentation.ApprovedStage16,
-                onCorrectionLayout = { correctionLayout = it; Log.i("GameCorrectionLayout", it.toString()) },
                 onHistoryFrame = { historyFrame = it; Log.i("GameCorrectionHistory", it.toString()) },
-                onEditorInfo = { inputType, options -> editorFlags = inputType to options; Log.i("GameCorrectionInput", "inputType=$inputType imeOptions=$options") })
+                onEditorInfo = { inputType, options -> editorFlags = inputType to options; Log.i("GameCorrectionInput", "inputType=$inputType imeOptions=$options") },
+                resize = resizeModel?.controller, resizeViewportPx = resizeHeightPx, imeOverride = resizeIme)
             }
         }
     }

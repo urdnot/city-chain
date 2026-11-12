@@ -34,7 +34,7 @@ open class MainActivity : ComponentActivity() {
                     if (model.coordinator.consumeCloseEffect(closeEffect)) finish()
                 }
             }
-            CityGameTheme { AppRoot(state, model.coordinator, ::finish) }
+            CityGameTheme { AppRoot(state, model.coordinator, ::finish, model.imeLayoutCache) }
         }
     }
 }

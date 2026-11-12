@@ -12,7 +12,6 @@ import com.example.citygame.domain.model.GameStatus
 import com.example.citygame.domain.validation.RejectionReason
 import com.example.citygame.session.*
 import com.example.citygame.ui.game.*
-import com.example.citygame.ui.game.GamePresentation
 
 private fun EngineRejection.message(): String = when (this) {
     is EngineRejection.InvalidMove -> when (val reason = reason) {
@@ -28,8 +27,8 @@ private fun EngineRejection.message(): String = when (this) {
 
 /** Maps the live session to the approved presentation without owning commands or data. */
 @Composable
-fun GameScreen(state: AppSessionState, onDraft: (String) -> Unit, onSubmit: () -> Unit, onHint: (GameHint) -> Unit, onRetry: () -> Unit,
-    onExit: (ExitTarget) -> Unit = {}) {
+internal fun GameScreen(state: AppSessionState, onDraft: (String) -> Unit, onSubmit: () -> Unit, onHint: (GameHint) -> Unit, onRetry: () -> Unit,
+    onExit: (ExitTarget) -> Unit = {}, resize: ImeResizeController? = null) {
     val session = state.session ?: return
     val imeVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
     BackHandler(enabled = !imeVisible && state.completion == null) { onExit(ExitTarget.Menu) }
@@ -60,5 +59,5 @@ fun GameScreen(state: AppSessionState, onDraft: (String) -> Unit, onSubmit: () -
         canRetry = failed && state.operationId != null, showRetry = failed, statusMessage = status,
     ), onDraft, onSubmit, { hint?.let(onHint) }, onRetry,
         onBack = { onExit(ExitTarget.Menu) }, onClose = { onExit(ExitTarget.CloseApp) },
-        presentation = GamePresentation.CorrectionPreview)
+        resize = resize)
 }

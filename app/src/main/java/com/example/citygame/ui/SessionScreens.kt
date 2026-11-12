@@ -4,6 +4,11 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.SideEffect
+import com.example.citygame.data.settings.ImeLayoutCachePort
+import com.example.citygame.data.settings.MemoryImeLayoutCache
+import com.example.citygame.ui.game.ImeResizeController
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
@@ -89,7 +94,10 @@ fun ScoresBackHandler(state: AppSessionState, onBack: () -> Unit) {
 }
 
 @Composable
-fun AppRoot(state: AppSessionState, coordinator: GameCoordinator, onClose: () -> Unit) {
+fun AppRoot(state: AppSessionState, coordinator: GameCoordinator, onClose: () -> Unit,
+    imeLayoutCache: ImeLayoutCachePort? = null) {
+    val resize = remember(imeLayoutCache) { ImeResizeController(imeLayoutCache ?: MemoryImeLayoutCache()) }
+    SideEffect { resize.observationsEnabled = state.route == SessionRoute.Game && state.completion == null }
     ScoresBackHandler(state) { coordinator.backToMenu(state.menuContext) }
     when (state.route) {
         SessionRoute.Menu -> MenuScreen(state,
@@ -101,7 +109,7 @@ fun AppRoot(state: AppSessionState, coordinator: GameCoordinator, onClose: () ->
         SessionRoute.Scores -> HighScoresScreen(state, { coordinator.backToMenu(state.menuContext) }, onClose, coordinator::retryScores)
         SessionRoute.Game -> GameScreen(state, coordinator::changeDraft,
             { state.inputContext?.let(coordinator::submit) }, coordinator::tapHint,
-            { state.operationId?.let(coordinator::retryOperation) }, coordinator::requestExit)
+            { state.operationId?.let(coordinator::retryOperation) }, coordinator::requestExit, resize)
     }
     state.completion?.let { modal -> CompletionDialog(modal, state.session?.config?.difficulty,
         { coordinator.changeRecordName(modal.id, it) }, { coordinator.confirmCompletion(modal.id) },

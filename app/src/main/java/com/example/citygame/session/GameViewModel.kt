@@ -8,9 +8,12 @@ import com.example.citygame.data.scores.HighScoresRepository
 import com.example.citygame.data.scores.HighScoresStorage
 import com.example.citygame.data.settings.LastGameSettingsRepository
 import com.example.citygame.data.settings.SettingsStorage
+import com.example.citygame.data.settings.ImeLayoutCachePort
+import com.example.citygame.data.settings.MemoryImeLayoutCache
 import kotlinx.coroutines.CoroutineScope
 
-class GameViewModel(createCoordinator: (CoroutineScope) -> GameCoordinator) : ViewModel() {
+class GameViewModel(val imeLayoutCache: ImeLayoutCachePort = MemoryImeLayoutCache(),
+    createCoordinator: (CoroutineScope) -> GameCoordinator) : ViewModel() {
     val coordinator = createCoordinator(viewModelScope)
     val state = coordinator.state
     override fun onCleared() { coordinator.close() }
@@ -27,7 +30,8 @@ class GameViewModelFactory(
     override fun <T : ViewModel> create(modelClass: Class<T>): T {
         require(modelClass == GameViewModel::class.java)
         @Suppress("UNCHECKED_CAST")
-        return GameViewModel { scope -> GameCoordinator(scope, settings, scores, runtime()) } as T
+        return GameViewModel(settings as? ImeLayoutCachePort ?: MemoryImeLayoutCache()) {
+            scope -> GameCoordinator(scope, settings, scores, runtime()) } as T
     }
 }
 

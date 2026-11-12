@@ -1,0 +1,44 @@
+{
+  "file": "controlled-c-input.png",
+  "controlled": true,
+  "closedHeightPx": 1560,
+  "availableOverridePx": 500,
+  "scenario": "C",
+  "targetHeightPx": 875,
+  "targetOffsetsPx": [
+    21,
+    378,
+    541,
+    688
+  ],
+  "gapPx": 21,
+  "imeAvailableHeightPx": 500,
+  "baseAvailableHeightPx": 1000,
+  "writeCount": 4,
+  "boundsPx": {
+    "game-viewport": [
+      0,
+      234,
+      1080,
+      1794
+    ],
+    "game-history": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "city-input": [
+      74,
+      566,
+      838,
+      713
+    ],
+    "city-submit": [
+      859,
+      566,
+      1006,
+      713
+    ]
+  }
+}

@@ -134,41 +134,6 @@ class GamePresentationTest {
         node("move-42").assertIsDisplayed()
     }
 
-    @Test fun realMeasuredFitBoundariesAndLatestScoreRecovery() = host { scenario ->
-        var height by mutableStateOf(650.dp)
-        var ime by mutableStateOf(true)
-        var score by mutableLongStateOf(1000)
-        var report: GameLayoutInfo? = null
-        var density = 1f
-        scenario.onActivity { it.setContent {
-            density = LocalDensity.current.density
-            Box(Modifier.height(height)) {
-                GameContent(GameFixtures.state("ready").copy(score = score), {}, {}, {}, {}, {}, {}, imeOverride = ime, onLayout = { measured -> report = measured })
-            }
-        } }
-        ui.waitForIdle()
-        fun viewport(target: Int) {
-            ui.runOnIdle { height += ((target - report!!.viewport) / density).dp }
-            ui.waitForIdle()
-            assertTrue(kotlin.math.abs(target - report!!.viewport) <= 2)
-        }
-        viewport(report!!.compactWithScore)
-        assertEquals(GameLayoutMode.Compact, report!!.mode)
-        node("game-score").assertIsDisplayed()
-        viewport(report!!.compactWithScore - 3)
-        assertEquals(GameLayoutMode.CompactWithoutScore, report!!.mode)
-        assertFalse(report!!.scrollable)
-        viewport(report!!.compactWithoutScore)
-        assertEquals(GameLayoutMode.CompactWithoutScore, report!!.mode)
-        viewport(report!!.compactWithoutScore - 3)
-        assertEquals(GameLayoutMode.ScrollWithoutScore, report!!.mode)
-        assertTrue(report!!.scrollable)
-        node("city-submit").performScrollTo().assertIsDisplayed()
-        ui.runOnIdle { score = Long.MAX_VALUE; ime = false; height = 650.dp }
-        node("game-score").assertTextEquals(Long.MAX_VALUE.toString()).assertIsDisplayed()
-        assertEquals(GameLayoutMode.Full, report!!.mode)
-    }
-
     @Test fun hintDoesNotSubmitAndBusyRejectsEditsWithoutLosingIme() = softIme {
         host("hint") { scenario ->
             lateinit var probe: Frames
@@ -209,12 +174,11 @@ class GamePresentationTest {
     @Test fun largeFontLongNamesAndRealImeFinalScrollKeepEditor() = softIme {
         host("long-content") { scenario ->
             var scale by mutableFloatStateOf(1.3f)
-            var report: GameLayoutInfo? = null
             scenario.onActivity { it.setContent {
                 val original = LocalDensity.current
                 CompositionLocalProvider(LocalDensity provides Density(original.density, scale)) {
                     var draft by remember { mutableStateOf("Черновик") }
-                    GameContent(GameFixtures.state("long-content").copy(draft = draft), { draft = it }, {}, {}, {}, {}, {}, onLayout = { measured -> report = measured })
+                    GameContent(GameFixtures.state("long-content").copy(draft = draft), { draft = it }, {}, {}, {}, {}, {})
                 }
             } }
             lateinit var probe: Frames
@@ -224,7 +188,10 @@ class GamePresentationTest {
                 ui.waitUntil(10000) { probe.shown.get() }; frames(probe); probe.record.set(true)
                 ui.runOnIdle { scale = 2f }
                 ui.waitForIdle(); frames(probe)
-                assertEquals(GameLayoutMode.ScrollWithoutScore, report!!.mode)
+                ui.waitUntil(10000) {
+                    val button = node("city-submit").fetchSemanticsNode().boundsInRoot
+                    button.height > 0 && kotlin.math.abs(button.height - button.width) <= 1f
+                }
                 node("city-input").assertIsFocused().assertIsDisplayed()
                 node("city-submit").assertIsDisplayed()
                 node("city-input").performTextInput("X")

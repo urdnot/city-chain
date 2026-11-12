@@ -3,6 +3,7 @@ package com.example.citygame.session
 import android.view.Choreographer
 import android.view.View
 import android.os.ParcelFileDescriptor
+import android.os.SystemClock
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.compose.ui.test.*
@@ -88,7 +89,18 @@ class GameInputActivityTest {
         ui.onNodeWithTag("city-input").performTextReplacement(text)
         waitState(model) { it.draft == text && it.canSubmit }
     }
-    private fun send() = ui.onNodeWithContentDescription("Подтвердить город").performClick()
+    private fun send() {
+        val button = ui.onNodeWithContentDescription("Подтвердить город")
+        var previous: androidx.compose.ui.geometry.Rect? = null
+        var since = SystemClock.uptimeMillis()
+        // A real touch must target the presented button after its entrance/IME motion.
+        ui.waitUntil(10000) {
+            val bounds = button.fetchSemanticsNode().boundsInRoot
+            if (bounds != previous) { previous = bounds; since = SystemClock.uptimeMillis() }
+            bounds.height > 0 && SystemClock.uptimeMillis() - since >= 150
+        }
+        button.performClick()
+    }
 
     private class ImeFrames(private val root: View) : Choreographer.FrameCallback {
         val shown = AtomicBoolean()

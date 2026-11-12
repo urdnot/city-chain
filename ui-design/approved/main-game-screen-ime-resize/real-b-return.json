@@ -1,0 +1,44 @@
+{
+  "file": "real-b-return.png",
+  "controlled": false,
+  "closedHeightPx": 1560,
+  "availableOverridePx": null,
+  "scenario": "Baseline",
+  "targetHeightPx": 1040,
+  "targetOffsetsPx": [
+    54,
+    444,
+    640,
+    820
+  ],
+  "gapPx": 54,
+  "imeAvailableHeightPx": 785,
+  "baseAvailableHeightPx": null,
+  "writeCount": 1,
+  "boundsPx": {
+    "game-viewport": [
+      0,
+      234,
+      1080,
+      1794
+    ],
+    "game-history": [
+      74,
+      288,
+      1006,
+      624
+    ],
+    "city-input": [
+      74,
+      1073,
+      838,
+      1220
+    ],
+    "city-submit": [
+      859,
+      1073,
+      1006,
+      1220
+    ]
+  }
+}

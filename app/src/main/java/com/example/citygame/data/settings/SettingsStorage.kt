@@ -19,6 +19,6 @@ object SettingsStorage {
     }
 
     /** The caller must cancel and join [scope]'s Job before reopening [file] or deleting it. */
-    internal fun create(file: File, scope: CoroutineScope): LastGameSettingsRepository =
-        PreferencesLastGameSettingsRepository(PreferenceDataStoreFactory.create(scope = scope, produceFile = { file }))
+    internal fun create(file: File, scope: CoroutineScope): SharedSettingsRepository =
+        SharedSettingsRepository(PreferenceDataStoreFactory.create(scope = scope, produceFile = { file }), scope)
 }

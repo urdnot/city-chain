@@ -1,0 +1,44 @@
+{
+  "file": "transition-06.png",
+  "controlled": true,
+  "closedHeightPx": 1560,
+  "availableOverridePx": 785,
+  "scenario": "B",
+  "targetHeightPx": 785,
+  "targetOffsetsPx": [
+    39,
+    -1,
+    415,
+    580
+  ],
+  "gapPx": 39.25,
+  "imeAvailableHeightPx": 785,
+  "baseAvailableHeightPx": 1000,
+  "writeCount": 5,
+  "boundsPx": {
+    "game-viewport": [
+      0,
+      234,
+      1080,
+      1794
+    ],
+    "game-history": [
+      74,
+      273,
+      1006,
+      609
+    ],
+    "city-input": [
+      74,
+      833,
+      838,
+      980
+    ],
+    "city-submit": [
+      859,
+      833,
+      1006,
+      980
+    ]
+  }
+}

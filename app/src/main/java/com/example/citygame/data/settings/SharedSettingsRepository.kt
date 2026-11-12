@@ -1,0 +1,95 @@
+package com.example.citygame.data.settings
+
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.*
+import com.example.citygame.domain.model.Difficulty
+import com.example.citygame.domain.model.GameLanguage
+import kotlinx.coroutines.*
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.*
+
+/** A single eagerly loaded process owner. Only this owner writes its preference keys. */
+internal class SharedSettingsRepository(private val store: DataStore<Preferences>, private val scope: CoroutineScope) :
+    LastGameSettingsRepository, ImeLayoutCachePort {
+    private data class Snapshot(val game: LastGameSettings? = null, val failure: Throwable? = null)
+    private val lock = Any()
+    private val snapshot = MutableStateFlow(Snapshot())
+    private val cache = MutableStateFlow(ImeCacheState())
+    override val imeCache = cache.asStateFlow()
+    override val settings: Flow<LastGameSettings> = flow {
+        load()
+        emitAll(snapshot.filter { it.game != null || it.failure != null }
+            .map { it.failure?.let { error -> throw error }; requireNotNull(it.game) }.distinctUntilChanged())
+    }
+    private data class Write(val version: Long, val heights: ImeLayoutCache)
+    private val writes = Channel<Write>(Channel.UNLIMITED)
+    private var version = 0L
+    private var ownsCache = false
+    private var localDifficulty: Difficulty? = null
+    private var localLanguage: GameLanguage? = null
+    private var loader: Job? = null
+
+    init {
+        load()
+        scope.launch {
+            for (write in writes) {
+                val failure = try {
+                    store.edit { prefs ->
+                        write.heights.imeAvailableHeightPx?.let { prefs[SettingsPreferences.imeHeight] = it }
+                        write.heights.baseAvailableHeightPx?.let { prefs[SettingsPreferences.baseHeight] = it }
+                    }
+                    null
+                } catch (cancelled: CancellationException) { throw cancelled }
+                  catch (error: Exception) { error }
+                synchronized(lock) {
+                    if (version == write.version) cache.value = cache.value.copy(pending = false, error = failure)
+                }
+            }
+        }
+    }
+
+    private fun load() = synchronized(lock) {
+        if (loader?.isActive == true) return@synchronized
+        if (snapshot.value.failure != null) snapshot.value = Snapshot()
+        loader = scope.launch {
+            try { store.data.collect { prefs -> synchronized(lock) {
+                val decoded = SettingsPreferences.decode(prefs)
+                snapshot.value = Snapshot(decoded.copy(difficulty = localDifficulty ?: decoded.difficulty,
+                    language = localLanguage ?: decoded.language))
+                if (!ownsCache) cache.value = ImeCacheState(true, SettingsPreferences.decodeIme(prefs))
+            } } } catch (cancelled: CancellationException) { throw cancelled }
+              catch (failure: Exception) { synchronized(lock) {
+                snapshot.value = Snapshot(failure = failure)
+                cache.value = cache.value.copy(error = failure)
+            } }
+        }
+    }
+
+    override suspend fun read(): LastGameSettings { load(); return settings.first() }
+    override suspend fun setDifficulty(difficulty: Difficulty) {
+        read()
+        store.edit { it[SettingsPreferences.difficulty] = SettingsPreferences.code(difficulty) }
+        synchronized(lock) {
+            localDifficulty = difficulty
+            snapshot.value = Snapshot(requireNotNull(snapshot.value.game).copy(difficulty = difficulty))
+        }
+    }
+    override suspend fun setLanguage(language: GameLanguage) {
+        read()
+        store.edit { it[SettingsPreferences.language] = SettingsPreferences.code(language) }
+        synchronized(lock) {
+            localLanguage = language
+            snapshot.value = Snapshot(requireNotNull(snapshot.value.game).copy(language = language))
+        }
+    }
+    override fun observeImeHeight(heightPx: Int, successfulBase: Boolean) = synchronized(lock) {
+        require(heightPx > 0)
+        check(cache.value.ready) { "Settings must be loaded before measuring the game" }
+        val next = ImeLayoutCache(heightPx, if (successfulBase) heightPx else cache.value.heights.baseAvailableHeightPx)
+        if (next == cache.value.heights) return@synchronized
+        ownsCache = true
+        cache.value = ImeCacheState(true, next, pending = true)
+        writes.trySend(Write(++version, next))
+        Unit
+    }
+}

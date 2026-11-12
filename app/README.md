@@ -1230,3 +1230,126 @@ $serial = 'emulator-5554' # заменить на serial телефона из a
 & $adb -s $serial install -r app/build/outputs/apk/debug/app-debug.apk
 & $adb -s $serial shell am start -W -n com.example.citygame/.MainActivity
 ```
+
+## main-game-screen-ime-resize — утверждённая компоновка
+
+Пользователь утвердил iteration-001; рабочий GameScreen и debug-прототип используют
+один ImeResizeLayout. Прежние GameLayout/CorrectionLayout, closedPlacement и ветки
+ApprovedStage16/CorrectionPreview удалены вместе с тестами только старой политики.
+Исторические эталоны сохранены. Флаги correction/resize больше не выбирают алгоритм;
+`--ez resize true` в приведённой команде можно опустить.
+
+Настройки используют тот же `datastore/last_game_settings.preferences_pb`. Добавлены
+nullable Int `imeAvailableHeightPx` и `baseAvailableHeightPx`: завершённое измерение
+A/B/C обновляет первое, только A — второе. Отсутствующий, неверно типизированный или
+неположительный ключ читается как null, без перезаписи старых difficulty/language.
+Высоты не входят в LastGameSettings/SessionConfig и не сохраняют партию.
+
+SettingsStorage создаёт SharedSettingsRepository с одним eagerly loaded снимком
+на process-scope. Проекция `settings` выдаёт только изменения игровых настроек,
+отдельный ImeLayoutCachePort — состояние высот. Расчёт UI читает память, не DataStore.
+Запись кэша обновляет память сразу и поступает в последовательную очередь с версией:
+в A оба ключа изменяются одним edit, B/C сохраняют base; edit затрагивает только
+ключи кэша. Запись сложности/языка не заменяется снимком всех preferences.
+Повтор пары не пишет на диск; поздняя эмиссия старого дискового снимка не откатывает
+собственные обновления памяти. Ошибка оставляет UI актуальным и попадает в error
+состояния кэша без игрового диалога/бесконечного retry. Смерть процесса до окончания
+записи может оставить прежние значения на диске. Владелец один, API — единственный
+писатель принадлежащих ему ключей.
+
+ImeResizeController принадлежит host за пределами GameContent. ImeResizePolicy —
+чистый расчёт в пикселях безопасного тела под разделителем: без базы область равна
+верхним floor(2*H0/3), с пригодной A — сохранённой высоте. Текст/карусель/действия не
+масштабируются ради fit; минимальный интервал 8 dp. При нехватке исходных 2/3 полное
+содержимое остаётся прокручиваемым. Hime — реально уменьшенное тело, IME повторно
+не вычитается. База выше H0 либо не вмещающая текущие размеры не применяется.
+
+- A: всё помещается, целевая область Hime становится базой и остаётся после скрытия.
+- B: временно скрыты только очки и их accessibility-нода; после скрытия возвращается
+  последняя база с актуальным счётом.
+- C: все секции со счётом, минимальные интервалы, одна трансляция через внешний scroll;
+  поле/подтверждение, история и очки доступны, внутренний scroll истории независим.
+
+Интервалы и занимаемое очками место меняются плавно за 200 ms; редактор остаётся тем
+же элементом композиции. Видимость/слоты не создают другой TextField. Переход можно
+прервать новым target. После C внешний scroll возвращается к базовому положению.
+Настройка `observationsEnabled` отключает наблюдения при неигровом модальном окне;
+в AppRoot наблюдения отключаются на всё время диалога/неигрового маршрута. На API 24 завершённым считается
+размер, не изменявшийся 350 ms по нативному `View.postDelayed`, с отменой callback при
+новом viewport. Compose animation clock не ускоряет этот таймер. Во время проверки
+обнаружено, что обычный coroutine delay в Compose-тесте принимал промежуточную A;
+это исправлено, окончательные снимки подтверждают B(785)/base=null после первого открытия.
+
+В debug GamePrototypeActivity используется ViewModel с PreviewImeCache, без обращения
+к production DataStore. `--ei baseHeight 1000` моделирует уже загруженную A;
+`--ei availableHeight 785 --ei closedHeight 1560` задаёт контролируемую открытую
+область, без настоящей системной клавиатуры. Такие PNG помечены controlled=true.
+Нормальный запуск без этих override измеряет настоящую IME. Кэш не гарантирует размер
+ещё не открытой или заменённой клавиатуры; новый реальный замер имеет приоритет.
+
+```powershell
+$env:JAVA_HOME = 'C:\Program Files\Android\Android Studio\jbr'
+$env:ANDROID_HOME = "$env:LOCALAPPDATA\Android\Sdk"
+$env:ANDROID_SERIAL = 'emulator-5554'
+$adb = "$env:ANDROID_HOME\platform-tools\adb.exe"
+.\gradlew.bat :app:assembleDebug
+& $adb -s $env:ANDROID_SERIAL install -r app/build/outputs/apk/debug/app-debug.apk
+& $adb -s $env:ANDROID_SERIAL shell am start -S -W -n com.example.citygame/.design.GamePrototypeActivity --ez resize true --es fixture three-lines
+```
+
+Проверки: 58 app unit tests прошли, включая 3 ImeCacheRepositoryTest с настоящим
+временным DataStore (900→600→новый владелец = 600/900), очередью/дедупликацией,
+конкуренцией со сложностью, поздней эмиссией, ошибкой и отменой. Два ImeResizePolicyTest
+проверяют реальные границы и восстановление базы. Логи: build/ime-resize-unit.log,
+ime-resize-verified.log. Целевые UI-проверки: ImeResizePresentationTest (4),
+SettingsStorageTest (2), ImeResizeEvidenceTest (1); проверены геометрия, A/B/C/возврат,
+recreation, native IME/фокус/EditorInfo/composition кириллицы, busy/gates, история/append,
+крупный текст 2.0 и оригинальные диапазоны букв. Старые независимые тесты не удалены.
+
+Снимки/покадровые положения/параметры: `build/design-previews/main-game-screen-ime-resize/iteration-001/`.
+API 24, CityGame_API_24, 1080×1920 px, 420 dpi, portrait, fontScale 1.0. Реальная IME:
+LatinIME 7.0/English QWERTY, открытое тело Hime=785, сценарий B; исходное H0=1560,
+T0=1040. Контролируемая A=1000 сохраняется после B=785 и C=500 и после recreation;
+PNG A open/closed/reentry имеют одинаковую геометрию. Переход записан в transition-00..06.
+Чёрный/белый 21:1, серый #626262/белый 6.10:1; действия не меньше 48 dp.
+TalkBack на AVD не установлен, ручная озвучка не проверялась. Глобальные настройки
+IME/fontScale/rotation не меняются прототипом; временный show_ime_with_hard_keyboard
+в тестах восстанавливается. Утверждение и эталоны: `ui-design/approved/main-game-screen-ime-resize/`.
+
+После подключения GameViewModelFactory передаёт общий ImeLayoutCachePort из того же
+SettingsStorage в GameViewModel; MainActivity передаёт его в AppRoot, который владеет
+ImeResizeController вне GameContent. Отдельная проекция высот не изменяет игровые
+настройки/токены. Standalone previews и изолированные test-host используют memory-port.
+GameContent имеет только новое размещение, прежний PlayedHistory также удалён;
+позиционная карусель, EditorInfo, квадрат и подпись переиспользуются.
+
+Финальные проверки подключения:
+
+- 56 app unit tests прошли. До удаления старой политики их было 58: удалены только
+  GameLayoutTest и старый тест порогов CorrectionPolicyTest; positionalZoom сохранён.
+- Проверены 43 уникальных UI-сценария. В общем запуске 40 успешны; два теста крупного
+  шрифта ожидали окончательное положение до завершения новой C-прокрутки, один тест
+  повторного города нажимал на перемещающийся входной квадрат. Исправлено ожидание
+  полного квадрата и стабильных bounds перед настоящим touch; допуски/бизнес-assertions
+  не ослаблены. Целевой повтор этих 3 тестов прошёл. Логи:
+  build/ime-resize-integration.log и build/ime-resize-targeted.log.
+- ImeCacheIntegrationTest использует настоящий временный DataStore и штатный
+  MainActivity/AppRoot/GameScreen через изолированный test-host: контролируемая A=1000,
+  реальная IME даёт B=785, наблюдение C=500 не заменяет базу. Новый владелец DataStore
+  восстанавливает 500/1000 и прежнюю геометрию; Hard сохраняется. Обновление кэша не
+  меняет actionToken/session; диалог рекорда не пишет измерения игрового тела.
+- GameRealCatalogTest проверил настоящую MainActivity с каталогом, fuzzy-подсказку,
+  ход человека/AI, счёт и отмену выхода. CompletionActivityTest проверил прежние правила
+  клавиатуры/Back/выхода/рекордов. Пользовательские записи не очищались для сравнения.
+- В `build/design-previews/main-game-screen-ime-resize/integrated/` находятся настоящие
+  PNG/геометрия/IME/metadata рабочего экрана с полной историей «Киев / Волгоград / Днепр».
+  Закрытая игра, меню и рекорды: 0 различий в области приложения. Открытая игра:
+  285 пикселей курсора (x=116..120,y=878..934), прочих различий нет; проверены оба цвета
+  чёрный/белый, PNG не редактировались. Системные часы/панели исключены из сравнения.
+- Debug/release собраны, lintDebug: 0 ошибок/20 предупреждений. Release manifest/DEX
+  не содержат debug/test-host/fixtures; локальный Russo One и SIL OFL сверены по SHA-256
+  внутри APK. Отчёты: build/ime-resize-release-manifest.txt, ime-resize-release-dex.txt,
+  ime-resize-release-resources.json. Настройки эмулятора восстановлены. Ограничение
+  сторонних IME и отсутствие ручного TalkBack остаются описанными выше.
+
+Для обычной игры после установки APK запускать `.MainActivity` вместо debug-прототипа.

@@ -136,59 +136,6 @@ class CorrectionPresentationTest {
         node("move-42").assertIsDisplayed()
     }
 
-    @Test fun realMeasuredFitBoundariesAndLatestScoreRecovery() = host { scenario ->
-        var height by mutableStateOf(650.dp)
-        var ime by mutableStateOf(true)
-        var score by mutableLongStateOf(1000)
-        var report: GameLayoutInfo? = null
-        var density = 1f
-        scenario.onActivity { it.setContent {
-            density = LocalDensity.current.density
-            Box(Modifier.height(height)) {
-                GameContent(GameFixtures.state("ready").copy(score = score), {}, {}, {}, {}, {}, {}, presentation = GamePresentation.CorrectionPreview, imeOverride = ime, onLayout = { measured -> report = measured })
-            }
-        } }
-        ui.waitForIdle()
-        fun viewport(target: Int) {
-            ui.runOnIdle { height += ((target - report!!.viewport) / density).dp }
-            ui.waitForIdle()
-            assertTrue(kotlin.math.abs(target - report!!.viewport) <= 2)
-        }
-        fun balanced() {
-            val view = node("game-viewport").fetchSemanticsNode().boundsInRoot
-            val history = node("game-history").fetchSemanticsNode().boundsInRoot
-            val button = node("city-submit").fetchSemanticsNode().boundsInRoot
-            assertEquals(history.top - view.top, view.bottom - button.bottom, 1f)
-        }
-        viewport(report!!.compactWithScore + (16 * density).toInt() * 5 + 5)
-        assertEquals(GameLayoutMode.FullBalanced, report!!.mode)
-        balanced()
-        viewport(report!!.compactWithScore)
-        assertEquals(GameLayoutMode.CompactBalanced, report!!.mode)
-        balanced()
-        node("game-score").assertIsDisplayed()
-        viewport(report!!.compactWithScore - 3)
-        assertEquals(GameLayoutMode.WithoutScoreBalanced, report!!.mode)
-        assertFalse(report!!.scrollable)
-        balanced()
-        ui.runOnIdle { score = 2000 }
-        viewport(report!!.compactWithoutScore)
-        assertEquals(GameLayoutMode.WithoutScoreBalanced, report!!.mode)
-        viewport(report!!.compactWithoutScore - 3)
-        assertEquals(GameLayoutMode.FullScroll, report!!.mode)
-        assertTrue(report!!.scrollable)
-        node("game-score").performScrollTo().assertTextEquals("2000")
-        node("city-submit").performScrollTo().assertIsDisplayed()
-        ui.runOnIdle { score = Long.MAX_VALUE; ime = false; height = 650.dp }
-        node("game-score").assertTextEquals(Long.MAX_VALUE.toString()).assertIsDisplayed()
-        assertEquals(GameLayoutMode.Full, report!!.mode)
-        val naturalHeight = report!!.contentHeight
-        ui.runOnIdle { ime = true }
-        viewport(naturalHeight)
-        assertEquals(GameLayoutMode.Stable, report!!.mode)
-        balanced()
-    }
-
     @Test fun hintDoesNotSubmitAndBusyRejectsEditsWithoutLosingIme() = softIme {
         host("hint") { scenario ->
             lateinit var probe: Frames
@@ -229,12 +176,11 @@ class CorrectionPresentationTest {
     @Test fun largeFontLongNamesAndRealImeFinalScrollKeepEditor() = softIme {
         host("long-content") { scenario ->
             var scale by mutableFloatStateOf(1.3f)
-            var report: GameLayoutInfo? = null
             scenario.onActivity { it.setContent {
                 val original = LocalDensity.current
                 CompositionLocalProvider(LocalDensity provides Density(original.density, scale)) {
                     var draft by remember { mutableStateOf("Черновик") }
-                    GameContent(GameFixtures.state("long-content").copy(draft = draft), { draft = it }, {}, {}, {}, {}, {}, presentation = GamePresentation.CorrectionPreview, onLayout = { measured -> report = measured })
+                    GameContent(GameFixtures.state("long-content").copy(draft = draft), { draft = it }, {}, {}, {}, {}, {})
                 }
             } }
             lateinit var probe: Frames
@@ -244,7 +190,10 @@ class CorrectionPresentationTest {
                 ui.waitUntil(10000) { probe.shown.get() }; frames(probe); probe.record.set(true)
                 ui.runOnIdle { scale = 2f }
                 ui.waitForIdle(); frames(probe)
-                assertEquals(GameLayoutMode.FullScroll, report!!.mode)
+                ui.waitUntil(10000) {
+                    val button = node("city-submit").fetchSemanticsNode().boundsInRoot
+                    button.height > 0 && kotlin.math.abs(button.height - button.width) <= 1f
+                }
                 node("city-input").assertIsFocused().assertIsDisplayed()
                 node("city-submit").assertIsDisplayed()
                 node("city-input").performTextInput("X")
@@ -284,7 +233,7 @@ class CorrectionPresentationTest {
                 Box(androidx.compose.ui.Modifier.width(width).testTag("controlled-width")) {
                     var draft by remember { mutableStateOf("") }
                     GameContent(GameFixtures.state("ready").copy(draft = draft), { draft = it }, {}, {}, {}, {}, {},
-                        presentation = GamePresentation.CorrectionPreview)
+                        )
                 }
             }
         } }

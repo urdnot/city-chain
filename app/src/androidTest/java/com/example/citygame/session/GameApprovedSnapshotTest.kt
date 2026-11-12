@@ -65,19 +65,19 @@ class GameApprovedSnapshotTest {
                 ui.waitUntil(20000) { model.state.value.canStart }
                 fun capture(name: String) {
                     ui.waitForIdle(); instrumentation.waitForIdleSync(); SystemClock.sleep(if (name == "menu-ready") 1000 else 500)
-                    val dir = File(instrumentation.targetContext.getExternalFilesDir(null), "correction-integrated").apply { mkdirs() }
+                    val dir = File(instrumentation.targetContext.getExternalFilesDir(null), "ime-resize-integrated").apply { mkdirs() }
                     val file = File(dir, "$name.png")
                     file.outputStream().use { instrumentation.uiAutomation.takeScreenshot().compress(Bitmap.CompressFormat.PNG, 100, it) }
                     // UTP uninstalls the test app afterwards; preserve only these generated captures.
-                    shell("mkdir -p /data/local/tmp/correction-integrated")
-                    shell("cp ${file.absolutePath} /data/local/tmp/correction-integrated/$name.png")
+                    shell("mkdir -p /data/local/tmp/ime-resize-integrated")
+                    shell("cp ${file.absolutePath} /data/local/tmp/ime-resize-integrated/$name.png")
                     if (name == "game-ime-open") {
                         // Native, unedited samples while the editor remains focused.
                         for (frame in 0..3) {
                             SystemClock.sleep(350)
                             val candidate = File(dir, "$name-frame-$frame.png")
                             candidate.outputStream().use { instrumentation.uiAutomation.takeScreenshot().compress(Bitmap.CompressFormat.PNG, 100, it) }
-                            shell("cp ${candidate.absolutePath} /data/local/tmp/correction-integrated/${candidate.name}")
+                            shell("cp ${candidate.absolutePath} /data/local/tmp/ime-resize-integrated/${candidate.name}")
                         }
                     }
                     val details = JSONObject().put("file", "$name.png").put("source", "MainActivity/AppRoot/GameScreen with isolated ports")
@@ -91,11 +91,14 @@ class GameApprovedSnapshotTest {
                             .config[androidx.compose.ui.semantics.SemanticsProperties.StateDescription])
                         details.put("history", JSONArray(model.state.value.session!!.history.moves.map { it.playedName }))
                             .put("score", model.state.value.session!!.humanScore)
+                        val cache = model.imeLayoutCache.imeCache.value.heights
+                        details.put("imeAvailableHeightPx", cache.imeAvailableHeightPx ?: JSONObject.NULL)
+                            .put("baseAvailableHeightPx", cache.baseAvailableHeightPx ?: JSONObject.NULL)
                         val ime = File(dir, "$name-ime.txt").apply { writeText(shell("dumpsys input_method")) }
-                        shell("cp ${ime.absolutePath} /data/local/tmp/correction-integrated/${ime.name}")
+                        shell("cp ${ime.absolutePath} /data/local/tmp/ime-resize-integrated/${ime.name}")
                     }
                     val metadata = File(dir, "$name.json").apply { writeText(details.toString(2)) }
-                    shell("cp ${metadata.absolutePath} /data/local/tmp/correction-integrated/${metadata.name}")
+                    shell("cp ${metadata.absolutePath} /data/local/tmp/ime-resize-integrated/${metadata.name}")
                 }
                 capture("menu-ready")
                 ui.onNodeWithText("Рекорды").performClick()
@@ -108,7 +111,7 @@ class GameApprovedSnapshotTest {
                 ui.onNodeWithTag("game-score").assertTextEquals("1000")
                 capture("game-ime-closed")
                 ui.onNodeWithTag("city-input").performClick()
-                ui.waitUntil(10000) { ui.onNodeWithTag("game-body").fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsProperties.StateDescription] == "WithoutScoreBalanced" }
+                ui.waitUntil(10000) { ui.onNodeWithTag("game-body").fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsProperties.StateDescription] == "B" }
                 ui.onNodeWithTag("city-input").assertIsFocused()
                 capture("game-ime-open")
                 assertEquals(1, starts)
