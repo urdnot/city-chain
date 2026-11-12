@@ -40,11 +40,19 @@ internal class ResizeFixtureModel : ViewModel() {
 
 /** Static presentation fixtures, not a second game engine. Test owners may replace snapshots. */
 internal object GameFixtures {
-    private fun city(name: String) = PlayedCity(name, LetterRange(name.length - 1, name.length))
+    private fun city(name: String) = PlayedCity(name, LetterRange(name.length - 1, name.length), when (name) {
+        "Днепр", "Киев" -> "Украина"
+        "Рим" -> "Италия"
+        "Осло" -> "Норвегия"
+        "Сан-Хосе-де-лос-Арройос" -> "Парагвай"
+        else -> "Россия"
+    })
     fun state(fixture: String): GameContentState {
         val base = GameContentState("prototype", listOf(city("Волгоград"), city("Днепр")), 1000,
             requiredLetter = "р", message = "Молодец!")
         return when (fixture) {
+            "country-long" -> base.copy(history = listOf(city("Рим"), PlayedCity("Грютвикен", LetterRange(8, 9), "Южная Георгия и Южные Сандвичевы о-ва")))
+            "country-fallback" -> base.copy(history = listOf(PlayedCity("Рим", LetterRange(2, 3), "IT"), PlayedCity("Анапа", LetterRange(4, 5))))
             "long-history" -> base.copy(history = (1..40).map { city("Город $it") } + base.history)
             "hint" -> base.copy(draft = "Рыбинк", hint = "Рыбинск", message = "")
             "no-match" -> base.copy(draft = "Абракадабра", message = "Сорри, нет такого города(")

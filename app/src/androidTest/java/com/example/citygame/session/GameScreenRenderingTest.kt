@@ -31,7 +31,7 @@ class GameScreenRenderingTest {
         ui.setContent { CityGameTheme { GameScreen(state, {}, {}, {}, {}) } }
         ui.onNodeWithTag("game-score").assertTextEquals((Long.MAX_VALUE - 10).toString())
         ui.onNodeWithTag("game-history").performScrollToIndex(1)
-        val text = ui.onNodeWithTag("move-name-1").fetchSemanticsNode().config[SemanticsProperties.Text].single()
+        val text = ui.onNodeWithTag("move-name-1", useUnmergedTree = true).fetchSemanticsNode().config[SemanticsProperties.Text].single()
         assertEquals("Астрахан", text.text); assertEquals(7, text.spanStyles.single().start); assertEquals(8, text.spanStyles.single().end)
         ui.onNodeWithTag("move-3").assertDoesNotExist()
         ui.onNodeWithTag("game-history").performScrollToIndex(0)
@@ -67,8 +67,8 @@ class GameScreenRenderingTest {
             if (size >= 2) {
                 val viewport = ui.onNodeWithTag("game-history").fetchSemanticsNode().boundsInRoot.height
                 val row = ui.onNodeWithTag("move-${size - 1}").fetchSemanticsNode().boundsInRoot.height
-                // Three natural one-line slots; dp/px rounding may differ by one px per row.
-                assertEquals(row * 3, viewport, 3f)
+                // Two natural city/caption pairs; rounding may differ by one px per row.
+                assertEquals(row * 2, viewport, 2f)
             }
         }
         assertEquals(4, state.session!!.history.moves.size)
@@ -114,14 +114,14 @@ class GameScreenRenderingTest {
                 CityGameTheme { GameScreen(AppSessionState(route = SessionRoute.Game, session = session), {}, {}, {}, {}) }
             }
         }
-        val row = ui.onNodeWithTag("move-0").fetchSemanticsNode().boundsInRoot.height
         val single = ui.onNodeWithTag("move-1").fetchSemanticsNode().boundsInRoot.height
         val viewport = ui.onNodeWithTag("game-history").fetchSemanticsNode().boundsInRoot.height
-        assertTrue(viewport >= row + single - 1f)
-        assertTrue(viewport < row * 2)
+        assertEquals(single * 2, viewport, 2f)
+        ui.onNodeWithTag("game-history").performScrollToIndex(0)
         ui.onNodeWithTag("move-0").assertIsDisplayed()
+        val text = ui.onNodeWithTag("move-name-0", useUnmergedTree = true).fetchSemanticsNode().config[SemanticsProperties.Text].single()
+        ui.onNodeWithTag("game-history").performScrollToIndex(1)
         ui.onNodeWithTag("move-1").assertIsDisplayed()
-        val text = ui.onNodeWithTag("move-name-0").fetchSemanticsNode().config[SemanticsProperties.Text].single()
         assertEquals(name, text.text); assertEquals(move.letterRange.startInclusive, text.spanStyles.single().start)
     }
 }

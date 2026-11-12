@@ -42,7 +42,7 @@ class GameApprovedSnapshotTest {
                 check(command is EngineCommand.Start)
                 starts++
                 fun move(id: String, name: String, player: Player, letter: Char, points: Long = 0) = Move(player,
-                    City(id, mapOf(GameLanguage.Russian to CityNames(name))), GameLanguage.Russian, letter,
+                    City(id, mapOf(GameLanguage.Russian to CityNames(name)), countryNames = mapOf("ru" to if (name == "Волгоград") "Россия" else "Украина")), GameLanguage.Russian, letter,
                     LetterRange(name.lastIndex, name.length), points)
                 val accepted = listOf(move("k", "Киев", Player.App, 'в'), move("v", "Волгоград", Player.Human, 'д', 1000), move("d", "Днепр", Player.App, 'р'))
                 return EngineResult.AlreadyApplied(GameSession.newGame(command.header.sessionId, config).withAcceptedHistory(accepted))
@@ -65,19 +65,19 @@ class GameApprovedSnapshotTest {
                 ui.waitUntil(20000) { model.state.value.canStart }
                 fun capture(name: String) {
                     ui.waitForIdle(); instrumentation.waitForIdleSync(); SystemClock.sleep(if (name == "menu-ready") 1000 else 500)
-                    val dir = File(instrumentation.targetContext.getExternalFilesDir(null), "ime-resize-integrated").apply { mkdirs() }
+                    val dir = File(instrumentation.targetContext.getExternalFilesDir(null), "country-caption-integrated").apply { mkdirs() }
                     val file = File(dir, "$name.png")
                     file.outputStream().use { instrumentation.uiAutomation.takeScreenshot().compress(Bitmap.CompressFormat.PNG, 100, it) }
                     // UTP uninstalls the test app afterwards; preserve only these generated captures.
-                    shell("mkdir -p /data/local/tmp/ime-resize-integrated")
-                    shell("cp ${file.absolutePath} /data/local/tmp/ime-resize-integrated/$name.png")
+                    shell("mkdir -p /data/local/tmp/country-caption-integrated")
+                    shell("cp ${file.absolutePath} /data/local/tmp/country-caption-integrated/$name.png")
                     if (name == "game-ime-open") {
                         // Native, unedited samples while the editor remains focused.
                         for (frame in 0..3) {
                             SystemClock.sleep(350)
                             val candidate = File(dir, "$name-frame-$frame.png")
                             candidate.outputStream().use { instrumentation.uiAutomation.takeScreenshot().compress(Bitmap.CompressFormat.PNG, 100, it) }
-                            shell("cp ${candidate.absolutePath} /data/local/tmp/ime-resize-integrated/${candidate.name}")
+                            shell("cp ${candidate.absolutePath} /data/local/tmp/country-caption-integrated/${candidate.name}")
                         }
                     }
                     val details = JSONObject().put("file", "$name.png").put("source", "MainActivity/AppRoot/GameScreen with isolated ports")
@@ -95,10 +95,10 @@ class GameApprovedSnapshotTest {
                         details.put("imeAvailableHeightPx", cache.imeAvailableHeightPx ?: JSONObject.NULL)
                             .put("baseAvailableHeightPx", cache.baseAvailableHeightPx ?: JSONObject.NULL)
                         val ime = File(dir, "$name-ime.txt").apply { writeText(shell("dumpsys input_method")) }
-                        shell("cp ${ime.absolutePath} /data/local/tmp/ime-resize-integrated/${ime.name}")
+                        shell("cp ${ime.absolutePath} /data/local/tmp/country-caption-integrated/${ime.name}")
                     }
                     val metadata = File(dir, "$name.json").apply { writeText(details.toString(2)) }
-                    shell("cp ${metadata.absolutePath} /data/local/tmp/ime-resize-integrated/${metadata.name}")
+                    shell("cp ${metadata.absolutePath} /data/local/tmp/country-caption-integrated/${metadata.name}")
                 }
                 capture("menu-ready")
                 ui.onNodeWithText("Рекорды").performClick()
@@ -107,13 +107,19 @@ class GameApprovedSnapshotTest {
                 ui.onNodeWithContentDescription("В главное меню").performClick()
                 ui.onNodeWithText("Старт").performClick()
                 ui.waitUntil(20000) { model.state.value.canSubmit }
-                ui.onNodeWithTag("move-name-2").assertTextEquals("Днепр")
+                ui.onNodeWithTag("move-name-2", useUnmergedTree = true).assertTextEquals("Днепр")
                 ui.onNodeWithTag("game-score").assertTextEquals("1000")
+                ui.onNodeWithTag("move-caption-2", useUnmergedTree = true).assertTextEquals("Украина")
                 capture("game-ime-closed")
+                val closedViewportHeight = ui.onNodeWithTag("game-viewport").fetchSemanticsNode().boundsInWindow.height
                 ui.onNodeWithTag("city-input").performClick()
-                ui.waitUntil(10000) { ui.onNodeWithTag("game-body").fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsProperties.StateDescription] == "B" }
+                // A retained fitting base may now stay in A; require real IME resize, not a historic fixture mode.
+                ui.waitUntil(10000) { ui.onNodeWithTag("game-viewport").fetchSemanticsNode().boundsInWindow.height < closedViewportHeight }
                 ui.onNodeWithTag("city-input").assertIsFocused()
                 capture("game-ime-open")
+                val openViewport = ui.onNodeWithTag("game-viewport").fetchSemanticsNode().boundsInWindow
+                val openInput = ui.onNodeWithTag("city-input").fetchSemanticsNode().boundsInWindow
+                assertTrue(openInput.top >= openViewport.top && openInput.bottom <= openViewport.bottom)
                 assertEquals(1, starts)
                 assertEquals(3, model.state.value.session!!.history.moves.size)
                 assertEquals(1000L, model.state.value.session!!.humanScore)

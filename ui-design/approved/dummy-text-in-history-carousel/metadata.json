@@ -1,0 +1,21 @@
+{
+  "change": "dummy-text-in-history-carousel",
+  "iteration": 1,
+  "status": "approved",
+  "device": "emulator-5554",
+  "api": 24,
+  "widthPx": 1080,
+  "heightPx": 1920,
+  "densityDpi": 420,
+  "deviceFontScale": 1,
+  "largeFontScale": 2,
+  "largeFontMethod": "CompositionLocal override in controlled tests",
+  "nativeCaptures": [
+    "native-first",
+    "native-open",
+    "native-hidden"
+  ],
+  "testsPassed": 9,
+  "productionEnabled": true,
+  "approval": "User: утверждаю; 2026-11-12"
+}

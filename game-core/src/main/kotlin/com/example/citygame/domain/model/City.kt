@@ -30,18 +30,24 @@ class City(
     val region: String? = null,
     val population: Long? = null,
     val location: GeoPoint? = null,
+    countryNames: Map<String, String> = emptyMap(),
 ) {
     val names: Map<GameLanguage, CityNames> = Collections.unmodifiableMap(LinkedHashMap(names))
+    /** Optional presentation metadata; it does not participate in move selection or scoring. */
+    val countryNames: Map<String, String> = Collections.unmodifiableMap(LinkedHashMap(countryNames))
 
     init {
         require(id.isNotBlank()) { "city id must not be blank" }
         require(this.names.isNotEmpty()) { "city must have at least one localized name" }
         require(population == null || population >= 0) { "population must not be negative" }
+        require(this.countryNames.all { (language, name) -> language.isNotBlank() && name.isNotBlank() }) {
+            "country translations must have nonblank language codes and names"
+        }
     }
 
     override fun equals(other: Any?): Boolean = other is City &&
         id == other.id && names == other.names && countryCode == other.countryCode &&
-        region == other.region && population == other.population && location == other.location
+        region == other.region && population == other.population && location == other.location && countryNames == other.countryNames
 
     override fun hashCode(): Int {
         var result = id.hashCode()
@@ -49,6 +55,7 @@ class City(
         result = 31 * result + (countryCode?.hashCode() ?: 0)
         result = 31 * result + (region?.hashCode() ?: 0)
         result = 31 * result + (population?.hashCode() ?: 0)
-        return 31 * result + (location?.hashCode() ?: 0)
+        result = 31 * result + (location?.hashCode() ?: 0)
+        return 31 * result + countryNames.hashCode()
     }
 }

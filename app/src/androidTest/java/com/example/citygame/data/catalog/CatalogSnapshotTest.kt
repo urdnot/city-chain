@@ -30,6 +30,36 @@ internal object SmallCatalog {
 }
 
 class CatalogSnapshotTest {
+    @Test fun countryTranslationsReachExactAliasAndAiWithoutPerCityQueries() = SmallCatalog.withFile { file, original ->
+        SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.NO_LOCALIZED_COLLATORS).use {
+            it.execSQL("INSERT INTO country_names VALUES ('RU','ru','Россия')")
+        }
+        val manifest = original.copy(countryNames = 1)
+        val db = CatalogCompatibility.open(file)
+        try {
+            CatalogCompatibility.validate(db, manifest, null)
+            val snapshot = CatalogSnapshot.prepare(db, manifest, null)
+            assertEquals(mapOf("ru" to "Россия"), snapshot.cities.getValue("1").countryNames)
+            assertEquals(snapshot.cities.getValue("1").countryNames, snapshot.cities.getValue("9000000000").countryNames)
+            assertEquals("Россия", snapshot.lookup.findName("1", "Столица")!!.city.countryNames["ru"])
+            val owner = AndroidCatalogBundle(CatalogInstaller.Installed(db, snapshot, manifest, file, emptyMap()))
+            owner.aiStore.visitCandidates(com.example.citygame.domain.catalog.AICandidateQuery(null, 4)) {
+                assertSame(snapshot.cities[it.cityId], it.city)
+                assertEquals("Россия", it.city.countryNames["ru"])
+            }
+            owner.close()
+        } finally { db.close() }
+    }
+
+    @Test fun cancelledPreparationDoesNotPublishCountryData() = SmallCatalog.withFile { file, manifest ->
+        CatalogCompatibility.open(file).use { db ->
+            val signal = android.os.CancellationSignal().apply { cancel() }
+            try { CatalogSnapshot.prepare(db, manifest, signal); fail("Cancelled preparation accepted") }
+            catch (_: java.util.concurrent.CancellationException) { }
+            assertTrue(CatalogSnapshot.prepare(db, manifest, null).cities.getValue("1").countryNames.isEmpty())
+        }
+    }
+
     @Test fun independentMappingGolden() = SmallCatalog.withFile { file, manifest ->
         CatalogCompatibility.open(file).use { db ->
             CatalogCompatibility.validate(db, manifest, null)
@@ -38,6 +68,7 @@ class CatalogSnapshotTest {
             assertEquals("Москва", city.names.getValue(GameLanguage.Russian).canonicalName)
             assertEquals(listOf("Столица"), city.names.getValue(GameLanguage.Russian).aliases)
             assertEquals("RU", city.countryCode)
+            assertTrue(city.countryNames.isEmpty())
             assertNull(city.region)
             assertEquals(10000000L, city.population)
             assertEquals(55.75, city.location!!.latitude, 0.0)
@@ -79,6 +110,13 @@ class CatalogSnapshotTest {
                 CatalogCompatibility.validate(db, manifest, null)
                 val snapshot = CatalogSnapshot.prepare(db, manifest, null)
                 assertEquals(33401, snapshot.cities.size)
+                db.rawQuery("SELECT countryCode,languageCode,name FROM country_names", null).use { countries ->
+                    while (countries.moveToNext()) {
+                        val matching = snapshot.cities.values.filter { it.countryCode == countries.getString(0) }
+                        assertTrue(matching.isNotEmpty())
+                        assertTrue(matching.all { it.countryNames[countries.getString(1)] == countries.getString(2) })
+                    }
+                }
                 assertEquals(1027, snapshot.cities.values.sumOf { it.names.getValue(GameLanguage.Russian).aliases.size })
                 assertEquals(listOf(597,2406,10002,20396), (1..4).map { level -> snapshot.gameplay.values.count { it.difficulty == level } })
                 for ((key, id) in mapOf("ереван" to "616052", "астана" to "1526273", "мурманск" to "524305",

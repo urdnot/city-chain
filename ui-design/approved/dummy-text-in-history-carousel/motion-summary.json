@@ -1,0 +1,23 @@
+{
+  "source": "native-hidden.json",
+  "closingFrameCount": 11,
+  "availablePx": [
+    786,
+    786,
+    787,
+    805,
+    858,
+    965,
+    1118,
+    1284,
+    1457,
+    1560,
+    1560
+  ],
+  "offsetsPx": [
+    "39,375,415,580"
+  ],
+  "originYPx": [
+    234
+  ]
+}

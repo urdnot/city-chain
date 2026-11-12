@@ -1,0 +1,432 @@
+{
+  "controlled": false,
+  "api": 24,
+  "model": "Android SDK built for x86_64",
+  "frames": [
+    {
+      "timeNanos": 110249979740980,
+      "phase": "Closed",
+      "scenario": "Baseline",
+      "available": 1560,
+      "offsets": [
+        26,
+        388,
+        556,
+        708
+      ],
+      "scroll": 0,
+      "generation": 1,
+      "originY": 234
+    },
+    {
+      "timeNanos": 110251071824380,
+      "phase": "Opening",
+      "scenario": "B",
+      "available": 1560,
+      "offsets": [
+        26,
+        388,
+        556,
+        708
+      ],
+      "scroll": 0,
+      "generation": 2,
+      "originY": 234
+    },
+    {
+      "timeNanos": 110251081713080,
+      "phase": "Opening",
+      "scenario": "B",
+      "available": 1560,
+      "offsets": [
+        26,
+        388,
+        556,
+        708
+      ],
+      "scroll": 0,
+      "generation": 2,
+      "originY": 234
+    },
+    {
+      "timeNanos": 110251106091880,
+      "phase": "Opening",
+      "scenario": "B",
+      "available": 1069,
+      "offsets": [
+        26,
+        388,
+        556,
+        708
+      ],
+      "scroll": 0,
+      "generation": 2,
+      "originY": 234
+    },
+    {
+      "timeNanos": 110251122598780,
+      "phase": "Opening",
+      "scenario": "B",
+      "available": 886,
+      "offsets": [
+        26,
+        388,
+        556,
+        708
+      ],
+      "scroll": 0,
+      "generation": 2,
+      "originY": 234
+    },
+    {
+      "timeNanos": 110251144510980,
+      "phase": "Opening",
+      "scenario": "B",
+      "available": 815,
+      "offsets": [
+        26,
+        388,
+        556,
+        708
+      ],
+      "scroll": 0,
+      "generation": 2,
+      "originY": 234
+    },
+    {
+      "timeNanos": 110251160434780,
+      "phase": "Opening",
+      "scenario": "B",
+      "available": 790,
+      "offsets": [
+        26,
+        388,
+        556,
+        708
+      ],
+      "scroll": 0,
+      "generation": 2,
+      "originY": 234
+    },
+    {
+      "timeNanos": 110251175899980,
+      "phase": "Opening",
+      "scenario": "B",
+      "available": 784,
+      "offsets": [
+        26,
+        388,
+        556,
+        708
+      ],
+      "scroll": 0,
+      "generation": 2,
+      "originY": 234
+    },
+    {
+      "timeNanos": 110251187085080,
+      "phase": "Opening",
+      "scenario": "B",
+      "available": 784,
+      "offsets": [
+        26,
+        388,
+        556,
+        708
+      ],
+      "scroll": 0,
+      "generation": 2,
+      "originY": 234
+    },
+    {
+      "timeNanos": 110251227450280,
+      "phase": "Opening",
+      "scenario": "B",
+      "available": 785,
+      "offsets": [
+        26,
+        388,
+        556,
+        708
+      ],
+      "scroll": 0,
+      "generation": 2,
+      "originY": 234
+    },
+    {
+      "timeNanos": 110251252905680,
+      "phase": "Opened",
+      "scenario": "B",
+      "available": 785,
+      "offsets": [
+        26,
+        388,
+        556,
+        708
+      ],
+      "scroll": 0,
+      "generation": 3,
+      "originY": 234
+    },
+    {
+      "timeNanos": 110251264395080,
+      "phase": "Opened",
+      "scenario": "B",
+      "available": 785,
+      "offsets": [
+        26,
+        388,
+        556,
+        708
+      ],
+      "scroll": 0,
+      "generation": 3,
+      "originY": 234
+    },
+    {
+      "timeNanos": 110251279017580,
+      "phase": "Opened",
+      "scenario": "B",
+      "available": 785,
+      "offsets": [
+        26,
+        388,
+        556,
+        708
+      ],
+      "scroll": 0,
+      "generation": 3,
+      "originY": 234
+    },
+    {
+      "timeNanos": 110251288376480,
+      "phase": "Opened",
+      "scenario": "B",
+      "available": 785,
+      "offsets": [
+        26,
+        388,
+        556,
+        708
+      ],
+      "scroll": 0,
+      "generation": 3,
+      "originY": 234
+    },
+    {
+      "timeNanos": 110251292823280,
+      "phase": "Opened",
+      "scenario": "B",
+      "available": 785,
+      "offsets": [
+        26,
+        388,
+        554,
+        706
+      ],
+      "scroll": 0,
+      "generation": 3,
+      "originY": 234
+    },
+    {
+      "timeNanos": 110251294595880,
+      "phase": "Opened",
+      "scenario": "B",
+      "available": 785,
+      "offsets": [
+        27,
+        387,
+        545,
+        698
+      ],
+      "scroll": 0,
+      "generation": 3,
+      "originY": 234
+    },
+    {
+      "timeNanos": 110251297484680,
+      "phase": "Opened",
+      "scenario": "B",
+      "available": 785,
+      "offsets": [
+        29,
+        385,
+        526,
+        681
+      ],
+      "scroll": 0,
+      "generation": 3,
+      "originY": 234
+    },
+    {
+      "timeNanos": 110251302794980,
+      "phase": "Opened",
+      "scenario": "B",
+      "available": 785,
+      "offsets": [
+        31,
+        383,
+        497,
+        654
+      ],
+      "scroll": 0,
+      "generation": 3,
+      "originY": 234
+    },
+    {
+      "timeNanos": 110251308844080,
+      "phase": "Opened",
+      "scenario": "B",
+      "available": 785,
+      "offsets": [
+        34,
+        380,
+        469,
+        629
+      ],
+      "scroll": 0,
+      "generation": 3,
+      "originY": 234
+    },
+    {
+      "timeNanos": 110251310377280,
+      "phase": "Opened",
+      "scenario": "B",
+      "available": 785,
+      "offsets": [
+        36,
+        378,
+        450,
+        612
+      ],
+      "scroll": 0,
+      "generation": 3,
+      "originY": 234
+    },
+    {
+      "timeNanos": 110251311874180,
+      "phase": "Opened",
+      "scenario": "B",
+      "available": 785,
+      "offsets": [
+        37,
+        377,
+        437,
+        600
+      ],
+      "scroll": 0,
+      "generation": 3,
+      "originY": 234
+    },
+    {
+      "timeNanos": 110251313630880,
+      "phase": "Opened",
+      "scenario": "B",
+      "available": 785,
+      "offsets": [
+        38,
+        376,
+        428,
+        592
+      ],
+      "scroll": 0,
+      "generation": 3,
+      "originY": 234
+    },
+    {
+      "timeNanos": 110251316357780,
+      "phase": "Opened",
+      "scenario": "B",
+      "available": 785,
+      "offsets": [
+        38,
+        376,
+        422,
+        587
+      ],
+      "scroll": 0,
+      "generation": 3,
+      "originY": 234
+    },
+    {
+      "timeNanos": 110251318003980,
+      "phase": "Opened",
+      "scenario": "B",
+      "available": 785,
+      "offsets": [
+        39,
+        375,
+        418,
+        583
+      ],
+      "scroll": 0,
+      "generation": 3,
+      "originY": 234
+    },
+    {
+      "timeNanos": 110251321012480,
+      "phase": "Opened",
+      "scenario": "B",
+      "available": 785,
+      "offsets": [
+        39,
+        375,
+        416,
+        581
+      ],
+      "scroll": 0,
+      "generation": 3,
+      "originY": 234
+    },
+    {
+      "timeNanos": 110251322187780,
+      "phase": "Opened",
+      "scenario": "B",
+      "available": 785,
+      "offsets": [
+        39,
+        375,
+        415,
+        580
+      ],
+      "scroll": 0,
+      "generation": 3,
+      "originY": 234
+    },
+    {
+      "timeNanos": 110251323134980,
+      "phase": "Opened",
+      "scenario": "B",
+      "available": 785,
+      "offsets": [
+        39,
+        375,
+        415,
+        580
+      ],
+      "scroll": 0,
+      "generation": 3,
+      "originY": 234
+    }
+  ],
+  "bounds": {
+    "game-history": [
+      74,
+      273,
+      1006,
+      609
+    ],
+    "city-input": [
+      74,
+      833,
+      838,
+      980
+    ],
+    "city-submit": [
+      859,
+      833,
+      1006,
+      980
+    ]
+  }
+}

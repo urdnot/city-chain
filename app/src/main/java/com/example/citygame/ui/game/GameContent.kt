@@ -33,7 +33,7 @@ import com.example.citygame.domain.model.LetterRange
 import com.example.citygame.ui.components.CitiesTopAppBar
 import com.example.citygame.ui.menu.MenuDesignTheme
 
-internal data class PlayedCity(val playedName: String, val letterRange: LetterRange)
+internal data class PlayedCity(val playedName: String, val letterRange: LetterRange, val countryName: String = "—")
 
 internal data class GameContentState(
     val sessionId: String,
@@ -105,10 +105,10 @@ internal fun GameContent(
                             if (state.hint != null) {
                                 Text("Может это '${state.hint}'?", Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("game-hint")
                                     .clickable(enabled = state.canEdit, onClickLabel = "Подставить город") { retainFocus(); onHint() }
-                                    .padding(vertical = 12.dp), style = messageStyle, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+                                    .padding(vertical = 9.6.dp), style = messageStyle, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
                             } else {
                                 Text(state.message, Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("game-message")
-                                    .padding(vertical = 12.dp), style = messageStyle, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+                                    .padding(vertical = 9.6.dp), style = messageStyle, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
                             }
                             if (state.showRetry || state.canRetry) TextButton(onClick = onRetry, enabled = state.canRetry, modifier = Modifier.heightIn(min = 48.dp)) { Text("Повторить действие") }
                         }
@@ -162,7 +162,7 @@ internal fun GameContent(
 @Preview(showBackground = true)
 @Composable
 private fun GameReadyPreview() {
-    GameContent(GameContentState("preview", listOf(PlayedCity("Волгоград", LetterRange(8, 9)), PlayedCity("Днепр", LetterRange(4, 5))), 1000, requiredLetter = "р", message = "Молодец!"), {}, {}, {}, {}, {}, {})
+    GameContent(GameContentState("preview", listOf(PlayedCity("Волгоград", LetterRange(8, 9), "Россия"), PlayedCity("Днепр", LetterRange(4, 5), "Украина")), 1000, requiredLetter = "р", message = "Молодец!"), {}, {}, {}, {}, {}, {})
 }
 
 @Preview(showBackground = true, fontScale = 2f)

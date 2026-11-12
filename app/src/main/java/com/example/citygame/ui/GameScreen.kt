@@ -49,7 +49,7 @@ internal fun GameScreen(state: AppSessionState, onDraft: (String) -> Unit, onSub
         else -> ""
     }
     val history = remember(session.history.moves) {
-        session.history.moves.map { PlayedCity(it.playedName, it.letterRange) }
+        session.history.moves.map { it.toPlayedCity() }
     }
     GameContent(GameContentState(
         sessionId = session.sessionId, history = history, score = session.humanScore,

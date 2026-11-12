@@ -29,6 +29,9 @@ class GameRealCatalogTest {
             waitState(model) { it.canStart }; ui.onNodeWithText("Старт").performClick()
             waitState(model) { it.canSubmit }
             val initial = model.state.value.session!!
+            fun country(index: Int) = initial.history.moves.getOrNull(index)?.city?.countryNames?.get("ru")
+            assertFalse(country(0).isNullOrBlank())
+            ui.onNodeWithTag("move-caption-0", useUnmergedTree = true).assertTextEquals(country(0)!!)
             // A separate read-only test owner; production engine/random/settings remain untouched.
             val bundle = AndroidCatalogProvider(InstrumentationRegistry.getInstrumentation().targetContext).getOrOpen()
             data class Input(val candidate: ValidatedCandidate, val typo: String, val hint: String, val rank: Double)
@@ -74,10 +77,17 @@ class GameRealCatalogTest {
             assertEquals(input.candidate.cityId, snapshot.history.moves[1].cityId)
             assertEquals(Player.Human, snapshot.history.moves[1].player); assertEquals(Player.App, snapshot.history.moves[2].player)
             assertEquals(PlayerScoreCalculator.calculatePoints(input.rank), snapshot.humanScore)
+            ui.onNodeWithTag("move-caption-2", useUnmergedTree = true)
+                .assertTextEquals(snapshot.history.moves[2].city.countryNames.getValue("ru")).assertIsDisplayed()
+            ui.onNodeWithTag("city-input").assertIsFocused()
             ui.onNodeWithTag("game-score").assertTextEquals(snapshot.humanScore.toString())
             ui.onNodeWithText("Молодец!").assertExists()
             ui.onNodeWithTag("game-history").performScrollToIndex(0)
             ui.onNodeWithTag("move-0").assertIsDisplayed()
+            ui.onNodeWithTag("move-caption-0", useUnmergedTree = true).assertTextEquals(country(0)!!).assertIsDisplayed()
+            ui.onNodeWithTag("game-history").performScrollToIndex(1)
+            ui.onNodeWithTag("move-caption-1", useUnmergedTree = true)
+                .assertTextEquals(snapshot.history.moves[1].city.countryNames.getValue("ru")).assertIsDisplayed()
             ui.onNodeWithTag("game-history").performScrollToIndex(2)
             ui.onNodeWithTag("move-1").assertExists(); ui.onNodeWithTag("move-2").assertExists()
             ui.onNodeWithText("Компьютер:").assertDoesNotExist(); ui.onNodeWithText("Вы:").assertDoesNotExist()

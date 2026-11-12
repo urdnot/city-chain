@@ -1,0 +1,36 @@
+package com.example.citygame.ui.game
+
+import com.example.citygame.domain.model.*
+import org.junit.Assert.*
+import org.junit.Test
+
+class HistoryCountryTest {
+    private fun move(id: String = "one", code: String? = "AT", translations: Map<String, String> = emptyMap()) =
+        Move(Player.Human, City(id, mapOf(GameLanguage.Russian to CityNames("Вена", listOf("Виенна"))),
+            countryCode = code, countryNames = translations), GameLanguage.Russian, 'а', LetterRange(5, 6), playedName = "Виенна")
+
+    @Test fun fallbackUsesMoveLanguageThenEnglishThenCodeThenDash() {
+        assertEquals("Австрия", move(translations = mapOf("ru" to "Австрия", "en" to "Austria")).toPlayedCity().countryName)
+        assertEquals("Austria", move(translations = mapOf("en" to "Austria")).toPlayedCity().countryName)
+        assertEquals("AT", move().toPlayedCity().countryName)
+        assertEquals("—", move(code = null).toPlayedCity().countryName)
+        assertEquals("—", move(code = " ").toPlayedCity().countryName)
+    }
+    @Test fun aliasAndHomonymKeepSelectedCityCountryAndOriginalRange() {
+        val a = move(translations = mapOf("ru" to "Австрия"))
+        val b = move(id = "other", code = "XX", translations = mapOf("ru" to "Другая страна"))
+        assertEquals("Виенна", a.toPlayedCity().playedName)
+        assertEquals(a.letterRange, a.toPlayedCity().letterRange)
+        assertEquals(listOf("Австрия", "Другая страна"), listOf(a, b).map { it.toPlayedCity().countryName })
+    }
+    @Test fun dotsFitAndLongestPrefixIsUsedWithoutCuttingCombiningCharacters() {
+        val full = "Страна"
+        assertEquals(full, shortenCountryName(full) { it.length <= 6 })
+        assertEquals("Ст...", shortenCountryName(full) { it.length <= 5 })
+        assertEquals("...", shortenCountryName(full) { it.length <= 3 })
+        // A + combining acute is one character: do not return a dangling prefix before the mark.
+        assertEquals("...", shortenCountryName("A\u0301BCD") { it.length <= 4 })
+        assertEquals("A\u0301...", shortenCountryName("A\u0301BCDE") { it.length <= 5 })
+        assertEquals("Страна", full)
+    }
+}

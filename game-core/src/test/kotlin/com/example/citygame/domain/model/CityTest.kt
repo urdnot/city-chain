@@ -4,6 +4,19 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class CityTest {
+    @Test fun countryTranslationsAreOptionalImmutableAndValueBased() {
+        val translations = mutableMapOf("ru" to "Россия")
+        val city = City("id", TestCities.moscow.names, countryCode = "RU", countryNames = translations)
+        translations["ru"] = "Другая страна"
+        assertEquals(mapOf("ru" to "Россия"), city.countryNames)
+        assertThrows(UnsupportedOperationException::class.java) { (city.countryNames as MutableMap).clear() }
+        val same = City("id", TestCities.moscow.names, countryCode = "RU", countryNames = mapOf("ru" to "Россия"))
+        assertEquals(city, same); assertEquals(city.hashCode(), same.hashCode())
+        assertNotEquals(city, City("id", TestCities.moscow.names, countryCode = "RU"))
+        assertTrue(City("old", TestCities.moscow.names).countryNames.isEmpty())
+        assertThrows(IllegalArgumentException::class.java) { City("id", TestCities.moscow.names, countryNames = mapOf("ru" to " ")) }
+    }
+
     @Test fun protectsNamesAndAliasesFromSourceAndReturnedReferences() {
         val aliases = mutableListOf("Альтернативное имя")
         val localized = CityNames("Город", aliases)

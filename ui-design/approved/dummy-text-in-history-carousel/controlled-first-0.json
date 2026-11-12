@@ -1,0 +1,42 @@
+{
+  "controlled": true,
+  "api": 24,
+  "model": "Android SDK built for x86_64",
+  "frames": [
+    {
+      "timeNanos": 110243167145280,
+      "phase": "Closed",
+      "scenario": "Baseline",
+      "available": 1560,
+      "offsets": [
+        29,
+        393,
+        564,
+        718
+      ],
+      "scroll": 0,
+      "generation": 1,
+      "originY": 234
+    }
+  ],
+  "bounds": {
+    "game-history": [
+      74,
+      263,
+      1006,
+      599
+    ],
+    "city-input": [
+      74,
+      971,
+      838,
+      1118
+    ],
+    "city-submit": [
+      859,
+      971,
+      1006,
+      1118
+    ]
+  }
+}

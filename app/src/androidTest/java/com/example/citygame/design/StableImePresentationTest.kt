@@ -42,7 +42,8 @@ class StableImePresentationTest {
         // The recorder already includes the first placement. Wait only for screenshot pixels:
         // semantics can exist before the Android window has drawn its first buffer.
         ins.waitForIdleSync(); SystemClock.sleep(600)
-        val root = File(ins.targetContext.getExternalFilesDir(null), "ime-issues-2").apply { mkdirs() }
+        val evidence = "country-caption-evidence"
+        val root = File(ins.targetContext.getExternalFilesDir(null), evidence).apply { mkdirs() }
         val list = JSONArray()
         for (f in frames(s)) list.put(JSONObject().put("timeNanos", f.timeNanos).put("phase", f.phase)
             .put("scenario", f.scenario).put("available", f.available).put("offsets", JSONArray(f.offsets))
@@ -57,9 +58,9 @@ class StableImePresentationTest {
         data.put("bounds", bounds)
         File(root, "$name.json").writeText(data.toString(2))
         File(root, "$name.png").outputStream().use { ins.uiAutomation.takeScreenshot().compress(Bitmap.CompressFormat.PNG, 100, it) }
-        shell("mkdir -p /data/local/tmp/ime-issues-2")
-        shell("cp ${root.absolutePath}/$name.json /data/local/tmp/ime-issues-2/$name.json")
-        shell("cp ${root.absolutePath}/$name.png /data/local/tmp/ime-issues-2/$name.png")
+        shell("mkdir -p /data/local/tmp/$evidence")
+        shell("cp ${root.absolutePath}/$name.json /data/local/tmp/$evidence/$name.json")
+        shell("cp ${root.absolutePath}/$name.png /data/local/tmp/$evidence/$name.png")
     }
     private fun step(s: ActivityScenario<GamePrototypeActivity>, available: Int?, motion: ImeMotion) {
         s.onActivity { it.resizeHeightPx = available; it.motionOverride = motion }

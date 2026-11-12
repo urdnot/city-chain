@@ -17,6 +17,14 @@ internal class CatalogSnapshot private constructor(
         fun prepare(db: SQLiteDatabase, manifest: CatalogManifest, signal: CancellationSignal?): CatalogSnapshot {
             checkWorker()
             return cancelling(signal) {
+                // Prepare once, not once per city/name or during history rendering.
+                val countries = LinkedHashMap<String, MutableMap<String, String>>()
+                CatalogCompatibility.query(db, "SELECT countryCode,languageCode,name FROM country_names ORDER BY countryCode,languageCode", signal).use { rows ->
+                    while (rows.moveToNext()) {
+                        checkCancellation(signal)
+                        countries.getOrPut(rows.getString(0)) { LinkedHashMap() }[rows.getString(1)] = rows.getString(2)
+                    }
+                }
                 data class Name(val display: String, val key: String, val first: String, val last: String,
                     val start: Int, val end: Int, val canonical: Boolean, val difficulty: Int, val rank: Double)
                 val names = LinkedHashMap<String, MutableList<Name>>()
@@ -54,7 +62,7 @@ internal class CatalogSnapshot private constructor(
                         require(rows.getString(rows.getColumnIndexOrThrow("featureCode")).isNotBlank())
                         cities[id] = City(id, mapOf(GameLanguage.Russian to CityNames(canonical.display, cityNames.filterNot { it.canonical }.map { it.display })),
                             countryCode = country, population = population, location = GeoPoint(rows.getDouble(rows.getColumnIndexOrThrow("latitude")),
-                                rows.getDouble(rows.getColumnIndexOrThrow("longitude"))))
+                                rows.getDouble(rows.getColumnIndexOrThrow("longitude"))), countryNames = countries[country].orEmpty())
                         data[id] = CityGameplayData(id, GameLanguage.Russian, canonical.difficulty, canonical.rank)
                     }
                 }

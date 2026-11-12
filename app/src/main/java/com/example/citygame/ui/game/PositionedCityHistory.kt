@@ -12,6 +12,7 @@ import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -44,31 +45,40 @@ internal fun PositionedCityHistory(sessionId: String, history: List<PlayedCity>,
     val style = MaterialTheme.typography.headlineSmall.copy(fontSize = 28.8.sp, lineHeight = 36.sp, textAlign = TextAlign.Center)
     val measurer = rememberTextMeasurer()
     val single = remember(style, density) { measurer.measure("Город", style).size.height }
-    val double = remember(style, density) { measurer.measure("Город\nГород", style).size.height }
-    val pad = with(density) { 8.dp.roundToPx() }
-    val height = maxOf(single + double + pad * 2, (single + pad) * 3)
+    val captionStyle = MaterialTheme.typography.bodyMedium
+    val captionHeight = remember(captionStyle, density) { measurer.measure("Страна", captionStyle).size.height }
+    val pairGap = with(density) { 4.dp.roundToPx() }
+    // Each pair reserves natural single-line text heights and exactly the padding used below.
+    // Wrapped city names grow their own rows, not the viewport or the user's font scale.
+    val pairHeight = single + captionHeight + pairGap + pairGap * 2
+    val height = pairHeight * 2
+    val stride = pairHeight
     val viewportHeight = with(density) { height.toDp() }
     val color = MaterialTheme.colorScheme.onSurface
     val highlight = MaterialTheme.colorScheme.error
     fun frame(): HistoryFrame {
         val info = list.layoutInfo
-        return historyFrame(info.visibleItemsInfo.map { Triple(it.index, it.offset, it.size) }, info.viewportEndOffset, (single + pad).toFloat())
+        return historyFrame(info.visibleItemsInfo.map { Triple(it.index, it.offset, it.size) }, info.viewportEndOffset, stride.toFloat())
     }
     val observer = rememberUpdatedState(onFrame)
-    LaunchedEffect(list, single, pad, onFrame != null) {
+    LaunchedEffect(list, stride, onFrame != null) {
         if (observer.value != null) snapshotFlow { frame() }.collect { observer.value?.invoke(it) }
     }
     LazyColumn(Modifier.fillMaxWidth().height(viewportHeight).testTag("game-history"), state = list,
         verticalArrangement = Arrangement.Bottom) {
         itemsIndexed(history, key = { index, _ -> "$sessionId:$index" }) { index, city ->
             Box(Modifier.fillMaxWidth().testTag("move-$index").padding(vertical = 4.dp), contentAlignment = Alignment.Center) {
-                Text(playedText(city, highlight), Modifier.fillMaxWidth().testTag("move-name-$index").graphicsLayer {
+                Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}.graphicsLayer {
                     val item = frame().items.firstOrNull { it.index == index }
                     val scale = item?.scale ?: (1f / 1.1f)
                     scaleX = scale; scaleY = scale
                     alpha = item?.alpha ?: .9f
                     transformOrigin = TransformOrigin(.5f, 1f)
-                }, style = style, color = color)
+                }, horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(playedText(city, highlight), Modifier.fillMaxWidth().testTag("move-name-$index"), style = style, color = color)
+                    Spacer(Modifier.height(4.dp))
+                    CountryCaption(city.countryName, Modifier.testTag("move-caption-$index"))
+                }
             }
         }
     }
