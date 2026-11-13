@@ -1,5 +1,7 @@
 package com.example.citygame.ui
 
+import android.content.res.Configuration
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
@@ -94,7 +96,8 @@ fun ScoresBackHandler(state: AppSessionState, onBack: () -> Unit) {
 fun AppRoot(state: AppSessionState, coordinator: GameCoordinator, onClose: () -> Unit,
     imeLayoutCache: ImeLayoutCachePort? = null) {
     val resize = remember(imeLayoutCache) { StableImeController(imeLayoutCache ?: MemoryImeLayoutCache()) }
-    SideEffect { resize.observationsEnabled = state.route == SessionRoute.Game && state.completion == null }
+    val portrait = LocalConfiguration.current.orientation != Configuration.ORIENTATION_LANDSCAPE
+    SideEffect { resize.observationsEnabled = portrait && state.route == SessionRoute.Game && state.completion == null }
     ScoresBackHandler(state) { coordinator.backToMenu(state.menuContext) }
     when (state.route) {
         SessionRoute.Menu -> MenuScreen(state,

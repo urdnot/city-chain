@@ -1,5 +1,6 @@
 package com.example.citygame.ui.game
 
+import android.content.res.Configuration
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -13,11 +14,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.AnnotatedString
@@ -78,7 +81,7 @@ internal fun GameContent(
     motionOverride: ImeMotion? = null,
 ) {
     MenuDesignTheme {
-        val controller = resize ?: remember { StableImeController(com.example.citygame.data.settings.MemoryImeLayoutCache()) }
+        val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
         val density = LocalDensity.current
         var inputFrameHeight by remember { mutableStateOf(56.dp) }
         val inputLabel = state.requiredLetter?.let { "Город на '$it'" } ?: "Название города"
@@ -90,6 +93,7 @@ internal fun GameContent(
         val labelHalfHeight = with(density) { labelHeight.toDp() / 2 }
         val ime = imeOverride ?: (WindowInsets.ime.getBottom(density) > 0)
         val focus = remember(state.sessionId) { FocusRequester() }
+        var inputFocused by remember { mutableStateOf(false) }
         var editor by rememberSaveable(state.sessionId, stateSaver = TextFieldValue.Saver) {
             mutableStateOf(TextFieldValue(state.draft))
         }
@@ -116,7 +120,7 @@ internal fun GameContent(
                                 contentDescription = "Очки: ${state.score}"
                             }, style = MaterialTheme.typography.headlineSmall.copy(fontSize = 44.8.sp, lineHeight = 56.sp), textAlign = TextAlign.Center)
                         }
-                        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Column(Modifier.fillMaxWidth().testTag("game-feedback"), horizontalAlignment = Alignment.CenterHorizontally) {
                             val messageStyle = MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp, lineHeight = 24.sp)
                             if (state.statusMessage.isNotEmpty()) Text(state.statusMessage, style = messageStyle,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
@@ -130,7 +134,7 @@ internal fun GameContent(
                             }
                             if (state.showRetry || state.canRetry) TextButton(onClick = onRetry, enabled = state.canRetry, modifier = Modifier.heightIn(min = 48.dp)) { Text("Повторить действие") }
                         }
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        Row(Modifier.fillMaxWidth().testTag("game-input-row"), horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalAlignment = Alignment.Top) {
                           CityKeyboardPolicy(true, onEditorInfo) {
                             Box(Modifier.weight(1f)) {
@@ -140,7 +144,7 @@ internal fun GameContent(
                               } },
                                 Modifier.fillMaxWidth().padding(top = labelHalfHeight).onSizeChanged {
                                     inputFrameHeight = with(density) { it.height.toDp() }.coerceAtLeast(48.dp)
-                                }.focusRequester(focus)
+                                }.focusRequester(focus).onFocusChanged { inputFocused = it.isFocused }
                                     .testTag("city-input").semantics {
                                         contentDescription = inputLabel
                                         stateDescription = if (state.canEdit) "Ввод города" else "Ввод города недоступен"
@@ -174,7 +178,11 @@ internal fun GameContent(
                     }
                 val bodyModifier = Modifier.fillMaxWidth().padding(horizontal = 28.dp)
                 val motion = motionOverride ?: imeOverride?.let { ImeMotion(if (it) 1 else 0, if (it) 1 else 0, if (it) 1 else 0) }
-                StableImeLayout(controller, viewport, bodyModifier, motion, sections)
+                if (landscape) LandscapeGameLayout(viewport, ime, inputFocused, bodyModifier, sections)
+                else {
+                    val controller = resize ?: remember { StableImeController(com.example.citygame.data.settings.MemoryImeLayoutCache()) }
+                    StableImeLayout(controller, viewport, bodyModifier, motion, sections)
+                }
             }
         }
     }

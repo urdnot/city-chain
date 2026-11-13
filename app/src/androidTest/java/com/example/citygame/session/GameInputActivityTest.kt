@@ -13,6 +13,10 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.espresso.Espresso
 import androidx.test.platform.app.InstrumentationRegistry
 import com.example.citygame.data.settings.LastGameSettings
+import com.example.citygame.data.settings.ImeLayoutCachePort
+import com.example.citygame.data.settings.ImeCacheState
+import com.example.citygame.data.settings.ImeLayoutCache
+import com.example.citygame.data.settings.MemoryImeLayoutCache
 import com.example.citygame.domain.ai.RandomSource
 import com.example.citygame.domain.catalog.*
 import com.example.citygame.domain.engine.*
@@ -62,19 +66,19 @@ internal class InputRuntimeFactory : GameRuntimeFactory {
 
 class GameInputActivityTest {
     @get:Rule val ui = createEmptyComposeRule()
-    private class Factory(val runtime: InputRuntimeFactory) : ViewModelProvider.Factory {
+    private class Factory(val runtime: InputRuntimeFactory, val cache: ImeLayoutCachePort = MemoryImeLayoutCache()) : ViewModelProvider.Factory {
         val workers = mutableListOf<TrackedWorker>()
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
             val worker = TrackedWorker().also { workers.add(it) }
             @Suppress("UNCHECKED_CAST")
-            return GameViewModel { GameCoordinator(it, TestSettings, TestScores, runtime, worker) } as T
+            return GameViewModel(cache) { GameCoordinator(it, TestSettings, TestScores, runtime, worker) } as T
         }
     }
     private fun waitState(model: GameViewModel, predicate: (AppSessionState) -> Boolean) {
         ui.waitUntil(20000) { predicate(model.state.value) }; ui.waitForIdle()
     }
-    private fun withGame(runtime: InputRuntimeFactory = InputRuntimeFactory(), action: (ActivityScenario<MenuTestHost>, GameViewModel) -> Unit) {
-        val factory = Factory(runtime); MenuTestHost.factory = factory
+    private fun withGame(runtime: InputRuntimeFactory = InputRuntimeFactory(), cache: ImeLayoutCachePort = MemoryImeLayoutCache(), action: (ActivityScenario<MenuTestHost>, GameViewModel) -> Unit) {
+        val factory = Factory(runtime, cache); MenuTestHost.factory = factory
         try {
             ActivityScenario.launch(MenuTestHost::class.java).use { scenario ->
                 lateinit var model: GameViewModel
@@ -222,6 +226,84 @@ class GameInputActivityTest {
             } finally {
                 ai.countDown(); InstrumentationRegistry.getInstrumentation().runOnMainSync { probe.stop() }
             }
+        }
+    }
+
+    @Test fun landscapeRoundTripRetainsSessionAndDraftWithoutWritingPortraitCache() = withSoftIme {
+        val ins = InstrumentationRegistry.getInstrumentation()
+        val cache = object : ImeLayoutCachePort {
+            override val imeCache = kotlinx.coroutines.flow.MutableStateFlow(ImeCacheState(true, ImeLayoutCache(700, 900)))
+            var writes = 0
+            override fun observeImeHeight(heightPx: Int, acceptedBaseHeightPx: Int?) {
+                val next = ImeLayoutCache(heightPx, acceptedBaseHeightPx ?: imeCache.value.heights.baseAvailableHeightPx)
+                if (next != imeCache.value.heights) {
+                    writes++
+                    imeCache.value = ImeCacheState(true, next)
+                }
+            }
+        }
+        val runtime = InputRuntimeFactory()
+        withGame(runtime, cache) { scenario, model ->
+            fun rotate(landscape: Boolean) {
+                scenario.onActivity { it.requestedOrientation = if (landscape) android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE else android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT }
+                ui.waitUntil(10000) {
+                    var ready = false
+                    scenario.onActivity { ready = it.resources.configuration.orientation == if (landscape) android.content.res.Configuration.ORIENTATION_LANDSCAPE else android.content.res.Configuration.ORIENTATION_PORTRAIT }
+                    ready
+                }
+                ins.waitForIdleSync(); SystemClock.sleep(500); ui.waitForIdle()
+            }
+            fun ime(): Boolean {
+                var visible = false
+                scenario.onActivity { visible = ViewCompat.getRootWindowInsets(it.window.decorView)?.isVisible(WindowInsetsCompat.Type.ime()) == true }
+                return visible
+            }
+            fun capture(name: String) {
+                ui.waitForIdle(); SystemClock.sleep(500)
+                val dir = java.io.File(ins.targetContext.getExternalFilesDir(null), "landscape-game-integrated").apply { mkdirs() }
+                val bitmap = ins.uiAutomation.takeScreenshot()
+                java.io.File(dir, "$name.png").outputStream().use { bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+                val shown = ime()
+                scenario.onActivity { a ->
+                    val c = a.resources.configuration
+                    java.io.File(dir, "$name.json").writeText(org.json.JSONObject().put("api", android.os.Build.VERSION.SDK_INT)
+                        .put("widthPx", bitmap.width).put("heightPx", bitmap.height).put("densityDpi", a.resources.displayMetrics.densityDpi)
+                        .put("screenWidthDp", c.screenWidthDp).put("screenHeightDp", c.screenHeightDp).put("fontScale", c.fontScale)
+                        .put("orientation", c.orientation).put("imeVisible", shown).put("host", "MainActivity/MenuTestHost")
+                        .put("fixture", "InputRuntimeFactory").toString(2))
+                }
+                shell("mkdir -p /data/local/tmp/landscape-game-integrated")
+                for (ext in listOf("png", "json")) shell("cp ${dir.absolutePath}/$name.$ext /data/local/tmp/landscape-game-integrated/$name.$ext")
+            }
+            rotate(false)
+            enter(model, "Анапо")
+            if (ime()) { Espresso.pressBack(); ui.waitUntil(10000) { !ime() } }
+            val session = model.state.value.session!!
+            val commands = runtime.commands.toList()
+            val pair = cache.imeCache.value.heights
+            val writes = cache.writes
+            capture("portrait")
+            rotate(true)
+            if (ime()) { Espresso.pressBack(); ui.waitUntil(10000) { !ime() }; ui.waitForIdle() }
+            scenario.onActivity { assertSame(model, it.model) }
+            assertSame(session, model.state.value.session)
+            val h = ui.onNodeWithTag("game-history").fetchSemanticsNode().boundsInRoot
+            val score = ui.onNodeWithTag("game-score").fetchSemanticsNode().boundsInRoot
+            assertEquals(h.width, score.width, 1f); assertEquals(h.top, score.top, 1f)
+            capture("landscape-closed")
+            ui.onNodeWithTag("city-input").performClick(); ui.waitUntil(10000) { ime() }
+            ui.onNodeWithTag("city-input").assertIsDisplayed()
+            capture("landscape-ime")
+            assertEquals(pair, cache.imeCache.value.heights); assertEquals(writes, cache.writes)
+            Espresso.pressBack(); ui.waitUntil(10000) { !ime() }
+            rotate(false)
+            if (ime()) { Espresso.pressBack(); ui.waitUntil(10000) { !ime() }; ui.waitForIdle() }
+            scenario.onActivity { assertSame(model, it.model) }
+            assertSame(session, model.state.value.session)
+            assertEquals("Анапо", model.state.value.draft)
+            assertEquals(commands, runtime.commands.toList()); assertEquals(1, runtime.opens.get())
+            assertEquals(pair, cache.imeCache.value.heights); assertEquals(writes, cache.writes)
+            capture("portrait-return")
         }
     }
 

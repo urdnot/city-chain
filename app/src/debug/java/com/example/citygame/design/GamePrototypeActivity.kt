@@ -1,6 +1,7 @@
 package com.example.citygame.design
 
 import android.graphics.Color
+import android.content.res.Configuration
 import android.os.Bundle
 import android.util.Log
 import androidx.activity.ComponentActivity
@@ -12,6 +13,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusTarget
@@ -94,6 +96,7 @@ class GamePrototypeActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (savedInstanceState == null) intent.getIntExtra("previewOrientation", -1).takeIf { it >= 0 }?.let { requestedOrientation = it }
         enableEdgeToEdge(statusBarStyle = SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.light(Color.WHITE, Color.BLACK))
         snapshot = GameFixtures.state(intent.getStringExtra("fixture") ?: "ready")
@@ -124,6 +127,10 @@ class GamePrototypeActivity : ComponentActivity() {
             var draft by rememberSaveable { mutableStateOf(snapshot.draft) }
             var cursorRequest by remember { mutableStateOf<DraftCursorRequest?>(null) }
             var cursorSequence by remember { mutableLongStateOf(0L) }
+            val orientation = LocalConfiguration.current.orientation
+            SideEffect {
+                resizeModel?.controller?.observationsEnabled = orientation != Configuration.ORIENTATION_LANDSCAPE
+            }
             // An unlabelled focus target on the debug canvas prevents Android's initial
             // editor focus; it adds no accessibility action or text to the presentation.
             Box(Modifier.fillMaxSize().focusRequester(initialFocus).focusTarget().semantics { testTagsAsResourceId = true }) {
