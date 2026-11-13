@@ -1,0 +1,13 @@
+{
+  "api": 24,
+  "profile": "wide",
+  "fixture": "landscape-long-values",
+  "widthPx": 1600,
+  "heightPx": 960,
+  "densityDpi": 320,
+  "widthDp": 800,
+  "heightDp": 480,
+  "fontScale": 1,
+  "orientation": "landscape",
+  "debugPrototype": true
+}

@@ -1,0 +1,13 @@
+{
+  "api": 24,
+  "profile": "wide",
+  "fixture": "portrait-ready",
+  "widthPx": 960,
+  "heightPx": 1600,
+  "densityDpi": 320,
+  "widthDp": 480,
+  "heightDp": 800,
+  "fontScale": 1,
+  "orientation": "portrait",
+  "debugPrototype": true
+}

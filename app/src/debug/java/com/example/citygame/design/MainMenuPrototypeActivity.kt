@@ -19,6 +19,9 @@ class MainMenuPrototypeActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (savedInstanceState == null) {
+            intent.getIntExtra("previewOrientation", -1).takeIf { it >= 0 }?.let { requestedOrientation = it }
+        }
         enableEdgeToEdge(statusBarStyle = SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.light(Color.WHITE, Color.BLACK))
         val fixture = intent.getStringExtra("fixture") ?: "ready"
@@ -50,13 +53,14 @@ private fun PrototypeMenu(fixture: String, difficulty: Int, change: (Int) -> Uni
     }
     MenuDesignTheme {
         MainMenuContent(
-            difficulty = if (initialUnavailable) "Недоступна" else listOf("Легкая", "Средняя", "Сложная", "Эксперт")[difficulty],
+            difficulty = if (fixture == "long-values") "Очень длинное название уровня сложности" else if (initialUnavailable) "Недоступна" else listOf("Легкая", "Средняя", "Сложная", "Эксперт")[difficulty],
             canPrevious = !initialUnavailable && !starting && difficulty > 0,
             canNext = !initialUnavailable && !starting && difficulty < 3,
             canStart = !initialUnavailable && !starting, canOpenScores = !starting,
             onPrevious = { change(-1) }, onNext = { change(1) },
             onStart = { event("Start:$difficulty") }, onScores = { event("Scores") }, onClose = close,
             onRetry = { event("Retry:$it"); retry() }, notices = notices,
+            languageDisplay = if (fixture == "long-values") "Очень длинное название языка" else "Русский",
         )
     }
 }

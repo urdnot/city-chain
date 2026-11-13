@@ -1,5 +1,7 @@
 package com.example.citygame.ui.game
 
+import com.example.citygame.ui.components.shortenWithDots
+
 import com.example.citygame.domain.model.*
 import org.junit.Assert.*
 import org.junit.Test
@@ -25,12 +27,12 @@ class HistoryCountryTest {
     }
     @Test fun dotsFitAndLongestPrefixIsUsedWithoutCuttingCombiningCharacters() {
         val full = "Страна"
-        assertEquals(full, shortenCountryName(full) { it.length <= 6 })
-        assertEquals("Ст...", shortenCountryName(full) { it.length <= 5 })
-        assertEquals("...", shortenCountryName(full) { it.length <= 3 })
+        assertEquals(full, shortenWithDots(full) { it.length <= 6 })
+        assertEquals("Ст...", shortenWithDots(full) { it.length <= 5 })
+        assertEquals("...", shortenWithDots(full) { it.length <= 3 })
         // A + combining acute is one character: do not return a dangling prefix before the mark.
-        assertEquals("...", shortenCountryName("A\u0301BCD") { it.length <= 4 })
-        assertEquals("A\u0301...", shortenCountryName("A\u0301BCDE") { it.length <= 5 })
+        assertEquals("...", shortenWithDots("A\u0301BCD") { it.length <= 4 })
+        assertEquals("A\u0301...", shortenWithDots("A\u0301BCDE") { it.length <= 5 })
         assertEquals("Страна", full)
     }
 }

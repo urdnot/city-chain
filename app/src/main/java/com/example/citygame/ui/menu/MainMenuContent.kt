@@ -9,23 +9,33 @@ import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import android.content.res.Configuration
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.constrainHeight
 import kotlin.math.roundToInt
 import com.example.citygame.ui.components.CitiesTopAppBar
+import com.example.citygame.ui.components.shortenWithDots
 
 internal enum class MenuRetry { ReadSettings, WriteSettings, Start }
 internal data class MenuNotice(val text: String, val retry: MenuRetry? = null, val retryLabel: String = "Повторить", val retryEnabled: Boolean = true)
 
-/** Presentation only. Both the debug host and the eventual production adapter own state. */
+/** Presentation only. The production adapter and debug host own state. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun MainMenuContent(
@@ -42,7 +52,9 @@ internal fun MainMenuContent(
     onRetry: (MenuRetry) -> Unit,
     modifier: Modifier = Modifier,
     notices: List<MenuNotice> = emptyList(),
+    languageDisplay: String = "Русский",
 ) {
+    val horizontalSelectors = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     Scaffold(
         modifier = modifier.fillMaxSize().safeDrawingPadding(),
         containerColor = MaterialTheme.colorScheme.background,
@@ -58,11 +70,24 @@ internal fun MainMenuContent(
                     Column {
                         MenuAction("Старт", canStart, true, onStart, Modifier.testTag("menu-start"))
                         Spacer(Modifier.height(MenuDimensions.gap))
-                        MenuArrowSelector("Сложность", difficulty, canPrevious, canNext, onPrevious, onNext,
-                            "Предыдущая сложность", "Следующая сложность", Modifier.testTag("menu-difficulty"))
-                        Spacer(Modifier.height(MenuDimensions.gap))
-                        MenuArrowSelector("Язык", "Русский", false, false, {}, {},
-                            "Предыдущий язык", "Следующий язык", Modifier.testTag("menu-language"))
+                        val difficultySelector: @Composable (Modifier) -> Unit = { selectorModifier ->
+                            MenuArrowSelector("Сложность", difficulty, canPrevious, canNext, onPrevious, onNext,
+                                "Предыдущая сложность", "Следующая сложность", selectorModifier.testTag("menu-difficulty"), horizontalSelectors)
+                        }
+                        val languageSelector: @Composable (Modifier) -> Unit = { selectorModifier ->
+                            MenuArrowSelector("Язык", languageDisplay, false, false, {}, {},
+                                "Предыдущий язык", "Следующий язык", selectorModifier.testTag("menu-language"), horizontalSelectors)
+                        }
+                        if (horizontalSelectors) {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(MenuDimensions.gap)) {
+                                difficultySelector(Modifier.weight(1f))
+                                languageSelector(Modifier.weight(1f))
+                            }
+                        } else {
+                            difficultySelector(Modifier)
+                            Spacer(Modifier.height(MenuDimensions.gap))
+                            languageSelector(Modifier)
+                        }
                         Spacer(Modifier.height(MenuDimensions.scoresGap))
                         MenuAction("Рекорды", canOpenScores, false, onScores, Modifier.testTag("menu-scores"))
                     }
@@ -112,6 +137,7 @@ private fun MenuArrowSelector(
     onPrevious: () -> Unit, onNext: () -> Unit,
     previousDescription: String, nextDescription: String,
     modifier: Modifier = Modifier,
+    singleLineValue: Boolean = false,
 ) {
     Row(modifier.fillMaxWidth().heightIn(min = MenuDimensions.selectorHeight)
         .border(1.5.dp, MaterialTheme.colorScheme.outline).padding(horizontal = 6.dp),
@@ -121,9 +147,26 @@ private fun MenuArrowSelector(
             stateDescription = value
         }, horizontalAlignment = Alignment.CenterHorizontally) {
             Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(value, style = MaterialTheme.typography.titleMedium)
+            if (singleLineValue) MenuOptionValue(value, Modifier.testTag("menu-value-$label"))
+            else Text(value, style = MaterialTheme.typography.titleMedium)
         }
         MenuArrow(true, next, nextDescription, onNext)
+    }
+}
+
+@Composable
+private fun MenuOptionValue(value: String, modifier: Modifier = Modifier) {
+    val style = MaterialTheme.typography.titleMedium.copy(textAlign = TextAlign.Center)
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    val direction = LocalLayoutDirection.current
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val width = constraints.maxWidth
+        val display = remember(value, width, style, density, direction, measurer) {
+            shortenWithDots(value) { measurer.measure(it, style, softWrap = false, maxLines = 1).size.width <= width }
+        }
+        Text(display, modifier.fillMaxWidth().semantics { text = AnnotatedString(value) },
+            style = style, maxLines = 1, softWrap = false, overflow = TextOverflow.Clip)
     }
 }
 

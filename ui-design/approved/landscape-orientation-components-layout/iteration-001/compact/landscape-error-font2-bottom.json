@@ -1,0 +1,13 @@
+{
+  "api": 24,
+  "profile": "compact",
+  "fixture": "landscape-error-font2-bottom",
+  "widthPx": 1280,
+  "heightPx": 720,
+  "densityDpi": 320,
+  "widthDp": 640,
+  "heightDp": 360,
+  "fontScale": 2,
+  "orientation": "landscape",
+  "debugPrototype": true
+}

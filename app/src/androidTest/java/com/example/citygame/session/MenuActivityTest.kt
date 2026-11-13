@@ -1,5 +1,11 @@
 package com.example.citygame.session
 
+import android.content.pm.ActivityInfo
+import android.content.res.Configuration
+import android.graphics.Bitmap
+import android.os.Build
+import android.os.ParcelFileDescriptor
+import android.os.SystemClock
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.text.BasicTextField
@@ -81,6 +87,36 @@ class MenuActivityTest {
         lateinit var result: GameViewModel
         scenario.onActivity { result = it.model }
         return result
+    }
+    private fun rotateMenu(scenario: ActivityScenario<out MainActivity>, landscape: Boolean) {
+        scenario.onActivity { it.requestedOrientation = if (landscape) ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE else ActivityInfo.SCREEN_ORIENTATION_PORTRAIT }
+        ui.waitUntil(10000) {
+            var ready = false
+            scenario.onActivity { ready = it.resources.configuration.orientation == if (landscape) Configuration.ORIENTATION_LANDSCAPE else Configuration.ORIENTATION_PORTRAIT }
+            ready
+        }
+        InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+        SystemClock.sleep(500); ui.waitForIdle()
+    }
+    private fun captureMenu(scenario: ActivityScenario<out MainActivity>, name: String) {
+        val ins = InstrumentationRegistry.getInstrumentation()
+        ui.waitForIdle(); SystemClock.sleep(500)
+        val dir = File(ins.targetContext.getExternalFilesDir(null), "menu-landscape-integrated").apply { mkdirs() }
+        val bitmap = ins.uiAutomation.takeScreenshot()
+        File(dir, "$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        scenario.onActivity { activity ->
+            val metrics = activity.resources.displayMetrics
+            val config = activity.resources.configuration
+            File(dir, "$name.json").writeText(org.json.JSONObject()
+                .put("api", Build.VERSION.SDK_INT).put("widthPx", bitmap.width).put("heightPx", bitmap.height)
+                .put("densityDpi", metrics.densityDpi).put("screenWidthDp", config.screenWidthDp)
+                .put("screenHeightDp", config.screenHeightDp).put("fontScale", config.fontScale)
+                .put("orientation", config.orientation).put("host", activity.javaClass.simpleName)
+                .put("state", name).toString(2))
+        }
+        fun shell(command: String) = ParcelFileDescriptor.AutoCloseInputStream(ins.uiAutomation.executeShellCommand(command)).bufferedReader().use { it.readText() }
+        shell("mkdir -p /data/local/tmp/menu-landscape-integrated")
+        for (extension in listOf("png", "json")) shell("cp ${dir.absolutePath}/$name.$extension /data/local/tmp/menu-landscape-integrated/$name.$extension")
     }
     private fun withHost(factory: Factory, action: (ActivityScenario<MenuTestHost>, GameViewModel) -> Unit) {
         MenuTestHost.factory = factory
@@ -308,10 +344,47 @@ class MenuActivityTest {
         } finally { settings.pause!!.complete(Unit) }
     }
 
+    @Test fun rotateDuringPendingWriteKeepsSelectionAndStartsCurrentDifficulty() {
+        val settings = Settings().apply { pause = CompletableDeferred() }
+        val runtime = TinyRuntimeFactory()
+        try {
+            withHost(Factory(settings, runtime = runtime)) { scenario, original ->
+                rotateMenu(scenario, false)
+                repeat(3) { ui.onNodeWithContentDescription("Следующая сложность").performClick() }
+                waitState(original) { it.displayedSettings?.difficulty == Difficulty.Expert && settings.writes.get() == 1 }
+                val token = original.state.value.menuContext
+                rotateMenu(scenario, true)
+                assertSame(original, model(scenario)); assertEquals(token, original.state.value.menuContext)
+                val left = ui.onNodeWithTag("menu-difficulty").fetchSemanticsNode().boundsInRoot
+                val right = ui.onNodeWithTag("menu-language").fetchSemanticsNode().boundsInRoot
+                assertEquals(left.top, right.top, 1f); assertEquals(left.width, right.width, 1f)
+                ui.onNodeWithText("Эксперт").assertExists(); ui.onNodeWithText("Старт").assertIsEnabled()
+                rotateMenu(scenario, false)
+                assertSame(original, model(scenario)); assertEquals(token, original.state.value.menuContext)
+                assertTrue(ui.onNodeWithTag("menu-difficulty").fetchSemanticsNode().boundsInRoot.bottom <
+                    ui.onNodeWithTag("menu-language").fetchSemanticsNode().boundsInRoot.top)
+                assertEquals(listOf(Difficulty.Medium), settings.history)
+                ui.onNodeWithText("Старт").performClick(); waitState(original) { it.route == SessionRoute.Game }
+                assertEquals(Difficulty.Expert, original.state.value.session!!.config.difficulty)
+                assertEquals(1, runtime.opens.get())
+                settings.pause!!.complete(Unit)
+                waitState(original) { settings.history.size == 3 && settings.values.value.difficulty == Difficulty.Expert }
+                assertEquals(listOf(Difficulty.Medium, Difficulty.Hard, Difficulty.Expert), settings.history)
+            }
+        } finally { settings.pause!!.complete(Unit) }
+    }
+
     @Test fun productionMainActivityStartsRealAssetWithoutChangingUserSettings() {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             val model = model(scenario); waitState(model) { it.canStart }
             val selection = model.state.value.displayedSettings!!
+            rotateMenu(scenario, false); captureMenu(scenario, "native-portrait")
+            rotateMenu(scenario, true); captureMenu(scenario, "native-landscape")
+            assertSame(model, model(scenario)); assertEquals(selection, model.state.value.displayedSettings)
+            val left = ui.onNodeWithTag("menu-difficulty").fetchSemanticsNode().boundsInRoot
+            val right = ui.onNodeWithTag("menu-language").fetchSemanticsNode().boundsInRoot
+            assertEquals(left.top, right.top, 1f); assertEquals(left.width, right.width, 1f)
+            rotateMenu(scenario, false)
             ui.onNodeWithText("Старт").performClick(); waitState(model) { it.route == SessionRoute.Game }
             val snapshot = model.state.value.session!!
             assertEquals(selection.difficulty, snapshot.config.difficulty)
