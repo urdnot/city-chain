@@ -96,12 +96,12 @@ internal fun GameContent(
         var consumedCursorRequest by rememberSaveable(state.sessionId) { mutableLongStateOf(-1L) }
         val request = state.cursorRequest
         val newRequest = request != null && request.id != consumedCursorRequest
-        val fieldValue = if (newRequest && request!!.sessionId == state.sessionId && request.text == state.draft)
+        val fieldValue = if (newRequest && request.sessionId == state.sessionId && request.text == state.draft)
             TextFieldValue(state.draft, TextRange(state.draft.length))
         else editor.copy(text = state.draft)
         SideEffect {
             if (editor != fieldValue) editor = fieldValue
-            if (newRequest) consumedCursorRequest = request!!.id
+            if (newRequest) consumedCursorRequest = request.id
         }
         fun retainFocus() { if (ime) focus.requestFocus() }
         fun submit() { if (state.canSubmit) { retainFocus(); onSubmit() } }
