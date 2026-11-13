@@ -236,6 +236,13 @@ class GameInputActivityTest {
             assertEquals(hint, model.state.value.game.hint)
             ui.onNodeWithTag("game-hint").performClick()
             waitState(model) { it.draft == "Анапа" && it.canSubmit }
+            assertEquals(androidx.compose.ui.text.TextRange(5), ui.onNodeWithTag("city-input").fetchSemanticsNode()
+                .config[androidx.compose.ui.semantics.SemanticsProperties.TextSelectionRange])
+            val cursorRequest = model.state.value.game.cursorRequest
+            assertEquals(1, model.state.value.session!!.history.moves.size)
+            assertEquals(0L, model.state.value.session!!.humanScore)
+            scenario.recreate(); scenario.onActivity { assertSame(model, it.model) }
+            assertEquals(cursorRequest, model.state.value.game.cursorRequest)
             assertEquals(0, runtime.commands.count { it is EngineCommand.Confirm })
             ui.onNodeWithTag("city-input").performImeAction()
             waitState(model) { it.session!!.history.moves.size == 3 && it.operation == OperationPhase.Idle }

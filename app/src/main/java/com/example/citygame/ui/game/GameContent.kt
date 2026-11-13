@@ -8,6 +8,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -20,6 +21,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -30,6 +33,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.citygame.domain.model.LetterRange
+import com.example.citygame.session.DraftCursorRequest
 import com.example.citygame.ui.components.CitiesTopAppBar
 import com.example.citygame.ui.menu.MenuDesignTheme
 
@@ -48,6 +52,7 @@ internal data class GameContentState(
     val canRetry: Boolean = false,
     val showRetry: Boolean = false,
     val statusMessage: String = "",
+    val cursorRequest: DraftCursorRequest? = null,
 )
 
 internal fun playedText(city: PlayedCity, highlight: Color) = AnnotatedString.Builder(city.playedName).apply {
@@ -85,6 +90,19 @@ internal fun GameContent(
         val labelHalfHeight = with(density) { labelHeight.toDp() / 2 }
         val ime = imeOverride ?: (WindowInsets.ime.getBottom(density) > 0)
         val focus = remember(state.sessionId) { FocusRequester() }
+        var editor by rememberSaveable(state.sessionId, stateSaver = TextFieldValue.Saver) {
+            mutableStateOf(TextFieldValue(state.draft))
+        }
+        var consumedCursorRequest by rememberSaveable(state.sessionId) { mutableLongStateOf(-1L) }
+        val request = state.cursorRequest
+        val newRequest = request != null && request.id != consumedCursorRequest
+        val fieldValue = if (newRequest && request!!.sessionId == state.sessionId && request.text == state.draft)
+            TextFieldValue(state.draft, TextRange(state.draft.length))
+        else editor.copy(text = state.draft)
+        SideEffect {
+            if (editor != fieldValue) editor = fieldValue
+            if (newRequest) consumedCursorRequest = request!!.id
+        }
         fun retainFocus() { if (ime) focus.requestFocus() }
         fun submit() { if (state.canSubmit) { retainFocus(); onSubmit() } }
         Column(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).safeDrawingPadding().imePadding()) {
@@ -116,7 +134,10 @@ internal fun GameContent(
                             verticalAlignment = Alignment.Top) {
                           CityKeyboardPolicy(true, onEditorInfo) {
                             Box(Modifier.weight(1f)) {
-                              OutlinedTextField(state.draft, { if (state.canEdit) onDraft(it) },
+                              OutlinedTextField(fieldValue, { value -> if (state.canEdit) {
+                                  editor = value
+                                  if (value.text != state.draft) onDraft(value.text)
+                              } },
                                 Modifier.fillMaxWidth().padding(top = labelHalfHeight).onSizeChanged {
                                     inputFrameHeight = with(density) { it.height.toDp() }.coerceAtLeast(48.dp)
                                 }.focusRequester(focus)

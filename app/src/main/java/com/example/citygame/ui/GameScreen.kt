@@ -57,6 +57,7 @@ internal fun GameScreen(state: AppSessionState, onDraft: (String) -> Unit, onSub
         message = message, hint = hint?.playedName?.takeIf { !failed && state.operation != OperationPhase.Executing },
         canEdit = state.canEdit, canSubmit = state.canSubmit,
         canRetry = failed && state.operationId != null, showRetry = failed, statusMessage = status,
+        cursorRequest = state.game.cursorRequest?.takeIf { it.draftVersion == state.draftVersion },
     ), onDraft, onSubmit, { hint?.let(onHint) }, onRetry,
         onBack = { onExit(ExitTarget.Menu) }, onClose = { onExit(ExitTarget.CloseApp) },
         resize = resize)

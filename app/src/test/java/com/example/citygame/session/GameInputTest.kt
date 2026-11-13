@@ -148,6 +148,31 @@ class GameInputTest {
         } finally { f.close() }
     }
 
+    @Test fun cursorRequestsFollowOnlyAcceptedHintsAndRepeatedTargetHasNewId() = runTest {
+        val f = Fixture(this)
+        try {
+            f.start(); f.submit("Анапо")
+            val firstHint = f.state.game.hint!!
+            f.coordinator.requestExit(ExitTarget.Menu); f.pump()
+            f.coordinator.tapHint(firstHint); f.pump()
+            assertNull(f.state.game.cursorRequest); assertEquals("Анапо", f.state.draft)
+            f.coordinator.dismissCompletion(f.state.completion!!.id); f.pump()
+            f.coordinator.tapHint(firstHint.copy(draftVersion = firstHint.draftVersion - 1)); f.pump()
+            assertNull(f.state.game.cursorRequest)
+            f.coordinator.tapHint(firstHint); f.pump()
+            val first = f.state.game.cursorRequest!!
+            assertEquals("Анапа", first.text); assertEquals(f.state.session!!.sessionId, first.sessionId)
+            assertEquals(f.state.draftVersion, first.draftVersion)
+            f.coordinator.tapHint(firstHint); f.pump()
+            assertEquals(first, f.state.game.cursorRequest)
+            f.submit("Анапо"); f.coordinator.tapHint(f.state.game.hint!!); f.pump()
+            val second = f.state.game.cursorRequest!!
+            assertEquals(first.text, second.text); assertTrue(second.id > first.id)
+            assertEquals(1, f.state.session!!.history.moves.size)
+            assertEquals(0, f.factory.commands.count { it is EngineCommand.Confirm })
+        } finally { f.close() }
+    }
+
     @Test fun autoConfirmFailureRetriesSameHeaderAndReplayDoesNotDuplicateAi() = runTest {
         val f = Fixture(this)
         try {

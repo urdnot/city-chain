@@ -11,6 +11,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.unit.Density
@@ -132,6 +133,41 @@ class GamePresentationTest {
         node("move-0").assertIsDisplayed()
         scenario.onActivity { it.snapshot = it.snapshot.copy(history = it.snapshot.history + PlayedCity("Рим", LetterRange(2, 3))) }
         node("move-42").assertIsDisplayed()
+    }
+
+    @Test fun hintCursorEndsForEveryLengthAndManualSelectionSurvivesUpdates() = softIme {
+        host("hint") { scenario ->
+            lateinit var probe: Frames
+            scenario.onActivity { probe = Frames(it.window.decorView).also { it.start() } }
+            try {
+                val cases = listOf("Рим" to "Рыбинск", "Рыбинск" to "Рим", "Рым" to "Рим", "Рим" to "Рим")
+                for ((index, pair) in cases.withIndex()) {
+                    val (original, target) = pair
+                    node("city-input").performClick()
+                    ui.waitUntil(10000) { probe.shown.get() }
+                    node("city-input").performTextReplacement(original)
+                    scenario.onActivity { it.snapshot = it.snapshot.copy(hint = target) }
+                    var events = 0
+                    scenario.onActivity { events = it.eventCount }
+                    node("city-input").performTextInputSelection(if (index % 2 == 0) TextRange(1) else TextRange(0, original.length))
+                    scenario.onActivity { assertEquals(events, it.eventCount) }
+                    if (index % 2 == 1) { Espresso.pressBack(); ui.waitUntil(10000) { !probe.shown.get() } }
+                    val shown = probe.shown.get()
+                    node("game-hint").performClick()
+                    node("city-input").assertTextContains(target)
+                    assertEquals(TextRange(target.length), node("city-input").fetchSemanticsNode().config[SemanticsProperties.TextSelectionRange])
+                    frames(probe); assertEquals(shown, probe.shown.get())
+                    scenario.onActivity { assertEquals("Hint", it.lastEvent); assertEquals(events + 1, it.eventCount) }
+                    node("city-input").performTextInput("!")
+                    node("city-input").assertTextContains(target + "!")
+                    node("city-input").performTextInputSelection(TextRange(1))
+                    node("city-input").performTextInput("X")
+                    node("city-input").assertTextContains(target.take(1) + "X" + target.drop(1) + "!")
+                    scenario.onActivity { it.snapshot = it.snapshot.copy(message = "Обновление", score = it.snapshot.score + 1) }
+                    assertEquals(TextRange(2), node("city-input").fetchSemanticsNode().config[SemanticsProperties.TextSelectionRange])
+                }
+            } finally { scenario.onActivity { probe.stop() } }
+        }
     }
 
     @Test fun hintDoesNotSubmitAndBusyRejectsEditsWithoutLosingIme() = softIme {

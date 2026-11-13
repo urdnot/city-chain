@@ -177,7 +177,12 @@ class GameCoordinator(
     fun tapHint(hint: GameHint) = post {
         val current = state.value
         if (current.canEdit && current.game.hint == hint && hint.generation == epoch.get() &&
-            current.session?.pendingChoice?.token == hint.token && current.draftVersion == hint.draftVersion) editDraft(hint.playedName)
+            current.session?.pendingChoice?.token == hint.token && current.draftVersion == hint.draftVersion) {
+            editDraft(hint.playedName)
+            val edited = state.value
+            publish(edited.copy(game = edited.game.copy(cursorRequest = DraftCursorRequest(
+                ++sequence, requireNotNull(edited.session).sessionId, edited.draftVersion, edited.draft))), false)
+        }
     }
     private fun cancelPending(continuation: InputContext? = null) {
         val snapshot = requireNotNull(state.value.session)

@@ -20,6 +20,7 @@ import androidx.compose.ui.semantics.testTagsAsResourceId
 import com.example.citygame.domain.model.LetterRange
 import com.example.citygame.ui.game.*
 import com.example.citygame.data.settings.*
+import com.example.citygame.session.DraftCursorRequest
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -121,13 +122,18 @@ class GamePrototypeActivity : ComponentActivity() {
                 }
             }
             var draft by rememberSaveable { mutableStateOf(snapshot.draft) }
+            var cursorRequest by remember { mutableStateOf<DraftCursorRequest?>(null) }
+            var cursorSequence by remember { mutableLongStateOf(0L) }
             // An unlabelled focus target on the debug canvas prevents Android's initial
             // editor focus; it adds no accessibility action or text to the presentation.
             Box(Modifier.fillMaxSize().focusRequester(initialFocus).focusTarget().semantics { testTagsAsResourceId = true }) {
-              GameContent(snapshot.copy(draft = draft),
-                onDraft = { event(if (it.isEmpty()) "Clear" else "Draft:$it"); draft = it },
+              GameContent(snapshot.copy(draft = draft, cursorRequest = cursorRequest),
+                onDraft = { event(if (it.isEmpty()) "Clear" else "Draft:$it"); draft = it; cursorRequest = null },
                 onSubmit = { event("Submit:$draft") },
-                onHint = { event("Hint"); draft = snapshot.hint.orEmpty() },
+                onHint = { if (snapshot.canEdit && snapshot.hint != null) {
+                    event("Hint"); draft = snapshot.hint.orEmpty()
+                    cursorRequest = DraftCursorRequest(++cursorSequence, snapshot.sessionId, 0, draft)
+                } },
                 onRetry = { event("Retry") }, onBack = { event("Back") }, onClose = { event("Close") },
                 onHistoryFrame = { historyFrame = it; Log.i("GameCorrectionHistory", it.toString()) },
                 onEditorInfo = { inputType, options -> editorFlags = inputType to options; Log.i("GameCorrectionInput", "inputType=$inputType imeOptions=$options") },
