@@ -41,16 +41,13 @@ fun MenuScreen(
     state: AppSessionState,
     onStart: () -> Unit, onScores: () -> Unit, onClose: () -> Unit,
     onPrevious: () -> Unit, onNext: () -> Unit, onRetrySettings: () -> Unit,
-    onRetryWrite: () -> Unit, onRetryStart: () -> Unit,
+    onRetryStart: () -> Unit,
 ) {
     val notices = buildList {
         when (state.settings) {
             SourceState.Loading -> add(MenuNotice("Загрузка настроек…"))
             is SourceState.Error -> add(MenuNotice("Не удалось прочитать настройки", MenuRetry.ReadSettings, "Повторить чтение настроек"))
             is SourceState.Ready -> Unit
-        }
-        (state.settingsChange as? SettingsChange.Failed)?.let { change ->
-            add(MenuNotice("Не удалось сохранить: ${change.target.difficulty.label()}", MenuRetry.WriteSettings, "Повторить сохранение настроек"))
         }
         when (state.operation) {
             OperationPhase.Starting -> add(MenuNotice("Запуск игры…"))
@@ -69,7 +66,7 @@ fun MenuScreen(
             onScores = onScores, onClose = onClose,
             onRetry = { when (it) {
                 MenuRetry.ReadSettings -> onRetrySettings()
-                MenuRetry.WriteSettings -> onRetryWrite()
+                MenuRetry.WriteSettings -> Unit // Used only by standalone debug fixtures.
                 MenuRetry.Start -> onRetryStart()
             } },
             notices = notices,
@@ -104,7 +101,6 @@ fun AppRoot(state: AppSessionState, coordinator: GameCoordinator, onClose: () ->
             onStart = { coordinator.start(state.menuContext) }, onScores = { coordinator.openScores(state.menuContext) }, onClose = onClose,
             onPrevious = { coordinator.changeDifficulty(-1, state.menuContext) }, onNext = { coordinator.changeDifficulty(1, state.menuContext) },
             onRetrySettings = coordinator::retrySettings,
-            onRetryWrite = { (state.settingsChange as? SettingsChange.Failed)?.let { coordinator.retrySettingsChange(it.id) } },
             onRetryStart = { state.operationId?.let(coordinator::retryOperation) })
         SessionRoute.Scores -> HighScoresScreen(state, { coordinator.backToMenu(state.menuContext) }, onClose, coordinator::retryScores)
         SessionRoute.Game -> GameScreen(state, coordinator::changeDraft,

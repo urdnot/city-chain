@@ -51,10 +51,12 @@ class MenuActivityTest {
         val values = MutableStateFlow(LastGameSettings())
         val writes = AtomicInteger()
         val history = java.util.concurrent.CopyOnWriteArrayList<Difficulty>()
+        val subscriptions = AtomicInteger()
+        val reads = AtomicInteger()
         var pause: CompletableDeferred<Unit>? = null
         var failure: Exception? = null
-        override val settings = values
-        override suspend fun read() = values.value
+        override val settings = values.onStart { subscriptions.incrementAndGet() }
+        override suspend fun read(): LastGameSettings { reads.incrementAndGet(); return values.value }
         override suspend fun setDifficulty(difficulty: Difficulty) {
             writes.incrementAndGet(); history.add(difficulty); pause?.await()
             failure?.let { throw it }; values.value = values.value.copy(difficulty = difficulty)
@@ -315,7 +317,7 @@ class MenuActivityTest {
         }
     }
 
-    @Test fun rapidSelectionKeepsControlsStableThroughWriteFailureAndRetry() {
+    @Test fun rapidSelectionKeepsControlsStableThroughSilentFailureAndReturn() {
         val settings = Settings().apply { pause = CompletableDeferred(); failure = IOException("write fixture") }
         val runtime = TinyRuntimeFactory()
         try {
@@ -334,12 +336,26 @@ class MenuActivityTest {
                 ui.onNodeWithText("Эксперт").assertExists(); ui.onNodeWithText("Старт").assertIsEnabled()
                 ui.onNodeWithContentDescription("Предыдущая сложность").assertIsEnabled()
                 ui.onNodeWithText("Отменить изменение").assertDoesNotExist()
-                settings.failure = null
-                ui.onNodeWithText("Повторить сохранение настроек").performClick()
-                waitState(model) { it.settingsChange == SettingsChange.Idle }
-                assertEquals(listOf(Difficulty.Medium, Difficulty.Hard, Difficulty.Expert, Difficulty.Expert), settings.history)
+                ui.onNodeWithText("Не удалось сохранить", substring = true).assertDoesNotExist()
+                ui.onNodeWithText("Повторить сохранение настроек").assertDoesNotExist()
+                assertEquals(listOf(Difficulty.Medium, Difficulty.Hard, Difficulty.Expert), settings.history)
                 ui.onNodeWithText("Старт").performClick(); waitState(model) { it.route == SessionRoute.Game }
                 assertEquals(Difficulty.Expert, model.state.value.session!!.config.difficulty)
+                ui.onNodeWithContentDescription("В главное меню").performClick()
+                waitState(model) { it.completion?.canDecide == true }
+                ui.onNodeWithText("Сохранить и выйти").performClick()
+                waitState(model) { it.route == SessionRoute.Menu && it.canStart }
+                assertSame(model, model(scenario))
+                ui.onNodeWithText("Эксперт").assertExists()
+                ui.onNodeWithText("Не удалось сохранить", substring = true).assertDoesNotExist()
+                ui.onNodeWithText("Повторить сохранение настроек").assertDoesNotExist()
+                assertEquals(1, settings.subscriptions.get()); assertEquals(0, settings.reads.get())
+                assertEquals(3, settings.writes.get()); assertEquals(Difficulty.Easy, settings.values.value.difficulty)
+                settings.failure = null
+                ui.onNodeWithContentDescription("Предыдущая сложность").performClick()
+                waitState(model) { it.settingsChange == SettingsChange.Idle && it.displayedSettings?.difficulty == Difficulty.Hard }
+                assertEquals(listOf(Difficulty.Medium, Difficulty.Hard, Difficulty.Expert, Difficulty.Hard), settings.history)
+                assertEquals(Difficulty.Hard, settings.values.value.difficulty)
             }
         } finally { settings.pause!!.complete(Unit) }
     }

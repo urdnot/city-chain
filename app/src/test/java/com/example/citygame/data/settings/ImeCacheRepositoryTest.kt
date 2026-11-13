@@ -98,4 +98,42 @@ class ImeCacheRepositoryTest {
         assertEquals(ImeLayoutCache(1000, 1000), owner.imeCache.value.heights)
         assertEquals(ImeLayoutCache(600, 900), SettingsPreferences.decodeIme(fake.values.value))
     }
+
+    @Test fun failedWritesKeepCurrentMemoryButFreshOwnerLoadsDurableSettingsAndHeights() = runTest {
+        val fake = FakeStore()
+        val job = SupervisorJob()
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        val owner = SharedSettingsRepository(fake, CoroutineScope(job + dispatcher))
+        try {
+            owner.read(); owner.setDifficulty(Difficulty.Medium)
+            owner.observeImeHeight(900, 900); runCurrent()
+            val durable = fake.values.value
+            fake.failure = true
+            try { owner.setDifficulty(Difficulty.Hard); fail("Write must fail") }
+            catch (_: IOException) { }
+            fake.failure = true
+            owner.observeImeHeight(1000, 1000); runCurrent()
+            assertEquals(ImeLayoutCache(1000, 1000), owner.imeCache.value.heights)
+            assertNotNull(owner.imeCache.value.error); assertFalse(owner.imeCache.value.pending)
+            assertEquals(durable, fake.values.value)
+            val writes = fake.writes
+            repeat(10) { owner.observeImeHeight(1000, 1000) }; runCurrent()
+            assertEquals(writes, fake.writes)
+            // New consumers in this process receive the same live state, not the old disk pair.
+            val nextScreen: ImeLayoutCachePort = owner
+            assertEquals(ImeLayoutCache(1000, 1000), nextScreen.imeCache.first().heights)
+            assertEquals(1, fake.reads)
+            job.cancelAndJoin()
+            val nextJob = SupervisorJob()
+            try {
+                val fresh = SharedSettingsRepository(fake, CoroutineScope(nextJob + dispatcher))
+                assertEquals(Difficulty.Medium, fresh.read().difficulty)
+                assertEquals(ImeLayoutCache(900, 900), fresh.imeCache.value.heights)
+                assertNull(fresh.imeCache.value.error)
+                fresh.observeImeHeight(600, null); runCurrent()
+                assertEquals(ImeLayoutCache(600, 900), SettingsPreferences.decodeIme(fake.values.value))
+                assertEquals(Difficulty.Medium, fresh.read().difficulty)
+            } finally { nextJob.cancelAndJoin() }
+        } finally { job.cancelAndJoin() }
+    }
 }

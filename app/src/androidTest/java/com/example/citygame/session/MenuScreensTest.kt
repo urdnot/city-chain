@@ -21,7 +21,7 @@ class MenuScreensTest {
         var next = 0; var previous = 0; var starts = 0; var retries = 0; var closes = 0
         ui.setContent {
             CityGameTheme { MenuScreen(state, { starts++ }, {}, { closes++ }, { previous++ }, { next++ },
-                { retries++ }, { retries++ }, { retries++ }) }
+                { retries++ }, { retries++ }) }
         }
         ui.onNodeWithText("Загрузка настроек…").assertExists()
         ui.onNodeWithText("Старт").assertIsNotEnabled()
@@ -49,7 +49,11 @@ class MenuScreensTest {
         assertEquals(startBounds, ui.onNodeWithText("Старт").fetchSemanticsNode().boundsInRoot)
         ui.runOnIdle { state = state.copy(settingsChange = SettingsChange.Failed(1, LastGameSettings(Difficulty.Hard), IOException())) }
         assertEquals(selectorBounds, ui.onNodeWithContentDescription("Следующая сложность").fetchSemanticsNode().boundsInRoot)
-        ui.onNodeWithText("Повторить сохранение настроек").performScrollTo().performClick()
+        ui.onNodeWithText("Повторить сохранение настроек").assertDoesNotExist()
+        ui.onNodeWithText("Не удалось сохранить", substring = true).assertDoesNotExist()
+        ui.onNodeWithText("Старт").assertIsEnabled()
+        assertEquals(startBounds, ui.onNodeWithText("Старт").fetchSemanticsNode().boundsInRoot)
+        ui.onNodeWithText("Эксперт").assertExists()
         ui.runOnIdle { state = AppSessionState(settings = SourceState.Error(IOException())) }
         ui.onNodeWithText("Повторить чтение настроек").performClick()
         ui.runOnIdle { state = AppSessionState(operation = OperationPhase.Failed, operationId = 2) }
@@ -58,7 +62,7 @@ class MenuScreensTest {
         ui.onNodeWithText("Запуск игры…").assertExists()
         ui.onNodeWithText("Рекорды").assertIsNotEnabled()
         ui.onNodeWithContentDescription("Закрыть приложение").performClick()
-        ui.runOnIdle { assertEquals(3, retries); assertEquals(1, closes) }
+        ui.runOnIdle { assertEquals(2, retries); assertEquals(1, closes) }
     }
 
     @Test fun boardRendersSourceOrderDuplicatesLongAndIndependentErrors() {
