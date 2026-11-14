@@ -1,0 +1,164 @@
+{
+  "iteration": "001",
+  "profile": "standard",
+  "serial": "emulator-5564",
+  "fixture": "exit:save-failed",
+  "rotation": 0,
+  "fontScale": 1.0,
+  "imeVisible": false,
+  "imeComponent": "com.android.inputmethod.latin/.LatinIME",
+  "imeLocale": "ru",
+  "api": "24",
+  "physicalSize": "Physical size: 786x1704",
+  "density": "Physical density: 320",
+  "theme": "light",
+  "time": "2026-11-14T22:05:53.2952979+01:00",
+  "apkHash": "889F2751C3441E94BC4EDC3F1580DBAAC81AB09DEC5ACB4C58C7224F1D17850C",
+  "revision": "6e93cf6aff1b41f55e25c2d4c3612a6cb352c925",
+  "nodes": [
+    {
+      "text": "",
+      "content-desc": "",
+      "resource-id": "android:id/content",
+      "bounds": "[0,0][786,1608]",
+      "enabled": "true",
+      "scrollable": "false"
+    },
+    {
+      "text": "",
+      "content-desc": "",
+      "resource-id": "completion-dialog",
+      "bounds": "[32,433][754,1223]",
+      "enabled": "true",
+      "scrollable": "false"
+    },
+    {
+      "text": "",
+      "content-desc": "",
+      "resource-id": "completion-scroll",
+      "bounds": "[32,433][754,1223]",
+      "enabled": "true",
+      "scrollable": "false"
+    },
+    {
+      "text": "Закончить игру?",
+      "content-desc": "",
+      "resource-id": "",
+      "bounds": "[72,473][714,521]",
+      "enabled": "true",
+      "scrollable": "false"
+    },
+    {
+      "text": "",
+      "content-desc": "",
+      "resource-id": "completion-name-score",
+      "bounds": "[72,549][714,661]",
+      "enabled": "true",
+      "scrollable": "false"
+    },
+    {
+      "text": "Alex",
+      "content-desc": "",
+      "resource-id": "record-name",
+      "bounds": "[72,549][535,661]",
+      "enabled": "true",
+      "scrollable": "false"
+    },
+    {
+      "text": "",
+      "content-desc": "Имя для рекорда",
+      "resource-id": "",
+      "bounds": "[72,549][535,661]",
+      "enabled": "true",
+      "scrollable": "false"
+    },
+    {
+      "text": "",
+      "content-desc": "",
+      "resource-id": "record-name-clear",
+      "bounds": "[439,557][535,653]",
+      "enabled": "true",
+      "scrollable": "false"
+    },
+    {
+      "text": "",
+      "content-desc": "Очистить имя",
+      "resource-id": "",
+      "bounds": "[439,557][535,653]",
+      "enabled": "true",
+      "scrollable": "false"
+    },
+    {
+      "text": "×",
+      "content-desc": "",
+      "resource-id": "",
+      "bounds": "[476,581][498,629]",
+      "enabled": "true",
+      "scrollable": "false"
+    },
+    {
+      "text": "",
+      "content-desc": "Очки: 2500",
+      "resource-id": "completion-score",
+      "bounds": "[567,571][714,639]",
+      "enabled": "true",
+      "scrollable": "false"
+    },
+    {
+      "text": "Не удалось сохранить рекорд. Попробуйте ещё раз.",
+      "content-desc": "",
+      "resource-id": "",
+      "bounds": "[72,689][714,763]",
+      "enabled": "true",
+      "scrollable": "false"
+    },
+    {
+      "text": "",
+      "content-desc": "",
+      "resource-id": "completion-retry",
+      "bounds": "[72,791][714,903]",
+      "enabled": "true",
+      "scrollable": "false"
+    },
+    {
+      "text": "Повторить",
+      "content-desc": "",
+      "resource-id": "",
+      "bounds": "[284,823][502,871]",
+      "enabled": "true",
+      "scrollable": "false"
+    },
+    {
+      "text": "",
+      "content-desc": "",
+      "resource-id": "completion-exit-after-failure",
+      "bounds": "[72,931][714,1043]",
+      "enabled": "true",
+      "scrollable": "false"
+    },
+    {
+      "text": "Выйти",
+      "content-desc": "",
+      "resource-id": "",
+      "bounds": "[327,963][460,1011]",
+      "enabled": "true",
+      "scrollable": "false"
+    },
+    {
+      "text": "",
+      "content-desc": "",
+      "resource-id": "completion-dismiss",
+      "bounds": "[72,1071][714,1183]",
+      "enabled": "true",
+      "scrollable": "false"
+    },
+    {
+      "text": "Отмена",
+      "content-desc": "",
+      "resource-id": "",
+      "bounds": "[316,1103][470,1151]",
+      "enabled": "true",
+      "scrollable": "false"
+    }
+  ]
+}

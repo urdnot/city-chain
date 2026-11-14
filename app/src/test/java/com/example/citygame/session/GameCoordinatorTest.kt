@@ -50,6 +50,7 @@ class GameCoordinatorTest {
         var failOpen = false
         var replaySubmit = false
         var closeFailure: Exception? = null
+        var closeAttempts = 0
         var before: (EngineCommand) -> Unit = {}
         var after: (EngineCommand, OperationCancellation) -> Unit = { _, _ -> }
         var inside = false
@@ -96,7 +97,7 @@ class GameCoordinatorTest {
                         return if (replaySubmit && command is EngineCommand.Submit) engine.execute(command) else result
                     } finally { inside = false }
                 }
-                override fun close() { check(!inside); closeFailure?.let { throw it }; closes++ }
+                override fun close() { check(!inside); closeAttempts++; closeFailure?.let { throw it }; closes++ }
             }
         }
     }
@@ -201,6 +202,71 @@ class GameCoordinatorTest {
         } finally { f.close() }
     }
 
+    @Test fun explicitFailureExitSkipsSaveAndCommandsDespitePersistentCleanupFailure() = runTest {
+        for (kind in CompletionKind.entries) for (phase in listOf(CompletionPhase.SaveFailed, CompletionPhase.FinalizeFailed))
+            for (target in ExitTarget.entries) {
+                val f = Fixture(this, if (kind == CompletionKind.LevelWin) Difficulty.Easy else Difficulty.Expert)
+                try {
+                    f.reach(kind, target)
+                    val modal = f.state.completion!!
+                    f.coordinator.changeRecordName(modal.id, "Alex"); f.control()
+                    if (phase == CompletionPhase.SaveFailed) f.scores.failure = IOException("permanent save failure")
+                    else f.factory.closeFailure = IOException("permanent cleanup failure")
+                    f.coordinator.confirmCompletion(modal.id); f.pump()
+                    assertEquals(phase, f.state.completion!!.phase)
+                    assertEquals(phase == CompletionPhase.FinalizeFailed, f.state.completion!!.recordSaved)
+                    f.factory.closeFailure = IOException("permanent cleanup failure")
+                    val commands = f.factory.commands.size
+                    val saveCalls = f.scores.saves.size
+                    val closeAttempts = f.factory.closeAttempts
+                    f.coordinator.exitAfterCompletionFailure("stale"); f.control()
+                    assertNotNull(f.state.completion)
+                    f.coordinator.exitAfterCompletionFailure(modal.id)
+                    f.coordinator.exitAfterCompletionFailure(modal.id)
+                    f.coordinator.retryCompletion(modal.id)
+                    f.pump()
+                    assertNull(f.state.session); assertNull(f.state.completion)
+                    assertEquals(SessionRoute.Menu, f.state.route)
+                    assertEquals(saveCalls, f.scores.saves.size)
+                    assertEquals(commands, f.factory.commands.size)
+                    assertEquals(closeAttempts + 1, f.factory.closeAttempts)
+                    assertEquals("", f.state.draft)
+                    val expectedTarget = if (kind == CompletionKind.Exit) target else ExitTarget.Menu
+                    if (expectedTarget == ExitTarget.CloseApp) {
+                        val effect = f.state.closeEffect!!
+                        assertTrue(f.coordinator.consumeCloseEffect(effect))
+                        assertFalse(f.coordinator.consumeCloseEffect(effect))
+                    } else {
+                        assertNull(f.state.closeEffect)
+                        f.factory.closeFailure = null
+                        f.coordinator.start(f.state.menuContext); f.pump()
+                        assertEquals(SessionRoute.Game, f.state.route)
+                        assertNotNull(f.state.session)
+                        f.coordinator.exitAfterCompletionFailure(modal.id); f.pump()
+                        assertNotNull(f.state.session)
+                    }
+                } finally { f.factory.closeFailure = null; f.close() }
+            }
+    }
+
+    @Test fun failureExitCannotInterruptReadyOrAnInFlightSave() = runTest {
+        val f = Fixture(this)
+        try {
+            f.reach(CompletionKind.Exit)
+            val modal = f.state.completion!!
+            f.coordinator.exitAfterCompletionFailure(modal.id); f.pump()
+            assertEquals(CompletionPhase.Ready, f.state.completion!!.phase)
+            f.coordinator.changeRecordName(modal.id, "Alex"); f.control()
+            val gate = CompletableDeferred<Unit>(); f.scores.pause = gate
+            f.coordinator.confirmCompletion(modal.id); f.control()
+            f.coordinator.exitAfterCompletionFailure(modal.id); f.control()
+            assertEquals(CompletionPhase.Saving, f.state.completion!!.phase)
+            assertEquals(1, f.scores.saves.size)
+            gate.complete(Unit); f.pump()
+            assertNull(f.state.session)
+            assertEquals(1, f.scores.saves.size)
+        } finally { f.close() }
+    }
     @Test fun saveBarrierFailureCancelAndFinalizationReceiptRetry() = runTest {
         val f = Fixture(this)
         try {

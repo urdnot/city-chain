@@ -1,0 +1,458 @@
+[
+  {
+    "capture": "compact-level-portrait-font1-open",
+    "fixture": "level",
+    "profile": "compact",
+    "serial": "emulator-5566",
+    "rotation": 0,
+    "actualPx": [
+      720,
+      1280
+    ],
+    "dp": [
+      360.0,
+      640.0
+    ],
+    "fontScale": 1.0,
+    "densityDpi": 320,
+    "imeVisible": true,
+    "imePackage": "com.android.inputmethod.latin",
+    "imeVersion": "7.0 (24)",
+    "imeLocale": "ru",
+    "api": "24",
+    "apkHash": "24487A24A64DD90979C384B5E81896B5B914B11D69F0C799439B59F6448E83E6",
+    "revision": "6e93cf6aff1b41f55e25c2d4c3612a6cb352c925"
+  },
+  {
+    "capture": "standard-exit-landscape-font1-closed",
+    "fixture": "exit",
+    "profile": "standard",
+    "serial": "emulator-5564",
+    "rotation": 1,
+    "actualPx": [
+      1704,
+      786
+    ],
+    "dp": [
+      852.0,
+      393.0
+    ],
+    "fontScale": 1.0,
+    "densityDpi": 320,
+    "imeVisible": false,
+    "imePackage": "com.android.inputmethod.latin",
+    "imeVersion": "7.0 (24)",
+    "imeLocale": "ru",
+    "api": "24",
+    "apkHash": "24487A24A64DD90979C384B5E81896B5B914B11D69F0C799439B59F6448E83E6",
+    "revision": "6e93cf6aff1b41f55e25c2d4c3612a6cb352c925"
+  },
+  {
+    "capture": "standard-exit-landscape-font1-open",
+    "fixture": "exit",
+    "profile": "standard",
+    "serial": "emulator-5564",
+    "rotation": 1,
+    "actualPx": [
+      1704,
+      786
+    ],
+    "dp": [
+      852.0,
+      393.0
+    ],
+    "fontScale": 1.0,
+    "densityDpi": 320,
+    "imeVisible": true,
+    "imePackage": "com.android.inputmethod.latin",
+    "imeVersion": "7.0 (24)",
+    "imeLocale": "ru",
+    "api": "24",
+    "apkHash": "24487A24A64DD90979C384B5E81896B5B914B11D69F0C799439B59F6448E83E6",
+    "revision": "6e93cf6aff1b41f55e25c2d4c3612a6cb352c925"
+  },
+  {
+    "capture": "standard-exit-portrait-font1-closed",
+    "fixture": "exit",
+    "profile": "standard",
+    "serial": "emulator-5564",
+    "rotation": 0,
+    "actualPx": [
+      786,
+      1704
+    ],
+    "dp": [
+      393.0,
+      852.0
+    ],
+    "fontScale": 1.0,
+    "densityDpi": 320,
+    "imeVisible": false,
+    "imePackage": "com.android.inputmethod.latin",
+    "imeVersion": "7.0 (24)",
+    "imeLocale": "ru",
+    "api": "24",
+    "apkHash": "24487A24A64DD90979C384B5E81896B5B914B11D69F0C799439B59F6448E83E6",
+    "revision": "6e93cf6aff1b41f55e25c2d4c3612a6cb352c925"
+  },
+  {
+    "capture": "standard-exit-portrait-font1-open",
+    "fixture": "exit",
+    "profile": "standard",
+    "serial": "emulator-5564",
+    "rotation": 0,
+    "actualPx": [
+      786,
+      1704
+    ],
+    "dp": [
+      393.0,
+      852.0
+    ],
+    "fontScale": 1.0,
+    "densityDpi": 320,
+    "imeVisible": true,
+    "imePackage": "com.android.inputmethod.latin",
+    "imeVersion": "7.0 (24)",
+    "imeLocale": "ru",
+    "api": "24",
+    "apkHash": "24487A24A64DD90979C384B5E81896B5B914B11D69F0C799439B59F6448E83E6",
+    "revision": "6e93cf6aff1b41f55e25c2d4c3612a6cb352c925"
+  },
+  {
+    "capture": "standard-exit-save-failed-portrait-font1-closed",
+    "fixture": "exit:save-failed",
+    "profile": "standard",
+    "serial": "emulator-5564",
+    "rotation": 0,
+    "actualPx": [
+      786,
+      1704
+    ],
+    "dp": [
+      393.0,
+      852.0
+    ],
+    "fontScale": 1.0,
+    "densityDpi": 320,
+    "imeVisible": false,
+    "imePackage": "com.android.inputmethod.latin",
+    "imeVersion": "7.0 (24)",
+    "imeLocale": "ru",
+    "api": "24",
+    "apkHash": "889F2751C3441E94BC4EDC3F1580DBAAC81AB09DEC5ACB4C58C7224F1D17850C",
+    "revision": "6e93cf6aff1b41f55e25c2d4c3612a6cb352c925"
+  },
+  {
+    "capture": "standard-full-finalize-failed-portrait-font1-closed",
+    "fixture": "full:finalize-failed",
+    "profile": "standard",
+    "serial": "emulator-5564",
+    "rotation": 0,
+    "actualPx": [
+      786,
+      1704
+    ],
+    "dp": [
+      393.0,
+      852.0
+    ],
+    "fontScale": 1.0,
+    "densityDpi": 320,
+    "imeVisible": false,
+    "imePackage": "com.android.inputmethod.latin",
+    "imeVersion": "7.0 (24)",
+    "imeLocale": "ru",
+    "api": "24",
+    "apkHash": "889F2751C3441E94BC4EDC3F1580DBAAC81AB09DEC5ACB4C58C7224F1D17850C",
+    "revision": "6e93cf6aff1b41f55e25c2d4c3612a6cb352c925"
+  },
+  {
+    "capture": "standard-full-landscape-font1-closed",
+    "fixture": "full",
+    "profile": "standard",
+    "serial": "emulator-5564",
+    "rotation": 1,
+    "actualPx": [
+      1704,
+      786
+    ],
+    "dp": [
+      852.0,
+      393.0
+    ],
+    "fontScale": 1.0,
+    "densityDpi": 320,
+    "imeVisible": false,
+    "imePackage": "com.android.inputmethod.latin",
+    "imeVersion": "7.0 (24)",
+    "imeLocale": "ru",
+    "api": "24",
+    "apkHash": "24487A24A64DD90979C384B5E81896B5B914B11D69F0C799439B59F6448E83E6",
+    "revision": "6e93cf6aff1b41f55e25c2d4c3612a6cb352c925"
+  },
+  {
+    "capture": "standard-full-landscape-font1-open",
+    "fixture": "full",
+    "profile": "standard",
+    "serial": "emulator-5564",
+    "rotation": 1,
+    "actualPx": [
+      1704,
+      786
+    ],
+    "dp": [
+      852.0,
+      393.0
+    ],
+    "fontScale": 1.0,
+    "densityDpi": 320,
+    "imeVisible": true,
+    "imePackage": "com.android.inputmethod.latin",
+    "imeVersion": "7.0 (24)",
+    "imeLocale": "ru",
+    "api": "24",
+    "apkHash": "24487A24A64DD90979C384B5E81896B5B914B11D69F0C799439B59F6448E83E6",
+    "revision": "6e93cf6aff1b41f55e25c2d4c3612a6cb352c925"
+  },
+  {
+    "capture": "standard-full-portrait-font1-closed",
+    "fixture": "full",
+    "profile": "standard",
+    "serial": "emulator-5564",
+    "rotation": 0,
+    "actualPx": [
+      786,
+      1704
+    ],
+    "dp": [
+      393.0,
+      852.0
+    ],
+    "fontScale": 1.0,
+    "densityDpi": 320,
+    "imeVisible": false,
+    "imePackage": "com.android.inputmethod.latin",
+    "imeVersion": "7.0 (24)",
+    "imeLocale": "ru",
+    "api": "24",
+    "apkHash": "24487A24A64DD90979C384B5E81896B5B914B11D69F0C799439B59F6448E83E6",
+    "revision": "6e93cf6aff1b41f55e25c2d4c3612a6cb352c925"
+  },
+  {
+    "capture": "standard-full-portrait-font1-open",
+    "fixture": "full",
+    "profile": "standard",
+    "serial": "emulator-5564",
+    "rotation": 0,
+    "actualPx": [
+      786,
+      1704
+    ],
+    "dp": [
+      393.0,
+      852.0
+    ],
+    "fontScale": 1.0,
+    "densityDpi": 320,
+    "imeVisible": true,
+    "imePackage": "com.android.inputmethod.latin",
+    "imeVersion": "7.0 (24)",
+    "imeLocale": "ru",
+    "api": "24",
+    "apkHash": "24487A24A64DD90979C384B5E81896B5B914B11D69F0C799439B59F6448E83E6",
+    "revision": "6e93cf6aff1b41f55e25c2d4c3612a6cb352c925"
+  },
+  {
+    "capture": "standard-full-save-failed-portrait-font1-closed",
+    "fixture": "full:save-failed",
+    "profile": "standard",
+    "serial": "emulator-5564",
+    "rotation": 0,
+    "actualPx": [
+      786,
+      1704
+    ],
+    "dp": [
+      393.0,
+      852.0
+    ],
+    "fontScale": 1.0,
+    "densityDpi": 320,
+    "imeVisible": false,
+    "imePackage": "com.android.inputmethod.latin",
+    "imeVersion": "7.0 (24)",
+    "imeLocale": "ru",
+    "api": "24",
+    "apkHash": "889F2751C3441E94BC4EDC3F1580DBAAC81AB09DEC5ACB4C58C7224F1D17850C",
+    "revision": "6e93cf6aff1b41f55e25c2d4c3612a6cb352c925"
+  },
+  {
+    "capture": "standard-level-landscape-font1-closed",
+    "fixture": "level",
+    "profile": "standard",
+    "serial": "emulator-5564",
+    "rotation": 1,
+    "actualPx": [
+      1704,
+      786
+    ],
+    "dp": [
+      852.0,
+      393.0
+    ],
+    "fontScale": 1.0,
+    "densityDpi": 320,
+    "imeVisible": false,
+    "imePackage": "com.android.inputmethod.latin",
+    "imeVersion": "7.0 (24)",
+    "imeLocale": "ru",
+    "api": "24",
+    "apkHash": "24487A24A64DD90979C384B5E81896B5B914B11D69F0C799439B59F6448E83E6",
+    "revision": "6e93cf6aff1b41f55e25c2d4c3612a6cb352c925"
+  },
+  {
+    "capture": "standard-level-landscape-font1-open",
+    "fixture": "level",
+    "profile": "standard",
+    "serial": "emulator-5564",
+    "rotation": 1,
+    "actualPx": [
+      1704,
+      786
+    ],
+    "dp": [
+      852.0,
+      393.0
+    ],
+    "fontScale": 1.0,
+    "densityDpi": 320,
+    "imeVisible": true,
+    "imePackage": "com.android.inputmethod.latin",
+    "imeVersion": "7.0 (24)",
+    "imeLocale": "ru",
+    "api": "24",
+    "apkHash": "24487A24A64DD90979C384B5E81896B5B914B11D69F0C799439B59F6448E83E6",
+    "revision": "6e93cf6aff1b41f55e25c2d4c3612a6cb352c925"
+  },
+  {
+    "capture": "standard-level-long-landscape-font2-open",
+    "fixture": "level:long",
+    "profile": "standard",
+    "serial": "emulator-5564",
+    "rotation": 1,
+    "actualPx": [
+      1704,
+      786
+    ],
+    "dp": [
+      852.0,
+      393.0
+    ],
+    "fontScale": 2.0,
+    "densityDpi": 320,
+    "imeVisible": true,
+    "imePackage": "com.android.inputmethod.latin",
+    "imeVersion": "7.0 (24)",
+    "imeLocale": "ru",
+    "api": "24",
+    "apkHash": "24487A24A64DD90979C384B5E81896B5B914B11D69F0C799439B59F6448E83E6",
+    "revision": "6e93cf6aff1b41f55e25c2d4c3612a6cb352c925"
+  },
+  {
+    "capture": "standard-level-long-portrait-font2-open",
+    "fixture": "level:long",
+    "profile": "standard",
+    "serial": "emulator-5564",
+    "rotation": 0,
+    "actualPx": [
+      786,
+      1704
+    ],
+    "dp": [
+      393.0,
+      852.0
+    ],
+    "fontScale": 2.0,
+    "densityDpi": 320,
+    "imeVisible": true,
+    "imePackage": "com.android.inputmethod.latin",
+    "imeVersion": "7.0 (24)",
+    "imeLocale": "ru",
+    "api": "24",
+    "apkHash": "24487A24A64DD90979C384B5E81896B5B914B11D69F0C799439B59F6448E83E6",
+    "revision": "6e93cf6aff1b41f55e25c2d4c3612a6cb352c925"
+  },
+  {
+    "capture": "standard-level-portrait-font1-closed",
+    "fixture": "level",
+    "profile": "standard",
+    "serial": "emulator-5564",
+    "rotation": 0,
+    "actualPx": [
+      786,
+      1704
+    ],
+    "dp": [
+      393.0,
+      852.0
+    ],
+    "fontScale": 1.0,
+    "densityDpi": 320,
+    "imeVisible": false,
+    "imePackage": "com.android.inputmethod.latin",
+    "imeVersion": "7.0 (24)",
+    "imeLocale": "ru",
+    "api": "24",
+    "apkHash": "24487A24A64DD90979C384B5E81896B5B914B11D69F0C799439B59F6448E83E6",
+    "revision": "6e93cf6aff1b41f55e25c2d4c3612a6cb352c925"
+  },
+  {
+    "capture": "standard-level-portrait-font1-open",
+    "fixture": "level",
+    "profile": "standard",
+    "serial": "emulator-5564",
+    "rotation": 0,
+    "actualPx": [
+      786,
+      1704
+    ],
+    "dp": [
+      393.0,
+      852.0
+    ],
+    "fontScale": 1.0,
+    "densityDpi": 320,
+    "imeVisible": true,
+    "imePackage": "com.android.inputmethod.latin",
+    "imeVersion": "7.0 (24)",
+    "imeLocale": "ru",
+    "api": "24",
+    "apkHash": "24487A24A64DD90979C384B5E81896B5B914B11D69F0C799439B59F6448E83E6",
+    "revision": "6e93cf6aff1b41f55e25c2d4c3612a6cb352c925"
+  },
+  {
+    "capture": "standard-level-save-failed-portrait-font1-closed",
+    "fixture": "level:save-failed",
+    "profile": "standard",
+    "serial": "emulator-5564",
+    "rotation": 0,
+    "actualPx": [
+      786,
+      1704
+    ],
+    "dp": [
+      393.0,
+      852.0
+    ],
+    "fontScale": 1.0,
+    "densityDpi": 320,
+    "imeVisible": false,
+    "imePackage": "com.android.inputmethod.latin",
+    "imeVersion": "7.0 (24)",
+    "imeLocale": "ru",
+    "api": "24",
+    "apkHash": "889F2751C3441E94BC4EDC3F1580DBAAC81AB09DEC5ACB4C58C7224F1D17850C",
+    "revision": "6e93cf6aff1b41f55e25c2d4c3612a6cb352c925"
+  }
+]

@@ -1,0 +1,100 @@
+{
+  "iteration": "001",
+  "profile": "standard",
+  "serial": "emulator-5564",
+  "fixture": "level:long",
+  "rotation": 1,
+  "fontScale": 2.0,
+  "imeVisible": true,
+  "imeComponent": "com.android.inputmethod.latin/.LatinIME",
+  "imeLocale": "ru",
+  "api": "24",
+  "physicalSize": "Physical size: 786x1704",
+  "density": "Physical density: 320",
+  "theme": "light",
+  "time": "2026-11-14T12:18:02.4966936+01:00",
+  "apkHash": "24487A24A64DD90979C384B5E81896B5B914B11D69F0C799439B59F6448E83E6",
+  "revision": "6e93cf6aff1b41f55e25c2d4c3612a6cb352c925",
+  "nodes": [
+    {
+      "text": "",
+      "content-desc": "",
+      "resource-id": "android:id/content",
+      "bounds": "[0,0][1608,786]",
+      "enabled": "true",
+      "scrollable": "false"
+    },
+    {
+      "text": "",
+      "content-desc": "",
+      "resource-id": "completion-dialog",
+      "bounds": "[244,80][1364,327]",
+      "enabled": "true",
+      "scrollable": "false"
+    },
+    {
+      "text": "",
+      "content-desc": "",
+      "resource-id": "completion-scroll",
+      "bounds": "[244,80][1364,327]",
+      "enabled": "true",
+      "scrollable": "true"
+    },
+    {
+      "text": "Победа на уровне «Легкая»! Можно продолжить игру на счёт.",
+      "content-desc": "",
+      "resource-id": "",
+      "bounds": "[284,80][1324,165]",
+      "enabled": "true",
+      "scrollable": "false"
+    },
+    {
+      "text": "",
+      "content-desc": "",
+      "resource-id": "completion-name-score",
+      "bounds": "[284,181][1324,327]",
+      "enabled": "true",
+      "scrollable": "false"
+    },
+    {
+      "text": "AlexanderMax",
+      "content-desc": "",
+      "resource-id": "record-name",
+      "bounds": "[284,181][1324,327]",
+      "enabled": "true",
+      "scrollable": "false"
+    },
+    {
+      "text": "",
+      "content-desc": "Имя для рекорда",
+      "resource-id": "",
+      "bounds": "[284,181][1324,327]",
+      "enabled": "true",
+      "scrollable": "false"
+    },
+    {
+      "text": "",
+      "content-desc": "",
+      "resource-id": "record-name-clear",
+      "bounds": "[1228,206][1324,302]",
+      "enabled": "true",
+      "scrollable": "false"
+    },
+    {
+      "text": "",
+      "content-desc": "Очистить имя",
+      "resource-id": "",
+      "bounds": "[1228,206][1324,302]",
+      "enabled": "true",
+      "scrollable": "false"
+    },
+    {
+      "text": "×",
+      "content-desc": "",
+      "resource-id": "",
+      "bounds": "[1258,213][1295,295]",
+      "enabled": "true",
+      "scrollable": "false"
+    }
+  ]
+}

@@ -1,5 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application>
+        <activity android:name=".design.CompletionPrototypeActivity" android:exported="true" android:windowSoftInputMode="stateAlwaysHidden|adjustResize" />
         <activity android:name=".design.GamePrototypeActivity" android:exported="true" android:windowSoftInputMode="stateAlwaysHidden|adjustResize" />
         <activity android:name=".design.HighScoresPrototypeActivity" android:exported="true" />
         <activity android:name=".design.MainMenuPrototypeActivity" android:exported="true" />

@@ -43,10 +43,11 @@ class CompletionActivityTest {
         override val topTen = MutableStateFlow(emptyList<HighScore>())
         val calls = AtomicInteger()
         var gate: CompletableDeferred<Unit>? = null
+        var failure: Exception? = null
         override suspend fun readTopTen() = topTen.value
         override suspend fun qualifies(score: Long): Boolean = error("No preview")
         override suspend fun save(playerName: String, score: Long): SaveScoreResult {
-            calls.incrementAndGet(); gate?.await(); topTen.value = listOf(HighScore(playerName, score)); return SaveScoreResult.Saved
+            calls.incrementAndGet(); gate?.await(); failure?.let { throw it }; topTen.value = listOf(HighScore(playerName, score)); return SaveScoreResult.Saved
         }
     }
     private class Runtime : GameRuntimeFactory {
@@ -285,6 +286,77 @@ class CompletionActivityTest {
         } finally { save.complete(Unit); release.countDown() }
     }
 
+    @Test fun explicitFailureExitInActualDialogSkipsFurtherSaveAndEngineRetries() = softIme {
+        for (saveFails in listOf(true, false)) {
+            val scores = Scores().apply { if (saveFails) failure = java.io.IOException("persistent save failure") }
+            val runtime = Runtime().apply {
+                if (!saveFails) before = { if (it is EngineCommand.Surrender) throw java.io.IOException("persistent finish failure") }
+            }
+            withGame(scores = scores, runtime = runtime) { _, model, _ ->
+                ui.onNodeWithContentDescription("В главное меню").performClick()
+                waitState(model) { it.completion?.canDecide == true }
+                ui.onNodeWithTag("record-name").performTextReplacement("Alex")
+                ui.onNodeWithText("Сохранить и выйти").performClick()
+                waitState(model) { it.completion?.phase == if (saveFails) CompletionPhase.SaveFailed else CompletionPhase.FinalizeFailed }
+                if (shell("dumpsys input_method").contains("mInputShown=true")) {
+                    Espresso.pressBack(); ui.waitUntil(10000) { !shell("dumpsys input_method").contains("mInputShown=true") }
+                }
+                ui.onAllNodesWithText("Сохранить и выйти").assertCountEquals(0)
+                ui.onAllNodesWithText("Повторить").assertCountEquals(1)
+                ui.onNodeWithTag("completion-retry").assertIsEnabled()
+                val commandsBeforeRetry = runtime.commands.size
+                val expectedSaveCalls = if (saveFails) 2 else 1
+                ui.onNodeWithTag("completion-retry").performClick()
+                ui.waitUntil(10000) { scores.calls.get() == expectedSaveCalls &&
+                    (saveFails || runtime.commands.size == commandsBeforeRetry + 1) }
+                waitState(model) { it.completion?.phase == if (saveFails) CompletionPhase.SaveFailed else CompletionPhase.FinalizeFailed }
+                val commandsBefore = runtime.commands.size
+                ui.onNodeWithTag("completion-exit-after-failure").assertIsEnabled().performClick()
+                waitState(model) { it.route == SessionRoute.Menu && it.session == null }
+                assertEquals(expectedSaveCalls, scores.calls.get())
+                assertEquals(commandsBefore, runtime.commands.size)
+                if (!saveFails) assertEquals(1, scores.topTen.value.size)
+            }
+        }
+    }
+    @Test fun integratedDialogReturnsSameGameWithoutPollutingImeCacheInBothOrientations() = softIme {
+        for (landscape in listOf(false, true)) withGame { scenario, model, _ ->
+            scenario.onActivity { it.requestedOrientation = if (landscape)
+                android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE else android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT }
+            ui.waitUntil(10000) {
+                var matches = false
+                scenario.onActivity { matches = it.resources.configuration.orientation == if (landscape)
+                    android.content.res.Configuration.ORIENTATION_LANDSCAPE else android.content.res.Configuration.ORIENTATION_PORTRAIT }
+                matches
+            }
+            ui.waitForIdle(); SystemClock.sleep(500)
+            ui.onNodeWithTag("city-input").performTextReplacement("Абракадабра")
+            waitState(model) { it.draft == "Абракадабра" }
+            val snapshot = model.state.value.session
+            ui.onNodeWithContentDescription("В главное меню").performClick()
+            waitState(model) { it.completion != null }
+            ui.waitForIdle(); SystemClock.sleep(400)
+            val cacheBefore = model.imeLayoutCache.imeCache.value.heights
+            ui.onNodeWithTag("record-name").performClick()
+            ui.waitUntil(10000) { shell("dumpsys input_method").contains("mInputShown=true") }
+            ui.onNodeWithTag("record-name").performTextReplacement("Alex")
+            waitState(model) { it.completion?.name == "Alex" }
+            assertEquals(cacheBefore, model.imeLayoutCache.imeCache.value.heights)
+            val directory = File(instrumentation.targetContext.getExternalFilesDir(null), "stage18-integrated").apply { mkdirs() }
+            File(directory, if (landscape) "exit-landscape-ime.png" else "exit-portrait-ime.png").outputStream().use {
+                instrumentation.uiAutomation.takeScreenshot().compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)
+            }
+            Espresso.pressBack()
+            ui.waitUntil(10000) { !shell("dumpsys input_method").contains("mInputShown=true") }
+            assertNotNull(model.state.value.completion)
+            Espresso.pressBack(); waitState(model) { it.completion == null }
+            assertSame(snapshot, model.state.value.session)
+            assertEquals("Абракадабра", model.state.value.draft)
+            if (landscape) assertEquals(cacheBefore, model.imeLayoutCache.imeCache.value.heights)
+            ui.onNodeWithTag("city-input").performTextReplacement("Другой")
+            waitState(model) { it.draft == "Другой" }
+        }
+    }
     @Test fun emptyNameCloseSkipsStorageAndDestroysActivity() {
         val scores = Scores()
         withGame(scores = scores) { scenario, model, _ ->

@@ -1472,3 +1472,42 @@ LandscapeGameLayout использует текущую доступную вы�
 Контрольные снимки штатного UI и журналы: build/design-previews/main-game-screen-landscape-orientation/integrated/.
 После подключения прошли 5 адресных UI-проверок, debug/test APK собраны.
 Отчёт: openspec/changes/main-game-screen-landscape-orientation/integrated-report.md.
+
+## Этап 18: утверждённые диалоги и debug-прототип
+
+Штатный CompletionDialog использует утверждённое общее представление. Оно же доступно в debug-оболочке; фикстуры не используют каталог, координатор или Room.
+
+```powershell
+$env:JAVA_HOME = 'C:\Program Files\Android\Android Studio\jbr'
+.\gradlew.bat :app:assembleDebug :app:assembleDebugAndroidTest --console=plain
+$adb = "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe"
+& $adb -s emulator-5564 install -r .\app\build\outputs\apk\debug\app-debug.apk
+& $adb -s emulator-5564 shell am start -S -n com.example.citygame/.design.CompletionPrototypeActivity --es fixture exit
+```
+
+Serial заменить на выбранный. Фикстуры: `exit`, `exit-close`, `level`, `full`.
+После двоеточия: `ready` (по умолчанию), `named`, `long`, `saving`, `save-failed`,
+`finalizing`, `finalize-failed`. Например `level:long`, `full:finalize-failed`.
+Для смены фикстуры повторить команду запуска с `-S`; это пересоздаёт только процесс
+приложения в выбранном AVD. Ввод/очистка используют существующий HighScoreValidation;
+confirm/dismiss только закрывают демонстрационное окно, retry только регистрирует событие.
+Наблюдение: `adb -s SERIAL logcat -s CompletionPrototype:I`.
+
+Связанные тесты запускаются адресно, не на всех подключённых устройствах:
+
+```powershell
+& $adb -s emulator-5564 install -r .\app\build\outputs\apk\androidTest\debug\app-debug-androidTest.apk
+& $adb -s emulator-5564 shell am instrument -w -r -e class com.example.citygame.ui.completion.CompletionDialogPresentationTest com.example.citygame.test/androidx.test.runner.AndroidJUnitRunner
+```
+
+Текущие снимки/параметры итераций: корневой `build/design-previews/stage_18/`.
+Оформление подключено к настоящим confirm/dismiss/retry после утверждения. Связанные CompletionActivityTest и presentation-проверки пройдены (19 тестов), включая Expert, запись рекорда и возврат к игре в обеих ориентациях. Сам прототип остаётся изолированным от настоящих данных.
+
+Уточнение этапа 18: в SaveFailed и FinalizeFailed есть «Выйти».
+Она пропускает новые попытки сохранения/команды завершения и покидает RAM-партию
+по исходной цели Menu/CloseApp, даже если best-effort освобождение снова вернуло ошибку.
+Уже committed рекорд не удаляется. Действие недоступно во время Saving/Finalizing.
+Debug-оболочка регистрирует событие exit-after-failure; production использует отдельное
+guarded событие координатора. Штатный диалог использует утверждённое оформление.
+
+В SaveFailed/FinalizeFailed основная кнопка меняется на «Повторить» (completion-retry); отдельного дублирующего повтора нет. «Выйти» остаётся отдельной кнопкой. В Ready основной текст — «Сохранить и выйти», во время операции действие заблокировано.

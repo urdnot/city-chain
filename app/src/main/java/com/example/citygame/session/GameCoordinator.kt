@@ -420,6 +420,34 @@ class GameCoordinator(
         val failed = retry
         if (failed?.finishing == true) launch(failed.copy(attempt = ++sequence)) else cleanupCompletion()
     }
+    /** Explicitly abandon a failed completion; never repeat a committed save or engine command. */
+    fun exitAfterCompletionFailure(id: String) = post {
+        val modal = state.value.completion ?: return@post
+        if (modal.id != id || modal.phase !in setOf(CompletionPhase.SaveFailed, CompletionPhase.FinalizeFailed)) return@post
+        val generation = epoch.get()
+        publish(state.value.copy(operation = OperationPhase.Disposing,
+            completion = modal.copy(phase = CompletionPhase.Finalizing, error = null)))
+        worker.execute {
+            // Detach before close: a failed close must not become another retry barrier.
+            val abandoned = runtime
+            runtime = null
+            try { abandoned?.close() } catch (_: Exception) { /* User explicitly chose to leave despite the failure. */ }
+            post {
+                if (epoch.get() == generation && state.value.completion?.id == id) leaveCompletion(modal)
+            }
+        }
+    }
+
+    private fun leaveCompletion(modal: CompletionState) {
+        active = null; retry = null; scheduledAi.clear()
+        val effect = if (modal.target == ExitTarget.CloseApp) newId() else null
+        closeDelivery.set(effect)
+        publish(state.value.copy(route = SessionRoute.Menu, menuContext = state.value.menuContext + 1,
+            session = null, draft = "", draftVersion = 0, generation = epoch.incrementAndGet(),
+            operation = OperationPhase.Idle, operationId = null, problem = null, exitRequest = null,
+            completion = null, closeEffect = effect, game = GamePresentation()))
+    }
+
     private fun cleanupCompletion() {
         val modal = state.value.completion ?: return
         val generation = epoch.get()
@@ -433,13 +461,7 @@ class GameCoordinator(
                     publish(state.value.copy(operation = OperationPhase.Failed, completion = modal.copy(
                         phase = CompletionPhase.FinalizeFailed, error = "Не удалось освободить игру")))
                 } else {
-                    active = null; retry = null; scheduledAi.clear()
-                    val effect = if (modal.target == ExitTarget.CloseApp) newId() else null
-                    closeDelivery.set(effect)
-                    publish(state.value.copy(route = SessionRoute.Menu, menuContext = state.value.menuContext + 1,
-                        session = null, draft = "", draftVersion = 0, generation = epoch.incrementAndGet(),
-                        operation = OperationPhase.Idle, operationId = null, problem = null, exitRequest = null,
-                        completion = null, closeEffect = effect, game = GamePresentation()))
+                    leaveCompletion(modal)
                 }
             }
         }

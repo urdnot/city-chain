@@ -112,5 +112,6 @@ fun AppRoot(state: AppSessionState, coordinator: GameCoordinator, onClose: () ->
     }
     state.completion?.let { modal -> CompletionDialog(modal, state.session?.config?.difficulty,
         { coordinator.changeRecordName(modal.id, it) }, { coordinator.confirmCompletion(modal.id) },
-        { coordinator.dismissCompletion(modal.id) }, { coordinator.retryCompletion(modal.id) }) }
+        { coordinator.dismissCompletion(modal.id) }, { coordinator.retryCompletion(modal.id) },
+        { coordinator.exitAfterCompletionFailure(modal.id) }) }
 }

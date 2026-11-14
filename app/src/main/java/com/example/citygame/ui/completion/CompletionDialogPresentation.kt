@@ -1,0 +1,154 @@
+package com.example.citygame.ui.completion
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.*
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import com.example.citygame.domain.model.Difficulty
+import com.example.citygame.session.*
+import com.example.citygame.ui.label
+import com.example.citygame.ui.menu.MenuDesignTheme
+
+/** Presentation only. The caller owns validation, operations and dialog-specific dismissal. */
+@Composable
+internal fun CompletionDialogPresentation(
+    modal: CompletionState,
+    difficulty: Difficulty?,
+    onName: (String) -> Unit,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+    onRetry: () -> Unit,
+    onExitAfterFailure: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    MenuDesignTheme {
+        Dialog(onDismissRequest = onDismiss, properties = DialogProperties(
+            dismissOnBackPress = false, usePlatformDefaultWidth = false, decorFitsSystemWindows = false,
+        )) {
+            val imeVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
+            BackHandler(enabled = !imeVisible, onBack = onDismiss)
+            Box(Modifier.fillMaxSize().semantics { testTagsAsResourceId = true }) {
+                // A separate hit surface makes inside scrolling distinct from outside dismissal.
+                Box(Modifier.matchParentSize().clickable(
+                    interactionSource = null, indication = null, onClickLabel = "Закрыть диалог", onClick = onDismiss,
+                ))
+                BoxWithConstraints(Modifier.fillMaxSize()
+                    .windowInsetsPadding(WindowInsets.safeDrawing.union(WindowInsets.ime)).padding(16.dp),
+                    contentAlignment = Alignment.Center) {
+                    val compact = maxHeight < 400.dp
+                    val gap = if (compact) 8.dp else 14.dp
+                    Surface(modifier.widthIn(max = 560.dp).fillMaxWidth().heightIn(max = maxHeight)
+                        .testTag("completion-dialog").pointerInput(Unit) { detectTapGestures { } },
+                        shape = RectangleShape, border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.outline),
+                        color = MaterialTheme.colorScheme.surface, shadowElevation = 0.dp) {
+                        Column(Modifier.testTag("completion-scroll").verticalScroll(rememberScrollState())
+                            .padding(horizontal = 20.dp, vertical = if (compact) 12.dp else 20.dp),
+                            verticalArrangement = Arrangement.spacedBy(gap)) {
+                            Text(when (modal.kind) {
+                                CompletionKind.Exit -> "Закончить игру?"
+                                CompletionKind.LevelWin -> "Победа на уровне «${difficulty?.label().orEmpty()}»! Можно продолжить игру на счёт."
+                                CompletionKind.FullWin -> "Полная победа! Города закончились!"
+                            }, Modifier.fillMaxWidth().semantics { heading() },
+                                style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
+                            NameAndScore(modal, onName)
+                            if (modal.recordSaved) Feedback("Рекорд сохранён")
+                            modal.error?.let { Feedback(it, error = true) }
+                            when (modal.phase) {
+                                CompletionPhase.Saving -> Feedback("Сохранение рекорда…")
+                                CompletionPhase.Finalizing -> Feedback("Завершение игры…")
+                                else -> Unit
+                            }
+                            val failed = modal.phase == CompletionPhase.SaveFailed || modal.phase == CompletionPhase.FinalizeFailed
+                            if (failed) {
+                                DialogAction("Повторить", true, onRetry, "completion-retry")
+                                DialogAction("Выйти", true, onExitAfterFailure, "completion-exit-after-failure", secondary = true)
+                            } else DialogAction("Сохранить и выйти", modal.canDecide, onConfirm, "completion-confirm")
+                            if (modal.kind != CompletionKind.FullWin)
+                                DialogAction(if (modal.kind == CompletionKind.LevelWin) "Продолжить" else "Отмена",
+                                    modal.canDecide, onDismiss, "completion-dismiss", secondary = true)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun NameAndScore(modal: CompletionState, onName: (String) -> Unit) {
+    val density = LocalDensity.current
+    val measurer = rememberTextMeasurer()
+    val scoreStyle = MaterialTheme.typography.headlineSmall.copy(fontSize = 28.sp, lineHeight = 36.sp)
+    val scoreWidth = with(density) { measurer.measure(modal.score.toString(), scoreStyle).size.width.toDp() }
+    BoxWithConstraints(Modifier.fillMaxWidth().testTag("completion-name-score")) {
+        val stacked = maxWidth < scoreWidth + 16.dp + 144.dp * density.fontScale
+        val name: @Composable (Modifier) -> Unit = { fieldModifier ->
+            OutlinedTextField(modal.name, onName, fieldModifier.heightIn(min = 56.dp).testTag("record-name")
+                .semantics { contentDescription = "Имя для рекорда" }, enabled = modal.canDecide,
+                singleLine = true, shape = RectangleShape,
+                textStyle = MaterialTheme.typography.titleMedium,
+                placeholder = { Text("Введите имя", style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant) },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, autoCorrectEnabled = false),
+                trailingIcon = if (modal.name.isNotEmpty()) ({
+                    IconButton(onClick = { onName("") }, enabled = modal.canDecide,
+                        modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp).testTag("record-name-clear")
+                            .semantics { contentDescription = "Очистить имя" }) {
+                        Text("×", style = MaterialTheme.typography.titleLarge)
+                    }
+                }) else null,
+                colors = OutlinedTextFieldDefaults.colors(unfocusedBorderColor = MaterialTheme.colorScheme.outline))
+        }
+        val score: @Composable (Modifier) -> Unit = { scoreModifier ->
+            Text(modal.score.toString(), scoreModifier.testTag("completion-score")
+                .clearAndSetSemantics { contentDescription = "Очки: ${modal.score}" },
+                style = scoreStyle, textAlign = TextAlign.Center)
+        }
+        if (stacked) Column(Modifier.semantics { stateDescription = "stacked" }, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            name(Modifier.fillMaxWidth()); score(Modifier.fillMaxWidth())
+        } else Row(Modifier.fillMaxWidth().semantics { stateDescription = "row" },
+            horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            name(Modifier.weight(1f)); score(Modifier.width(scoreWidth + 2.dp))
+        }
+    }
+}
+
+@Composable
+private fun Feedback(text: String, error: Boolean = false) {
+    Text(text, Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
+        style = MaterialTheme.typography.bodyMedium,
+        color = if (error) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
+}
+
+@Composable
+private fun DialogAction(text: String, enabled: Boolean, onClick: () -> Unit, tag: String, secondary: Boolean = false) {
+    val style = MaterialTheme.typography.titleMedium
+    val modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).testTag(tag)
+    if (secondary) OutlinedButton(onClick, modifier, enabled, shape = RectangleShape,
+        colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurface),
+        border = BorderStroke(1.5.dp, if (enabled) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.onSurface.copy(alpha = .38f))) {
+        Text(text, style = style, textAlign = TextAlign.Center)
+    } else Button(onClick, modifier, enabled, shape = RectangleShape) {
+        Text(text, style = style, textAlign = TextAlign.Center)
+    }
+}

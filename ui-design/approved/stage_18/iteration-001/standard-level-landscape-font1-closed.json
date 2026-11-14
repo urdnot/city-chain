@@ -1,0 +1,124 @@
+{
+  "iteration": "001",
+  "profile": "standard",
+  "serial": "emulator-5564",
+  "fixture": "level",
+  "rotation": 1,
+  "fontScale": 1.0,
+  "imeVisible": false,
+  "imeComponent": "com.android.inputmethod.latin/.LatinIME",
+  "imeLocale": "ru",
+  "api": "24",
+  "physicalSize": "Physical size: 786x1704",
+  "density": "Physical density: 320",
+  "theme": "light",
+  "time": "2026-11-14T12:16:48.4455169+01:00",
+  "apkHash": "24487A24A64DD90979C384B5E81896B5B914B11D69F0C799439B59F6448E83E6",
+  "revision": "6e93cf6aff1b41f55e25c2d4c3612a6cb352c925",
+  "nodes": [
+    {
+      "text": "",
+      "content-desc": "",
+      "resource-id": "android:id/content",
+      "bounds": "[0,0][1608,786]",
+      "enabled": "true",
+      "scrollable": "false"
+    },
+    {
+      "text": "",
+      "content-desc": "",
+      "resource-id": "completion-dialog",
+      "bounds": "[244,151][1364,683]",
+      "enabled": "true",
+      "scrollable": "false"
+    },
+    {
+      "text": "",
+      "content-desc": "",
+      "resource-id": "completion-scroll",
+      "bounds": "[244,151][1364,683]",
+      "enabled": "true",
+      "scrollable": "false"
+    },
+    {
+      "text": "Победа на уровне «Легкая»! Можно продолжить игру на счёт.",
+      "content-desc": "",
+      "resource-id": "",
+      "bounds": "[284,175][1324,275]",
+      "enabled": "true",
+      "scrollable": "false"
+    },
+    {
+      "text": "",
+      "content-desc": "",
+      "resource-id": "completion-name-score",
+      "bounds": "[284,291][1324,403]",
+      "enabled": "true",
+      "scrollable": "false"
+    },
+    {
+      "text": "",
+      "content-desc": "",
+      "resource-id": "record-name",
+      "bounds": "[284,291][1145,403]",
+      "enabled": "true",
+      "scrollable": "false"
+    },
+    {
+      "text": "",
+      "content-desc": "Имя для рекорда",
+      "resource-id": "",
+      "bounds": "[284,291][1145,403]",
+      "enabled": "true",
+      "scrollable": "false"
+    },
+    {
+      "text": "Введите имя",
+      "content-desc": "",
+      "resource-id": "",
+      "bounds": "[316,323][583,371]",
+      "enabled": "true",
+      "scrollable": "false"
+    },
+    {
+      "text": "",
+      "content-desc": "Очки: 2500",
+      "resource-id": "completion-score",
+      "bounds": "[1177,313][1324,381]",
+      "enabled": "true",
+      "scrollable": "false"
+    },
+    {
+      "text": "",
+      "content-desc": "",
+      "resource-id": "completion-confirm",
+      "bounds": "[284,419][1324,531]",
+      "enabled": "true",
+      "scrollable": "false"
+    },
+    {
+      "text": "Сохранить и выйти",
+      "content-desc": "",
+      "resource-id": "",
+      "bounds": "[607,451][1002,499]",
+      "enabled": "true",
+      "scrollable": "false"
+    },
+    {
+      "text": "",
+      "content-desc": "",
+      "resource-id": "completion-dismiss",
+      "bounds": "[284,547][1324,659]",
+      "enabled": "true",
+      "scrollable": "false"
+    },
+    {
+      "text": "Продолжить",
+      "content-desc": "",
+      "resource-id": "",
+      "bounds": "[673,579][936,627]",
+      "enabled": "true",
+      "scrollable": "false"
+    }
+  ]
+}
