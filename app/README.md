@@ -1511,3 +1511,29 @@ Debug-оболочка регистрирует событие exit-after-failur
 guarded событие координатора. Штатный диалог использует утверждённое оформление.
 
 В SaveFailed/FinalizeFailed основная кнопка меняется на «Повторить» (completion-retry); отдельного дублирующего повтора нет. «Выйти» остаётся отдельной кнопкой. В Ready основной текст — «Сохранить и выйти», во время операции действие заблокировано.
+
+## Открытие диалогов после IME (main-game-screen-dialogs)
+
+Перед первым показом нового completion DialogOpeningGate ждёт скрытых root-insets
+и завершения активной IME-анимации. Observation view — нетекстовый sibling, не меняет
+callbacks AndroidComposeView. Скрытие через контроллер окна работает независимо от
+активного Compose-сеанса ввода. Пока идёт ожидание, нейтральный focus target не даёт
+игровому редактору вернуть IME; логическая блокировка остаётся у координатора.
+В Dialog имя не получает начальный фокус: клавиатура открывается явным тапом.
+Visible сохраняется при обновлениях и recreation; новая операция keyed по modal.id.
+
+В строке имя/счёт ширина поля = min(70% внутренней ширины, ширина − gap − полный score).
+При нехватке пригодной ширины сохраняется вертикальный fallback. FontScale не меняется.
+
+Прототип перехода с игрового ввода, без немедленного открытия окна:
+
+```powershell
+$adb = "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe"
+& $adb -s emulator-5564 shell am start -S -n com.example.citygame/.design.CompletionPrototypeActivity --es fixture exit --ez deferDialog true
+```
+
+Нажать поле города, открыть IME, затем стрелку/крестик. Настоящие игровые сценарии
+проверяются CompletionActivityTest.handoffFromRealEditorClosesImeBeforeAllKindsAndKeepsFirstTarget
+(контролируемый runtime, реальное окно/IME). Запись/trace/PNG/параметры:
+корневой build/design-previews/main-game-screen-dialogs/. Временные анимационные
+параметры теста no-animation и show_ime_with_hard_keyboard восстанавливаются.

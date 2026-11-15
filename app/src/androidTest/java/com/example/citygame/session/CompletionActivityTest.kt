@@ -89,6 +89,10 @@ class CompletionActivityTest {
     }
     private fun waitState(model: GameViewModel, predicate: (AppSessionState) -> Boolean) {
         ui.waitUntil(20000) { predicate(model.state.value) }; ui.waitForIdle()
+        if (model.state.value.completion != null) {
+            ui.waitUntil(10000) { ui.onAllNodesWithTag("completion-dialog").fetchSemanticsNodes().size == 1 }
+            ui.waitForIdle()
+        }
     }
     private fun withGame(mode: Difficulty = Difficulty.Expert, scores: HighScoresRepository = Scores(),
         runtime: Runtime = Runtime(), settings: LastGameSettingsRepository = Settings(mode),
@@ -97,7 +101,7 @@ class CompletionActivityTest {
         try {
             ActivityScenario.launch(MenuTestHost::class.java).use { scenario ->
                 lateinit var model: GameViewModel
-                scenario.onActivity { model = it.model }
+                scenario.onActivity { model = it.model; it.window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
                 waitState(model) { it.canStart }; ui.onNodeWithText("Старт").performClick()
                 waitState(model) { it.canSubmit }; action(scenario, model, factory)
             }
@@ -355,6 +359,70 @@ class CompletionActivityTest {
             if (landscape) assertEquals(cacheBefore, model.imeLayoutCache.imeCache.value.heights)
             ui.onNodeWithTag("city-input").performTextReplacement("Другой")
             waitState(model) { it.draft == "Другой" }
+        }
+    }
+    @Test fun handoffFromRealEditorClosesImeBeforeAllKindsAndKeepsFirstTarget() = softIme {
+        val trace = CopyOnWriteArrayList<String>()
+        com.example.citygame.ui.completion.CompletionHandoffTrace.sink = { trace.add(it); android.util.Log.i("DialogHandoffTest", it) }
+        val directory = File(instrumentation.targetContext.getExternalFilesDir(null), "dialog-handoff").apply { mkdirs() }
+        fun capture(name: String) {
+            File(directory, "$name.png").outputStream().use {
+                instrumentation.uiAutomation.takeScreenshot().compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)
+            }
+        }
+        try {
+            for (landscape in listOf(false, true)) for (kind in CompletionKind.entries)
+                for (target in if (kind == CompletionKind.Exit) ExitTarget.entries else listOf(ExitTarget.Menu)) {
+                withGame(if (kind == CompletionKind.LevelWin) Difficulty.Easy else Difficulty.Expert) { scenario, model, _ ->
+                    scenario.onActivity { it.requestedOrientation = if (landscape)
+                        android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE else android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT }
+                    ui.waitUntil(10000) {
+                        var matches = false
+                        scenario.onActivity { matches = it.resources.configuration.orientation == if (landscape)
+                            android.content.res.Configuration.ORIENTATION_LANDSCAPE else android.content.res.Configuration.ORIENTATION_PORTRAIT }
+                        matches
+                    }
+                    ui.waitForIdle()
+                    if (kind == CompletionKind.FullWin) for (name in listOf("Аба", "Ана", "Аса")) submit(model, name)
+                    ui.onNodeWithTag("city-input").performClick()
+                    ui.waitUntil(10000) { shell("dumpsys input_method").contains("mInputShown=true") }
+                    ui.waitForIdle(); SystemClock.sleep(250) // Test capture only; no product delay.
+                    trace.clear()
+                    val label = "${kind.name}-${target.name}-${if (landscape) "landscape" else "portrait"}"
+                    capture("$label-before")
+                    when (kind) {
+                        CompletionKind.Exit -> {
+                            ui.onNodeWithContentDescription(if (target == ExitTarget.Menu) "В главное меню" else "Закрыть приложение").performClick()
+                            model.coordinator.requestExit(if (target == ExitTarget.Menu) ExitTarget.CloseApp else ExitTarget.Menu)
+                        }
+                        CompletionKind.LevelWin -> submit(model, "Аба")
+                        CompletionKind.FullWin -> submit(model, "Ата")
+                    }
+                    ui.waitUntil(10000) { ui.onAllNodesWithTag("completion-dialog").fetchSemanticsNodes().size == 1 }
+                    ui.waitForIdle()
+                    assertEquals(kind, model.state.value.completion!!.kind)
+                    assertEquals(target, model.state.value.completion!!.target)
+                    ui.onNodeWithTag("record-name").assertIsNotFocused()
+                    assertFalse(shell("dumpsys input_method").contains("mInputShown=true"))
+                    val events = trace.toList()
+                    val visible = events.indexOfFirst { " visible id=" in it }
+                    assertTrue("Missing gate event: $events", visible >= 0)
+                    val settled = events.take(visible).lastOrNull { "root-settled" in it }
+                    assertNotNull("No settled root before show: $events", settled)
+                    assertTrue(settled!!.contains("visible=false bottom=0 animations=0 settled=true"))
+                    assertTrue(events.indexOfFirst { "dialog-layout" in it } > visible)
+                    capture("$label-after")
+                    File(directory, "$label-trace.txt").writeText(events.joinToString("\n"))
+                    ui.onNodeWithTag("record-name").performClick()
+                    ui.waitUntil(10000) { shell("dumpsys input_method").contains("mInputShown=true") }
+                    Espresso.pressBack()
+                    ui.waitUntil(10000) { !shell("dumpsys input_method").contains("mInputShown=true") }
+                    assertNotNull(model.state.value.completion)
+                }
+            }
+        } finally {
+            File(directory, "last-trace.txt").writeText(trace.joinToString("\n"))
+            com.example.citygame.ui.completion.CompletionHandoffTrace.sink = null
         }
     }
     @Test fun emptyNameCloseSkipsStorageAndDestroysActivity() {

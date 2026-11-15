@@ -10,7 +10,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import com.example.citygame.data.scores.HighScoreValidation
 import com.example.citygame.domain.model.Difficulty
 import com.example.citygame.session.*
-import com.example.citygame.ui.completion.CompletionDialogPresentation
+import com.example.citygame.ui.completion.*
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.Modifier
 import com.example.citygame.ui.game.GameContent
 
 /** Isolated presentation fixtures. No game runtime, catalog, settings or records repository. */
@@ -24,11 +27,17 @@ class CompletionPrototypeActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         snapshot = fixture(intent.getStringExtra("fixture") ?: "exit")
+        dialogVisible = !intent.getBooleanExtra("deferDialog", false)
         setContent {
             var savedName by rememberSaveable { mutableStateOf(snapshot.name) }
             val modal = snapshot.copy(name = savedName)
-            GameContent(GameFixtures.state("ready"), {}, {}, {}, {}, {}, {})
-            if (dialogVisible) CompletionDialogPresentation(modal, Difficulty.Easy,
+            val ime = remember { CompletionImeMonitor() }
+            Box(Modifier.fillMaxSize()) {
+            CompletionImeObserver(ime, Modifier.matchParentSize())
+            GameContent(GameFixtures.state("ready"), {}, {}, {}, {},
+                { dialogVisible = true }, { dialogVisible = true })
+            if (dialogVisible) CompletionDialogHost(modal.id, ime) {
+            CompletionDialogPresentation(modal, Difficulty.Easy,
                 onName = { proposed ->
                     if (modal.canDecide && (proposed.isEmpty() || HighScoreValidation.validate(proposed, modal.score) == null)) {
                         savedName = proposed
@@ -44,6 +53,8 @@ class CompletionPrototypeActivity : ComponentActivity() {
                         event("exit-after-failure"); dialogVisible = false
                     }
                 })
+            }
+            }
         }
     }
     private fun event(value: String) {
@@ -64,6 +75,7 @@ class CompletionPrototypeActivity : ComponentActivity() {
             return when (name.substringAfter(':', "ready")) {
                 "named" -> base.copy(name = "Alex")
                 "long" -> base.copy(name = "AlexanderMax", score = Long.MAX_VALUE)
+                "wide-score" -> base.copy(score = 9999999)
                 "saving" -> base.copy(name = "Alex", phase = CompletionPhase.Saving)
                 "save-failed" -> base.copy(name = "Alex", phase = CompletionPhase.SaveFailed, error = "Не удалось сохранить рекорд. Попробуйте ещё раз.")
                 "finalizing" -> base.copy(name = "Alex", phase = CompletionPhase.Finalizing, recordSaved = true)
@@ -74,4 +86,3 @@ class CompletionPrototypeActivity : ComponentActivity() {
         }
     }
 }
-

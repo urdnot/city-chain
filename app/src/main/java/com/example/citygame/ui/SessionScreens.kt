@@ -19,6 +19,8 @@ import androidx.compose.ui.unit.dp
 import com.example.citygame.domain.model.Difficulty
 import com.example.citygame.session.*
 import com.example.citygame.ui.menu.*
+import com.example.citygame.ui.completion.CompletionImeMonitor
+import com.example.citygame.ui.completion.CompletionImeObserver
 import com.example.citygame.ui.scores.HighScoresContent
 import com.example.citygame.ui.scores.HighScoresUiState
 
@@ -95,23 +97,27 @@ fun ScoresBackHandler(state: AppSessionState, onBack: () -> Unit) {
 @Composable
 fun AppRoot(state: AppSessionState, coordinator: GameCoordinator, onClose: () -> Unit,
     imeLayoutCache: ImeLayoutCachePort? = null) {
-    val resize = remember(imeLayoutCache) { StableImeController(imeLayoutCache ?: MemoryImeLayoutCache()) }
-    val portrait = LocalConfiguration.current.orientation != Configuration.ORIENTATION_LANDSCAPE
-    SideEffect { resize.observationsEnabled = portrait && state.route == SessionRoute.Game && state.completion == null }
-    ScoresBackHandler(state) { coordinator.backToMenu(state.menuContext) }
-    when (state.route) {
-        SessionRoute.Menu -> MenuScreen(state,
-            onStart = { coordinator.start(state.menuContext) }, onScores = { coordinator.openScores(state.menuContext) }, onClose = onClose,
-            onPrevious = { coordinator.changeDifficulty(-1, state.menuContext) }, onNext = { coordinator.changeDifficulty(1, state.menuContext) },
-            onRetrySettings = coordinator::retrySettings,
-            onRetryStart = { state.operationId?.let(coordinator::retryOperation) })
-        SessionRoute.Scores -> HighScoresScreen(state, { coordinator.backToMenu(state.menuContext) }, onClose, coordinator::retryScores)
-        SessionRoute.Game -> GameScreen(state, coordinator::changeDraft,
-            { state.inputContext?.let(coordinator::submit) }, coordinator::tapHint,
-            { state.operationId?.let(coordinator::retryOperation) }, coordinator::requestExit, resize)
+    val completionIme = remember { CompletionImeMonitor() }
+    Box(Modifier.fillMaxSize()) {
+        CompletionImeObserver(completionIme, Modifier.matchParentSize())
+        val resize = remember(imeLayoutCache) { StableImeController(imeLayoutCache ?: MemoryImeLayoutCache()) }
+        val portrait = LocalConfiguration.current.orientation != Configuration.ORIENTATION_LANDSCAPE
+        SideEffect { resize.observationsEnabled = portrait && state.route == SessionRoute.Game && state.completion == null }
+        ScoresBackHandler(state) { coordinator.backToMenu(state.menuContext) }
+        when (state.route) {
+            SessionRoute.Menu -> MenuScreen(state,
+                onStart = { coordinator.start(state.menuContext) }, onScores = { coordinator.openScores(state.menuContext) }, onClose = onClose,
+                onPrevious = { coordinator.changeDifficulty(-1, state.menuContext) }, onNext = { coordinator.changeDifficulty(1, state.menuContext) },
+                onRetrySettings = coordinator::retrySettings,
+                onRetryStart = { state.operationId?.let(coordinator::retryOperation) })
+            SessionRoute.Scores -> HighScoresScreen(state, { coordinator.backToMenu(state.menuContext) }, onClose, coordinator::retryScores)
+            SessionRoute.Game -> GameScreen(state, coordinator::changeDraft,
+                { state.inputContext?.let(coordinator::submit) }, coordinator::tapHint,
+                { state.operationId?.let(coordinator::retryOperation) }, coordinator::requestExit, resize)
+        }
+        state.completion?.let { modal -> CompletionDialog(modal, state.session?.config?.difficulty,
+            { coordinator.changeRecordName(modal.id, it) }, { coordinator.confirmCompletion(modal.id) },
+            { coordinator.dismissCompletion(modal.id) }, { coordinator.retryCompletion(modal.id) },
+            { coordinator.exitAfterCompletionFailure(modal.id) }, completionIme) }
     }
-    state.completion?.let { modal -> CompletionDialog(modal, state.session?.config?.difficulty,
-        { coordinator.changeRecordName(modal.id, it) }, { coordinator.confirmCompletion(modal.id) },
-        { coordinator.dismissCompletion(modal.id) }, { coordinator.retryCompletion(modal.id) },
-        { coordinator.exitAfterCompletionFailure(modal.id) }) }
 }

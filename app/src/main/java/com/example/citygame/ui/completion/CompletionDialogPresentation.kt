@@ -9,7 +9,13 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.focusTarget
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.RectangleShape
@@ -45,9 +51,15 @@ internal fun CompletionDialogPresentation(
         Dialog(onDismissRequest = onDismiss, properties = DialogProperties(
             dismissOnBackPress = false, usePlatformDefaultWidth = false, decorFitsSystemWindows = false,
         )) {
+            val initialFocus = remember { FocusRequester() }
+            var initialFocusDone by rememberSaveable(modal.id) { mutableStateOf(false) }
+            LaunchedEffect(modal.id) {
+                if (!initialFocusDone) { initialFocus.requestFocus(); initialFocusDone = true }
+            }
             val imeVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
-            BackHandler(enabled = !imeVisible, onBack = onDismiss)
+            BackHandler(enabled = !imeVisible) { CompletionHandoffTrace.emit("dialog-back id=${modal.id}"); onDismiss() }
             Box(Modifier.fillMaxSize().semantics { testTagsAsResourceId = true }) {
+                Box(Modifier.size(1.dp).focusRequester(initialFocus).focusTarget())
                 // A separate hit surface makes inside scrolling distinct from outside dismissal.
                 Box(Modifier.matchParentSize().clickable(
                     interactionSource = null, indication = null, onClickLabel = "Закрыть диалог", onClick = onDismiss,
@@ -58,6 +70,7 @@ internal fun CompletionDialogPresentation(
                     val compact = maxHeight < 400.dp
                     val gap = if (compact) 8.dp else 14.dp
                     Surface(modifier.widthIn(max = 560.dp).fillMaxWidth().heightIn(max = maxHeight)
+                        .onGloballyPositioned { CompletionHandoffTrace.emit("dialog-layout id=${modal.id} bounds=${it.boundsInWindow()}") }
                         .testTag("completion-dialog").pointerInput(Unit) { detectTapGestures { } },
                         shape = RectangleShape, border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.outline),
                         color = MaterialTheme.colorScheme.surface, shadowElevation = 0.dp) {
@@ -101,7 +114,10 @@ private fun NameAndScore(modal: CompletionState, onName: (String) -> Unit) {
     val scoreStyle = MaterialTheme.typography.headlineSmall.copy(fontSize = 28.sp, lineHeight = 36.sp)
     val scoreWidth = with(density) { measurer.measure(modal.score.toString(), scoreStyle).size.width.toDp() }
     BoxWithConstraints(Modifier.fillMaxWidth().testTag("completion-name-score")) {
-        val stacked = maxWidth < scoreWidth + 16.dp + 144.dp * density.fontScale
+        val widths = nameScoreWidths(with(density) { maxWidth.roundToPx() },
+            with(density) { (scoreWidth + 2.dp).roundToPx() }, with(density) { 16.dp.roundToPx() },
+            with(density) { (144.dp * fontScale).roundToPx() })
+        val stacked = widths.stacked
         val name: @Composable (Modifier) -> Unit = { fieldModifier ->
             OutlinedTextField(modal.name, onName, fieldModifier.heightIn(min = 56.dp).testTag("record-name")
                 .semantics { contentDescription = "Имя для рекорда" }, enabled = modal.canDecide,
@@ -127,8 +143,10 @@ private fun NameAndScore(modal: CompletionState, onName: (String) -> Unit) {
         if (stacked) Column(Modifier.semantics { stateDescription = "stacked" }, verticalArrangement = Arrangement.spacedBy(12.dp)) {
             name(Modifier.fillMaxWidth()); score(Modifier.fillMaxWidth())
         } else Row(Modifier.fillMaxWidth().semantics { stateDescription = "row" },
-            horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            name(Modifier.weight(1f)); score(Modifier.width(scoreWidth + 2.dp))
+            verticalAlignment = Alignment.CenterVertically) {
+            name(Modifier.width(with(density) { widths.field.toDp() }))
+            Spacer(Modifier.weight(1f).widthIn(min = 16.dp))
+            score(Modifier.width(scoreWidth + 2.dp))
         }
     }
 }

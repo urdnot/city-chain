@@ -4,7 +4,7 @@ import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.os.ParcelFileDescriptor
 import android.os.SystemClock
-import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.*
 import androidx.compose.ui.test.*
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
@@ -23,7 +23,10 @@ class CompletionDialogPresentationTest {
     private fun node(tag: String) = ui.onNodeWithTag(tag, useUnmergedTree = true)
     private fun host(fixture: String, block: (ActivityScenario<CompletionPrototypeActivity>) -> Unit) {
         ActivityScenario.launch<CompletionPrototypeActivity>(Intent(ins.targetContext, CompletionPrototypeActivity::class.java)
-            .putExtra("fixture", fixture)).use { s -> ui.waitForIdle(); block(s) }
+            .putExtra("fixture", fixture)).use { s ->
+            ui.waitUntil(10000) { ui.onAllNodesWithTag("completion-dialog").fetchSemanticsNodes().size == 1 }
+            ui.waitForIdle(); block(s)
+        }
     }
     private fun shell(command: String) = ParcelFileDescriptor.AutoCloseInputStream(ins.uiAutomation.executeShellCommand(command))
         .bufferedReader().use { it.readText().trim() }
@@ -82,6 +85,7 @@ class CompletionDialogPresentationTest {
     @Test fun realKeyboardBackHidesOnlyImeBeforeDismissing() {
         val previous = shell("settings get secure show_ime_with_hard_keyboard")
         shell("settings put secure show_ime_with_hard_keyboard 1")
+
         try {
             for (kind in listOf("exit", "level", "full")) host(kind) { s ->
                 node("record-name").performClick()
@@ -145,6 +149,70 @@ class CompletionDialogPresentationTest {
             }
         for (phase in listOf("ready", "saving", "finalizing")) host("exit:$phase") {
             node("completion-exit-after-failure").assertDoesNotExist()
+        }
+    }
+    @Test fun initialFocusAndNameWidthsRespectSeventyPercentAndFullScore() {
+        var shortField = 0f
+        for (fixture in listOf("exit", "exit:wide-score")) host(fixture) {
+            node("record-name").assertIsNotFocused()
+            assertFalse(shell("dumpsys input_method").contains("mInputShown=true"))
+            val row = node("completion-name-score").fetchSemanticsNode().boundsInRoot
+            val field = node("record-name").fetchSemanticsNode().boundsInRoot
+            val score = node("completion-score").fetchSemanticsNode().boundsInRoot
+            assertTrue(field.width <= row.width * .7f + 1f)
+            assertTrue(score.right <= row.right + 1f)
+            assertTrue(score.left > field.right)
+            if (fixture == "exit") shortField = field.width else assertTrue(field.width < shortField)
+        }
+    }
+    @Test fun hiddenImeWithDisabledAnimationsDoesNotWaitForAnEndCallback() {
+        val keys = listOf("window_animation_scale", "transition_animation_scale", "animator_duration_scale")
+        val previous = keys.associateWith { shell("settings get global $it") }
+        val trace = java.util.concurrent.CopyOnWriteArrayList<String>()
+        CompletionHandoffTrace.sink = { trace.add(it) }
+        try {
+            keys.forEach { shell("settings put global $it 0") }
+            host("exit") {
+                node("record-name").assertIsNotFocused()
+                node("completion-confirm").assertIsEnabled()
+                assertFalse(shell("dumpsys input_method").contains("mInputShown=true"))
+            }
+        } finally {
+            java.io.File(ins.targetContext.getExternalFilesDir(null), "no-animation-trace.txt").writeText(trace.joinToString("\n"))
+            CompletionHandoffTrace.sink = null
+            previous.forEach { (key, value) -> shell(if (value == "null") "settings delete global $key" else "settings put global $key $value") }
+        }
+    }
+
+    @Test fun removingPendingDialogCancelsItsLateImeCompletion() {
+        var activity: CompletionPrototypeActivity? = null
+        val editorImeSettled = java.util.concurrent.atomic.AtomicBoolean()
+        val waiting = java.util.concurrent.atomic.AtomicBoolean()
+        val visible = java.util.concurrent.atomic.AtomicBoolean()
+        val old = shell("settings get secure show_ime_with_hard_keyboard")
+        shell("settings put secure show_ime_with_hard_keyboard 1")
+        CompletionHandoffTrace.sink = { event ->
+            if ("root-settled known=true visible=true" in event && "animations=0 settled=true" in event) editorImeSettled.set(true)
+            if ("waiting id=" in event) { waiting.set(true); activity?.dialogVisible = false }
+            if (" visible id=" in event) visible.set(true)
+        }
+        try {
+            ActivityScenario.launch<CompletionPrototypeActivity>(Intent(ins.targetContext, CompletionPrototypeActivity::class.java)
+                .putExtra("fixture", "exit").putExtra("deferDialog", true)).use { scenario ->
+                scenario.onActivity { activity = it }
+                node("city-input").performClick()
+                ui.waitUntil(10000) { shell("dumpsys input_method").contains("mInputShown=true") }
+                ui.waitUntil(10000) { editorImeSettled.get() }
+                scenario.onActivity { it.dialogVisible = true }
+                ui.waitUntil(10000) { waiting.get() }
+                ui.waitUntil(10000) { !shell("dumpsys input_method").contains("mInputShown=true") }
+                ui.waitForIdle()
+                node("completion-dialog").assertDoesNotExist()
+                assertFalse(visible.get())
+            }
+        } finally {
+            CompletionHandoffTrace.sink = null
+            shell(if (old == "null") "settings delete secure show_ime_with_hard_keyboard" else "settings put secure show_ime_with_hard_keyboard $old")
         }
     }
     @Test fun accessibleNamesTargetsAndHeadingArePresent() = host("exit:named") {
