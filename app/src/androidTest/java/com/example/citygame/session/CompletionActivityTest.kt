@@ -39,7 +39,7 @@ class CompletionActivityTest {
         override suspend fun setDifficulty(difficulty: Difficulty): Unit = error("Continuation must not write settings")
         override suspend fun setLanguage(language: GameLanguage): Unit = error("No language change")
     }
-    private class Scores : HighScoresRepository {
+    internal class Scores : HighScoresRepository {
         override val topTen = MutableStateFlow(emptyList<HighScore>())
         val calls = AtomicInteger()
         var gate: CompletableDeferred<Unit>? = null
@@ -50,7 +50,7 @@ class CompletionActivityTest {
             calls.incrementAndGet(); gate?.await(); failure?.let { throw it }; topTen.value = listOf(HighScore(playerName, score)); return SaveScoreResult.Saved
         }
     }
-    private class Runtime : GameRuntimeFactory {
+    internal class Runtime : GameRuntimeFactory {
         val commands = CopyOnWriteArrayList<EngineCommand>()
         val closes = AtomicInteger()
         var before: (EngineCommand) -> Unit = {}

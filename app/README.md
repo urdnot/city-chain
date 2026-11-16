@@ -1537,3 +1537,25 @@ $adb = "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe"
 (контролируемый runtime, реальное окно/IME). Запись/trace/PNG/параметры:
 корневой build/design-previews/main-game-screen-dialogs/. Временные анимационные
 параметры теста no-animation и show_ime_with_hard_keyboard восстанавливаются.
+
+## Явное закрытие через крестик (top-app-bar-exit-button)
+
+Крестики меню/рекордов и одноразовый CloseApp после игрового подтверждения
+используют общий callback MainActivity с finishAndRemoveTask(): задача закрывается
+и удаляется из недавних. Системные Back/Home, отмена диалога и цель Menu
+сохраняют свои правила. Процесс Android может оставаться в кэше.
+
+Адресный набор проверяет наличие taskId до действия и его отсутствие после,
+до teardown; закрытие Activity само по себе недостаточно. Данные игровых
+сценариев изолированы от пользовательских, системные настройки не меняются.
+
+```powershell
+$env:JAVA_HOME = 'C:\Program Files\Android\Android Studio\jbr'
+.\gradlew.bat :app:assembleDebug :app:assembleDebugAndroidTest
+$adb = "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe"
+& $adb -s emulator-5564 install --no-streaming -r app/build/outputs/apk/debug/app-debug.apk
+& $adb -s emulator-5564 install --no-streaming -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+& $adb -s emulator-5564 shell am instrument -w -r -e class com.example.citygame.session.AppTaskExitTest com.example.citygame.test/androidx.test.runner.AndroidJUnitRunner
+```
+
+Артефакты проверки: build/design-previews/top-app-bar-exit-button/.

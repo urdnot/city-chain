@@ -19,6 +19,8 @@ open class MainActivity : ComponentActivity() {
 
     protected open fun createModelFactory(): ViewModelProvider.Factory = GameViewModelFactory(applicationContext)
 
+    private fun closeApplicationTask() = finishAndRemoveTask()
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         model = ViewModelProvider(this, createModelFactory())[GameViewModel::class.java]
@@ -31,10 +33,10 @@ open class MainActivity : ComponentActivity() {
             val closeEffect = state.closeEffect
             LaunchedEffect(closeEffect, lifecycle) {
                 if (closeEffect != null) lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                    if (model.coordinator.consumeCloseEffect(closeEffect)) finish()
+                    if (model.coordinator.consumeCloseEffect(closeEffect)) closeApplicationTask()
                 }
             }
-            CityGameTheme { AppRoot(state, model.coordinator, ::finish, model.imeLayoutCache) }
+            CityGameTheme { AppRoot(state, model.coordinator, ::closeApplicationTask, model.imeLayoutCache) }
         }
     }
 }
