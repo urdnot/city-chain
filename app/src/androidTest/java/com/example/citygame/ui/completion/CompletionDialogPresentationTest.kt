@@ -122,7 +122,7 @@ class CompletionDialogPresentationTest {
             node("record-name").performClick()
             ui.waitUntil(10000) { shell("dumpsys input_method").contains("mInputShown=true") }
             s.onActivity { it.snapshot = it.snapshot.copy(phase = CompletionPhase.FinalizeFailed,
-                recordSaved = true, error = "Не удалось завершить игру. Повторите действие.") }
+                recordSaved = true, error = com.example.citygame.session.CompletionError.FinalizeRetry) }
             ui.waitForIdle(); SystemClock.sleep(500)
             val dir = java.io.File(ins.targetContext.getExternalFilesDir(null), "stage18-controls").apply { mkdirs() }
             val orientation = ins.targetContext.resources.configuration.orientation

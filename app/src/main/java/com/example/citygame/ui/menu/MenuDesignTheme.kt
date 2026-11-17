@@ -4,6 +4,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import com.example.citygame.ui.localization.LocalGamePresentation
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
@@ -20,8 +22,7 @@ internal object MenuDimensions {
     val scoresGap = 32.dp
 }
 
-private val RussoOne = FontFamily(Font(R.font.russo_one_regular))
-private val MenuTypography = Typography(
+private fun menuTypography(RussoOne: FontFamily) = Typography(
     headlineSmall = TextStyle(fontFamily = RussoOne, fontSize = 24.sp, lineHeight = 30.sp),
     titleLarge = TextStyle(fontFamily = RussoOne, fontSize = 20.sp, lineHeight = 26.sp),
     titleMedium = TextStyle(fontFamily = RussoOne, fontSize = 20.sp, lineHeight = 26.sp),
@@ -32,6 +33,8 @@ private val MenuTypography = Typography(
 /** Scoped to the new menu; does not change the existing application theme. */
 @Composable
 internal fun MenuDesignTheme(content: @Composable () -> Unit) {
+    val family = LocalGamePresentation.current.fontFamily
+    val typography = remember(family) { menuTypography(family) }
     MaterialTheme(
         colorScheme = lightColorScheme(
             primary = Color.Black, onPrimary = Color.White,
@@ -40,7 +43,7 @@ internal fun MenuDesignTheme(content: @Composable () -> Unit) {
             onSurfaceVariant = Color(0xFF626262), outline = Color.Black,
             error = Color(0xFFB3261E),
         ),
-        typography = MenuTypography,
+        typography = typography,
         content = content,
     )
 }

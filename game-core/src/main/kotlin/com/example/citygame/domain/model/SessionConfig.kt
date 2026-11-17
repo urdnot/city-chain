@@ -1,6 +1,13 @@
 package com.example.citygame.domain.model
 
-enum class GameLanguage { Russian }
+/** Stable external codes. A known code does not imply installed rules or translations. */
+enum class GameLanguage(val code: String) {
+    Russian("ru"), Ukrainian("uk"), English("en"), Spanish("es");
+
+    companion object {
+        fun fromCode(code: String?): GameLanguage? = entries.firstOrNull { it.code == code }
+    }
+}
 
 data class SessionConfig(
     val language: GameLanguage,

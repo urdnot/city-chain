@@ -41,7 +41,7 @@ internal class TinyRuntimeFactory : GameRuntimeFactory {
         opens.incrementAndGet()
         val city = City("1", mapOf(GameLanguage.Russian to CityNames("Москва")))
         val memory = InMemoryAICitiesStore(listOf(AICandidate(city, CityGameplayData("1", GameLanguage.Russian, 1, 0.8))), "v1")
-        val engine = GameEngine(InMemoryPlayerCitiesLookup(listOf(city), "v1"), memory, memory, RandomSource { 0.9 }, "rules")
+        val engine = GameEngine(InMemoryPlayerCitiesLookup(listOf(city), "v1"), memory, memory, RandomSource { 0.9 }, "rules", com.example.citygame.domain.language.GameLanguageProfiles.russian.copy(rulesVersion = "rules"))
         return object : GameRuntime {
             override val config = SessionConfig(settings.language, settings.difficulty, "rules", "v1")
             override fun readGameplay(cityIds: List<String>, cancellation: OperationCancellation) = cityIds.map {

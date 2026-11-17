@@ -18,7 +18,8 @@ internal object SettingsPreferences {
         return ImeLayoutCache(height(imeHeight), height(baseHeight))
     }
 
-    fun decode(preferences: Preferences): LastGameSettings {
+    fun decode(preferences: Preferences, availableLanguages: List<GameLanguage> =
+        com.example.citygame.domain.language.GameLanguageProfiles.production.languages): LastGameSettings {
         // Read raw values safely: a known key may have been stored with a different type.
         val values = preferences.asMap()
         return LastGameSettings(
@@ -28,10 +29,8 @@ internal object SettingsPreferences {
                 "expert" -> Difficulty.Expert
                 else -> Difficulty.Easy
             },
-            language = when (values[language] as? String) {
-                "ru" -> GameLanguage.Russian
-                else -> GameLanguage.Russian
-            },
+            language = GameLanguage.fromCode(values[language] as? String)
+                ?.takeIf { it in availableLanguages } ?: GameLanguage.Russian,
         )
     }
 
@@ -42,7 +41,5 @@ internal object SettingsPreferences {
         Difficulty.Expert -> "expert"
     }
 
-    fun code(value: GameLanguage): String = when (value) {
-        GameLanguage.Russian -> "ru"
-    }
+    fun code(value: GameLanguage): String = value.code
 }

@@ -5,6 +5,9 @@ import java.nio.file.Path
 import java.nio.file.StandardCopyOption
 import java.sql.Connection
 import java.time.LocalDate
+import com.example.citygame.domain.catalog.CatalogLanguages
+import com.example.citygame.domain.language.GameLanguageProfiles
+import com.example.citygame.domain.model.GameLanguage
 
 class CatalogTool {
     fun build(cities: Path, names: Path, centers: Path, model: Path, overrides: Path?, version: String, output: Path,
@@ -45,6 +48,13 @@ class CatalogTool {
 
     fun recalculate(input: Path, centers: Path, model: Path, version: String, output: Path, afterUpdate: () -> Unit = {}): Path {
         val snapshot = ModelSnapshot.load(model, centers)
+        val envelope = CatalogDatabase.connect(input,true).use(CatalogDatabase::metadata)
+        if (envelope["format_version"] != null) {
+            val descriptors=CatalogLanguages.read(envelope)
+            require(descriptors.size == 1 && descriptors.single().language == GameLanguage.Russian) { "Mixed catalog requires explicit --languages and profiles" }
+            return MultilanguageCatalogTool().recalculate(input,listOf(ImportLanguageProfile(GameLanguageProfiles.russian,snapshot,null,
+                LocalDate.parse(descriptors.single().metadata.getValue("country_names_as_of")))),version,output,afterUpdate)
+        }
         requireVersion(version)
         val source = input.toRealPath()
         val sourceHash = fileHash(source)
@@ -93,9 +103,15 @@ class CatalogTool {
                     val importer=CountryImport(info,asOf)
                     val namesHash=readSource(names,importer::accept)
                     val countries=importer.finish(countryCodes(c),namesHash)
-                    val metadata=copied+countries.metadata+mapOf("schema_version" to SCHEMA_VERSION,"generator_version" to GENERATOR_VERSION,
+                    val rawMetadata=copied+countries.metadata+mapOf("schema_version" to SCHEMA_VERSION,"generator_version" to GENERATOR_VERSION,
                         "catalog_version" to version,"parent_catalog_version" to copied.getValue("catalog_version"),"source_catalog_sha256" to inputHash)
+                    val metadata=if(copied["format_version"] == "2") {
+                        val descriptor=CatalogLanguages.read(copied).single()
+                        require(descriptor.language == GameLanguage.Russian) { "Legacy country command requires RU-only input" }
+                        CatalogLanguages.declare(rawMetadata+("generator_version" to "catalog-tool-5"),mapOf(GameLanguage.Russian to descriptor.metadata+countries.metadata))
+                    } else rawMetadata
                     CatalogDatabase.transaction(c) { countries.write(c,directory); CatalogDatabase.putMetadata(c,metadata) }
+                    if(metadata["format_version"] == "2") CatalogPackage.finish(c,directory)
                     CatalogDatabase.validate(c)
                     // ATTACH uses a read-only URI, then compares SQLite values, not rounded JDBC text.
                     c.prepareStatement("ATTACH DATABASE ? AS original").use { it.setString(1,source.toUri().toString()+"?mode=ro"); it.execute() }

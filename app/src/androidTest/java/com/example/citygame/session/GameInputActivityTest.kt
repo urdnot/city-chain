@@ -49,7 +49,7 @@ internal class InputRuntimeFactory : GameRuntimeFactory {
                 memory.visitCandidates(query) { if (query.requiredFirstLetter != null || it.cityId == "s") consume(it) }
             }
         }
-        val engine = GameEngine(InMemoryPlayerCitiesLookup(cities, "fixture"), memory, ai, RandomSource { 0.99 }, "rules")
+        val engine = GameEngine(InMemoryPlayerCitiesLookup(cities, "fixture"), memory, ai, RandomSource { 0.99 }, "rules", com.example.citygame.domain.language.GameLanguageProfiles.russian.copy(rulesVersion = "rules"))
         return object : GameRuntime {
             override val config = SessionConfig(settings.language, settings.difficulty, "rules", "fixture")
             override fun execute(command: EngineCommand, cancellation: OperationCancellation): EngineResult {

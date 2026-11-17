@@ -19,13 +19,30 @@ class SettingsRepositoryTest {
     @get:Rule val temp = TemporaryFolder()
     private fun file() = File(temp.newFolder(), "settings.preferences_pb")
 
-    private class Owner(file: File, scheduler: TestCoroutineScheduler, storage: Storage<Preferences>? = null) {
+    private class Owner(file: File, scheduler: TestCoroutineScheduler, storage: Storage<Preferences>? = null,
+        languages: List<GameLanguage> = listOf(GameLanguage.Russian)) {
         val job = SupervisorJob()
         val scope = CoroutineScope(job + StandardTestDispatcher(scheduler))
         val store = if (storage == null) PreferenceDataStoreFactory.create(scope = scope, produceFile = { file })
             else PreferenceDataStoreFactory.create(storage = storage, scope = scope)
-        val repository = PreferencesLastGameSettingsRepository(store)
+        val repository = PreferencesLastGameSettingsRepository(store, languages)
         suspend fun close() = job.cancelAndJoin()
+    }
+
+    @Test fun explicitlyPreparedLanguagePersistsAndUnavailableReadDoesNotRewrite() = runTest {
+        val path = file()
+        val first = Owner(path, testScheduler, languages = listOf(GameLanguage.Russian, GameLanguage.English))
+        try { first.repository.setLanguage(GameLanguage.English); first.repository.setDifficulty(Difficulty.Hard) }
+        finally { first.close() }
+        val bytes = path.readBytes()
+        val unavailable = Owner(path, testScheduler)
+        try {
+            assertEquals(LastGameSettings(Difficulty.Hard), unavailable.repository.read())
+            assertArrayEquals(bytes, path.readBytes())
+        } finally { unavailable.close() }
+        val reopened = Owner(path, testScheduler, languages = listOf(GameLanguage.Russian, GameLanguage.English))
+        try { assertEquals(LastGameSettings(Difficulty.Hard, GameLanguage.English), reopened.repository.read()) }
+        finally { reopened.close() }
     }
 
     @Test fun allModesPersistAcrossIndependentOwners() = runTest {

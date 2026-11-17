@@ -9,7 +9,8 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.*
 
 /** A single eagerly loaded process owner. Only this owner writes its preference keys. */
-internal class SharedSettingsRepository(private val store: DataStore<Preferences>, private val scope: CoroutineScope) :
+internal class SharedSettingsRepository(private val store: DataStore<Preferences>, private val scope: CoroutineScope,
+    private val availableLanguages: List<GameLanguage> = com.example.citygame.domain.language.GameLanguageProfiles.production.languages) :
     LastGameSettingsRepository, ImeLayoutCachePort {
     private data class Snapshot(val game: LastGameSettings? = null, val failure: Throwable? = null)
     private val lock = Any()
@@ -53,7 +54,7 @@ internal class SharedSettingsRepository(private val store: DataStore<Preferences
         if (snapshot.value.failure != null) snapshot.value = Snapshot()
         loader = scope.launch {
             try { store.data.collect { prefs -> synchronized(lock) {
-                val decoded = SettingsPreferences.decode(prefs)
+                val decoded = SettingsPreferences.decode(prefs, availableLanguages)
                 snapshot.value = Snapshot(decoded.copy(difficulty = localDifficulty ?: decoded.difficulty,
                     language = localLanguage ?: decoded.language))
                 if (!ownsCache) cache.value = ImeCacheState(true, SettingsPreferences.decodeIme(prefs))
@@ -75,6 +76,7 @@ internal class SharedSettingsRepository(private val store: DataStore<Preferences
         }
     }
     override suspend fun setLanguage(language: GameLanguage) {
+        require(language in availableLanguages) { "UnsupportedLanguage: ${language.code}" }
         read()
         store.edit { it[SettingsPreferences.language] = SettingsPreferences.code(language) }
         synchronized(lock) {

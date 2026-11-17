@@ -3,6 +3,10 @@ package com.example.citygame.catalog
 import java.nio.file.Path
 import java.sql.Connection
 import java.sql.DriverManager
+import com.example.citygame.domain.language.*
+import com.example.citygame.domain.catalog.CatalogLanguages
+import com.example.citygame.domain.catalog.validateCatalogCounts
+import com.example.citygame.domain.model.GameLanguage
 
 const val SCHEMA_VERSION = "2"
 const val GENERATOR_VERSION = "catalog-tool-4"
@@ -40,7 +44,8 @@ object CatalogDatabase {
         if(version=="2") connection.createStatement().use { it.execute(COUNTRY_DDL) }
     }
 
-    fun write(connection: Connection, imported: ImportedCatalog, model: RankingModel, metadata: Map<String, String>) {
+    fun write(connection: Connection, imported: ImportedCatalog, model: RankingModel, metadata: Map<String, String>,
+        models: Map<String, RankingModel> = mapOf("ru" to model)) {
         transaction(connection) {
             connection.prepareStatement("INSERT INTO cities VALUES (?,?,?,?,?,?)").use { statement ->
                 imported.cities.forEach { c ->
@@ -50,11 +55,14 @@ object CatalogDatabase {
                 }
                 statement.executeBatch()
             }
-            val ranks = imported.cities.associate { it.id to model.calculate(it) }
+            val cityMap = imported.cities.associateBy { it.id }
+            val ranks = imported.names.map { it.cityId to it.language }.distinct().associateWith { (id, language) ->
+                models.getValue(language).calculate(cityMap.getValue(id), language)
+            }
             connection.prepareStatement("INSERT INTO city_names VALUES (?,?,?,?,?,?,?,?,?,?,?,?)").use { statement ->
                 imported.names.forEach { n ->
-                    val ranking = ranks.getValue(n.cityId)
-                    statement.setLong(1, n.id); statement.setLong(2, n.cityId); statement.setString(3, "ru")
+                    val ranking = ranks.getValue(n.cityId to n.language)
+                    statement.setLong(1, n.id); statement.setLong(2, n.cityId); statement.setString(3, n.language)
                     statement.setString(4, n.display); statement.setString(5, n.parsed.key); statement.setString(6, n.parsed.first)
                     statement.setString(7, n.parsed.last); statement.setInt(8, n.parsed.start); statement.setInt(9, n.parsed.end)
                     statement.setInt(10, if (n.canonical) 1 else 0); statement.setInt(11, ranking.difficulty)
@@ -101,11 +109,14 @@ object CatalogDatabase {
         }
     }
 
-    fun validate(connection: Connection): Map<String, String> {
+    fun validate(connection: Connection, profiles: GameLanguageRegistry = GameLanguageProfiles.production): Map<String, String> {
         val meta = metadata(connection)
         val version=meta["schema_version"]
         require(version in setOf("1","2")) { "Incompatible schema_version" }
-        require(meta["normalization_version"] == LANGUAGE_VERSION && meta["letter_rules_version"] == LANGUAGE_VERSION) { "Incompatible language rules" }
+        val descriptors = if (meta["format_version"] != null) CatalogLanguages.read(meta) else emptyList()
+        if (descriptors.isEmpty()) require(meta["normalization_version"] == LANGUAGE_VERSION && meta["letter_rules_version"] == LANGUAGE_VERSION) { "Incompatible language rules" }
+        val languageProfiles = if (descriptors.isEmpty()) mapOf("ru" to profiles.require(GameLanguage.Russian))
+            else descriptors.associate { it.language.code to profiles.require(it.language, it.rulesVersion, it.normalizationVersion) }
         val required = setOf("catalog_version", "generator_version", "algorithm_version", "model_sha256", "centers_sha256", "source_cities_sha256",
             "source_names_sha256", "source_overrides_sha256", "source_snapshot_date", "source_cities", "source_names", "license", "attribution")
         require(required.all { !meta[it].isNullOrBlank() }) { "Missing provenance metadata" }
@@ -116,12 +127,12 @@ object CatalogDatabase {
         }
         val expected=if(version=="2") schema+COUNTRY_DDL else schema
         require(actualSchema == expected.map(::normalizeSql).toSet()) { "Incompatible catalog schema/indexes" }
-        if(version=="2") validateCountries(connection,meta)
+        if(version=="2") validateCountries(connection,meta,languageProfiles.keys)
         check(singleString(connection, "PRAGMA integrity_check") == "ok") { "SQLite integrity_check failed" }
         connection.createStatement().use { statement -> statement.executeQuery("PRAGMA foreign_key_check").use { require(!it.next()) { "Foreign key violation" } } }
         require(count(connection, "SELECT COUNT(*) FROM cities") > 0) { "Empty catalog" }
-        require(count(connection, """SELECT COUNT(*) FROM cities c WHERE
-            (SELECT COUNT(*) FROM city_names n WHERE n.cityId=c.id AND n.isCanonical=1 AND n.language='ru') != 1""") == 0L) { "Missing/duplicate canonical name" }
+        require(count(connection, """SELECT COUNT(*) FROM cities c WHERE NOT EXISTS
+            (SELECT 1 FROM city_names n WHERE n.cityId=c.id AND n.isCanonical=1)""") == 0L) { "Missing canonical name" }
         require(count(connection, """SELECT COUNT(*) FROM (SELECT cityId,language FROM city_names GROUP BY cityId,language
             HAVING SUM(isCanonical) != 1 OR MIN(familiarityRank) != MAX(familiarityRank) OR MIN(difficulty) != MAX(difficulty))""") == 0L) { "Inconsistent canonical/alias ranks" }
         require(count(connection, "SELECT COUNT(*) FROM (SELECT cityId,language,normalizedKey FROM city_names GROUP BY cityId,language,normalizedKey HAVING COUNT(*)>1)") == 0L) { "Duplicate name key" }
@@ -132,24 +143,44 @@ object CatalogDatabase {
             } }
             statement.executeQuery("SELECT * FROM city_names").use { rows -> while (rows.next()) {
                 val id = rows.getLong("nameId")
-                val parsed = parseName(rows.getString("displayName")) ?: error("Invalid display name $id")
-                require(id > 0 && rows.getString("language") == "ru" && rows.getString("normalizedKey") == parsed.key &&
+                val profile = requireNotNull(languageProfiles[rows.getString("language")]) { "Undeclared name language" }
+                val parsed = parseName(rows.getString("displayName"), profile) ?: error("Invalid display name $id")
+                require(id > 0 && rows.getString("normalizedKey") == parsed.key &&
                     rows.getString("firstLetter") == parsed.first && rows.getString("lastLetter") == parsed.last &&
                     rows.getInt("lastStart") == parsed.start && rows.getInt("lastEnd") == parsed.end) { "Invalid name/letters/range $id" }
                 val rank = rows.getDouble("familiarityRank")
                 require(!rows.wasNull() && rank.isFinite() && rank in 0.0..1.0 && rows.getInt("difficulty") in 1..4 && rows.getInt("isCanonical") in 0..1) { "Invalid rank/difficulty $id" }
             } }
         }
-        val snapshot = ModelSnapshot.fromBytes(meta.getValue("model_config").toByteArray(Charsets.UTF_8),
-            meta.getValue("centers_config").toByteArray(Charsets.UTF_8), meta.getValue("algorithm_version"))
-        require(digestHex(snapshot.modelBytes) == meta["model_sha256"] && digestHex(snapshot.centerBytes) == meta["centers_sha256"]) { "Configuration hash mismatch" }
-        verifyModel(connection, snapshot.model)
+        val configs = if (descriptors.isEmpty()) mapOf("ru" to meta) else descriptors.associate { it.language.code to it.metadata }
+        configs.forEach { (language, config) ->
+            val snapshot = ModelSnapshot.fromBytes(config.getValue("model_config").toByteArray(Charsets.UTF_8),
+                config.getValue("centers_config").toByteArray(Charsets.UTF_8), config.getValue("algorithm_version"))
+            require(digestHex(snapshot.modelBytes) == config["model_sha256"] && digestHex(snapshot.centerBytes) == config["centers_sha256"]) { "Configuration hash mismatch" }
+            verifyModel(connection, snapshot.model, language)
+        }
+        if (descriptors.isNotEmpty()) {
+            val scoped = descriptors.map { descriptor ->
+                val code = descriptor.language.code
+                val expected = CatalogLanguages.counts(meta,descriptor.language)
+                val actual = CatalogPackage.languageCounts(connection,code)
+                require(actual["cities"].toString().toLong() == expected.cities && actual["names"].toString().toLong() == expected.names &&
+                    actual["canonical"].toString().toLong() == expected.canonical && actual["aliases"].toString().toLong() == expected.aliases &&
+                    actual["country_names"].toString().toLong() == expected.countryNames) { "Language counts mismatch: $code" }
+                for (i in 1..4) require(count(connection,"SELECT COUNT(*) FROM city_names WHERE language='$code' AND isCanonical=1 AND difficulty=$i") == expected.difficulty[i-1])
+                expected
+            }
+            validateCatalogCounts(count(connection,"SELECT COUNT(*) FROM cities"),count(connection,"SELECT COUNT(*) FROM city_names"),
+                count(connection,"SELECT COUNT(*) FROM city_names WHERE isCanonical=1"),count(connection,"SELECT COUNT(*) FROM city_names WHERE isCanonical=0"),
+                count(connection,"SELECT COUNT(*) FROM country_names"),scoped)
+        }
         return meta
     }
 
-    fun verifyModel(connection: Connection, model: RankingModel) {
+    fun verifyModel(connection: Connection, model: RankingModel, language: String? = null) {
         connection.createStatement().use { statement -> statement.executeQuery("SELECT c.*,n.language,n.familiarityRank,n.difficulty FROM cities c JOIN city_names n ON n.cityId=c.id").use { rows ->
             while (rows.next()) {
+                if (language != null && rows.getString("language") != language) continue
                 val expected = model.calculate(SourceCity(rows.getLong("id"), rows.getString("countryCode"), rows.getString("featureCode"), rows.getDouble("latitude"), rows.getDouble("longitude"), rows.getLong("population")), rows.getString("language"))
                 require(rows.getDouble("familiarityRank") == expected.rank && rows.getInt("difficulty") == expected.difficulty) { "Incorrect model result for ${rows.getLong("id")}" }
             }

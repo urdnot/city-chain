@@ -13,18 +13,16 @@ import java.util.TreeMap
 
 data class SourceCity(val id: Long, val country: String, val featureCode: String, val latitude: Double, val longitude: Double, val population: Long)
 data class ParsedName(val key: String, val first: String, val last: String, val start: Int, val end: Int)
-data class SourceName(val id: Long, val cityId: Long, val display: String, val parsed: ParsedName, val preferred: Boolean, val short: Boolean, val canonical: Boolean = false)
+data class SourceName(val id: Long, val cityId: Long, val display: String, val parsed: ParsedName, val preferred: Boolean, val short: Boolean, val canonical: Boolean = false, val language: String = "ru")
 data class OverrideName(val cityId: Long, val display: String, val reason: String)
 data class ImportedCatalog(val cities: List<SourceCity>, val names: List<SourceName>, val hashes: Map<String, String>, val overridesBytes: ByteArray?)
 
 fun isPriorityCity(featureCode: String) = featureCode == "PPLC" || featureCode == "PPLA"
 
-private val normalizer = RussianCityNameNormalizer()
-private val letterRules = RussianCityLetterRules()
-fun parseName(display: String): ParsedName? {
-    val key = normalizer.normalize(display) as? NameNormalizationResult.Success ?: return null
-    val first = letterRules.firstSymbol(display) as? CitySymbolResult.Found ?: return null
-    val last = letterRules.lastSymbol(display) as? CitySymbolResult.Found ?: return null
+fun parseName(display: String, profile: GameLanguageProfile = GameLanguageProfiles.russian): ParsedName? {
+    val key = profile.normalizer.normalize(display) as? NameNormalizationResult.Success ?: return null
+    val first = profile.letterRules.firstSymbol(display) as? CitySymbolResult.Found ?: return null
+    val last = profile.letterRules.lastSymbol(display) as? CitySymbolResult.Found ?: return null
     return ParsedName(key.key, first.letter.toString(), last.letter.toString(), last.range.startInclusive, last.range.endExclusive)
 }
 
@@ -54,8 +52,9 @@ fun readSource(path: Path, action: (Long, List<String>) -> Unit): String {
     return digest.digest().hex()
 }
 
-class Importer(private val report: QualityReport) {
-    fun load(citiesPath: Path, namesPath: Path, overridesPath: Path?, countryImport: CountryImport? = null): ImportedCatalog {
+class Importer(private val report: QualityReport, private val profile: GameLanguageProfile = GameLanguageProfiles.russian) {
+    fun load(citiesPath: Path, namesPath: Path, overridesPath: Path?, countryImport: CountryImport? = null,
+        originalNamesPath: Path = namesPath, originalLines: List<Long>? = null): ImportedCatalog {
         val cities = TreeMap<Long, SourceCity>()
         val seenCityIds = hashSetOf<Long>()
         val citiesHash = readSource(citiesPath) { line, f ->
@@ -86,13 +85,14 @@ class Importer(private val report: QualityReport) {
         val seenOverrides = hashSetOf<Long>()
         val seenNameIds = hashSetOf<Long>()
         val candidates = mutableListOf<SourceName>()
-        val namesHash = readSource(namesPath) { line, f ->
+        val namesHash = readSource(namesPath) { routedLine, f ->
+            val line = originalLines?.get(Math.toIntExact(routedLine-1)) ?: routedLine
             countryImport?.accept(line,f)
             report.count("names.rows")
-            val auditRow = report.priorityAudit.name(f, namesPath.fileName.toString(), line)
+            val auditRow = report.priorityAudit.name(f, originalNamesPath.fileName.toString(), line)
             fun rejectName(code: String, detail: String) { report.reject(code, detail); auditRow?.reject(code) }
             if (f.size != 10) { rejectName("names.bad_fields", "line=$line"); return@readSource }
-            if (f[2] != "ru") { report.count("names.other_language"); return@readSource }
+            if (f[2] != profile.language.code) { report.count("names.other_language"); return@readSource }
             val cityId = f[1].toLongOrNull()?.takeIf { it > 0 }
             if (cityId == null) { report.reject("names.bad_city_id", "line=$line"); return@readSource }
             if (cityId !in cities) { report.count("names.outside_cities"); auditRow?.reject("parent_city_rejected"); return@readSource }
@@ -114,12 +114,12 @@ class Importer(private val report: QualityReport) {
             if (!priority && f[6] == "1") { report.reject("names.colloquial", "id=$id line=$line"); return@readSource }
             if (!priority && (f[8].isNotEmpty() || f[9].isNotEmpty())) { report.reject("names.dated", "id=$id line=$line"); return@readSource }
             val display = correction?.display ?: f[3]
-            val parsed = parseName(display)
+            val parsed = parseName(display, profile)
             if (parsed == null) {
-                val reason = if (normalizer.normalize(display) is NameNormalizationResult.Success) "names.no_playable_letter" else "names.invalid_name"
+                val reason = if (profile.normalizer.normalize(display) is NameNormalizationResult.Success) "names.no_playable_letter" else "names.invalid_name"
                 rejectName(reason, "id=$id line=$line name=$display"); return@readSource
             }
-            candidates.add(SourceName(id, cityId, display, parsed, f[4] == "1", f[5] == "1"))
+            candidates.add(SourceName(id, cityId, display, parsed, f[4] == "1", f[5] == "1", language = profile.language.code))
             report.count("names.eligible")
         }
         require(seenOverrides == overrides.keys) { "Unknown/ineligible override references: ${overrides.keys - seenOverrides}" }
@@ -130,9 +130,9 @@ class Importer(private val report: QualityReport) {
             unique.mapIndexed { index, name -> name.copy(canonical = index == 0) }
         }.sortedBy { it.id }
         val populated = names.mapTo(hashSetOf()) { it.cityId }
-        cities.keys.filter { it !in populated }.forEach { report.reject("cities.no_usable_ru", "id=$it") }
+        cities.keys.filter { it !in populated }.forEach { report.reject("cities.no_usable_${profile.language.code}", "id=$it") }
         report.priorityAudit.finish(candidates, names)
-        require(populated.isNotEmpty()) { "Empty catalog: no cities with usable Russian names" }
+        require(populated.isNotEmpty()) { "Empty catalog: no cities with usable ${profile.language.code} names" }
         return ImportedCatalog(cities.values.filter { it.id in populated }, names,
             mapOf("source_cities_sha256" to citiesHash, "source_names_sha256" to namesHash,
                 "source_overrides_sha256" to (overrideBytes?.let(::digestHex) ?: "none")), overrideBytes)

@@ -30,7 +30,13 @@ class MenuScreensTest {
         ui.onNodeWithContentDescription("Следующий язык").assertIsNotEnabled()
         for (mode in Difficulty.entries) {
             ui.runOnIdle { state = AppSessionState(settings = SourceState.Ready(LastGameSettings(mode))) }
-            ui.onNodeWithText(mode.label()).assertExists()
+            val expected = when (mode) {
+                Difficulty.Easy -> "Легкая"
+                Difficulty.Medium -> "Средняя"
+                Difficulty.Hard -> "Сложная"
+                Difficulty.Expert -> "Эксперт"
+            }
+            ui.onNodeWithText(expected).assertExists()
             if (mode == Difficulty.Easy) ui.onNodeWithContentDescription("Предыдущая сложность").assertIsNotEnabled()
             else ui.onNodeWithContentDescription("Предыдущая сложность").performClick()
             if (mode == Difficulty.Expert) ui.onNodeWithContentDescription("Следующая сложность").assertIsNotEnabled()

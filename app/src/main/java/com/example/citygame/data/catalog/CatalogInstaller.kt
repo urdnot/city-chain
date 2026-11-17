@@ -8,6 +8,8 @@ import java.io.InputStream
 import java.util.UUID
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.locks.ReentrantLock
+import com.example.citygame.domain.language.*
+import com.example.citygame.domain.model.GameLanguage
 
 internal interface CatalogAssetSource {
     fun manifest(): CatalogManifest
@@ -32,11 +34,13 @@ internal inline fun <T> ReentrantLock.cancellable(signal: CancellationSignal?, a
     try { checkCancellation(signal); return action() } finally { unlock() }
 }
 
-internal class CatalogInstaller(private val directory: File, private val source: CatalogAssetSource) {
+internal class CatalogInstaller(private val directory: File, private val source: CatalogAssetSource,
+    internal val profiles: GameLanguageRegistry = GameLanguageProfiles.production) {
+    internal fun manifest() = source.manifest()
     internal class Installed(val database: SQLiteDatabase, val snapshot: CatalogSnapshot,
         val manifest: CatalogManifest, val file: File, val timings: Map<String, Long>)
 
-    fun install(signal: CancellationSignal?): Installed {
+    fun install(signal: CancellationSignal?, language: GameLanguage = GameLanguage.Russian): Installed {
         checkWorker()
         return installationLock.cancellable(signal) {
             val timings = LinkedHashMap<String, Long>()
@@ -45,6 +49,8 @@ internal class CatalogInstaller(private val directory: File, private val source:
                 return try { action() } finally { timings[phase] = System.nanoTime() - start }
             }
             val manifest = timed("manifest") { source.manifest() }
+            val descriptor = requireNotNull(manifest.descriptors.find { it.language == language }) { "Language not in catalog: ${language.code}" }
+            val profile = profiles.require(language,descriptor.rulesVersion,descriptor.normalizationVersion)
             require(directory.isDirectory || directory.mkdirs()) { "Cannot create catalog directory" }
             // Only installation temp files belong to this component. Published older versions are retained.
             directory.listFiles()?.filter { it.name.startsWith("install-") && it.name.endsWith(".tmp") && it.isFile }?.forEach { it.delete() }
@@ -71,7 +77,7 @@ internal class CatalogInstaller(private val directory: File, private val source:
                     timed("asset_hash") { manifest.checkFile(temp, signal) }
                     CatalogCompatibility.open(temp).use { db ->
                         timed("validation") { CatalogCompatibility.validate(db, manifest, signal) }
-                        prepared = timed("prepare") { CatalogSnapshot.prepare(db, manifest, signal) }
+                        prepared = timed("prepare") { CatalogSnapshot.prepare(db, manifest, signal, profile) }
                     }
                     checkCancellation(signal)
                     // A verified temp replaces only this release's corrupt cache. No live handle is repaired here.
@@ -84,7 +90,7 @@ internal class CatalogInstaller(private val directory: File, private val source:
             try {
                 if (prepared == null) {
                     timed("validation") { CatalogCompatibility.validate(db, manifest, signal) }
-                    prepared = timed("prepare") { CatalogSnapshot.prepare(db, manifest, signal) }
+                    prepared = timed("prepare") { CatalogSnapshot.prepare(db, manifest, signal, profile) }
                 }
                 checkCancellation(signal)
                 Installed(db, requireNotNull(prepared), manifest, target, java.util.Collections.unmodifiableMap(timings))

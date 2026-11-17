@@ -87,7 +87,7 @@ data class ModelSnapshot(val modelBytes: ByteArray, val centerBytes: ByteArray, 
                 require(fields.size == 5) { "Invalid center row" }
                 Center(fields[0], fields[1], fields[2], fields[3].toDouble(), fields[4].toDouble())
             }
-            require(centers.any { it.language == "ru" }) { "No Russian centers" }
+            require(centers.isNotEmpty()) { "No centers" }
             return ModelSnapshot(modelBytes, centerBytes, RankingModel(values, centers, algorithmVersion))
         }
     }

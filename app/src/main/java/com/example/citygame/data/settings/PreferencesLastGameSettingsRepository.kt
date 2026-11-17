@@ -9,8 +9,9 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
 /** The caller owns the DataStore lifetime; failures and cancellation deliberately propagate. */
-class PreferencesLastGameSettingsRepository(private val store: DataStore<Preferences>) : LastGameSettingsRepository {
-    override val settings = store.data.map(SettingsPreferences::decode)
+class PreferencesLastGameSettingsRepository(private val store: DataStore<Preferences>,
+    private val availableLanguages: List<GameLanguage> = com.example.citygame.domain.language.GameLanguageProfiles.production.languages) : LastGameSettingsRepository {
+    override val settings = store.data.map { SettingsPreferences.decode(it, availableLanguages) }
 
     override suspend fun read(): LastGameSettings = settings.first()
 
@@ -19,6 +20,7 @@ class PreferencesLastGameSettingsRepository(private val store: DataStore<Prefere
     }
 
     override suspend fun setLanguage(language: GameLanguage) {
+        require(language in availableLanguages) { "UnsupportedLanguage: ${language.code}" }
         store.edit { it[SettingsPreferences.language] = SettingsPreferences.code(language) }
     }
 }

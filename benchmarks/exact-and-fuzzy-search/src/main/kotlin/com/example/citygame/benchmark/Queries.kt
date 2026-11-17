@@ -8,7 +8,7 @@ import kotlin.random.Random
 enum class Phase { Exact, Typo }
 data class Query(val target: BenchmarkCity, val phase: Phase, val input: String, val edits: Int) {
     val cityId: String get() = target.city.id
-    val canonicalName: String get() = target.city.names.getValue(GameLanguage.Russian).canonicalName
+    val canonicalName: String get() = target.city.names.values.single().canonicalName
 }
 
 fun selectCities(cities: List<BenchmarkCity>,seed: Long): List<BenchmarkCity> {
@@ -21,17 +21,21 @@ fun selectCities(cities: List<BenchmarkCity>,seed: Long): List<BenchmarkCity> {
     }
 }
 
-class QueryPreparer(private val lookup: PlayerCitiesLookup, private val seed: Long) {
-    private val normalizer = RussianCityNameNormalizer()
-    private val letters = "абвгдежзийклмнопрстуфхцчшщъыьэюя"
+class QueryPreparer(private val lookup: PlayerCitiesLookup, private val seed: Long,
+    profile: GameLanguageProfile = GameLanguageProfiles.production.require(lookup.language)) {
+    private val normalizer = profile.normalizer
+    private var letters = "абвгдежзийклмнопрстуфхцчшщъыьэюя"
 
     fun prepare(selected: List<BenchmarkCity>): List<Query> {
+        if (lookup.language != GameLanguage.Russian) letters = selected.flatMap {
+            (normalizer.normalize(it.city.names.getValue(lookup.language).canonicalName) as NameNormalizationResult.Success).key.toList()
+        }.distinct().sorted().joinToString("").also { require(it.length >= 2) { "Insufficient synthetic mutation alphabet" } }
         val random = Random(seed xor 0x51F1L)
-        val exact = selected.map { Query(it,Phase.Exact,it.city.names.getValue(GameLanguage.Russian).canonicalName,0) }
+        val exact = selected.map { Query(it,Phase.Exact,it.city.names.getValue(lookup.language).canonicalName,0) }
         val typo = selected.chunked(20).flatMap { group ->
             val edits = (List(10) { 1 } + List(10) { 2 }).shuffled(random)
             group.mapIndexed { index, city ->
-                val canonical = city.city.names.getValue(GameLanguage.Russian).canonicalName
+                val canonical = city.city.names.getValue(lookup.language).canonicalName
                 val originalKey = (normalizer.normalize(canonical) as NameNormalizationResult.Success).key
                 val changed = generate(originalKey, edits[index], random, city.city.id)
                 Query(city,Phase.Typo,changed,edits[index])

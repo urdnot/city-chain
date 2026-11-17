@@ -5,6 +5,7 @@ import com.example.citygame.domain.model.LetterRange
 sealed interface NameIssue {
     data object EmptyInput : NameIssue
     data object NoRussianLetters : NameIssue
+    data object NoGameLetters : NameIssue
     data class UnsupportedCharacter(val range: LetterRange) : NameIssue
 }
 

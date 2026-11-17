@@ -6,6 +6,8 @@ import com.example.citygame.domain.model.*
 import com.example.citygame.domain.search.*
 import com.example.citygame.domain.validation.*
 import com.example.citygame.domain.scoring.PlayerScoreCalculator
+import com.example.citygame.domain.language.GameLanguageProfile
+import com.example.citygame.domain.language.GameLanguageProfiles
 import java.util.concurrent.CancellationException
 
 /** One in-memory session owner. Sources are synchronous and must not retain callbacks. */
@@ -15,12 +17,13 @@ class GameEngine(
     private val aiStore: AICitiesStore,
     random: RandomSource,
     private val rulesVersion: String,
+    private val languageProfile: GameLanguageProfile = GameLanguageProfiles.production.require(playerLookup.language),
 ) {
     private val monitor = Any()
     private var current: GameSession? = null
     private var executing = false
     private val applied = HashMap<String, EngineCommand>()
-    private val validator = PlayerMoveValidator(CityNameResolver(playerLookup), rulesVersion)
+    private val validator = PlayerMoveValidator(CityNameResolver(playerLookup, languageProfile), rulesVersion)
     private val planner = AIMovePlanner(aiStore, random)
 
     init { require(rulesVersion.isNotBlank()) }
@@ -88,7 +91,8 @@ class GameEngine(
     private fun inconsistent(detail: String): Nothing = throw DataFailure(EngineFailure.CatalogInconsistent(detail))
 
     private fun checkConfiguration(config: SessionConfig) {
-        if (config.rulesVersion != rulesVersion || config.scoringVersion != PlayerScoreCalculator.VERSION ||
+        if (languageProfile.language != config.language || languageProfile.rulesVersion != rulesVersion ||
+            config.rulesVersion != rulesVersion || config.scoringVersion != PlayerScoreCalculator.VERSION ||
             playerLookup.language != config.language || gameplayLookup.language != config.language || aiStore.language != config.language ||
             playerLookup.catalogVersion != config.catalogVersion || gameplayLookup.catalogVersion != config.catalogVersion ||
             aiStore.catalogVersion != config.catalogVersion) {

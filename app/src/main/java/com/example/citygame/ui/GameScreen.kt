@@ -1,5 +1,9 @@
 package com.example.citygame.ui
 
+import com.example.citygame.R
+import com.example.citygame.ui.localization.GameStrings
+import com.example.citygame.ui.localization.gameStrings
+
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.ime
@@ -13,39 +17,40 @@ import com.example.citygame.domain.validation.RejectionReason
 import com.example.citygame.session.*
 import com.example.citygame.ui.game.*
 
-private fun EngineRejection.message(): String = when (this) {
+private fun EngineRejection.message(strings: GameStrings): String = when (this) {
     is EngineRejection.InvalidMove -> when (val reason = reason) {
-        RejectionReason.NoMatch -> "Сорри, нет такого города("
-        is RejectionReason.WrongFirstLetter -> "Нужен город на '${reason.expected}'"
-        is RejectionReason.CityAlreadyUsed -> "Этот город уже называли"
-        is RejectionReason.InputTooLong -> "Название слишком длинное: максимум ${reason.maximum} символов"
-        is RejectionReason.InvalidName -> if (reason.issue == NameIssue.EmptyInput) "Введите название города" else "Недопустимое название города"
-        else -> "Не удалось принять город"
+        RejectionReason.NoMatch -> strings.text(R.string.no_city)
+        is RejectionReason.WrongFirstLetter -> strings.text(R.string.wrong_letter, reason.expected.toString())
+        is RejectionReason.CityAlreadyUsed -> strings.text(R.string.already_used)
+        is RejectionReason.InputTooLong -> strings.text(R.string.name_too_long, reason.maximum)
+        is RejectionReason.InvalidName -> if (reason.issue == NameIssue.EmptyInput) strings.text(R.string.enter_city) else strings.text(R.string.invalid_city)
+        else -> strings.text(R.string.city_rejected)
     }
-    else -> "Действие больше недоступно"
+    else -> strings.text(R.string.action_unavailable)
 }
 
 /** Maps the live session to the approved presentation without owning commands or data. */
 @Composable
 internal fun GameScreen(state: AppSessionState, onDraft: (String) -> Unit, onSubmit: () -> Unit, onHint: (GameHint) -> Unit, onRetry: () -> Unit,
     onExit: (ExitTarget) -> Unit = {}, resize: StableImeController? = null) {
+    val strings = gameStrings()
     val session = state.session ?: return
     val imeVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
     BackHandler(enabled = !imeVisible && state.completion == null) { onExit(ExitTarget.Menu) }
     val failed = state.operation == OperationPhase.Failed || state.operation == OperationPhase.Cancelled
     val hint = state.game.hint
     val message = when {
-        failed -> if (state.operation == OperationPhase.Cancelled) "Операция прервана" else "Не удалось выполнить действие"
-        state.operation == OperationPhase.Executing -> if (state.game.step == GameStep.Ranking) "Проверяем варианты…" else "Подождите…"
+        failed -> if (state.operation == OperationPhase.Cancelled) strings.text(R.string.operation_cancelled) else strings.text(R.string.operation_failed)
+        state.operation == OperationPhase.Executing -> if (state.game.step == GameStep.Ranking) strings.text(R.string.ranking_candidates) else strings.text(R.string.wait)
         else -> when (val feedback = state.game.message) {
-            GameMessage.Praise -> "Молодец!"
-            is GameMessage.Rejected -> feedback.reason.message()
+            GameMessage.Praise -> strings.text(R.string.praise)
+            is GameMessage.Rejected -> feedback.reason.message(strings)
             null -> ""
         }
     }
     val status = when (session.status) {
-        GameStatus.AwaitingFinishOrContinue -> "Вы победили! Игра ожидает решения."
-        is GameStatus.Finished -> "Игра завершена"
+        GameStatus.AwaitingFinishOrContinue -> strings.text(R.string.awaiting_decision)
+        is GameStatus.Finished -> strings.text(R.string.game_finished)
         else -> ""
     }
     val history = remember(session.history.moves) {

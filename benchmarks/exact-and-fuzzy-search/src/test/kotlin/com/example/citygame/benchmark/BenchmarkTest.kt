@@ -28,14 +28,14 @@ class BenchmarkTest {
     private fun fixture() = temp.root.toPath().resolve("catalog.sqlite").also { path ->
         DriverManager.getConnection("jdbc:sqlite:$path").use { c -> c.createStatement().use { s ->
             s.execute("CREATE TABLE catalog_metadata(key TEXT,value TEXT)")
-            s.execute("INSERT INTO catalog_metadata VALUES ('schema_version','1'),('catalog_version','fixture'),('algorithm_version','fr-v3')")
+            s.execute("INSERT INTO catalog_metadata VALUES ('schema_version','1'),('catalog_version','fixture'),('algorithm_version','fr-v3'),('letter_rules_version','russian-stage2-v1'),('normalization_version','russian-stage2-v1')")
             s.execute("CREATE TABLE cities(id INTEGER,countryCode TEXT,latitude REAL,longitude REAL,population INTEGER)")
-            s.execute("CREATE TABLE city_names(nameId INTEGER,cityId INTEGER,displayName TEXT,isCanonical INTEGER,difficulty INTEGER,language TEXT)")
+            s.execute("CREATE TABLE city_names(nameId INTEGER,cityId INTEGER,displayName TEXT,isCanonical INTEGER,difficulty INTEGER,language TEXT,familiarityRank REAL DEFAULT 0.0)")
             data().forEach { row ->
                 s.execute("INSERT INTO cities VALUES (${row.city.id},'RU',55,37,5000)")
                 val names = row.city.names.getValue(ru)
-                s.execute("INSERT INTO city_names VALUES (${row.city.id.toInt()*2},${row.city.id},'${names.canonicalName}',1,${row.difficulty},'ru')")
-                s.execute("INSERT INTO city_names VALUES (${row.city.id.toInt()*2+1},${row.city.id},'${names.aliases.single()}',0,${row.difficulty},'ru')")
+                s.execute("INSERT INTO city_names(nameId,cityId,displayName,isCanonical,difficulty,language) VALUES (${row.city.id.toInt()*2},${row.city.id},'${names.canonicalName}',1,${row.difficulty},'ru')")
+                s.execute("INSERT INTO city_names(nameId,cityId,displayName,isCanonical,difficulty,language) VALUES (${row.city.id.toInt()*2+1},${row.city.id},'${names.aliases.single()}',0,${row.difficulty},'ru')")
             }
         } }
     }
@@ -83,10 +83,10 @@ class BenchmarkTest {
         val root = java.nio.file.Path.of(System.getProperty("cityGameRoot"))
         val path = Options.parse(emptyArray(), root).db
         val catalog = loadCatalog(path)
-        assertEquals("pplc-bonus-v1", catalog.version)
+        assertEquals("multilanguage-foundation-ru-v1", catalog.version)
         assertEquals(33401, catalog.cities.size)
         assertEquals(34428, catalog.nameCount)
-        assertEquals("80f6c0b8ffce37c3419c85979d165d4477e55438b92bbdbfeb364202a9a3fbb9", fileHash(path))
+        assertEquals("533ec948352a0bfe4b1e090341a556bfdbe5bbd104102123d75f10276469d9f0", fileHash(path))
     }
 
     @Test fun invalidSchemaAndMissingCanonicalFail() {

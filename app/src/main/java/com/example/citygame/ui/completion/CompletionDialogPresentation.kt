@@ -1,5 +1,9 @@
 package com.example.citygame.ui.completion
 
+import com.example.citygame.R
+import com.example.citygame.ui.localization.GameStrings
+import com.example.citygame.ui.localization.gameStrings
+
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
@@ -47,6 +51,7 @@ internal fun CompletionDialogPresentation(
     onExitAfterFailure: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val strings = gameStrings()
     MenuDesignTheme {
         Dialog(onDismissRequest = onDismiss, properties = DialogProperties(
             dismissOnBackPress = false, usePlatformDefaultWidth = false, decorFitsSystemWindows = false,
@@ -62,7 +67,7 @@ internal fun CompletionDialogPresentation(
                 Box(Modifier.size(1.dp).focusRequester(initialFocus).focusTarget())
                 // A separate hit surface makes inside scrolling distinct from outside dismissal.
                 Box(Modifier.matchParentSize().clickable(
-                    interactionSource = null, indication = null, onClickLabel = "Закрыть диалог", onClick = onDismiss,
+                    interactionSource = null, indication = null, onClickLabel = strings.text(R.string.close_dialog), onClick = onDismiss,
                 ))
                 BoxWithConstraints(Modifier.fillMaxSize()
                     .windowInsetsPadding(WindowInsets.safeDrawing.union(WindowInsets.ime)).padding(16.dp),
@@ -78,26 +83,33 @@ internal fun CompletionDialogPresentation(
                             .padding(horizontal = 20.dp, vertical = if (compact) 12.dp else 20.dp),
                             verticalArrangement = Arrangement.spacedBy(gap)) {
                             Text(when (modal.kind) {
-                                CompletionKind.Exit -> "Закончить игру?"
-                                CompletionKind.LevelWin -> "Победа на уровне «${difficulty?.label().orEmpty()}»! Можно продолжить игру на счёт."
-                                CompletionKind.FullWin -> "Полная победа! Города закончились!"
+                                CompletionKind.Exit -> strings.text(R.string.finish_question)
+                                CompletionKind.LevelWin -> strings.text(R.string.level_win, difficulty?.let(strings::difficulty).orEmpty())
+                                CompletionKind.FullWin -> strings.text(R.string.full_win)
                             }, Modifier.fillMaxWidth().semantics { heading() },
                                 style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
                             NameAndScore(modal, onName)
-                            if (modal.recordSaved) Feedback("Рекорд сохранён")
-                            modal.error?.let { Feedback(it, error = true) }
+                            if (modal.recordSaved) Feedback(strings.text(R.string.record_saved))
+                            modal.error?.let { Feedback(strings.text(when (it) {
+                                CompletionError.Finalize -> R.string.finalize_failed
+                                CompletionError.Save -> R.string.save_failed
+                                CompletionError.InvalidName -> R.string.invalid_record_name
+                                CompletionError.Dispose -> R.string.dispose_failed
+                                CompletionError.SaveRetry -> R.string.save_failed_retry
+                                CompletionError.FinalizeRetry -> R.string.finalize_failed_retry
+                            }), error = true) }
                             when (modal.phase) {
-                                CompletionPhase.Saving -> Feedback("Сохранение рекорда…")
-                                CompletionPhase.Finalizing -> Feedback("Завершение игры…")
+                                CompletionPhase.Saving -> Feedback(strings.text(R.string.saving_record))
+                                CompletionPhase.Finalizing -> Feedback(strings.text(R.string.finalizing_game))
                                 else -> Unit
                             }
                             val failed = modal.phase == CompletionPhase.SaveFailed || modal.phase == CompletionPhase.FinalizeFailed
                             if (failed) {
-                                DialogAction("Повторить", true, onRetry, "completion-retry")
-                                DialogAction("Выйти", true, onExitAfterFailure, "completion-exit-after-failure", secondary = true)
-                            } else DialogAction("Сохранить и выйти", modal.canDecide, onConfirm, "completion-confirm")
+                                DialogAction(strings.text(R.string.retry), true, onRetry, "completion-retry")
+                                DialogAction(strings.text(R.string.exit), true, onExitAfterFailure, "completion-exit-after-failure", secondary = true)
+                            } else DialogAction(strings.text(R.string.save_exit), modal.canDecide, onConfirm, "completion-confirm")
                             if (modal.kind != CompletionKind.FullWin)
-                                DialogAction(if (modal.kind == CompletionKind.LevelWin) "Продолжить" else "Отмена",
+                                DialogAction(if (modal.kind == CompletionKind.LevelWin) strings.text(R.string.continue_game) else strings.text(R.string.cancel),
                                     modal.canDecide, onDismiss, "completion-dismiss", secondary = true)
                         }
                     }
@@ -109,6 +121,7 @@ internal fun CompletionDialogPresentation(
 
 @Composable
 private fun NameAndScore(modal: CompletionState, onName: (String) -> Unit) {
+    val strings = gameStrings()
     val density = LocalDensity.current
     val measurer = rememberTextMeasurer()
     val scoreStyle = MaterialTheme.typography.headlineSmall.copy(fontSize = 28.sp, lineHeight = 36.sp)
@@ -120,16 +133,16 @@ private fun NameAndScore(modal: CompletionState, onName: (String) -> Unit) {
         val stacked = widths.stacked
         val name: @Composable (Modifier) -> Unit = { fieldModifier ->
             OutlinedTextField(modal.name, onName, fieldModifier.heightIn(min = 56.dp).testTag("record-name")
-                .semantics { contentDescription = "Имя для рекорда" }, enabled = modal.canDecide,
+                .semantics { contentDescription = strings.text(R.string.record_name) }, enabled = modal.canDecide,
                 singleLine = true, shape = RectangleShape,
                 textStyle = MaterialTheme.typography.titleMedium,
-                placeholder = { Text("Введите имя", style = MaterialTheme.typography.titleMedium,
+                placeholder = { Text(strings.text(R.string.enter_name), style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant) },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, autoCorrectEnabled = false),
                 trailingIcon = if (modal.name.isNotEmpty()) ({
                     IconButton(onClick = { onName("") }, enabled = modal.canDecide,
                         modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp).testTag("record-name-clear")
-                            .semantics { contentDescription = "Очистить имя" }) {
+                            .semantics { contentDescription = strings.text(R.string.clear_name) }) {
                         Text("×", style = MaterialTheme.typography.titleLarge)
                     }
                 }) else null,
@@ -137,7 +150,7 @@ private fun NameAndScore(modal: CompletionState, onName: (String) -> Unit) {
         }
         val score: @Composable (Modifier) -> Unit = { scoreModifier ->
             Text(modal.score.toString(), scoreModifier.testTag("completion-score")
-                .clearAndSetSemantics { contentDescription = "Очки: ${modal.score}" },
+                .clearAndSetSemantics { contentDescription = strings.text(R.string.score_description, modal.score.toString()) },
                 style = scoreStyle, textAlign = TextAlign.Center)
         }
         if (stacked) Column(Modifier.semantics { stateDescription = "stacked" }, verticalArrangement = Arrangement.spacedBy(12.dp)) {

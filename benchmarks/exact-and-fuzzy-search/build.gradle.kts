@@ -5,6 +5,7 @@ plugins {
     application
 }
 kotlin {
+    sourceSets.test { kotlin.srcDir(rootProject.file("../../test-fixtures/kotlin")) }
     jvmToolchain(21)
     compilerOptions { jvmTarget.set(JvmTarget.JVM_11) }
 }

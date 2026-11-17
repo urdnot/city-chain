@@ -4,10 +4,11 @@ import com.example.citygame.domain.language.*
 import com.example.citygame.domain.model.City
 import com.example.citygame.domain.model.GameLanguage
 
-class InMemoryPlayerCitiesLookup(
+class InMemoryPlayerCitiesLookup @JvmOverloads constructor(
     cities: List<City>,
     override val catalogVersion: String,
     override val language: GameLanguage = GameLanguage.Russian,
+    val profile: GameLanguageProfile = GameLanguageProfiles.production.require(language),
 ) : PlayerCitiesLookup {
     private val prepared: List<CatalogName>
     private val byFirstLetter: Map<Char, List<CatalogName>>
@@ -16,14 +17,14 @@ class InMemoryPlayerCitiesLookup(
 
     init {
         require(catalogVersion.isNotBlank()) { "catalogVersion must not be blank" }
-        require(language == GameLanguage.Russian) { "Unsupported catalog language" }
+        require(profile.language == language) { "Catalog profile language mismatch" }
         require(cities.map { it.id }.toSet().size == cities.size) { "Duplicate cityId" }
-        val normalizer = RussianCityNameNormalizer()
-        val rules = RussianCityLetterRules()
+        val normalizer = profile.normalizer
+        val rules = profile.letterRules
         fun key(name: String): String = (normalizer.normalize(name) as? NameNormalizationResult.Success)?.key
             ?: throw IllegalArgumentException("Invalid catalog name: $name")
         prepared = immutableList(cities.flatMap { city ->
-            val names = requireNotNull(city.names[language]) { "Missing $language names for ${city.id}" }
+            val names = city.names[language] ?: return@flatMap emptyList()
             val canonicalKey = key(names.canonicalName)
             (listOf(names.canonicalName) + names.aliases).distinct().map { display ->
                 val first = rules.firstSymbol(display) as? CitySymbolResult.Found

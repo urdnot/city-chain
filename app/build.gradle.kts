@@ -7,6 +7,10 @@ plugins {
 }
 
 android {
+    sourceSets.getByName("androidTest") {
+        kotlin.srcDir(rootProject.file("test-fixtures/kotlin"))
+        assets.srcDir(rootProject.file("test-fixtures/catalog"))
+    }
     namespace = "com.example.citygame"
     compileSdk {
         version = release(36) {
@@ -42,6 +46,8 @@ android {
         }
     }
     testBuildType = if (providers.gradleProperty("stage7Benchmark").orNull == "true") "benchmark" else "debug"
+    // Game-language selection is offline and independent of the device locale.
+    bundle { language { enableSplit = false } }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
@@ -89,7 +95,13 @@ val verifyCatalogAsset by tasks.registering {
         val info = groovy.json.JsonSlurper().parseText(manifest.asFile.readText()) as Map<*, *>
         val bytes = database.asFile.readBytes()
         val sha = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
-        check(info["file"] == database.asFile.name && info["language"] == "ru" &&
+        val languageDeclaration = when ((info["format_version"] as? Number)?.toInt()) {
+            null -> !info.containsKey("format_version") && info["language"] == "ru"
+            2 -> (info["languages"] as? Map<*, *>)?.keys == setOf("ru") &&
+                (info["metadata"] as? Map<*, *>)?.let { it["format_version"] == "2" && it["languages"] == "ru" } == true
+            else -> false
+        }
+        check(info["file"] == database.asFile.name && languageDeclaration &&
             info["sha256"] == sha && (info["size_bytes"] as Number).toLong() == bytes.size.toLong()) {
             "Bundled catalog and manifest disagree; activate a verified release pair."
         }

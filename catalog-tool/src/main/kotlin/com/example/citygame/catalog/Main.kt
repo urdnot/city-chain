@@ -3,6 +3,8 @@ package com.example.citygame.catalog
 import java.io.PrintStream
 import java.nio.file.Path
 import java.time.LocalDate
+import com.example.citygame.domain.language.GameLanguageProfiles
+import com.example.citygame.domain.model.GameLanguage
 import kotlin.system.exitProcess
 
 private const val HELP = """catalog-tool (JVM, local GeoNames TSV)
@@ -10,6 +12,8 @@ build --cities <tsv> --alternate-names <tsv> --country-info <tsv> --country-name
 enrich-countries --input <sqlite> --country-info <tsv> --alternate-names <tsv> --country-names-as-of <YYYY-MM-DD> --catalog-version <id> --output-dir <new-dir>
 recalculate --input <sqlite> --centers <tsv> --model <properties> --catalog-version <new-id> --output-dir <new-dir>
 validate --input <sqlite>
+repack --input <sqlite> --catalog-version <new-id> --output-dir <new-dir>
+For format2 build/recalculate add --languages ru. --profile-config <UTF-8-properties> replaces model/centers/overrides/country-date options and requires --languages.
 Paths are explicit. Existing outputs are never overwritten. --help prints this text.
 """
 
@@ -23,29 +27,63 @@ fun runCli(args: Array<String>, out: PrintStream = System.out, err: PrintStream 
             "enrich-countries" -> setOf("input","country-info","alternate-names","country-names-as-of","catalog-version","output-dir")
             "recalculate" -> setOf("input", "centers", "model", "catalog-version", "output-dir")
             "validate" -> setOf("input")
+            "repack" -> setOf("input","catalog-version","output-dir")
             else -> error("Unknown command: $command. Use --help")
+        }.toMutableSet()
+        if ("--profile-config" in args && command in setOf("build","recalculate")) {
+            required.removeAll(setOf("centers","model","country-names-as-of"))
+            required.addAll(setOf("profile-config","languages"))
         }
         require((args.size - 1) % 2 == 0) { "Each option needs a value" }
         val options = linkedMapOf<String, String>()
         args.drop(1).chunked(2).forEach { pair ->
             require(pair[0].startsWith("--") && !pair[1].startsWith("--")) { "Invalid option/value" }
             val key = pair[0].removePrefix("--")
-            require(key !in options && (key in required || command == "build" && key == "name-overrides")) { "Unknown/duplicate option: $key" }
+            require(key !in options && (key in required || command == "build" && key == "name-overrides" ||
+                command in setOf("build","recalculate") && key in setOf("languages","profile-config"))) { "Unknown/duplicate option: $key" }
             options[key] = pair[1]
         }
         require(options.keys.containsAll(required)) { "Missing options: ${required - options.keys}" }
         fun path(key: String) = Path.of(options.getValue(key))
         val tool = CatalogTool()
+        val selectedProfiles = options["languages"]?.let { selected ->
+            val codes = selected.split(',')
+            require(codes.distinct().size == codes.size && codes.isNotEmpty())
+            val config = options["profile-config"]?.let { file -> java.util.Properties().apply {
+                java.nio.file.Files.newBufferedReader(Path.of(file),Charsets.UTF_8).use(::load)
+            } }
+            if (config != null) require(options.keys.none { it in setOf("model","centers","name-overrides","country-names-as-of") }) { "Do not mix legacy and profile configuration" }
+            fun configured(code: String,key: String): String = requireNotNull(config?.getProperty("$code.$key")) { "Missing $code.$key" }
+            codes.map { code ->
+                val language = requireNotNull(GameLanguage.fromCode(code)) { "Unknown language: $code" }
+                val profile = GameLanguageProfiles.production.require(language)
+                val modelPath = if (config != null) Path.of(configured(code,"model")) else path("model")
+                val centersPath = if (config != null) Path.of(configured(code,"centers")) else path("centers")
+                val overrides = if (config != null) config.getProperty("$code.overrides")?.let(Path::of) else options["name-overrides"]?.let(Path::of)
+                val asOf = if (config != null) LocalDate.parse(configured(code,"countryNamesAsOf"))
+                    else options["country-names-as-of"]?.let(LocalDate::parse) ?: CatalogDatabase.connect(path("input"),true).use { c ->
+                        val metadata=CatalogDatabase.metadata(c)
+                        val descriptor=com.example.citygame.domain.catalog.CatalogLanguages.read(metadata).single { it.language == language }
+                        LocalDate.parse(descriptor.metadata.getValue("country_names_as_of"))
+                    }
+                val algorithm = config?.getProperty("$code.algorithmVersion") ?: ALGORITHM_VERSION
+                ImportLanguageProfile(profile,ModelSnapshot.load(modelPath,centersPath,algorithm),overrides,asOf)
+            }
+        }
         val result = when (command) {
-            "build" -> tool.build(path("cities"), path("alternate-names"), path("centers"), path("model"), options["name-overrides"]?.let(Path::of), options.getValue("catalog-version"), path("output-dir"),path("country-info"),LocalDate.parse(options.getValue("country-names-as-of"))).toString()
+            "repack" -> MultilanguageCatalogTool().repack(path("input"),options.getValue("catalog-version"),path("output-dir")).toString()
+            "build" -> if (selectedProfiles != null) MultilanguageCatalogTool().build(path("cities"),path("alternate-names"),path("country-info"),selectedProfiles,options.getValue("catalog-version"),path("output-dir")).toString()
+                else tool.build(path("cities"), path("alternate-names"), path("centers"), path("model"), options["name-overrides"]?.let(Path::of), options.getValue("catalog-version"), path("output-dir"),path("country-info"),LocalDate.parse(options.getValue("country-names-as-of"))).toString()
             "enrich-countries" -> tool.enrichCountries(path("input"),path("country-info"),path("alternate-names"),LocalDate.parse(options.getValue("country-names-as-of")),options.getValue("catalog-version"),path("output-dir")).toString()
-            "recalculate" -> tool.recalculate(path("input"), path("centers"), path("model"), options.getValue("catalog-version"), path("output-dir")).toString()
+            "recalculate" -> if (selectedProfiles != null) MultilanguageCatalogTool().recalculate(path("input"),selectedProfiles,options.getValue("catalog-version"),path("output-dir")).toString()
+                else tool.recalculate(path("input"), path("centers"), path("model"), options.getValue("catalog-version"), path("output-dir")).toString()
             else -> "VALID: " + tool.validate(path("input")).getValue("catalog_version")
         }
         if (command == "build") {
             out.println("Каталог для проверки: ${options.getValue("catalog-version")}")
             // Read the adjacent completed coverage report; never infer source coverage from SQLite alone.
-            val coverage = java.nio.file.Files.readAllLines(Path.of(result).parent.resolve(PriorityAudit.COVERAGE))
+            val coverageDirectory = if (selectedProfiles != null) Path.of(result).parent.resolve(selectedProfiles.first().game.language.code) else Path.of(result).parent
+            val coverage = java.nio.file.Files.readAllLines(coverageDirectory.resolve(PriorityAudit.COVERAGE))
                 .drop(1).map { it.split('\t') }
             out.println(listOf("PPLC", "PPLA").joinToString("; ") { code ->
                 val rows = coverage.filter { it[3] == code }

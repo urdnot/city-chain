@@ -81,7 +81,7 @@ class GameCoordinatorTest {
                     }
                 }
             }
-            val engine = GameEngine(InMemoryPlayerCitiesLookup(cities, "fixture"), memory, ai, RandomSource { 0.99999 }, "rules")
+            val engine = GameEngine(InMemoryPlayerCitiesLookup(cities, "fixture"), memory, ai, RandomSource { 0.99999 }, "rules", com.example.citygame.domain.language.GameLanguageProfiles.russian.copy(rulesVersion = "rules"))
             return object : GameRuntime {
                 override val config = SessionConfig(settings.language, settings.difficulty, "rules", "fixture")
                 override fun readGameplay(cityIds: List<String>, cancellation: OperationCancellation) = cityIds.map { id ->
@@ -102,7 +102,7 @@ class GameCoordinatorTest {
         }
     }
     private class Fixture(val test: TestScope, mode: Difficulty = Difficulty.Expert, threshold: Boolean = false,
-        deliver: ((() -> Unit) -> Unit) = { it() }) {
+        deliver: ((() -> Unit) -> Unit) = { it() }, languages: List<GameLanguage> = listOf(GameLanguage.Russian)) {
         val settings = Settings(mode)
         val scores = Scores()
         val worker = ManualWorker()
@@ -110,7 +110,7 @@ class GameCoordinatorTest {
         var id = 0
         val parent = SupervisorJob(test.coroutineContext[Job])
         val coordinator = GameCoordinator(CoroutineScope(test.coroutineContext + parent), settings, scores, factory,
-            worker, { "id-${++id}" }, deliver, StandardTestDispatcher(test.testScheduler))
+            worker, { "id-${++id}" }, deliver, StandardTestDispatcher(test.testScheduler), languages)
         val state get() = coordinator.state.value
         fun control() = test.testScheduler.runCurrent()
         fun pump() {
@@ -124,6 +124,23 @@ class GameCoordinatorTest {
         fun start() { control(); coordinator.start(state.menuContext); pump() }
         fun submit(text: String) { coordinator.changeDraft(text); control(); coordinator.submit(state.inputContext!!); pump() }
         fun close() { coordinator.close(); pump(); parent.cancel() }
+    }
+
+    @Test fun lateLanguageSelectorEventCannotChangeLiveSessionOrWritePreferences() = runTest {
+        val f=Fixture(this,languages=listOf(GameLanguage.Russian,GameLanguage.English))
+        try {
+            f.start()
+            val session=f.state.session
+            val selected=f.state.selectedSettings
+            f.coordinator.changeLanguage(1,f.state.menuContext);f.pump()
+            assertSame(session,f.state.session);assertEquals(selected,f.state.selectedSettings)
+            assertEquals(SettingsChange.Idle,f.state.settingsChange)
+            assertEquals(GameLanguage.Russian,f.settings.read().language)
+            f.coordinator.requestExit(ExitTarget.Menu);f.pump()
+            f.coordinator.changeLanguage(1,f.state.menuContext);f.pump()
+            assertEquals(GameLanguage.Russian,f.state.session!!.config.language)
+            assertEquals(selected,f.state.selectedSettings)
+        } finally { f.close() }
     }
 
     private fun Fixture.reach(kind: CompletionKind, target: ExitTarget = ExitTarget.Menu) {

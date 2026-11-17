@@ -1,5 +1,9 @@
 package com.example.citygame.ui.menu
 
+import com.example.citygame.R
+import com.example.citygame.ui.localization.GameStrings
+import com.example.citygame.ui.localization.gameStrings
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.border
@@ -33,7 +37,7 @@ import com.example.citygame.ui.components.CitiesTopAppBar
 import com.example.citygame.ui.components.shortenWithDots
 
 internal enum class MenuRetry { ReadSettings, WriteSettings, Start }
-internal data class MenuNotice(val text: String, val retry: MenuRetry? = null, val retryLabel: String = "Повторить", val retryEnabled: Boolean = true)
+internal data class MenuNotice(val text: String, val retry: MenuRetry? = null, val retryLabel: String? = null, val retryEnabled: Boolean = true)
 
 /** Presentation only. The production adapter and debug host own state. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -52,13 +56,18 @@ internal fun MainMenuContent(
     onRetry: (MenuRetry) -> Unit,
     modifier: Modifier = Modifier,
     notices: List<MenuNotice> = emptyList(),
-    languageDisplay: String = "Русский",
+    languageDisplay: String? = null,
+    canPreviousLanguage: Boolean = false,
+    canNextLanguage: Boolean = false,
+    onPreviousLanguage: () -> Unit = {},
+    onNextLanguage: () -> Unit = {},
 ) {
+    val strings = gameStrings()
     val horizontalSelectors = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     Scaffold(
         modifier = modifier.fillMaxSize().safeDrawingPadding(),
         containerColor = MaterialTheme.colorScheme.background,
-        topBar = { CitiesTopAppBar("Города", onClose) },
+        topBar = { CitiesTopAppBar(strings.text(R.string.game_title), onClose) },
     ) { padding ->
         BoxWithConstraints(Modifier.fillMaxSize().padding(padding)) {
             val availableHeight = maxHeight
@@ -68,15 +77,15 @@ internal fun MainMenuContent(
                     .heightIn(min = availableHeight).padding(horizontal = MenuDimensions.horizontalPadding),
                 content = {
                     Column {
-                        MenuAction("Старт", canStart, true, onStart, Modifier.testTag("menu-start"))
+                        MenuAction(strings.text(R.string.start), canStart, true, onStart, Modifier.testTag("menu-start"))
                         Spacer(Modifier.height(MenuDimensions.gap))
                         val difficultySelector: @Composable (Modifier) -> Unit = { selectorModifier ->
-                            MenuArrowSelector("Сложность", difficulty, canPrevious, canNext, onPrevious, onNext,
-                                "Предыдущая сложность", "Следующая сложность", selectorModifier.testTag("menu-difficulty"), horizontalSelectors)
+                            MenuArrowSelector(strings.text(R.string.difficulty), difficulty, canPrevious, canNext, onPrevious, onNext,
+                                strings.text(R.string.previous_difficulty), strings.text(R.string.next_difficulty), selectorModifier.testTag("menu-difficulty"), horizontalSelectors)
                         }
                         val languageSelector: @Composable (Modifier) -> Unit = { selectorModifier ->
-                            MenuArrowSelector("Язык", languageDisplay, false, false, {}, {},
-                                "Предыдущий язык", "Следующий язык", selectorModifier.testTag("menu-language"), horizontalSelectors)
+                            MenuArrowSelector(strings.text(R.string.language), languageDisplay ?: strings.text(R.string.language_russian), canPreviousLanguage, canNextLanguage, onPreviousLanguage, onNextLanguage,
+                                strings.text(R.string.previous_language), strings.text(R.string.next_language), selectorModifier.testTag("menu-language"), horizontalSelectors)
                         }
                         if (horizontalSelectors) {
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(MenuDimensions.gap)) {
@@ -89,7 +98,7 @@ internal fun MainMenuContent(
                             languageSelector(Modifier)
                         }
                         Spacer(Modifier.height(MenuDimensions.scoresGap))
-                        MenuAction("Рекорды", canOpenScores, false, onScores, Modifier.testTag("menu-scores"))
+                        MenuAction(strings.text(R.string.scores), canOpenScores, false, onScores, Modifier.testTag("menu-scores"))
                     }
                     Column {
                         notices.forEach { notice ->
@@ -98,7 +107,7 @@ internal fun MainMenuContent(
                                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
                             notice.retry?.let { retry ->
                                 TextButton(onClick = { onRetry(retry) }, enabled = notice.retryEnabled, modifier = Modifier.heightIn(min = 48.dp)) {
-                                    Text(notice.retryLabel)
+                                    Text(notice.retryLabel ?: strings.text(R.string.retry))
                                 }
                             }
                         }

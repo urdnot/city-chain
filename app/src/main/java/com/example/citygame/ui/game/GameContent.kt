@@ -1,5 +1,9 @@
 package com.example.citygame.ui.game
 
+import com.example.citygame.R
+import com.example.citygame.ui.localization.GameStrings
+import com.example.citygame.ui.localization.gameStrings
+
 import android.content.res.Configuration
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -80,11 +84,12 @@ internal fun GameContent(
     resizeViewportPx: Int? = null,
     motionOverride: ImeMotion? = null,
 ) {
+    val strings = gameStrings()
     MenuDesignTheme {
         val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
         val density = LocalDensity.current
         var inputFrameHeight by remember { mutableStateOf(56.dp) }
-        val inputLabel = state.requiredLetter?.let { "Город на '$it'" } ?: "Название города"
+        val inputLabel = state.requiredLetter?.let { strings.text(R.string.city_on_letter, it) } ?: strings.text(R.string.city_name)
         val inputLabelStyle = MaterialTheme.typography.labelMedium
         val labelMeasurer = rememberTextMeasurer()
         val labelHeight = remember(inputLabel, inputLabelStyle, density) {
@@ -110,14 +115,14 @@ internal fun GameContent(
         fun retainFocus() { if (ime) focus.requestFocus() }
         fun submit() { if (state.canSubmit) { retainFocus(); onSubmit() } }
         Column(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).safeDrawingPadding().imePadding()) {
-            CitiesTopAppBar("Города", onClose, onBack = onBack)
+            CitiesTopAppBar(strings.text(R.string.game_title), onClose, onBack = onBack)
             BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().testTag("game-viewport")) {
                 val viewport = resizeViewportPx?.coerceIn(1, constraints.maxHeight) ?: constraints.maxHeight
                 val sections: @Composable () -> Unit = {
                         PositionedCityHistory(state.sessionId, state.history, onHistoryFrame)
                         Box(Modifier.fillMaxWidth()) {
                             Text(state.score.toString(), Modifier.fillMaxWidth().testTag("game-score").semantics {
-                                contentDescription = "Очки: ${state.score}"
+                                contentDescription = strings.text(R.string.score_description, state.score.toString())
                             }, style = MaterialTheme.typography.headlineSmall.copy(fontSize = 44.8.sp, lineHeight = 56.sp), textAlign = TextAlign.Center)
                         }
                         Column(Modifier.fillMaxWidth().testTag("game-feedback"), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -125,16 +130,16 @@ internal fun GameContent(
                             if (state.statusMessage.isNotEmpty()) Text(state.statusMessage, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = messageStyle,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
                             if (state.hint != null) {
-                                Text("Может это '${state.hint}'?", Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("game-hint")
+                                Text(strings.text(R.string.city_hint, state.hint), Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("game-hint")
                                     .semantics { liveRegion = LiveRegionMode.Polite }
-                                    .clickable(enabled = state.canEdit, onClickLabel = "Подставить город") { retainFocus(); onHint() }
+                                    .clickable(enabled = state.canEdit, onClickLabel = strings.text(R.string.apply_hint)) { retainFocus(); onHint() }
                                     .padding(vertical = 9.6.dp), style = messageStyle, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
                             } else {
                                 Text(state.message, Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("game-message")
                                     .semantics { liveRegion = LiveRegionMode.Polite }
                                     .padding(vertical = 9.6.dp), style = messageStyle, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
                             }
-                            if (state.showRetry || state.canRetry) TextButton(onClick = onRetry, enabled = state.canRetry, modifier = Modifier.heightIn(min = 48.dp)) { Text("Повторить действие") }
+                            if (state.showRetry || state.canRetry) TextButton(onClick = onRetry, enabled = state.canRetry, modifier = Modifier.heightIn(min = 48.dp)) { Text(strings.text(R.string.retry_action)) }
                         }
                         Row(Modifier.fillMaxWidth().testTag("game-input-row"), horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalAlignment = Alignment.Top) {
@@ -149,7 +154,7 @@ internal fun GameContent(
                                 }.focusRequester(focus).onFocusChanged { inputFocused = it.isFocused }
                                     .testTag("city-input").semantics {
                                         contentDescription = inputLabel
-                                        stateDescription = if (state.canEdit) "Ввод города" else "Ввод города недоступен"
+                                        stateDescription = if (state.canEdit) strings.text(R.string.editing_city) else strings.text(R.string.editing_city_unavailable)
                                     },
                                 textStyle = MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp, lineHeight = 24.sp),
                                 singleLine = true, shape = RectangleShape,
@@ -157,7 +162,7 @@ internal fun GameContent(
                                     autoCorrectEnabled = false),
                                 keyboardActions = KeyboardActions(onDone = { submit() }),
                                 trailingIcon = { if (state.draft.isNotEmpty()) IconButton(onClick = { if (state.canEdit) { retainFocus(); onDraft("") } }, enabled = state.canEdit,
-                                    modifier = Modifier.size(48.dp).semantics { contentDescription = "Очистить город" }) { Text("×", style = MaterialTheme.typography.headlineSmall) } },
+                                    modifier = Modifier.size(48.dp).semantics { contentDescription = strings.text(R.string.clear_city) }) { Text("×", style = MaterialTheme.typography.headlineSmall) } },
                                 colors = OutlinedTextFieldDefaults.colors(unfocusedBorderColor = MaterialTheme.colorScheme.outline))
                               // A fixed caption masks only its section of the outline. It never
                               // changes position/colour with focus, text or IME; the editor owns its accessible name.
@@ -169,7 +174,7 @@ internal fun GameContent(
                           }
                           Box(Modifier.padding(top = labelHalfHeight)) {
                             FilledIconButton(onClick = { submit() }, enabled = state.canSubmit, shape = RectangleShape,
-                                modifier = Modifier.size(inputFrameHeight).testTag("city-submit").semantics { contentDescription = "Подтвердить город" }) {
+                                modifier = Modifier.size(inputFrameHeight).testTag("city-submit").semantics { contentDescription = strings.text(R.string.submit_city) }) {
                                 val color = if (state.canSubmit) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface.copy(alpha = .38f)
                                 Canvas(Modifier.size(20.dp)) {
                                     drawPath(Path().apply { moveTo(size.width * .2f, 0f); lineTo(size.width, size.height / 2); lineTo(size.width * .2f, size.height); close() }, color)

@@ -1,7 +1,8 @@
 package com.example.citygame.domain.catalog
 
 import com.example.citygame.domain.language.CitySymbolResult
-import com.example.citygame.domain.language.RussianCityLetterRules
+import com.example.citygame.domain.language.GameLanguageProfile
+import com.example.citygame.domain.language.GameLanguageProfiles
 import com.example.citygame.domain.model.GameLanguage
 
 /** Reference catalog snapshot; indicators are supplied, not derived from geographic data. */
@@ -9,6 +10,7 @@ class InMemoryAICitiesStore(
     candidates: List<AICandidate>,
     override val catalogVersion: String,
     override val language: GameLanguage = GameLanguage.Russian,
+    val profile: GameLanguageProfile = GameLanguageProfiles.production.require(language),
 ) : AICitiesStore, CityGameplayLookup {
     private data class Prepared(val candidate: AICandidate, val firstLetter: Char)
     private val prepared: List<Prepared>
@@ -16,8 +18,8 @@ class InMemoryAICitiesStore(
 
     init {
         require(catalogVersion.isNotBlank()) { "catalogVersion must not be blank" }
-        require(language == GameLanguage.Russian) { "Unsupported catalog language" }
-        val rules = RussianCityLetterRules()
+        require(profile.language == language) { "Catalog profile language mismatch" }
+        val rules = profile.letterRules
         val ids = HashSet<String>()
         prepared = candidates.map { candidate ->
             require(candidate.data.language == language) { "Candidate language must match catalog" }

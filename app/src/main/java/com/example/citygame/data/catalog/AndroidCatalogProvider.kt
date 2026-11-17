@@ -21,13 +21,20 @@ class CatalogBusyException : IllegalStateException("Catalog has active readers")
 class AndroidCatalogProvider internal constructor(private val installer: CatalogInstaller) {
     constructor(context: Context) : this(CatalogInstaller(File(context.applicationContext.noBackupFilesDir, "catalog"), BundledCatalogSource(context)))
     private val lock = ReentrantLock()
-    private var cached: AndroidCatalogBundle? = null
+    private data class ViewKey(val sha: String, val language: GameLanguage, val rules: String, val normalization: String)
+    private val cached = mutableMapOf<ViewKey, AndroidCatalogBundle>()
 
-    fun getOrOpen(signal: CancellationSignal? = null): AndroidCatalogBundle {
+    fun getOrOpen(signal: CancellationSignal? = null): AndroidCatalogBundle = getOrOpen(GameLanguage.Russian, signal)
+
+    fun getOrOpen(language: GameLanguage, signal: CancellationSignal? = null): AndroidCatalogBundle {
         checkWorker()
         return lock.cancellable(signal) {
-            cached?.takeUnless { it.isClosed } ?: installer.install(signal).let { installed ->
-                try { AndroidCatalogBundle(installed).also { cached = it } }
+            val manifest = installer.manifest()
+            val descriptor = requireNotNull(manifest.descriptors.find { it.language == language }) { "Language not in catalog: ${language.code}" }
+            installer.profiles.require(language,descriptor.rulesVersion,descriptor.normalizationVersion)
+            val key = ViewKey(manifest.sha256,language,descriptor.rulesVersion,descriptor.normalizationVersion)
+            cached[key]?.takeUnless { it.isClosed } ?: installer.install(signal,language).let { installed ->
+                try { AndroidCatalogBundle(installed).also { cached[key] = it } }
                 catch (failure: Throwable) { installed.database.close(); throw failure }
             }
         }
@@ -51,7 +58,8 @@ class AndroidCatalogBundle internal constructor(
     internal val databaseFile get() = installed.file
     val preparationTimingsNanos: Map<String, Long> get() = installed.timings
     val catalogVersion: String get() = snapshot.metadata.getValue("catalog_version")
-    val rulesVersion: String get() = snapshot.metadata.getValue("letter_rules_version")
+    val rulesVersion: String get() = snapshot.lookup.profile.rulesVersion
+    val language: GameLanguage get() = snapshot.lookup.language
     val catalogSha256: String get() = installed.manifest.sha256
     val playerLookup: PlayerCitiesLookup = AndroidPlayerCitiesLookup(this)
     val gameplayLookup: CityGameplayLookup = AndroidCityGameplayLookup(this)
@@ -85,10 +93,10 @@ class AndroidCatalogBundle internal constructor(
     }
 
     fun newEngine(random: RandomSource = KotlinRandomSource()): GameEngine = read {
-        GameEngine(playerLookup, gameplayLookup, aiStore, random, rulesVersion)
+        GameEngine(playerLookup, gameplayLookup, aiStore, random, rulesVersion, languageProfile = snapshot.lookup.profile)
     }
     fun sessionConfig(difficulty: Difficulty): SessionConfig = read {
-        SessionConfig(GameLanguage.Russian, difficulty, rulesVersion, catalogVersion, PlayerScoreCalculator.VERSION)
+        SessionConfig(language, difficulty, rulesVersion, catalogVersion, PlayerScoreCalculator.VERSION)
     }
 
     /** No cancellation check after core commit: Applied must remain Applied. */
@@ -107,7 +115,7 @@ class AndroidCatalogBundle internal constructor(
 }
 
 class AndroidPlayerCitiesLookup internal constructor(private val owner: AndroidCatalogBundle) : PlayerCitiesLookup {
-    override val language = GameLanguage.Russian
+    override val language get() = owner.language
     override val catalogVersion get() = owner.catalogVersion
     override fun findExact(normalizedKey: String): List<CityNameMatch> = owner.read { owner.snapshot.lookup.findExact(normalizedKey) }
     override fun findSimilar(normalizedKey: String, maxDistance: Int, requiredFirstLetter: Char?): List<CityNameMatch> = owner.read { owner.snapshot.lookup.findSimilar(normalizedKey, maxDistance, requiredFirstLetter) }
@@ -115,16 +123,16 @@ class AndroidPlayerCitiesLookup internal constructor(private val owner: AndroidC
 }
 
 class AndroidCityGameplayLookup internal constructor(private val owner: AndroidCatalogBundle) : CityGameplayLookup {
-    override val language = GameLanguage.Russian
+    override val language get() = owner.language
     override val catalogVersion get() = owner.catalogVersion
     override fun find(cityId: String): CityGameplayData? = owner.read { owner.snapshot.gameplay[cityId] }
 }
 
 class SQLiteAICitiesStore internal constructor(private val owner: AndroidCatalogBundle) : AICitiesStore {
-    override val language = GameLanguage.Russian
+    override val language get() = owner.language
     override val catalogVersion get() = owner.catalogVersion
     override fun visitCandidates(query: AICandidateQuery, consume: (AICandidate) -> Unit) = owner.read {
-        val (sql, args) = statement(query)
+        val (sql, args) = statement(query,language)
         owner.query(sql, args).use { rows ->
             while (rows.moveToNext()) {
                 owner.poll()
@@ -140,10 +148,10 @@ class SQLiteAICitiesStore internal constructor(private val owner: AndroidCatalog
     }
 
     internal companion object {
-        fun statement(query: AICandidateQuery): Pair<String, Array<String>> {
+        fun statement(query: AICandidateQuery, language: GameLanguage = GameLanguage.Russian): Pair<String, Array<String>> {
             val base = "SELECT cityId,displayName,difficulty,familiarityRank FROM city_names WHERE language=? AND isCanonical=1"
-            return if (query.requiredFirstLetter == null) "$base AND difficulty<=?" to arrayOf("ru", query.maxCityDifficulty.toString())
-            else "$base AND firstLetter=? AND difficulty<=?" to arrayOf("ru", query.requiredFirstLetter.toString(), query.maxCityDifficulty.toString())
+            return if (query.requiredFirstLetter == null) "$base AND difficulty<=?" to arrayOf(language.code, query.maxCityDifficulty.toString())
+            else "$base AND firstLetter=? AND difficulty<=?" to arrayOf(language.code, query.requiredFirstLetter.toString(), query.maxCityDifficulty.toString())
         }
     }
 }

@@ -11,6 +11,7 @@ enum class ExitTarget { Menu, CloseApp }
 data class ExitRequest(val target: ExitTarget, val ready: Boolean = false)
 enum class CompletionKind { Exit, LevelWin, FullWin }
 enum class CompletionPhase { Ready, Saving, SaveFailed, Finalizing, FinalizeFailed }
+enum class CompletionError { Finalize, Save, InvalidName, Dispose, SaveRetry, FinalizeRetry }
 data class CompletionState(
     val id: String,
     val kind: CompletionKind,
@@ -19,7 +20,7 @@ data class CompletionState(
     val name: String = "",
     val phase: CompletionPhase = CompletionPhase.Ready,
     val recordSaved: Boolean = false,
-    val error: String? = null,
+    val error: CompletionError? = null,
 ) {
     val canDecide get() = phase == CompletionPhase.Ready || phase == CompletionPhase.SaveFailed
 }
@@ -43,6 +44,7 @@ sealed interface SettingsChange {
 }
 
 data class AppSessionState(
+    val availableLanguages: List<GameLanguage> = com.example.citygame.domain.language.GameLanguageProfiles.production.languages,
     val route: SessionRoute = SessionRoute.Menu,
     val settings: SourceState<LastGameSettings> = SourceState.Loading,
     val selectedSettings: LastGameSettings? = (settings as? SourceState.Ready)?.value,
@@ -72,6 +74,8 @@ data class AppSessionState(
     val displayedSettings get() = selectedSettings
     val canPreviousDifficulty get() = canChangeDifficulty && displayedSettings?.difficulty != Difficulty.Easy
     val canNextDifficulty get() = canChangeDifficulty && displayedSettings?.difficulty != Difficulty.Expert
+    val canPreviousLanguage get() = canStart && availableLanguages.indexOf(displayedSettings?.language) > 0
+    val canNextLanguage get() = canStart && availableLanguages.indexOf(displayedSettings?.language) in 0 until availableLanguages.lastIndex
     private val available get() = operation == OperationPhase.Idle && exitRequest == null && completion == null
     val canEdit get() = completion == null && exitRequest == null && (available || game.step == GameStep.CancellingChoice) &&
         (session?.status == GameStatus.HumanTurn || session?.status == GameStatus.AwaitingChoice)

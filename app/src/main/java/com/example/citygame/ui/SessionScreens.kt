@@ -1,5 +1,9 @@
 package com.example.citygame.ui
 
+import com.example.citygame.R
+import com.example.citygame.ui.localization.GameStrings
+import com.example.citygame.ui.localization.gameStrings
+
 import android.content.res.Configuration
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.activity.compose.BackHandler
@@ -8,6 +12,12 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.CompositionLocalProvider
+import com.example.citygame.ui.localization.LocalGameLanguage
+import com.example.citygame.ui.localization.LocalGamePresentation
+import com.example.citygame.ui.localization.GamePresentationRegistry
+import com.example.citygame.ui.localization.GamePresentationProfiles
+import com.example.citygame.domain.model.GameLanguage
 import com.example.citygame.data.settings.ImeLayoutCachePort
 import com.example.citygame.data.settings.MemoryImeLayoutCache
 import com.example.citygame.ui.game.StableImeController
@@ -24,19 +34,16 @@ import com.example.citygame.ui.completion.CompletionImeObserver
 import com.example.citygame.ui.scores.HighScoresContent
 import com.example.citygame.ui.scores.HighScoresUiState
 
-fun Difficulty.label(): String = when (this) {
-    Difficulty.Easy -> "Легкая"
-    Difficulty.Medium -> "Средняя"
-    Difficulty.Hard -> "Сложная"
-    Difficulty.Expert -> "Эксперт"
-}
+@Composable
+fun Difficulty.label(): String = gameStrings().difficulty(this)
 
 @Composable
 internal fun ScreenBar(title: String, onClose: () -> Unit, onBack: (() -> Unit)? = null) {
+    val strings = gameStrings()
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        if (onBack != null) TextButton(onClick = onBack, modifier = Modifier.semantics { contentDescription = "В главное меню" }) { Text("←") }
+        if (onBack != null) TextButton(onClick = onBack, modifier = Modifier.semantics { contentDescription = strings.text(R.string.back_menu) }) { Text("←") }
         Text(title, modifier = Modifier.weight(1f).padding(16.dp))
-        TextButton(onClick = onClose, modifier = Modifier.semantics { contentDescription = "Закрыть приложение" }) { Text("×") }
+        TextButton(onClick = onClose, modifier = Modifier.semantics { contentDescription = strings.text(R.string.close_app) }) { Text("×") }
     }
 }
 
@@ -46,24 +53,26 @@ fun MenuScreen(
     onStart: () -> Unit, onScores: () -> Unit, onClose: () -> Unit,
     onPrevious: () -> Unit, onNext: () -> Unit, onRetrySettings: () -> Unit,
     onRetryStart: () -> Unit,
+    onPreviousLanguage: () -> Unit = {}, onNextLanguage: () -> Unit = {},
 ) {
+    val strings = gameStrings()
     val notices = buildList {
         when (state.settings) {
-            SourceState.Loading -> add(MenuNotice("Загрузка настроек…"))
-            is SourceState.Error -> add(MenuNotice("Не удалось прочитать настройки", MenuRetry.ReadSettings, "Повторить чтение настроек"))
+            SourceState.Loading -> add(MenuNotice(strings.text(R.string.loading_settings)))
+            is SourceState.Error -> add(MenuNotice(strings.text(R.string.read_settings_failed), MenuRetry.ReadSettings, strings.text(R.string.retry_settings)))
             is SourceState.Ready -> Unit
         }
         when (state.operation) {
-            OperationPhase.Starting -> add(MenuNotice("Запуск игры…"))
+            OperationPhase.Starting -> add(MenuNotice(strings.text(R.string.starting_game)))
             OperationPhase.Failed, OperationPhase.Cancelled -> add(MenuNotice(
-                if (state.operation == OperationPhase.Cancelled) "Запуск прерван" else "Не удалось запустить игру",
-                MenuRetry.Start, "Повторить запуск", retryEnabled = state.operationId != null))
+                if (state.operation == OperationPhase.Cancelled) strings.text(R.string.start_cancelled) else strings.text(R.string.start_failed),
+                MenuRetry.Start, strings.text(R.string.retry_start), retryEnabled = state.operationId != null))
             else -> Unit
         }
     }
     MenuDesignTheme {
         MainMenuContent(
-            difficulty = state.displayedSettings?.difficulty?.label() ?: "Сложность недоступна",
+            difficulty = state.displayedSettings?.difficulty?.label() ?: strings.text(R.string.difficulty_unavailable),
             canPrevious = state.canPreviousDifficulty, canNext = state.canNextDifficulty,
             canStart = state.canStart, canOpenScores = state.canOpenScores,
             onPrevious = onPrevious, onNext = onNext, onStart = onStart,
@@ -74,6 +83,9 @@ fun MenuScreen(
                 MenuRetry.Start -> onRetryStart()
             } },
             notices = notices,
+            languageDisplay = strings.text(LocalGamePresentation.current.displayName),
+            canPreviousLanguage = state.canPreviousLanguage, canNextLanguage = state.canNextLanguage,
+            onPreviousLanguage = onPreviousLanguage, onNextLanguage = onNextLanguage,
         )
     }
 }
@@ -96,7 +108,11 @@ fun ScoresBackHandler(state: AppSessionState, onBack: () -> Unit) {
 
 @Composable
 fun AppRoot(state: AppSessionState, coordinator: GameCoordinator, onClose: () -> Unit,
-    imeLayoutCache: ImeLayoutCachePort? = null) {
+    imeLayoutCache: ImeLayoutCachePort? = null,
+    presentations: GamePresentationRegistry = GamePresentationProfiles.production) {
+    val language = state.session?.config?.language ?: state.displayedSettings?.language ?: GameLanguage.Russian
+    CompositionLocalProvider(LocalGameLanguage provides language,
+        LocalGamePresentation provides presentations.require(language)) {
     val completionIme = remember { CompletionImeMonitor() }
     Box(Modifier.fillMaxSize()) {
         CompletionImeObserver(completionIme, Modifier.matchParentSize())
@@ -108,6 +124,8 @@ fun AppRoot(state: AppSessionState, coordinator: GameCoordinator, onClose: () ->
             SessionRoute.Menu -> MenuScreen(state,
                 onStart = { coordinator.start(state.menuContext) }, onScores = { coordinator.openScores(state.menuContext) }, onClose = onClose,
                 onPrevious = { coordinator.changeDifficulty(-1, state.menuContext) }, onNext = { coordinator.changeDifficulty(1, state.menuContext) },
+                onPreviousLanguage = { coordinator.changeLanguage(-1, state.menuContext) },
+                onNextLanguage = { coordinator.changeLanguage(1, state.menuContext) },
                 onRetrySettings = coordinator::retrySettings,
                 onRetryStart = { state.operationId?.let(coordinator::retryOperation) })
             SessionRoute.Scores -> HighScoresScreen(state, { coordinator.backToMenu(state.menuContext) }, onClose, coordinator::retryScores)
@@ -119,5 +137,6 @@ fun AppRoot(state: AppSessionState, coordinator: GameCoordinator, onClose: () ->
             { coordinator.changeRecordName(modal.id, it) }, { coordinator.confirmCompletion(modal.id) },
             { coordinator.dismissCompletion(modal.id) }, { coordinator.retryCompletion(modal.id) },
             { coordinator.exitAfterCompletionFailure(modal.id) }, completionIme) }
+    }
     }
 }

@@ -4,20 +4,22 @@ import com.example.citygame.domain.search.*
 import java.io.PrintStream
 import java.nio.file.Path
 import java.util.Locale
+import com.example.citygame.domain.model.GameLanguage
 import kotlin.system.exitProcess
 
-data class Options(val db: Path, val seed: Long = 42, val warmup: Int = 5, val iterations: Int = 20) {
+data class Options(val db: Path, val seed: Long = 42, val warmup: Int = 5, val iterations: Int = 20, val language: GameLanguage = GameLanguage.Russian) {
     init { require(warmup >= 0 && iterations >= 1) { "warmup must be >=0; iterations must be >=1" } }
     companion object {
         fun parse(args: Array<String>, root: Path): Options {
             require(args.size % 2 == 0) { "Options require values; use --help" }
             val options = mutableMapOf<String,String>()
             args.toList().chunked(2).forEach { (key,value) ->
-                require(key in setOf("--db","--seed","--warmup","--iterations") && key !in options) { "Unknown/duplicate option: $key" }
+                require(key in setOf("--db","--seed","--warmup","--iterations","--language") && key !in options) { "Unknown/duplicate option: $key" }
                 options[key] = value
             }
             return Options(root.resolve(options["--db"] ?: "app/src/main/assets/catalog/cities-ru.sqlite").normalize(),
-                options["--seed"]?.toLong() ?: 42, options["--warmup"]?.toInt() ?: 5, options["--iterations"]?.toInt() ?: 20)
+                options["--seed"]?.toLong() ?: 42, options["--warmup"]?.toInt() ?: 5, options["--iterations"]?.toInt() ?: 20,
+                options["--language"]?.let { requireNotNull(GameLanguage.fromCode(it)) { "Unknown language: $it" } } ?: GameLanguage.Russian)
         }
     }
 }
@@ -56,17 +58,17 @@ fun printMeasurements(result: RunResult, out: PrintStream) {
 
 fun runCli(args: Array<String>, root: Path, out: PrintStream = System.out, err: PrintStream = System.err): Int {
     if (args.contentEquals(arrayOf("--help"))) {
-        out.println("City search benchmark: --db <sqlite> --seed <Long> --warmup <Int> --iterations <Int>")
+        out.println("City search benchmark: --db <sqlite> --seed <Long> --warmup <Int> --iterations <Int> --language <ru>")
         out.println("Defaults: app/src/main/assets/catalog/cities-ru.sqlite; seed=42; warmup=5; iterations=20. 20 cities per difficulty (1..4).")
         return 0
     }
     return try {
         val options = Options.parse(args,root.toAbsolutePath())
         val startDb = System.nanoTime()
-        val catalog = loadCatalog(options.db)
+        val catalog = loadCatalog(options.db,options.language)
         val dbNs = System.nanoTime()-startDb
         val startLookup = System.nanoTime()
-        val lookup = InMemoryPlayerCitiesLookup(catalog.cities.map { it.city },catalog.version)
+        val lookup = InMemoryPlayerCitiesLookup(catalog.cities.map { it.city },catalog.version,options.language,catalog.profile)
         val resolver = CityNameResolver(lookup)
         val lookupNs = System.nanoTime()-startLookup
         val initialHash = fileHash(options.db)

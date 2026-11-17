@@ -6,6 +6,8 @@ import com.example.citygame.domain.catalog.CityGameplayData
 import com.example.citygame.domain.model.*
 import com.example.citygame.domain.search.InMemoryPlayerCitiesLookup
 import java.util.Collections
+import com.example.citygame.domain.language.*
+import com.example.citygame.domain.catalog.CatalogLanguages
 
 internal class CatalogSnapshot private constructor(
     val cities: Map<String, City>,
@@ -14,12 +16,16 @@ internal class CatalogSnapshot private constructor(
     val metadata: Map<String, String>,
 ) {
     companion object {
-        fun prepare(db: SQLiteDatabase, manifest: CatalogManifest, signal: CancellationSignal?): CatalogSnapshot {
+        fun prepare(db: SQLiteDatabase, manifest: CatalogManifest, signal: CancellationSignal?,
+            profile: GameLanguageProfile = GameLanguageProfiles.russian): CatalogSnapshot {
             checkWorker()
+            val language = profile.language
+            val descriptor = requireNotNull(manifest.descriptors.find { it.language == language }) { "Language not in catalog" }
+            require(profile.rulesVersion == descriptor.rulesVersion && profile.normalizationVersion == descriptor.normalizationVersion)
             return cancelling(signal) {
                 // Prepare once, not once per city/name or during history rendering.
                 val countries = LinkedHashMap<String, MutableMap<String, String>>()
-                CatalogCompatibility.query(db, "SELECT countryCode,languageCode,name FROM country_names ORDER BY countryCode,languageCode", signal).use { rows ->
+                CatalogCompatibility.query(db, "SELECT countryCode,languageCode,name FROM country_names WHERE languageCode IN (?, 'en') ORDER BY countryCode,languageCode", signal, arrayOf(language.code)).use { rows ->
                     while (rows.moveToNext()) {
                         checkCancellation(signal)
                         countries.getOrPut(rows.getString(0)) { LinkedHashMap() }[rows.getString(1)] = rows.getString(2)
@@ -28,12 +34,12 @@ internal class CatalogSnapshot private constructor(
                 data class Name(val display: String, val key: String, val first: String, val last: String,
                     val start: Int, val end: Int, val canonical: Boolean, val difficulty: Int, val rank: Double)
                 val names = LinkedHashMap<String, MutableList<Name>>()
-                CatalogCompatibility.query(db, "SELECT * FROM city_names ORDER BY nameId", signal).use { rows ->
+                CatalogCompatibility.query(db, "SELECT * FROM city_names WHERE language=? ORDER BY nameId", signal, arrayOf(language.code)).use { rows ->
                     fun text(name: String) = rows.getString(rows.getColumnIndexOrThrow(name))
                     fun int(name: String) = rows.getInt(rows.getColumnIndexOrThrow(name))
                     while (rows.moveToNext()) {
                         checkCancellation(signal)
-                        require(rows.getLong(rows.getColumnIndexOrThrow("nameId")) > 0 && text("language") == "ru")
+                        require(rows.getLong(rows.getColumnIndexOrThrow("nameId")) > 0 && text("language") == language.code)
                         val cityId = rows.getLong(rows.getColumnIndexOrThrow("cityId"))
                         require(cityId > 0 && int("isCanonical") in 0..1)
                         val rankIndex = rows.getColumnIndexOrThrow("familiarityRank")
@@ -46,7 +52,7 @@ internal class CatalogSnapshot private constructor(
                 }
                 val cities = LinkedHashMap<String, City>()
                 val data = LinkedHashMap<String, CityGameplayData>()
-                CatalogCompatibility.query(db, "SELECT * FROM cities ORDER BY id", signal).use { rows ->
+                CatalogCompatibility.query(db, "SELECT * FROM cities WHERE id IN (SELECT cityId FROM city_names WHERE language=?) ORDER BY id", signal, arrayOf(language.code)).use { rows ->
                     while (rows.moveToNext()) {
                         checkCancellation(signal)
                         val numericId = rows.getLong(rows.getColumnIndexOrThrow("id"))
@@ -60,15 +66,16 @@ internal class CatalogSnapshot private constructor(
                         val population = rows.getLong(rows.getColumnIndexOrThrow("population"))
                         require(country.matches(Regex("[A-Z]{2}")) && population > 0)
                         require(rows.getString(rows.getColumnIndexOrThrow("featureCode")).isNotBlank())
-                        cities[id] = City(id, mapOf(GameLanguage.Russian to CityNames(canonical.display, cityNames.filterNot { it.canonical }.map { it.display })),
+                        cities[id] = City(id, mapOf(language to CityNames(canonical.display, cityNames.filterNot { it.canonical }.map { it.display })),
                             countryCode = country, population = population, location = GeoPoint(rows.getDouble(rows.getColumnIndexOrThrow("latitude")),
                                 rows.getDouble(rows.getColumnIndexOrThrow("longitude"))), countryNames = countries[country].orEmpty())
-                        data[id] = CityGameplayData(id, GameLanguage.Russian, canonical.difficulty, canonical.rank)
+                        data[id] = CityGameplayData(id, language, canonical.difficulty, canonical.rank)
                     }
                 }
-                require(cities.size == manifest.cities && names.keys == cities.keys)
+                val expectedCities = if (manifest.format2) CatalogLanguages.counts(manifest.metadata,language).cities else manifest.cities.toLong()
+                require(cities.size.toLong() == expectedCities && names.keys == cities.keys)
                 checkCancellation(signal)
-                val lookup = InMemoryPlayerCitiesLookup(cities.values.toList(), manifest.metadata.getValue("catalog_version"))
+                val lookup = InMemoryPlayerCitiesLookup(cities.values.toList(), manifest.metadata.getValue("catalog_version"), language, profile)
                 checkCancellation(signal)
                 names.forEach { (id, entries) -> entries.forEach { stored ->
                     checkCancellation(signal)

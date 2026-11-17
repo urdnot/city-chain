@@ -25,6 +25,7 @@ class GameCoordinator(
     // Enables deterministic delayed-result delivery, without delaying production work.
     private val deliverResult: ((() -> Unit) -> Unit) = { it() },
     private val saveDispatcher: CoroutineDispatcher = Dispatchers.IO,
+    availableLanguages: List<GameLanguage> = com.example.citygame.domain.language.GameLanguageProfiles.production.languages,
 ) : AutoCloseable {
     private val lifetime = Any()
     private val closed = AtomicBoolean()
@@ -33,9 +34,13 @@ class GameCoordinator(
     private val controlJob = SupervisorJob(scope.coroutineContext[Job])
     private val control = CoroutineScope(scope.coroutineContext + controlJob)
     private val messages = Channel<() -> Unit>(Channel.UNLIMITED)
-    private data class SettingsWrite(val version: Long, val target: LastGameSettings)
+    private data class SettingsWrite(val version: Long, val target: LastGameSettings, val language: Boolean)
+    private var latestWriteLanguage = false
     private val settingsWrites = Channel<SettingsWrite>(Channel.UNLIMITED)
-    private val mutableState = MutableStateFlow(AppSessionState())
+    private val mutableState = MutableStateFlow(AppSessionState(availableLanguages =
+        java.util.Collections.unmodifiableList(ArrayList(availableLanguages.also {
+            require(it.isNotEmpty() && it.distinct().size == it.size && GameLanguage.Russian in it)
+        }))))
     val state: StateFlow<AppSessionState> = mutableState.asStateFlow()
     private var sequence = 0L
     private var settingsAttempt = 0L
@@ -67,7 +72,11 @@ class GameCoordinator(
         control.launch {
             for (intent in settingsWrites) {
                 currentCoroutineContext().ensureActive()
-                val failure = try { settingsRepository.setDifficulty(intent.target.difficulty); null }
+                val failure = try {
+                    if (intent.language) settingsRepository.setLanguage(intent.target.language)
+                    else settingsRepository.setDifficulty(intent.target.difficulty)
+                    null
+                }
                     catch (cancelled: CancellationException) { if (!currentCoroutineContext().isActive) throw cancelled; cancelled }
                     catch (failure: Exception) { failure }
                 post {
@@ -106,18 +115,24 @@ class GameCoordinator(
         val next = modes.getOrNull(modes.indexOf(current.difficulty) + direction) ?: return@post
         writeSettings(current.copy(difficulty = next))
     }
-    // Only Russian exists; even a stale/programmatic language-arrow event cannot write.
-    fun changeLanguage(@Suppress("UNUSED_PARAMETER") direction: Int, @Suppress("UNUSED_PARAMETER") menuContext: Long) = Unit
+    fun changeLanguage(direction: Int, menuContext: Long) = post {
+        val before = state.value
+        if (!before.canStart || before.menuContext != menuContext || direction !in listOf(-1, 1)) return@post
+        val current = requireNotNull(before.selectedSettings)
+        val next = before.availableLanguages.getOrNull(before.availableLanguages.indexOf(current.language) + direction) ?: return@post
+        writeSettings(current.copy(language = next), language = true)
+    }
 
-    private fun writeSettings(target: LastGameSettings) {
+    private fun writeSettings(target: LastGameSettings, language: Boolean = false) {
+        latestWriteLanguage = language
         val version = state.value.selectionVersion + 1
         publish(state.value.copy(selectedSettings = target, selectionVersion = version, settingsChange = SettingsChange.Saving(version, target)))
-        settingsWrites.trySend(SettingsWrite(version, target))
+        settingsWrites.trySend(SettingsWrite(version, target, language))
     }
     fun retrySettingsChange(id: Long) = post {
         val failed = state.value.settingsChange as? SettingsChange.Failed
         if (failed?.id == id && id == state.value.selectionVersion && state.value.route == SessionRoute.Menu && state.value.canNavigateMenu)
-            writeSettings(requireNotNull(state.value.selectedSettings))
+            writeSettings(requireNotNull(state.value.selectedSettings), latestWriteLanguage)
     }
 
     private fun observeSettings() {
@@ -125,7 +140,8 @@ class GameCoordinator(
         val attempt = ++settingsAttempt
         publish(state.value.copy(settings = SourceState.Loading), false)
         settingsJob = control.launch {
-            try { settingsRepository.settings.collect { value -> post {
+            try { settingsRepository.settings.collect { stored -> post {
+                val value = stored.copy(language = stored.language.takeIf { it in state.value.availableLanguages } ?: GameLanguage.Russian)
                 if (attempt == settingsAttempt) {
                     publish(state.value.copy(settings = SourceState.Ready(value),
                         selectedSettings = if (state.value.selectionVersion == 0L) value else state.value.selectedSettings), false)
@@ -272,7 +288,7 @@ class GameCoordinator(
             publish(state.value.copy(operation = if (failure is CancellationException) OperationPhase.Cancelled else OperationPhase.Failed,
                 operationId = work.attempt, problem = problem,
                 completion = if (work.finishing) state.value.completion?.copy(phase = CompletionPhase.FinalizeFailed,
-                    error = "Не удалось завершить игру") else state.value.completion))
+                    error = com.example.citygame.session.CompletionError.Finalize) else state.value.completion))
             return
         }
         if (work.rankChoice != null) {
@@ -307,7 +323,7 @@ class GameCoordinator(
         if (work.finishing) {
             if (result is EngineResult.Applied || result is EngineResult.AlreadyApplied) cleanupCompletion()
             else publish(state.value.copy(completion = state.value.completion?.copy(
-                phase = CompletionPhase.FinalizeFailed, error = "Не удалось завершить игру")))
+                phase = CompletionPhase.FinalizeFailed, error = com.example.citygame.session.CompletionError.Finalize)))
             return
         }
         if (work.command is EngineCommand.CancelChoice && (result is EngineResult.Applied || result is EngineResult.AlreadyApplied)) {
@@ -400,7 +416,7 @@ class GameCoordinator(
                         recordSaved = result == SaveScoreResult.Saved)))
                     finalizeCompletion()
                 } else publish(state.value.copy(completion = current.copy(phase = CompletionPhase.SaveFailed,
-                    error = if (result is SaveScoreResult.InvalidInput) "Проверьте имя рекорда" else "Не удалось сохранить рекорд")))
+                    error = if (result is SaveScoreResult.InvalidInput) com.example.citygame.session.CompletionError.InvalidName else com.example.citygame.session.CompletionError.Save)))
             }
         }
     }
@@ -459,7 +475,7 @@ class GameCoordinator(
                 if (failure != null) {
                     retry = null
                     publish(state.value.copy(operation = OperationPhase.Failed, completion = modal.copy(
-                        phase = CompletionPhase.FinalizeFailed, error = "Не удалось освободить игру")))
+                        phase = CompletionPhase.FinalizeFailed, error = com.example.citygame.session.CompletionError.Dispose)))
                 } else {
                     leaveCompletion(modal)
                 }

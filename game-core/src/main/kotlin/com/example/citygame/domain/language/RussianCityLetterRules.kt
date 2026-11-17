@@ -1,7 +1,7 @@
 package com.example.citygame.domain.language
 
-class RussianCityLetterRules : LastSymbolPolicy {
-    fun firstSymbol(displayName: String): CitySymbolResult = when (val parsed = parseRussianName(displayName)) {
+class RussianCityLetterRules : CityLetterRules {
+    override fun firstSymbol(displayName: String): CitySymbolResult = when (val parsed = parseRussianName(displayName)) {
         is RussianNameParseResult.Invalid -> CitySymbolResult.InvalidName(parsed.issue)
         is RussianNameParseResult.Success -> parsed.segments.first { it.kind == SegmentKind.Letter }.found()
     }

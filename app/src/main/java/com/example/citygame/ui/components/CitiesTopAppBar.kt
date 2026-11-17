@@ -1,5 +1,9 @@
 package com.example.citygame.ui.components
 
+import com.example.citygame.R
+import com.example.citygame.ui.localization.GameStrings
+import com.example.citygame.ui.localization.gameStrings
+
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -26,6 +30,7 @@ internal fun CitiesTopAppBar(
     modifier: Modifier = Modifier,
     onBack: (() -> Unit)? = null,
 ) {
+    val strings = gameStrings()
     Column(modifier) {
         CenterAlignedTopAppBar(
             title = { Text(title, style = MaterialTheme.typography.titleLarge,
@@ -33,7 +38,7 @@ internal fun CitiesTopAppBar(
             navigationIcon = {
                 if (onBack != null) {
                     IconButton(onClick = onBack, modifier = Modifier.size(48.dp)
-                        .semantics { contentDescription = "В главное меню" }) {
+                        .semantics { contentDescription = strings.text(R.string.back_menu) }) {
                         val color = MaterialTheme.colorScheme.onSurface
                         Canvas(Modifier.size(24.dp)) {
                             val path = Path().apply {
@@ -50,7 +55,7 @@ internal fun CitiesTopAppBar(
             },
             actions = {
                 IconButton(onClick = onClose, modifier = Modifier.size(48.dp)
-                    .semantics { contentDescription = "Закрыть приложение" }) {
+                    .semantics { contentDescription = strings.text(R.string.close_app) }) {
                     val color = MaterialTheme.colorScheme.onSurface
                     Canvas(Modifier.size(16.dp)) {
                         drawLine(color, Offset(2.dp.toPx(), 2.dp.toPx()), Offset(size.width - 2.dp.toPx(), size.height - 2.dp.toPx()), 1.6.dp.toPx(), StrokeCap.Square)

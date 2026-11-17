@@ -1,8 +1,23 @@
 # Каталог городов — этап 3
 
+## Основа нескольких языков — этап20
+
+DDL остаётся schema2; новая поставка использует manifest format2 и `language.<code>.*` metadata. Реальный production-профиль пока только ru. Полный контракт, legacy-совместимость, структура отчётов и атомарность описаны в [catalog-format.md](../codex-artifacts/stage_20/catalog-format.md).
+
+```powershell
+$env:JAVA_HOME = 'C:\Program Files\Android\Android Studio\jbr'
+.\gradlew.bat :catalog-tool:installDist --max-workers=2
+.\catalog-tool\build\install\catalog-tool\bin\catalog-tool.bat build --languages ru --profile-config catalog-tool/language-profiles.properties --cities geo-names/cities5000.txt --alternate-names geo-names/alternateNamesV2.txt --country-info geo-names/countryInfo.txt --catalog-version ru-next --output-dir build/catalog/ru-next
+.\catalog-tool\build\install\catalog-tool\bin\catalog-tool.bat recalculate --input app/src/main/assets/catalog/cities-ru.sqlite --languages ru --centers catalog-tool/cultural-centers.tsv --model catalog-tool/model.properties --catalog-version ru-recalculated --output-dir build/catalog/ru-recalculated
+```
+
+Пути output должны быть новыми. Для эквивалентного RU-build дата стран зафиксирована 2026-11-12; источник/модель/центры/overrides должны совпадать с baseline. `.properties` содержит отдельные пути и дату для каждого выбранного кода, optional `<code>.algorithmVersion`; отсутствие модели/центров не заменяется русскими. Нельзя смешивать --profile-config со старыми опциями конфигурации. Старые RU-вызовы остаются совместимыми; для mixed-пересчёта требуется --languages. Конфиги новых реальных языков не созданы.
+
+Новая упаковка без реимпорта: `repack --input <sqlite> --catalog-version <new> --output-dir <new-dir>`. Она сохраняет строки трёх таблиц, добавляет scoped metadata/counts и parent SHA/version. Старые имена/ранги не исправляются. В пересчёте сохраняются immutable snapshots/hash/provenance конфигов и незатронутых языков; output публикуется атомарно после validate. Частичные каталоги остаются только в явно помеченной incomplete-папке.
+
 ## Текущий формат: схема v2 и названия стран
 
-Подключён выпуск `pplc-bonus-v1` (fr-v4-pplc-bonus): 244 русских названия стран, без пропусков.
+Подключён выпуск `multilanguage-foundation-ru-v1` (format2; parent `pplc-bonus-v1`) (fr-v4-pplc-bonus): 244 русских названия стран, без пропусков.
 
 Текущие build-вызовы дополнительно требуют `--country-info geo-names/countryInfo.txt`
 и `--country-names-as-of 2026-11-12`. Эта дата задаётся явно, а не берётся из часов

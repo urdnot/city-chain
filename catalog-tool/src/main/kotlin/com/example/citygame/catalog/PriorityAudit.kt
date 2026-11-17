@@ -6,7 +6,7 @@ import java.sql.Connection
 
 const val IMPORT_POLICY_VERSION = "pplc-ppla-current-v1"
 
-internal data class PriorityCityRow(val fields: List<String>, val source: String, val line: Long) {
+internal data class PriorityCityRow(val fields: List<String>, val source: String, val line: Long, val language: String = "ru") {
     val rawId get() = fields.getOrElse(0) { "" }
     val id get() = rawId.toLongOrNull()?.takeIf { it > 0 }
     val name get() = fields.getOrElse(1) { "" }
@@ -16,7 +16,7 @@ internal data class PriorityCityRow(val fields: List<String>, val source: String
     val names = mutableListOf<PriorityNameRow>()
     var canonical: SourceName? = null
     val included get() = canonical != null
-    val reason get() = if (included) "" else rejection ?: if (names.isEmpty()) "no_ru_candidates" else "all_ru_candidates_rejected"
+    val reason get() = if (included) "" else rejection ?: if (names.isEmpty()) "no_${language}_candidates" else "all_${language}_candidates_rejected"
 }
 
 internal data class PriorityNameRow(val city: PriorityCityRow, val fields: List<String>, val source: String, val line: Long) {
@@ -29,7 +29,7 @@ internal data class PriorityNameRow(val city: PriorityCityRow, val fields: List<
 }
 
 /** Full source inventory, deliberately independent of QualityReport's bounded examples. */
-class PriorityAudit {
+class PriorityAudit(private val language: String = "ru") {
     internal val cities = mutableListOf<PriorityCityRow>()
     private val byId = mutableMapOf<Long, PriorityCityRow>()
     private var expectedNames = emptyList<SourceName>()
@@ -38,14 +38,14 @@ class PriorityAudit {
 
     internal fun city(fields: List<String>, source: String, line: Long): PriorityCityRow? {
         if (!isPriorityCity(fields.getOrNull(7) ?: "")) return null
-        val row = PriorityCityRow(fields.toList(), source, line)
+        val row = PriorityCityRow(fields.toList(), source, line, language)
         cities.add(row)
         row.id?.let { require(byId.putIfAbsent(it, row) == null) { "Duplicate priority city ID $it" } }
         return row
     }
 
     internal fun name(fields: List<String>, source: String, line: Long): PriorityNameRow? {
-        if (fields.getOrNull(2) != "ru") return null
+        if (fields.getOrNull(2) != language) return null
         val city = fields.getOrNull(1)?.toLongOrNull()?.let(byId::get) ?: return null
         return PriorityNameRow(city, fields.toList(), source, line).also { city.names.add(it) }
     }
@@ -72,7 +72,7 @@ class PriorityAudit {
         check(finished) { "Priority audit is incomplete" }
         val expectedCities = cities.filter { it.included }.associate { requireNotNull(it.id) to it.code }
         val actualCities = connection.createStatement().use { statement ->
-            statement.executeQuery("SELECT id,featureCode FROM cities WHERE featureCode IN ('PPLC','PPLA')").use { rows ->
+            statement.executeQuery("SELECT id,featureCode FROM cities WHERE featureCode IN ('PPLC','PPLA') AND id IN (SELECT cityId FROM city_names WHERE language='$language')").use { rows ->
                 buildMap { while (rows.next()) put(rows.getLong(1), rows.getString(2)) }
             }
         }
@@ -80,7 +80,7 @@ class PriorityAudit {
         val expected = expectedNames.associate { it.id to listOf(it.cityId.toString(), it.display, it.parsed.key, if (it.canonical) "1" else "0") }
         val actual = connection.createStatement().use { statement ->
             statement.executeQuery("""SELECT n.nameId,n.cityId,n.displayName,n.normalizedKey,n.isCanonical FROM city_names n
-                JOIN cities c ON c.id=n.cityId WHERE c.featureCode IN ('PPLC','PPLA')""").use { rows ->
+                JOIN cities c ON c.id=n.cityId WHERE c.featureCode IN ('PPLC','PPLA') AND n.language='$language'""").use { rows ->
                 buildMap { while (rows.next()) put(rows.getLong(1), (2..5).map { rows.getString(it) }) }
             }
         }
@@ -99,7 +99,7 @@ class PriorityAudit {
         if (!finished) return mapOf("evaluated" to false, "reason" to "TSV не читались; покрытие исходного набора не оценивалось")
         fun totals(rows: List<PriorityCityRow>) = linkedMapOf<String, Any>(
             "source" to rows.size, "included" to rows.count { it.included }, "missing" to rows.count { !it.included },
-            "coverage_complete" to rows.all { it.included }, "ru_candidates" to rows.sumOf { it.names.size },
+            "coverage_complete" to rows.all { it.included }, "${language}_candidates" to rows.sumOf { it.names.size },
             "accepted_names" to rows.sumOf { c -> c.names.count { it.outcome == "accepted" } },
             "merged_names" to rows.sumOf { c -> c.names.count { it.outcome == "merged" } },
             "rejected_names" to rows.sumOf { c -> c.names.count { it.outcome == "excluded" } })
@@ -118,7 +118,7 @@ class PriorityAudit {
     fun write(directory: Path): Map<String, String> {
         check(finished)
         writePriorityTsv(directory.resolve(EXCLUSIONS), exclusionHeader, exclusionRows(false))
-        writePriorityTsv(directory.resolve(COVERAGE), coverageHeader, sortedCities().map { city ->
+        writePriorityTsv(directory.resolve(COVERAGE), coverageHeader.map { it.replace("ruCandidate", "${language}Candidate") }, sortedCities().map { city ->
             listOf(city.rawId, city.name, city.country, city.code, city.line.toString(), city.included.toString(),
                 city.canonical?.display ?: "", city.canonical?.id?.toString() ?: "", city.names.size.toString(),
                 city.names.count { it.outcome == "accepted" }.toString(), city.names.count { it.outcome == "merged" }.toString(),
@@ -141,7 +141,7 @@ class PriorityAudit {
             type, outcome, city.rawId, city.name, city.country, city.code, name?.rawId ?: "", name?.fields?.getOrNull(3) ?: "",
             name?.fields?.getOrNull(4) ?: "", name?.fields?.getOrNull(6) ?: "", name?.fields?.getOrNull(7) ?: "",
             name?.fields?.getOrNull(8) ?: "", name?.fields?.getOrNull(9) ?: "", name?.source ?: city.source,
-            (name?.line ?: city.line).toString(), reason, reasonText(reason), name?.retainedId?.toString() ?: "")
+            (name?.line ?: city.line).toString(), reason, reasonText(reason,language), name?.retainedId?.toString() ?: "")
         if (!city.included) result.add(row("city", if (partial) "unresolved" else "excluded", null, if (partial) "audit_incomplete" else city.reason))
         city.names.filter { it.outcome != "accepted" }.sortedWith(compareBy<PriorityNameRow> { it.source }.thenBy { it.line }
             .thenBy { it.id ?: Long.MAX_VALUE }.thenBy { it.rawId }).forEach { name ->
@@ -161,7 +161,7 @@ class PriorityAudit {
     }
 }
 
-private fun reasonText(code: String): String = when (code) {
+private fun reasonText(code: String, language: String = "ru"): String = when (code) {
     "cities.bad_fields" -> "Неверное число полей города"
     "cities.bad_id" -> "Недопустимый ID города"
     "cities.bad_coordinates" -> "Недопустимые координаты города"
@@ -170,14 +170,18 @@ private fun reasonText(code: String): String = when (code) {
     "names.bad_id" -> "Недопустимый ID имени"
     "names.bad_flags" -> "Недопустимое значение флага имени"
     "names.historic" -> "Историческое название"
-    "names.invalid_name" -> "Название не соответствует правилам русского ввода"
+    "names.invalid_name" -> if (language == "ru") "Название не соответствует правилам русского ввода" else "Название не соответствует правилам $language"
     "names.no_playable_letter" -> "Нет допустимой игровой буквы"
     "parent_city_rejected" -> "Город исключён из-за ошибки исходных атрибутов"
     "no_ru_candidates" -> "В источнике нет связанных русских названий"
     "all_ru_candidates_rejected" -> "Все русские названия исключены; см. записи имён"
     "duplicate_normalized_key" -> "Объединено с именем того же нормализованного ключа"
     "audit_incomplete" -> "Запуск прерван; аудит не завершён"
-    else -> error("Undocumented priority audit reason: $code")
+    else -> when {
+        code.matches(Regex("no_[a-z]{2}_candidates")) -> "Нет названий выбранного языка: $code"
+        code.matches(Regex("all_[a-z]{2}_candidates_rejected")) -> "Все названия выбранного языка исключены: $code"
+        else -> error("Undocumented priority audit reason: $code")
+    }
 }
 
 internal fun priorityTsvEscape(value: String) = value.replace("\\", "\\\\").replace("\t", "\\t").replace("\r", "\\r").replace("\n", "\\n")

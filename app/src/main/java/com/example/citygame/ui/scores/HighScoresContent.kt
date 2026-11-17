@@ -1,5 +1,9 @@
 package com.example.citygame.ui.scores
 
+import com.example.citygame.R
+import com.example.citygame.ui.localization.GameStrings
+import com.example.citygame.ui.localization.gameStrings
+
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -32,20 +36,21 @@ internal fun HighScoresContent(
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val strings = gameStrings()
     Scaffold(
         modifier = modifier.fillMaxSize().safeDrawingPadding(),
         containerColor = MaterialTheme.colorScheme.background,
-        topBar = { CitiesTopAppBar("Рекорды", onClose, onBack = onBack) },
+        topBar = { CitiesTopAppBar(strings.text(R.string.scores), onClose, onBack = onBack) },
     ) { padding ->
         when (state) {
             HighScoresUiState.Loading -> Column(Modifier.fillMaxSize().padding(padding).padding(28.dp)) {
-                Text("Загрузка рекордов…", style = MaterialTheme.typography.bodyMedium)
+                Text(strings.text(R.string.loading_scores), style = MaterialTheme.typography.bodyMedium)
             }
             HighScoresUiState.Error -> Column(Modifier.fillMaxSize().padding(padding).padding(28.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                Text("Не удалось прочитать рекорды", style = MaterialTheme.typography.bodyMedium)
+                Text(strings.text(R.string.read_scores_failed), style = MaterialTheme.typography.bodyMedium)
                 Button(onClick = onRetry, modifier = Modifier.heightIn(min = 48.dp), shape = RectangleShape) {
-                    Text("Повторить чтение рекордов", style = MaterialTheme.typography.bodyMedium)
+                    Text(strings.text(R.string.retry_scores), style = MaterialTheme.typography.bodyMedium)
                 }
             }
             is HighScoresUiState.Ready -> ScoreList(state.rows, Modifier.fillMaxSize().padding(padding))

@@ -1,23 +1,25 @@
 package com.example.citygame.console
 
 import com.example.citygame.domain.model.Difficulty
+import com.example.citygame.domain.model.GameLanguage
 import java.io.Writer
 import java.nio.file.Path
 
 const val DEFAULT_DATABASE = "app/src/main/assets/catalog/cities-ru.sqlite"
 const val USAGE = """Города — консольная игра
-Запуск из корня проекта: console-game.bat [--db <путь>] [--difficulty <уровень>]
+Запуск из корня проекта: console-game.bat [--db <путь>] [--difficulty <уровень>] [--language ru]
 Уровни: easy, medium, hard, expert (по умолчанию expert).
 База по умолчанию: app/src/main/assets/catalog/cities-ru.sqlite
 --help — справка. /exit или конец ввода — выход из игры.
 """
 
-data class ConsoleOptions(val database: Path, val difficulty: Difficulty, val help: Boolean = false)
+data class ConsoleOptions(val database: Path, val difficulty: Difficulty, val help: Boolean = false, val language: GameLanguage = GameLanguage.Russian)
 
 fun parseOptions(args: Array<String>): ConsoleOptions {
     var database = Path.of(DEFAULT_DATABASE)
     var difficulty = Difficulty.Expert
     var help = false
+    var language = GameLanguage.Russian
     val seen = HashSet<String>()
     var index = 0
     while (index < args.size) {
@@ -30,6 +32,7 @@ fun parseOptions(args: Array<String>): ConsoleOptions {
         when (option) {
             "--help" -> help = true
             "--db" -> database = Path.of(value())
+            "--language" -> language = requireNotNull(GameLanguage.fromCode(value())) { "Unknown language" }
             "--difficulty" -> difficulty = when (val level = value()) {
                 "easy" -> Difficulty.Easy
                 "medium" -> Difficulty.Medium
@@ -40,7 +43,7 @@ fun parseOptions(args: Array<String>): ConsoleOptions {
             else -> throw IllegalArgumentException("Неизвестный параметр: $option")
         }
     }
-    return ConsoleOptions(database, difficulty, help)
+    return ConsoleOptions(database, difficulty, help, language)
 }
 
 /** Separates argument failures from catalog/game failures; help never invokes [play]. */

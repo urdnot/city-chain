@@ -1,0 +1,67 @@
+package com.example.citygame.data.catalog
+
+import androidx.test.platform.app.InstrumentationRegistry
+import com.example.citygame.domain.model.*
+import com.example.citygame.domain.catalog.AICandidateQuery
+import com.example.citygame.testing.syntheticCatalogProfiles
+import org.json.JSONObject
+import org.junit.Assert.*
+import org.junit.Test
+import java.io.File
+import java.util.UUID
+
+class MultilanguageCatalogTest {
+    private fun fixture(action: (File,CatalogManifest) -> Unit) {
+        val ins=InstrumentationRegistry.getInstrumentation()
+        val file=File(ins.targetContext.cacheDir,"mixed-${UUID.randomUUID()}.sqlite")
+        try {
+            ins.context.assets.open("synthetic-mixed.sqlite").use { source -> file.outputStream().use { source.copyTo(it) } }
+            val json=ins.context.assets.open("synthetic-mixed-manifest.json").bufferedReader().use { JSONObject(it.readText()) }
+            action(file,CatalogManifest.parse(json))
+        } finally { file.delete() }
+    }
+
+    @Test fun selectedViewsRemainIndependentAndShareOnlyVerifiedFile() = fixture { file,manifest ->
+        val directory=File(file.parentFile,"views-${UUID.randomUUID()}")
+        val source=TestCatalogSource(file,manifest)
+        val provider=AndroidCatalogProvider(CatalogInstaller(directory,source,syntheticCatalogProfiles()))
+        val ru=provider.getOrOpen(GameLanguage.Russian)
+        val other=provider.getOrOpen(GameLanguage.English)
+        try {
+            assertSame(ru,provider.getOrOpen(GameLanguage.Russian))
+            assertSame(other,provider.getOrOpen(GameLanguage.English))
+            assertNotSame(ru.snapshot,other.snapshot)
+            assertEquals(ru.databaseFile,other.databaseFile)
+            assertEquals(setOf("1","2"),ru.snapshot.cities.keys)
+            assertEquals(setOf("2","3"),other.snapshot.cities.keys)
+            assertEquals("1",ru.playerLookup.findExact("москва").single().name.cityId)
+            assertEquals("2",other.playerLookup.findExact("москва").single().name.cityId)
+            assertTrue(ru.playerLookup.findExact("qxxq").isEmpty())
+            assertEquals("2",other.playerLookup.findSimilar("qxx",1,null).single().name.cityId)
+            assertNull(ru.gameplayLookup.find("3")); assertNotNull(other.gameplayLookup.find("3"))
+            assertEquals("Россия",ru.snapshot.cities.getValue("2").countryNames["ru"])
+            assertEquals("Qxxz",other.snapshot.cities.getValue("2").countryNames["en"])
+            val ids=mutableListOf<String>()
+            other.aiStore.visitCandidates(AICandidateQuery(null,4)) { ids.add(it.city.id); assertEquals(GameLanguage.English,it.data.language) }
+            assertEquals(setOf("2","3"),ids.toSet())
+            assertEquals(GameLanguage.English,other.sessionConfig(Difficulty.Easy).language)
+            val engine=other.newEngine(com.example.citygame.domain.ai.RandomSource { 0.999999 })
+            assertTrue(engine.startSession(com.example.citygame.domain.engine.CommandHeader("mixed-start","mixed-session",0),
+                other.sessionConfig(Difficulty.Easy)) is com.example.citygame.domain.engine.EngineResult.Applied)
+            assertEquals(GameLanguage.English,engine.snapshot()!!.config.language)
+            ru.close()
+            assertEquals("3",other.playerLookup.findExact("xqqx").single().name.cityId)
+            assertThrows(IllegalArgumentException::class.java) { provider.getOrOpen(GameLanguage.Ukrainian) }
+        } finally { ru.close();other.close();directory.deleteRecursively() }
+    }
+
+    @Test fun envelopeRejectsUnknownFormatFileAndInconsistentLanguageCounts() = fixture { _,manifest ->
+        assertThrows(IllegalArgumentException::class.java) { manifest.copy(sha256="wrong") }
+        assertThrows(IllegalArgumentException::class.java) { manifest.copy(canonical=manifest.cities) }
+        assertThrows(IllegalArgumentException::class.java) { manifest.copy(metadata=manifest.metadata+("language.en.count.names" to "999")) }
+        val ins=InstrumentationRegistry.getInstrumentation()
+        val raw=ins.context.assets.open("synthetic-mixed-manifest.json").bufferedReader().use { it.readText() }
+        for (invalid in listOf(JSONObject(raw).put("format_version",99),JSONObject(raw).put("file","../other.sqlite")))
+            assertThrows(IllegalArgumentException::class.java) { CatalogManifest.parse(invalid) }
+    }
+}

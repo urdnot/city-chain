@@ -12,20 +12,22 @@ import java.nio.file.Path
 import java.sql.DriverManager
 import java.sql.ResultSet
 import java.util.Collections
+import com.example.citygame.domain.language.*
 
 class ConsoleCatalog internal constructor(cities: List<City>, indicators: Map<String, CityGameplayData>,
-    val version: String, val rulesVersion: String) {
+    val version: String, val rulesVersion: String, val profile: GameLanguageProfile = GameLanguageProfiles.russian) {
     val cities: List<City> = Collections.unmodifiableList(ArrayList(cities))
     val indicators: Map<String, CityGameplayData> = Collections.unmodifiableMap(LinkedHashMap(indicators))
-    val playerLookup = InMemoryPlayerCitiesLookup(this.cities, version)
-    val aiStore = InMemoryAICitiesStore(this.cities.map { AICandidate(it, this.indicators.getValue(it.id)) }, version)
+    val playerLookup = InMemoryPlayerCitiesLookup(this.cities, version, profile.language, profile)
+    val aiStore = InMemoryAICitiesStore(this.cities.map { AICandidate(it, this.indicators.getValue(it.id)) }, version, profile.language, profile)
 
-    fun config(difficulty: Difficulty) = SessionConfig(GameLanguage.Russian, difficulty, rulesVersion, version, PlayerScoreCalculator.VERSION)
-    fun newEngine(random: RandomSource = KotlinRandomSource()) = GameEngine(playerLookup, aiStore, aiStore, random, rulesVersion)
+    fun config(difficulty: Difficulty) = SessionConfig(profile.language, difficulty, rulesVersion, version, PlayerScoreCalculator.VERSION)
+    fun newEngine(random: RandomSource = KotlinRandomSource()) = GameEngine(playerLookup, aiStore, aiStore, random, rulesVersion, languageProfile = profile)
 }
 
 object ConsoleCatalogLoader {
-    fun load(path: Path): ConsoleCatalog {
+    fun load(path: Path, language: GameLanguage = GameLanguage.Russian,
+        profiles: GameLanguageRegistry = GameLanguageProfiles.production): ConsoleCatalog {
         val absolute = path.toAbsolutePath().normalize()
         try {
             require(Files.isRegularFile(absolute) && Files.isReadable(absolute)) { "Файл базы не найден или недоступен" }
@@ -42,8 +44,11 @@ object ConsoleCatalogLoader {
                             require(put(key, rows.text("value")) == null) { "Duplicate metadata $key" }
                         } }
                     }
-                    require(metadata["schema_version"] in setOf("1","2") && metadata["normalization_version"] == "russian-stage2-v1" &&
-                        metadata["letter_rules_version"] == "russian-stage2-v1" && metadata["algorithm_version"] in setOf("fr-v3", "fr-v4-pplc-bonus")) { "Несовместимые версии каталога" }
+                    require(metadata["schema_version"] in setOf("1","2"))
+                    val descriptors = CatalogLanguages.read(if(metadata["schema_version"] == "1") metadata + ("schema_version" to "2") else metadata)
+                    val descriptor = requireNotNull(descriptors.find { it.language == language }) { "Language not in catalog: ${language.code}" }
+                    val profile = profiles.require(language,descriptor.rulesVersion,descriptor.normalizationVersion)
+                    val languageCodes = descriptors.joinToString(",") { "'${it.language.code}'" }
                     val version = requireNotNull(metadata["catalog_version"]).also { require(it.isNotBlank()) }
             if(metadata["schema_version"]=="2") {
                 val expected="CREATE TABLE country_names (countryCode TEXT NOT NULL, languageCode TEXT NOT NULL, name TEXT NOT NULL, PRIMARY KEY (countryCode, languageCode))"
@@ -52,7 +57,7 @@ object ConsoleCatalogLoader {
                     s.executeQuery("SELECT sql FROM sqlite_master WHERE name='country_names'").use { r ->
                         require(r.next() && normalized(r.getString(1))==normalized(expected)) { "Invalid country_names schema" }
                     }
-                    s.executeQuery("SELECT COUNT(*) FROM country_names WHERE languageCode!='ru' OR trim(name)='' OR countryCode NOT IN (SELECT countryCode FROM cities)").use { r ->
+                    s.executeQuery("SELECT COUNT(*) FROM country_names WHERE languageCode NOT IN ($languageCodes) OR trim(name)='' OR countryCode NOT IN (SELECT countryCode FROM cities)").use { r ->
                         require(r.next() && r.getLong(1)==0L) { "Invalid country translation" }
                     }
                 }
@@ -62,7 +67,11 @@ object ConsoleCatalogLoader {
                     data class Source(val country: String, val population: Long, val location: GeoPoint)
                     data class Name(val display: String, val key: String, val first: String, val last: String, val start: Int, val end: Int,
                         val canonical: Boolean, val difficulty: Int, val rank: Double)
-                    val sources = statement.executeQuery("SELECT id,countryCode,featureCode,latitude,longitude,population FROM cities ORDER BY id").use { rows ->
+                    val selectedCities = if (metadata["format_version"] == "2") "WHERE id IN (SELECT cityId FROM city_names WHERE language='${language.code}')" else ""
+                    val countries = if(metadata["schema_version"] == "2") statement.executeQuery("SELECT countryCode,languageCode,name FROM country_names WHERE languageCode IN ('${language.code}','en')").use { rows ->
+                        buildMap<String,MutableMap<String,String>> { while(rows.next()) getOrPut(rows.getString(1)){linkedMapOf()}[rows.getString(2)] = rows.getString(3) }
+                    } else emptyMap()
+                    val sources = statement.executeQuery("SELECT id,countryCode,featureCode,latitude,longitude,population FROM cities $selectedCities ORDER BY id").use { rows ->
                         buildMap { while (rows.next()) {
                             val id = rows.integer("id").also { require(it > 0) }.toString()
                             val country = rows.text("countryCode").also { require(it.matches(Regex("[A-Z]{2}"))) }
@@ -76,13 +85,13 @@ object ConsoleCatalogLoader {
                     val names = LinkedHashMap<String, MutableList<Name>>()
                     val nameIds = HashSet<Long>()
                     statement.executeQuery("""SELECT nameId,cityId,language,displayName,normalizedKey,firstLetter,lastLetter,lastStart,lastEnd,
-                        isCanonical,difficulty,familiarityRank FROM city_names ORDER BY cityId,nameId""").use { rows ->
+                        isCanonical,difficulty,familiarityRank FROM city_names WHERE language='${language.code}' ORDER BY cityId,nameId""").use { rows ->
                         while (rows.next()) {
                             val nameId = rows.integer("nameId")
                             require(nameId > 0 && nameIds.add(nameId)) { "Invalid/duplicate name ID" }
                             val id = rows.integer("cityId").toString()
                             require(id in sources) { "Orphan name $nameId" }
-                            require(rows.text("language") == "ru") { "Unsupported name language" }
+                            require(rows.text("language") == language.code) { "Unsupported name language" }
                             val canonical = rows.integer("isCanonical").also { require(it in 0L..1L) }
                             val difficulty = rows.integer("difficulty").also { require(it in 1L..4L) }.toInt()
                             val rank = rows.number("familiarityRank").also { require(it.isFinite() && it in 0.0..1.0) }
@@ -99,11 +108,15 @@ object ConsoleCatalogLoader {
                         val canonical = entries.singleOrNull { it.canonical } ?: error("Expected one canonical name for $id")
                         require(entries.map { it.key }.toSet().size == entries.size) { "Duplicate name key for $id" }
                         require(entries.all { it.difficulty == canonical.difficulty && it.rank == canonical.rank }) { "Alias indicators differ for $id" }
-                        indicators[id] = CityGameplayData(id, GameLanguage.Russian, canonical.difficulty, canonical.rank)
-                        City(id, mapOf(GameLanguage.Russian to CityNames(canonical.display, entries.filterNot { it.canonical }.map { it.display })),
-                            countryCode = source.country, population = source.population, location = source.location)
+                        indicators[id] = CityGameplayData(id, language, canonical.difficulty, canonical.rank)
+                        City(id, mapOf(language to CityNames(canonical.display, entries.filterNot { it.canonical }.map { it.display })),
+                            countryCode = source.country, population = source.population, location = source.location, countryNames = countries[source.country].orEmpty())
                     }
-                    val catalog = ConsoleCatalog(cities, indicators, version, metadata.getValue("letter_rules_version"))
+                    val catalog = ConsoleCatalog(cities, indicators, version, descriptor.rulesVersion, profile)
+                    if (metadata["format_version"] == "2") {
+                        val counts = CatalogLanguages.counts(metadata,language)
+                        require(cities.size.toLong() == counts.cities && names.values.sumOf { it.size }.toLong() == counts.names)
+                    }
                     names.forEach { (id, entries) -> entries.forEach { stored ->
                         val prepared = requireNotNull(catalog.playerLookup.findName(id, stored.display))
                         require(prepared.normalizedKey == stored.key && prepared.firstSymbol.letter.toString() == stored.first &&

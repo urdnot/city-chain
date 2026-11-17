@@ -11,6 +11,8 @@ import java.io.File
 import java.security.MessageDigest
 import java.util.Collections
 import java.util.concurrent.CancellationException
+import com.example.citygame.domain.catalog.*
+import com.example.citygame.domain.model.GameLanguage
 
 internal fun checkWorker() = check(Looper.myLooper() != Looper.getMainLooper()) {
     "Catalog access requires a worker thread"
@@ -53,12 +55,18 @@ internal data class CatalogManifest(
     val difficultyCounts: List<Int>,
     val countryCodes: Int = 0,
     val countryNames: Int = 0,
+    val canonical: Int = cities,
 ) {
+    val descriptors get() = CatalogLanguages.read(metadata)
+    val format2 get() = metadata["format_version"] == "2"
     init {
         require(sha256.matches(Regex("[0-9a-f]{64}")))
-        require(sizeBytes > 0 && cities > 0 && names == cities + aliases && aliases >= 0)
-        require(difficultyCounts.size == 4 && difficultyCounts.all { it >= 0 } && difficultyCounts.sum() == cities)
-        require(countryCodes >= 0 && countryNames in 0..countryCodes)
+        require(sizeBytes > 0 && cities > 0 && names == canonical + aliases && aliases >= 0)
+        require(difficultyCounts.size == 4 && difficultyCounts.all { it >= 0 } && difficultyCounts.sum() == canonical)
+        require(countryCodes >= 0 && countryNames >= 0)
+        if (format2) validateCatalogCounts(cities.toLong(),names.toLong(),canonical.toLong(),aliases.toLong(),countryNames.toLong(),
+            descriptors.map { CatalogLanguages.counts(metadata,it.language) })
+        else require(canonical == cities && countryNames <= countryCodes)
     }
 
     fun checkFile(file: File, signal: CancellationSignal?) {
@@ -70,14 +78,36 @@ internal data class CatalogManifest(
         fun read(context: Context): CatalogManifest {
             checkWorker()
             val json = context.assets.open("catalog/catalog-manifest.json").bufferedReader(Charsets.UTF_8).use { JSONObject(it.readText()) }
-            require(json.getString("file") == "cities-ru.sqlite" && json.getString("language") == "ru")
+            return parse(json)
+        }
+
+        internal fun parse(json: JSONObject): CatalogManifest {
+            require(json.getString("file") == "cities-ru.sqlite")
+            val format2 = json.has("format_version")
+            if (format2) require(json.getInt("format_version") == 2) else require(json.getString("language") == "ru")
             val metadata = json.getJSONObject("metadata")
             val counts = json.getJSONObject("counts")
-            require(counts.getInt("canonical") == counts.getInt("cities"))
-            return CatalogManifest(json.getString("sha256"), json.getLong("size_bytes"),
-                Collections.unmodifiableMap(metadata.keys().asSequence().associateWith { metadata.getString(it) }),
+            val values = Collections.unmodifiableMap(metadata.keys().asSequence().associateWith { metadata.getString(it) })
+            require((values["format_version"] == "2") == format2)
+            val descriptors = CatalogLanguages.read(values)
+            if (format2) {
+                val languages = json.getJSONObject("languages")
+                require(languages.keys().asSequence().toSet() == descriptors.map { it.language.code }.toSet())
+                for (descriptor in descriptors) {
+                    val entry = languages.getJSONObject(descriptor.language.code)
+                    val info = entry.getJSONObject("metadata")
+                    require(descriptor.metadata.all { (key,value) -> info.getString(key) == value })
+                    val scoped = CatalogLanguages.counts(values,descriptor.language)
+                    val actual = entry.getJSONObject("counts")
+                    require(actual.getLong("cities") == scoped.cities && actual.getLong("names") == scoped.names &&
+                        actual.getLong("canonical") == scoped.canonical && actual.getLong("aliases") == scoped.aliases &&
+                        actual.getLong("country_names") == scoped.countryNames)
+                    require((1..4).map { entry.getJSONObject("difficulty_canonical").getLong(it.toString()) } == scoped.difficulty)
+                }
+            }
+            return CatalogManifest(json.getString("sha256"), json.getLong("size_bytes"), values,
                 counts.getInt("cities"), counts.getInt("names"), counts.getInt("aliases"),
-                (1..4).map { json.getJSONObject("difficulty_canonical").getInt(it.toString()) }, counts.getInt("country_codes"),counts.getInt("country_names"))
+                (1..4).map { json.getJSONObject("difficulty_canonical").getInt(it.toString()) }, counts.getInt("country_codes"),counts.getInt("country_names"), counts.getInt("canonical"))
         }
     }
 }
@@ -120,9 +150,11 @@ internal object CatalogCompatibility {
                 buildMap { while (rows.moveToNext()) { checkCancellation(signal); put(rows.getString(0), rows.getString(1)) } }
             }
             require(metadata == manifest.metadata) { "Catalog metadata differs from manifest" }
-            require(metadata["schema_version"] == "2" && metadata["algorithm_version"] in setOf("fr-v3", "fr-v4-pplc-bonus") &&
-                metadata["normalization_version"] == "russian-stage2-v1" && metadata["letter_rules_version"] == "russian-stage2-v1") {
-                "Unsupported catalog versions"
+            val descriptors = CatalogLanguages.read(metadata)
+            require(metadata["algorithm_version"] in setOf("fr-v3", "fr-v4-pplc-bonus")) { "Unsupported global ranking version" }
+            descriptors.forEach { descriptor ->
+                require(descriptor.metadata["algorithm_version"] in setOf("fr-v3", "fr-v4-pplc-bonus"))
+                for (name in listOf("model", "centers")) require(digest(descriptor.metadata.getValue("${name}_config")) == descriptor.metadata["${name}_sha256"])
             }
             val required = listOf("catalog_version", "generator_version", "license", "attribution", "source_snapshot_date",
                 "source_cities", "source_names", "source_cities_sha256", "source_names_sha256", "source_overrides_sha256",
@@ -149,17 +181,28 @@ internal object CatalogCompatibility {
             require(scalar("SELECT COUNT(*) FROM city_names WHERE isCanonical=0").toInt() == manifest.aliases)
             require(scalar("SELECT COUNT(DISTINCT countryCode) FROM cities").toInt()==manifest.countryCodes)
             require(scalar("SELECT COUNT(*) FROM country_names").toInt()==manifest.countryNames)
-            zero("SELECT COUNT(*) FROM country_names WHERE languageCode!='ru' OR countryCode NOT IN (SELECT countryCode FROM cities)")
+            val codes = descriptors.joinToString(",") { "'${it.language.code}'" }
+            zero("SELECT COUNT(*) FROM country_names WHERE languageCode NOT IN ($codes) OR countryCode NOT IN (SELECT countryCode FROM cities)")
+            zero("SELECT COUNT(*) FROM city_names WHERE language NOT IN ($codes)")
             query(db,"SELECT name FROM country_names",signal).use { rows -> while(rows.moveToNext()) {
                 val name=rows.getString(0)
                 require(name.isNotBlank() && !name.any { Character.isISOControl(it) }) { "Invalid country name" }
             } }
             for (level in 1..4) require(scalar("SELECT COUNT(*) FROM city_names WHERE isCanonical=1 AND difficulty=$level").toInt() == manifest.difficultyCounts[level - 1])
-            zero("""SELECT COUNT(*) FROM cities c WHERE
-                (SELECT COUNT(*) FROM city_names n WHERE n.cityId=c.id AND n.language='ru' AND n.isCanonical=1) != 1""")
+            zero("""SELECT COUNT(*) FROM cities c WHERE NOT EXISTS
+                (SELECT 1 FROM city_names n WHERE n.cityId=c.id AND n.isCanonical=1)""")
             zero("""SELECT COUNT(*) FROM (SELECT cityId,language FROM city_names GROUP BY cityId,language
                 HAVING SUM(isCanonical)!=1 OR MIN(difficulty)!=MAX(difficulty) OR MIN(familiarityRank)!=MAX(familiarityRank))""")
             zero("""SELECT COUNT(*) FROM (SELECT cityId,language,normalizedKey FROM city_names GROUP BY cityId,language,normalizedKey HAVING COUNT(*)>1)""")
+            if (manifest.format2) for (descriptor in descriptors) {
+                val code = descriptor.language.code
+                val expected = CatalogLanguages.counts(metadata,descriptor.language)
+                fun count(where: String) = scalar("SELECT COUNT(*) FROM city_names WHERE language='$code' $where").toLong()
+                require(count("") == expected.names && count("AND isCanonical=1") == expected.canonical &&
+                    count("AND isCanonical=0") == expected.aliases)
+                require(scalar("SELECT COUNT(*) FROM country_names WHERE languageCode='$code'").toLong() == expected.countryNames)
+                for (level in 1..4) require(count("AND isCanonical=1 AND difficulty=$level") == expected.difficulty[level-1])
+            }
             checkCancellation(signal)
         }
     }

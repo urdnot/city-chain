@@ -7,6 +7,22 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class SettingsPreferencesTest {
+    @Test fun languageAvailabilityIsExplicitAndDoesNotRewriteStorage() {
+        for (language in GameLanguage.entries) {
+            assertEquals(language.code, SettingsPreferences.code(language))
+            val prefs = preferencesOf(SettingsPreferences.language to language.code,
+                SettingsPreferences.difficulty to "hard", SettingsPreferences.imeHeight to 500,
+                SettingsPreferences.baseHeight to 1000)
+            val before = prefs.asMap().toMap()
+            assertEquals(GameLanguage.Russian, SettingsPreferences.decode(prefs).language)
+            assertEquals(language, SettingsPreferences.decode(prefs, GameLanguage.entries).language)
+            assertEquals(Difficulty.Hard, SettingsPreferences.decode(prefs).difficulty)
+            assertEquals(ImeLayoutCache(500, 1000), SettingsPreferences.decodeIme(prefs))
+            assertEquals(before, prefs.asMap())
+        }
+        assertEquals(GameLanguage.Russian, SettingsPreferences.decode(
+            preferencesOf(SettingsPreferences.language to "unknown"), GameLanguage.entries).language)
+    }
     @Test fun defaultsAndEachMissingField() {
         assertEquals(LastGameSettings(), SettingsPreferences.decode(emptyPreferences()))
         assertEquals(LastGameSettings(Difficulty.Hard), SettingsPreferences.decode(

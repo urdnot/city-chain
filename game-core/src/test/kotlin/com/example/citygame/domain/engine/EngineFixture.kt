@@ -71,7 +71,7 @@ internal class EngineFixture(val entries: List<AICandidate> = listOf(
         draws++
         randomFailure?.let { throw it }
         randomValue
-    }, config.rulesVersion)
+    }, config.rulesVersion, com.example.citygame.domain.language.GameLanguageProfiles.russian.copy(rulesVersion = config.rulesVersion))
     private var sequence = 0
     fun header(id: String = "command-${++sequence}", revision: Long = engine.snapshot()?.revision ?: 0, sessionId: String = "s") =
         CommandHeader(id, sessionId, revision)

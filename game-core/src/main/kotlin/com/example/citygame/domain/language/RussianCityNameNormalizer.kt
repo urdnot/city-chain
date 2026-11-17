@@ -1,8 +1,8 @@
 package com.example.citygame.domain.language
 
 /** Creates a search key without changing the original display name. */
-class RussianCityNameNormalizer {
-    fun normalize(input: String): NameNormalizationResult = when (val parsed = parseRussianName(input)) {
+class RussianCityNameNormalizer : CityNameNormalizer {
+    override fun normalize(input: String): NameNormalizationResult = when (val parsed = parseRussianName(input)) {
         is RussianNameParseResult.Invalid -> NameNormalizationResult.InvalidName(parsed.issue)
         is RussianNameParseResult.Success -> {
             val key = StringBuilder()

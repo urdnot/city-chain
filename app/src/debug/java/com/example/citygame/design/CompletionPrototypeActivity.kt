@@ -77,10 +77,10 @@ class CompletionPrototypeActivity : ComponentActivity() {
                 "long" -> base.copy(name = "AlexanderMax", score = Long.MAX_VALUE)
                 "wide-score" -> base.copy(score = 9999999)
                 "saving" -> base.copy(name = "Alex", phase = CompletionPhase.Saving)
-                "save-failed" -> base.copy(name = "Alex", phase = CompletionPhase.SaveFailed, error = "Не удалось сохранить рекорд. Попробуйте ещё раз.")
+                "save-failed" -> base.copy(name = "Alex", phase = CompletionPhase.SaveFailed, error = com.example.citygame.session.CompletionError.SaveRetry)
                 "finalizing" -> base.copy(name = "Alex", phase = CompletionPhase.Finalizing, recordSaved = true)
                 "finalize-failed" -> base.copy(name = "Alex", phase = CompletionPhase.FinalizeFailed, recordSaved = true,
-                    error = "Не удалось завершить игру. Повторите действие.")
+                    error = com.example.citygame.session.CompletionError.FinalizeRetry)
                 else -> base
             }
         }

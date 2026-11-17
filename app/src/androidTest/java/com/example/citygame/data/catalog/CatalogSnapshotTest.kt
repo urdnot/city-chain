@@ -14,16 +14,18 @@ internal object SmallCatalog {
         val file = File.createTempFile("catalog-small-", ".sqlite", context.cacheDir)
         try {
             val baseline = CatalogManifest.read(context)
+            // This deliberately small legacy fixture must not inherit format2 release counts.
+            val legacyMetadata = baseline.metadata.filterKeys { it != "format_version" && it != "languages" && !it.startsWith("language.") }
             SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.CREATE_IF_NECESSARY or SQLiteDatabase.NO_LOCALIZED_COLLATORS).use { db ->
                 CatalogCompatibility.ddl.forEach { db.execSQL(it) }
-                baseline.metadata.forEach { (key, value) -> db.execSQL("INSERT INTO catalog_metadata VALUES (?,?)", arrayOf(key, value)) }
+                legacyMetadata.forEach { (key, value) -> db.execSQL("INSERT INTO catalog_metadata VALUES (?,?)", arrayOf(key, value)) }
                 db.execSQL("INSERT INTO cities VALUES (1,'RU','PPLC',55.75,37.61,10000000)")
                 db.execSQL("INSERT INTO cities VALUES (9000000000,'RU','PPL',56.0,38.0,5001)")
                 db.execSQL("INSERT INTO city_names VALUES (1,1,'ru','Москва','москва','м','а',5,6,1,1,0.8)")
                 db.execSQL("INSERT INTO city_names VALUES (2,1,'ru','Столица','столица','с','а',6,7,0,1,0.8)")
                 db.execSQL("INSERT INTO city_names VALUES (3,9000000000,'ru','Москва','москва','м','а',5,6,1,1,0.7)")
             }
-            action(file, baseline.copy(sha256 = fileHash(file, null), sizeBytes = file.length(), cities = 2, names = 3, aliases = 1,countryCodes=1,countryNames=0,
+            action(file, baseline.copy(metadata=legacyMetadata, canonical=2, sha256 = fileHash(file, null), sizeBytes = file.length(), cities = 2, names = 3, aliases = 1,countryCodes=1,countryNames=0,
                 difficultyCounts = listOf(2, 0, 0, 0)))
         } finally { file.delete() }
     }
@@ -104,8 +106,8 @@ class CatalogSnapshotTest {
         try {
             context.assets.open("catalog/cities-ru.sqlite").use { input -> file.outputStream().use { input.copyTo(it) } }
             val manifest = CatalogManifest.read(context)
-            assertEquals("pplc-bonus-v1", manifest.metadata.getValue("catalog_version"))
-            assertEquals("80f6c0b8ffce37c3419c85979d165d4477e55438b92bbdbfeb364202a9a3fbb9", fileHash(file, null))
+            assertEquals("multilanguage-foundation-ru-v1", manifest.metadata.getValue("catalog_version"))
+            assertEquals("533ec948352a0bfe4b1e090341a556bfdbe5bbd104102123d75f10276469d9f0", fileHash(file, null))
             CatalogCompatibility.open(file).use { db ->
                 CatalogCompatibility.validate(db, manifest, null)
                 val snapshot = CatalogSnapshot.prepare(db, manifest, null)

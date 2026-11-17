@@ -20,8 +20,12 @@ sealed interface NameResolution {
     }
 }
 
-class CityNameResolver(val lookup: PlayerCitiesLookup) {
-    private val normalizer = RussianCityNameNormalizer()
+class CityNameResolver(
+    val lookup: PlayerCitiesLookup,
+    val profile: GameLanguageProfile = GameLanguageProfiles.production.require(lookup.language),
+) {
+    init { require(profile.language == lookup.language) { "Resolver profile language mismatch" } }
+    private val normalizer = profile.normalizer
 
     fun resolve(input: String, requiredFirstLetter: Char? = null): NameResolution {
         if (input.length > MAX_INPUT_LENGTH) return NameResolution.Invalid(InputIssue.TooLong(MAX_INPUT_LENGTH))

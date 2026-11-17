@@ -1,0 +1,176 @@
+package com.example.citygame.catalog
+
+import com.example.citygame.domain.catalog.CatalogLanguages
+import com.example.citygame.domain.language.*
+import java.nio.file.Files
+import java.nio.file.Path
+import java.nio.file.StandardCopyOption
+import java.time.LocalDate
+
+data class ImportLanguageProfile(val game: GameLanguageProfile, val snapshot: ModelSnapshot,
+    val overrides: Path?, val countryAsOf: LocalDate,
+    val importPolicyVersion: String = IMPORT_POLICY_VERSION) {
+    init {
+        require(snapshot.model.centers.any { it.language == game.language.code }) { "Missing language centers" }
+        // The existing policy is deliberately shared, not inferred from Russian letter rules.
+        require(importPolicyVersion == IMPORT_POLICY_VERSION) { "Unsupported name import policy" }
+    }
+}
+
+class MultilanguageCatalogTool(private val profiles: GameLanguageRegistry = GameLanguageProfiles.production) {
+    fun repack(input: Path, version: String, output: Path): Path {
+        val source = input.toRealPath(); val hash = fileHash(source)
+        return CatalogDatabase.connect(source,true).use { original ->
+            val previous = CatalogDatabase.validate(original,profiles)
+            val languages = CatalogLanguages.read(previous).associate { it.language to it.metadata }
+            require(version != previous["catalog_version"])
+            publish(output,version) { directory ->
+                val target = directory.resolve(CatalogTool.DB_NAME)
+                original.prepareStatement("VACUUM INTO ?").use { it.setString(1,target.toString()); it.execute() }
+                CatalogDatabase.connect(target).use { c ->
+                    require(CatalogDatabase.metadata(c) == previous && fileHash(source) == hash)
+                    CatalogDatabase.putMetadata(c,CatalogLanguages.declare(previous + mapOf("catalog_version" to version,
+                        "generator_version" to "catalog-tool-5", "parent_catalog_version" to previous.getValue("catalog_version"),
+                        "source_catalog_sha256" to hash),languages))
+                    CatalogPackage.finish(c,directory); CatalogDatabase.validate(c,profiles)
+                    c.prepareStatement("ATTACH DATABASE ? AS original").use { it.setString(1,source.toUri().toString()+"?mode=ro"); it.execute() }
+                    for(table in listOf("cities","city_names","country_names")) for((left,right) in listOf("main" to "original","original" to "main"))
+                        require(CatalogDatabase.count(c,"SELECT COUNT(*) FROM (SELECT * FROM $left.$table EXCEPT SELECT * FROM $right.$table)") == 0L) { "Repack changed $table" }
+                    c.createStatement().use { it.execute("DETACH DATABASE original") }
+                }
+                require(fileHash(source) == hash)
+            }
+        }
+    }
+    fun build(cities: Path, names: Path, countryInfo: Path, languages: List<ImportLanguageProfile>,
+        version: String, output: Path): Path {
+        checkProfiles(languages)
+        return publish(output, version) { directory ->
+            val routed = languages.associate { it.game.language.code to directory.resolve("source-${it.game.language.code}.tsv") }
+            val writers = routed.mapValues { Files.newBufferedWriter(it.value) }
+            val sourceLines = routed.mapValues { mutableListOf<Long>() }
+            val namesHash = try {
+                readSource(names) { line, fields ->
+                    require(fields.size == 10) { "Invalid alternateNames structure at $line" }
+                    writers[fields[2]]?.let { writer ->
+                        writer.appendLine(fields.joinToString("\t")); sourceLines.getValue(fields[2]).add(line)
+                    }
+                }
+            } finally { writers.values.forEach { it.close() } }
+            val reports = languages.associate { it.game.language.code to QualityReport("build", it.game.language.code) }
+            val countryImports = languages.associate { it.game.language.code to CountryImport(countryInfo, it.countryAsOf, it.game.language.code) }
+            try {
+            val imported = languages.associate { p -> p.game.language.code to Importer(reports.getValue(p.game.language.code), p.game)
+                .load(cities, routed.getValue(p.game.language.code), p.overrides, countryImports.getValue(p.game.language.code),names,sourceLines.getValue(p.game.language.code)) }
+            val union = imported.values.flatMap { it.cities }.associateBy { it.id }.values.sortedBy { it.id }
+            val allNames = imported.values.flatMap { it.names }.sortedBy { it.id }
+            require(allNames.map { it.id }.distinct().size == allNames.size) { "Duplicate cross-language nameId" }
+            val codes = union.map { it.country }.toSet()
+            val countries = countryImports.mapValues { it.value.finish(codes, namesHash) }
+            val descriptors = languages.associate { p ->
+                p.game.language to languageMetadata(p) + countries.getValue(p.game.language.code).metadata
+            }
+            val primary = descriptors.values.first()
+            val metadata = CatalogLanguages.declare(primary + imported.values.first().hashes + mapOf(
+                "source_names_sha256" to namesHash, "schema_version" to "2", "catalog_version" to version,
+                "generator_version" to "catalog-tool-5", "source_snapshot_date" to "unknown",
+                "source_cities" to "geo-names/cities5000.txt | https://download.geonames.org/export/dump/cities5000.zip",
+                "source_names" to "geo-names/alternateNamesV2.txt | https://download.geonames.org/export/dump/alternateNamesV2.zip",
+                "license" to "CC BY 4.0 | https://creativecommons.org/licenses/by/4.0/",
+                "attribution" to "GeoNames | https://www.geonames.org/"), descriptors)
+            CatalogDatabase.connect(directory.resolve(CatalogTool.DB_NAME)).use { c ->
+                CatalogDatabase.create(c)
+                CatalogDatabase.write(c, ImportedCatalog(union, allNames, emptyMap(), null), languages.first().snapshot.model,
+                    metadata, languages.associate { it.game.language.code to it.snapshot.model })
+                languages.forEach { p ->
+                    val code = p.game.language.code
+                    val reportDir = Files.createDirectory(directory.resolve(code))
+                    countries.getValue(code).write(c, reportDir)
+                    Files.write(reportDir.resolve("model.properties"), p.snapshot.modelBytes)
+                    Files.write(reportDir.resolve("cultural-centers.tsv"), p.snapshot.centerBytes)
+                    p.overrides?.let { Files.copy(it, reportDir.resolve("name-overrides.tsv")) }
+                }
+                CatalogPackage.finish(c, directory)
+                CatalogDatabase.validate(c, profiles)
+                languages.forEach { p -> reports.getValue(p.game.language.code).write(directory.resolve(p.game.language.code), c, CatalogDatabase.metadata(c)) }
+            }
+            routed.values.forEach(Files::delete)
+            } catch (failure: Exception) {
+                reports.forEach { (code,report) ->
+                    try { report.priorityAudit.writePartial(Files.createDirectories(directory.resolve(code))) }
+                    catch (diagnosticFailure: Exception) { failure.addSuppressed(diagnosticFailure) }
+                }
+                throw failure
+            }
+        }
+    }
+
+    fun recalculate(input: Path, languages: List<ImportLanguageProfile>, version: String, output: Path,
+        afterUpdate: () -> Unit = {}): Path {
+        checkProfiles(languages)
+        val source = input.toRealPath(); val before = fileHash(source)
+        return CatalogDatabase.connect(source, true).use { original ->
+            val previous = CatalogDatabase.validate(original, profiles)
+            val existing = CatalogLanguages.read(previous).associateBy { it.language }
+            require(languages.all { it.game.language in existing }) { "Recalculation language missing from catalog" }
+            require(version != previous["catalog_version"])
+            publish(output, version) { directory ->
+                val target = directory.resolve(CatalogTool.DB_NAME)
+                original.prepareStatement("VACUUM INTO ?").use { it.setString(1,target.toString()); it.execute() }
+                CatalogDatabase.connect(target).use { c ->
+                    require(CatalogDatabase.metadata(c) == previous && fileHash(source) == before)
+                    CatalogDatabase.transaction(c) {
+                        languages.forEach { p ->
+                            val code = p.game.language.code
+                            c.prepareStatement("SELECT DISTINCT c.* FROM cities c JOIN city_names n ON n.cityId=c.id WHERE n.language=?").use { s ->
+                                s.setString(1,code)
+                                s.executeQuery().use { rows ->
+                                    c.prepareStatement("UPDATE city_names SET familiarityRank=?,difficulty=? WHERE cityId=? AND language=?").use { update ->
+                                        while(rows.next()) {
+                                            val ranking = p.snapshot.model.calculate(SourceCity(rows.getLong("id"),rows.getString("countryCode"),rows.getString("featureCode"),rows.getDouble("latitude"),rows.getDouble("longitude"),rows.getLong("population")),code)
+                                            update.setDouble(1,ranking.rank); update.setInt(2,ranking.difficulty)
+                                            update.setLong(3,rows.getLong("id")); update.setString(4,code); update.executeUpdate(); afterUpdate()
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        val descriptors = existing.mapValues { (language, descriptor) ->
+                            languages.find { it.game.language == language }?.let { descriptor.metadata + languageMetadata(it).filterKeys { key ->
+                                key in setOf("algorithm_version","model_config","centers_config","model_sha256","centers_sha256")
+                            } } ?: descriptor.metadata
+                        }
+                        CatalogDatabase.putMetadata(c, CatalogLanguages.declare(previous + mapOf("catalog_version" to version,
+                            "generator_version" to "catalog-tool-5", "parent_catalog_version" to previous.getValue("catalog_version"),
+                            "source_catalog_sha256" to before), descriptors))
+                    }
+                    CatalogPackage.finish(c,directory); CatalogDatabase.validate(c,profiles)
+                }
+                require(fileHash(source) == before) { "Source catalog changed" }
+            }
+        }
+    }
+
+    private fun checkProfiles(languages: List<ImportLanguageProfile>) {
+        require(languages.isNotEmpty() && languages.map { it.game.language }.distinct().size == languages.size)
+        languages.forEach { profiles.require(it.game.language,it.game.rulesVersion,it.game.normalizationVersion) }
+    }
+
+    private fun languageMetadata(p: ImportLanguageProfile) = mapOf(
+        "letter_rules_version" to p.game.rulesVersion, "normalization_version" to p.game.normalizationVersion,
+        "import_policy_version" to p.importPolicyVersion, "algorithm_version" to p.snapshot.model.algorithmVersion,
+        "model_config" to strictUtf8(p.snapshot.modelBytes), "centers_config" to strictUtf8(p.snapshot.centerBytes),
+        "model_sha256" to digestHex(p.snapshot.modelBytes), "centers_sha256" to digestHex(p.snapshot.centerBytes),
+        "source_overrides_sha256" to (p.overrides?.let(::fileHash) ?: "none"))
+
+    private fun publish(output: Path, version: String, action: (Path) -> Unit): Path {
+        require(version.matches(Regex("[A-Za-z0-9][A-Za-z0-9._-]*")))
+        val destination = output.toAbsolutePath().normalize()
+        require(!Files.exists(destination)) { "Output already exists" }
+        Files.createDirectories(destination.parent)
+        val work = Files.createTempDirectory(destination.parent,".${destination.fileName}.incomplete-")
+        action(work)
+        Files.move(work,destination,StandardCopyOption.ATOMIC_MOVE)
+        return destination.resolve(CatalogTool.DB_NAME)
+    }
+}

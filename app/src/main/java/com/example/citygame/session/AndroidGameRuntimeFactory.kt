@@ -18,7 +18,7 @@ class AndroidGameRuntimeFactory internal constructor(
 
     override fun open(settings: LastGameSettings, cancellation: OperationCancellation): GameRuntime {
         val signal = cancellation.signal()
-        val bundle = provider.getOrOpen(signal)
+        val bundle = provider.getOrOpen(settings.language,signal)
         try {
             return bundle.read(signal) {
                 require(settings.language == bundle.playerLookup.language) { "Unsupported game language" }
