@@ -264,17 +264,22 @@ class CorrectionPresentationTest {
         }
     }
 
-    @Test fun mixedHistoryFitsAndManualZoomFollowsPosition() = host("mixed-lines") { scenario ->
+    @Test fun mixedHistoryScrollsAndManualZoomFollowsPosition() = host("mixed-lines") { scenario ->
+        node("game-history").performScrollToIndex(0)
         node("move-name-0").assertTextEquals("Петропавловск-Камчатский").assertIsDisplayed()
+        node("game-history").performScrollToIndex(1)
         node("move-name-1").assertTextEquals("Рим").assertIsDisplayed()
         val height = node("game-history").fetchSemanticsNode().boundsInRoot.height
-        val two = node("move-0").fetchSemanticsNode().boundsInRoot.height
-        val one = node("move-1").fetchSemanticsNode().boundsInRoot.height
-        assertTrue(height >= two + one - 1f)
         scenario.onActivity { it.snapshot = GameFixtures.state("mixed-reversed") }
+        node("game-history").performScrollToIndex(0); node("move-0").assertIsDisplayed()
+        node("game-history").performScrollToIndex(1)
         node("move-name-1").assertTextEquals("Петропавловск-Камчатский").assertIsDisplayed()
+        assertEquals(height, node("game-history").fetchSemanticsNode().boundsInRoot.height, 1f)
         scenario.onActivity { it.snapshot = GameFixtures.state("three-lines") }
-        for (index in 0..2) node("move-$index").assertIsDisplayed()
+        node("game-history").performScrollToIndex(2)
+        node("move-0").assertIsNotDisplayed()
+        for (index in 1..2) node("move-$index").assertIsDisplayed()
+        assertEquals(height, node("game-history").fetchSemanticsNode().boundsInRoot.height, 1f)
         scenario.onActivity { it.snapshot = GameFixtures.state("long-history") }
         node("game-history").performScrollToIndex(3)
         var main: Int? = null

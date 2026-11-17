@@ -122,14 +122,16 @@ internal fun GameContent(
                         }
                         Column(Modifier.fillMaxWidth().testTag("game-feedback"), horizontalAlignment = Alignment.CenterHorizontally) {
                             val messageStyle = MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp, lineHeight = 24.sp)
-                            if (state.statusMessage.isNotEmpty()) Text(state.statusMessage, style = messageStyle,
+                            if (state.statusMessage.isNotEmpty()) Text(state.statusMessage, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = messageStyle,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
                             if (state.hint != null) {
                                 Text("Может это '${state.hint}'?", Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("game-hint")
+                                    .semantics { liveRegion = LiveRegionMode.Polite }
                                     .clickable(enabled = state.canEdit, onClickLabel = "Подставить город") { retainFocus(); onHint() }
                                     .padding(vertical = 9.6.dp), style = messageStyle, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
                             } else {
                                 Text(state.message, Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("game-message")
+                                    .semantics { liveRegion = LiveRegionMode.Polite }
                                     .padding(vertical = 9.6.dp), style = messageStyle, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
                             }
                             if (state.showRetry || state.canRetry) TextButton(onClick = onRetry, enabled = state.canRetry, modifier = Modifier.heightIn(min = 48.dp)) { Text("Повторить действие") }

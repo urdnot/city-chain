@@ -141,6 +141,33 @@ class StableImePresentationTest {
             shell(if (previous == "null") "settings delete secure show_ime_with_hard_keyboard" else "settings put secure show_ime_with_hard_keyboard $previous")
         }
     }
+    /** Run on the compact profile: native C must freeze its scrolled pose until Closed. */
+    @Test fun nativeCompactCClosingFreezesScrolledPoseAndRestoresBase() = host(1000, "long-content") { s ->
+        val previous = shell("settings get secure show_ime_with_hard_keyboard")
+        try {
+            shell("settings put secure show_ime_with_hard_keyboard 1")
+            node("city-input").assertExists(); ui.waitForIdle()
+            val original = frames(s).last().offsets
+            node("city-input").performClick()
+            ui.waitUntil(10000) { frames(s).lastOrNull()?.phase == ImePhase.Opened }
+            ui.mainClock.advanceTimeBy(250); ui.waitForIdle()
+            assertEquals("This scenario requires the compact profile", ImeScenario.C, frames(s).last().scenario)
+            node("city-input").assertIsDisplayed()
+            capture(s, "native-c-open", false)
+            val before = frames(s).last(); val start = frames(s).size
+            Espresso.pressBack()
+            ui.waitUntil(10000) { frames(s).lastOrNull()?.phase == ImePhase.Closed }
+            ui.mainClock.advanceTimeBy(250); ui.waitForIdle()
+            val closing = frames(s).drop(start).filter { it.phase == ImePhase.Closing }
+            assertTrue("Native C must include intermediate closing frames", closing.size >= 2)
+            assertTrue(closing.all { it.offsets == before.offsets && it.scroll == before.scroll })
+            assertTrue(closing.all { kotlin.math.abs(it.originY-before.originY) <= 1f })
+            assertEquals(original, frames(s).last().offsets)
+            capture(s, "native-c-hidden", false)
+        } finally {
+            shell(if (previous == "null") "settings delete secure show_ime_with_hard_keyboard" else "settings put secure show_ime_with_hard_keyboard $previous")
+        }
+    }
     @Test fun interruptedAnimationFreezesAndReopensFromShownPose() = host(1100) { s ->
         node("city-input").assertExists(); ui.waitForIdle()
         ui.mainClock.autoAdvance = false

@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.view.WindowManager
+import android.view.ViewTreeObserver
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.unit.dp
@@ -28,6 +29,8 @@ import org.junit.Test
 import java.io.File
 import java.io.IOException
 import java.util.UUID
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 /** Exercises the production Activity's two close paths, never a teardown as an exit action. */
 class AppTaskExitTest {
@@ -90,7 +93,10 @@ class AppTaskExitTest {
     }
     private fun dialog(model: GameViewModel) {
         ready(model) { it.completion != null }
-        ui.waitUntil(10000) { ui.onAllNodesWithTag("completion-dialog").fetchSemanticsNodes().size == 1 }
+        ui.waitUntil(10000) {
+            ui.onAllNodesWithTag("completion-dialog").fetchSemanticsNodes().size == 1 &&
+                ui.onNodeWithTag("record-name").isDisplayed()
+        }
     }
     private fun closeButton() = ui.onNodeWithContentDescription("Закрыть приложение")
     private fun start(model: GameViewModel) {
@@ -98,8 +104,9 @@ class AppTaskExitTest {
         ready(model) { it.canSubmit }
     }
     private fun earnScore(model: GameViewModel) {
-        // Semantic replacement does not open a real IME or change its system settings.
-        ui.onNodeWithTag("city-input").performTextReplacement("Аба")
+        // Establish focus through the placed touch target before the semantic text action.
+        // RequestFocus from performTextReplacement alone can race the scroll parent's placement.
+        ui.onNodeWithTag("city-input").performClick().performTextReplacement("Аба")
         ready(model) { it.draft == "Аба" }
         ui.onNodeWithContentDescription("Подтвердить город").performClick()
         ready(model) { it.canSubmit && it.session!!.humanScore > 0 }
@@ -115,6 +122,27 @@ class AppTaskExitTest {
                     it.window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
                     model = it.model; id = it.taskId
                 }
+                // A resumed new task is not necessarily the focused, drawn input window yet.
+                // Compose's synthetic click must not race the task/window transition.
+                ui.waitUntil(10000) {
+                    var focused = false
+                    scenario.onActivity { focused = it.hasWindowFocus() && it.window.decorView.isAttachedToWindow }
+                    focused
+                }
+                val drawn = CountDownLatch(1)
+                scenario.onActivity { activity ->
+                    val decor = activity.window.decorView
+                    decor.viewTreeObserver.addOnDrawListener(object : ViewTreeObserver.OnDrawListener {
+                        override fun onDraw() {
+                            decor.post {
+                                if (decor.viewTreeObserver.isAlive) decor.viewTreeObserver.removeOnDrawListener(this)
+                                drawn.countDown()
+                            }
+                        }
+                    })
+                    decor.invalidate()
+                }
+                assertTrue("New task window did not draw", drawn.await(10, TimeUnit.SECONDS))
                 assertPresent(id)
                 try { action(scenario, model, id) }
                 finally {
@@ -160,7 +188,7 @@ class AppTaskExitTest {
                 closeButton().performClick(); dialog(model)
                 assertEquals(ExitTarget.CloseApp, model.state.value.completion!!.target)
                 if (name.isNotEmpty()) {
-                    ui.onNodeWithTag("record-name").performTextReplacement(name)
+                    ui.onNodeWithTag("record-name").performClick().performTextReplacement(name)
                     ready(model) { it.completion?.name == name }
                 }
                 assertPresent(id)
@@ -197,7 +225,7 @@ class AppTaskExitTest {
                 if (target == ExitTarget.CloseApp) closeButton().performClick()
                 else ui.onNodeWithContentDescription("В главное меню").performClick()
                 dialog(model)
-                ui.onNodeWithTag("record-name").performTextReplacement("Alex")
+                ui.onNodeWithTag("record-name").performClick().performTextReplacement("Alex")
                 ready(model) { it.completion?.name == "Alex" }
                 ui.onNodeWithTag("completion-confirm").performClick()
                 val phase = if (saveFails) CompletionPhase.SaveFailed else CompletionPhase.FinalizeFailed

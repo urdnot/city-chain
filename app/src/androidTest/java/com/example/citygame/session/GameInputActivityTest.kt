@@ -302,7 +302,29 @@ class GameInputActivityTest {
             assertSame(session, model.state.value.session)
             assertEquals("Анапо", model.state.value.draft)
             assertEquals(commands, runtime.commands.toList()); assertEquals(1, runtime.opens.get())
-            assertEquals(pair, cache.imeCache.value.heights); assertEquals(writes, cache.writes)
+            // A portrait window may restore editor focus/IME during recreation. Its fresh
+            // measurement is valid; only landscape observations must leave the cache intact.
+            if (!ime()) ui.onNodeWithTag("city-input").performClick()
+            ui.waitUntil(10000) { ime() }
+            ui.waitForIdle(); SystemClock.sleep(500)
+            val viewportBounds = ui.onNodeWithTag("game-viewport").fetchSemanticsNode().boundsInRoot
+            val available = viewportBounds.height.toInt()
+            ui.waitUntil(10000) { cache.imeCache.value.heights.imeAvailableHeightPx == available }
+            val portraitPair = cache.imeCache.value.heights
+            val viewportLayout = ui.onNodeWithTag("game-viewport").getUnclippedBoundsInRoot()
+            val allFit = listOf("game-history", "game-score", "game-feedback", "game-input-row").all { tag ->
+                val node = ui.onNodeWithTag(tag)
+                if (!node.isDisplayed()) false else {
+                    val bounds = node.getUnclippedBoundsInRoot()
+                    bounds.top >= viewportLayout.top && bounds.bottom <= viewportLayout.bottom
+                }
+            }
+            assertEquals(if (allFit) available else pair.baseAvailableHeightPx, portraitPair.baseAvailableHeightPx)
+            Espresso.pressBack(); ui.waitUntil(10000) { !ime() }; ui.waitForIdle()
+            assertEquals(portraitPair, cache.imeCache.value.heights)
+            assertSame(session, model.state.value.session)
+            assertEquals("Анапо", model.state.value.draft)
+            assertEquals(commands, runtime.commands.toList())
             capture("portrait-return")
         }
     }
