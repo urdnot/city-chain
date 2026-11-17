@@ -4,6 +4,7 @@ import android.os.ParcelFileDescriptor
 import android.os.SystemClock
 import android.view.MotionEvent
 import android.view.InputDevice
+import android.view.ViewTreeObserver
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.lifecycle.*
@@ -382,6 +383,23 @@ class CompletionActivityTest {
                             android.content.res.Configuration.ORIENTATION_LANDSCAPE else android.content.res.Configuration.ORIENTATION_PORTRAIT }
                         matches
                     }
+                    // Configuration changes before the replacement window is necessarily drawn.
+                    // Do not let Compose await a frame on a root being detached by rotation.
+                    val windowDrawn = CountDownLatch(1)
+                    scenario.onActivity { activity ->
+                        val decor = activity.window.decorView
+                        val listener = object : ViewTreeObserver.OnDrawListener {
+                            override fun onDraw() {
+                                decor.post {
+                                    if (decor.viewTreeObserver.isAlive) decor.viewTreeObserver.removeOnDrawListener(this)
+                                    windowDrawn.countDown()
+                                }
+                            }
+                        }
+                        decor.viewTreeObserver.addOnDrawListener(listener)
+                        decor.invalidate()
+                    }
+                    assertTrue("Replacement window did not draw after rotation", windowDrawn.await(10, TimeUnit.SECONDS))
                     ui.waitForIdle()
                     if (kind == CompletionKind.FullWin) for (name in listOf("Аба", "Ана", "Аса")) submit(model, name)
                     ui.onNodeWithTag("city-input").performClick()
