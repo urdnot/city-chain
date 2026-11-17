@@ -7,14 +7,17 @@ import kotlin.math.*
 data class Center(val language: String, val id: String, val name: String, val latitude: Double, val longitude: Double)
 data class Ranking(val status: Double, val distance: Double, val population: Double, val rank: Double, val difficulty: Int)
 
-class RankingModel(val values: Map<String, Double>, val centers: List<Center>) {
+class RankingModel(val values: Map<String, Double>, val centers: List<Center>, val algorithmVersion: String = ALGORITHM_VERSION) {
     init {
+        require(algorithmVersion in SUPPORTED_ALGORITHM_VERSIONS) { "Unsupported ranking algorithm: $algorithmVersion" }
         val required = setOf("weight.status", "weight.distance", "weight.population", "earth.radius.km",
             "distance.scale.km", "population.min", "population.max", "status.default",
-            "difficulty.easy", "difficulty.medium", "difficulty.hard")
+            "difficulty.easy", "difficulty.medium", "difficulty.hard") +
+            if (algorithmVersion == ALGORITHM_VERSION) setOf("bonus.pplc") else emptySet()
         require(values.keys.containsAll(required)) { "Missing model keys: ${required - values.keys}" }
         require(values.keys.all { it in required || it.matches(Regex("status\\.[A-Z][A-Z0-9]*")) }) { "Unknown model key" }
         require(values.values.all { it.isFinite() }) { "Non-finite model value" }
+        if (algorithmVersion == ALGORITHM_VERSION) require(value("bonus.pplc") in 0.0..1.0) { "Invalid PPLC bonus" }
         val weights = listOf(value("weight.status"), value("weight.distance"), value("weight.population"))
         require(weights.all { it >= 0 } && abs(weights.sum() - 1) <= 1e-12) { "Weights must be nonnegative and sum to 1" }
         require(value("earth.radius.km") > 0 && value("distance.scale.km") > 0) { "Invalid distance parameters" }
@@ -53,17 +56,19 @@ class RankingModel(val values: Map<String, Double>, val centers: List<Center>) {
         val dMin = relevant.minOf { distanceKm(city.latitude, city.longitude, it.latitude, it.longitude) }
         val d = exp(-dMin / value("distance.scale.km"))
         val p = (ln(city.population.toDouble() / value("population.min")) / ln(value("population.max") / value("population.min"))).coerceIn(0.0, 1.0)
-        val rank = (value("weight.status") * s + value("weight.distance") * d + value("weight.population") * p).coerceIn(0.0, 1.0)
+        val base = (value("weight.status") * s + value("weight.distance") * d + value("weight.population") * p).coerceIn(0.0, 1.0)
+        val rank = if (algorithmVersion == ALGORITHM_VERSION && city.featureCode == "PPLC")
+            base + value("bonus.pplc") * (1 - base) else base
         return Ranking(s, d, p, rank, difficulty(rank))
     }
 }
 
 data class ModelSnapshot(val modelBytes: ByteArray, val centerBytes: ByteArray, val model: RankingModel) {
     companion object {
-        fun load(modelPath: Path, centersPath: Path): ModelSnapshot {
-            return fromBytes(modelPath.readBytes(), centersPath.readBytes())
+        fun load(modelPath: Path, centersPath: Path, algorithmVersion: String = ALGORITHM_VERSION): ModelSnapshot {
+            return fromBytes(modelPath.readBytes(), centersPath.readBytes(), algorithmVersion)
         }
-        fun fromBytes(modelBytes: ByteArray, centerBytes: ByteArray): ModelSnapshot {
+        fun fromBytes(modelBytes: ByteArray, centerBytes: ByteArray, algorithmVersion: String = ALGORITHM_VERSION): ModelSnapshot {
             val values = linkedMapOf<String, Double>()
             strictUtf8(modelBytes).lineSequence().forEachIndexed { index, raw ->
                 val line = raw.trim()
@@ -83,7 +88,7 @@ data class ModelSnapshot(val modelBytes: ByteArray, val centerBytes: ByteArray, 
                 Center(fields[0], fields[1], fields[2], fields[3].toDouble(), fields[4].toDouble())
             }
             require(centers.any { it.language == "ru" }) { "No Russian centers" }
-            return ModelSnapshot(modelBytes, centerBytes, RankingModel(values, centers))
+            return ModelSnapshot(modelBytes, centerBytes, RankingModel(values, centers, algorithmVersion))
         }
     }
 }

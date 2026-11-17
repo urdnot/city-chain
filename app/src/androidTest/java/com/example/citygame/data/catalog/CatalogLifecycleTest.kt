@@ -61,20 +61,26 @@ class CatalogLifecycleTest {
     @Test fun reviewedAssetRetainsLivePreviousFixture() = withProvider { provider, source, dir ->
         // Give the small fixture a distinct, internally consistent previous release identity.
         SmallCatalog.withFile { previousFile, previousManifest ->
+            val legacyModel = previousManifest.metadata.getValue("model_config").lineSequence()
+                .filterNot { it.startsWith("bonus.pplc=") }.joinToString("\n").replace("difficulty.easy=0.675","difficulty.easy=0.6")
+            val legacyMetadata = previousManifest.metadata + mapOf("catalog_version" to "previous-fixture",
+                "algorithm_version" to "fr-v3", "model_config" to legacyModel, "model_sha256" to digest(legacyModel))
             SQLiteDatabase.openDatabase(previousFile.path, null, SQLiteDatabase.NO_LOCALIZED_COLLATORS).use {
-                it.execSQL("UPDATE catalog_metadata SET value='previous-fixture' WHERE key='catalog_version'")
+                legacyMetadata.forEach { (key,value) -> it.execSQL("UPDATE catalog_metadata SET value=? WHERE key=?",arrayOf(value,key)) }
             }
             source.info = previousManifest.copy(sha256 = fileHash(previousFile, null), sizeBytes = previousFile.length(),
-                metadata = previousManifest.metadata + ("catalog_version" to "previous-fixture"))
+                metadata = legacyMetadata)
             source.transform = { it.close(); previousFile.inputStream() }
             val old = provider.getOrOpen()
             try {
                 val oldHash = fileHash(old.databaseFile, null)
+                val settings = File(dir,"settings.preferences_pb").apply { writeText("settings-sentinel") }
+                val scores = File(dir,"scores.sqlite").apply { writeText("records-sentinel") }
                 val context = InstrumentationRegistry.getInstrumentation().targetContext
                 val nextProvider = AndroidCatalogProvider(CatalogInstaller(dir, BundledCatalogSource(context)))
                 nextProvider.getOrOpen().use { newer ->
-                    assertEquals("country-names-v1", newer.catalogVersion)
-                    assertEquals("c1b2d2747f23084fb98874b75b9910a4e0aa66f4b415d81a45a5f139f9363efc", newer.catalogSha256)
+                    assertEquals("pplc-bonus-v1", newer.catalogVersion)
+                    assertEquals("80f6c0b8ffce37c3419c85979d165d4477e55438b92bbdbfeb364202a9a3fbb9", newer.catalogSha256)
                     assertEquals(33401, newer.snapshot.cities.size)
                     assertNotEquals(old.databaseFile, newer.databaseFile)
                     assertEquals(oldHash, fileHash(old.databaseFile, null))
@@ -82,6 +88,8 @@ class CatalogLifecycleTest {
                     assertEquals(2, old.playerLookup.findExact("москва").size)
                     assertEquals("616052", newer.playerLookup.findExact("ереван").single().name.cityId)
                     assertSame(old, provider.getOrOpen())
+                    assertEquals("settings-sentinel",settings.readText())
+                    assertEquals("records-sentinel",scores.readText())
                 }
             } finally { old.close() }
         }

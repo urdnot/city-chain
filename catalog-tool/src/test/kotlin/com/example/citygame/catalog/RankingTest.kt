@@ -37,12 +37,13 @@ class RankingTest {
         listOf(0.0 to 4, Math.nextDown(.288127) to 4, .288127 to 3, Math.nextUp(.288127) to 3,
             Math.nextDown(.4585) to 3, .4585 to 2, Math.nextUp(.4585) to 2,
             .1 to 4, .4 to 3,
-            Math.nextDown(.6) to 2, .6 to 1, Math.nextUp(.6) to 1, 1.0 to 1).forEach { (f,d) -> assertEquals("F=$f",d,model.difficulty(f)) }
+            Math.nextDown(.675) to 2, .675 to 1, Math.nextUp(.675) to 1, 1.0 to 1).forEach { (f,d) -> assertEquals("F=$f",d,model.difficulty(f)) }
         listOf(Double.NaN, Double.POSITIVE_INFINITY, -.1, 1.1).forEach { value -> assertThrows(IllegalArgumentException::class.java) { model.difficulty(value) } }
     }
     @Test fun invalidParametersFail() {
         listOf("unknown" to 2.0, "weight.status" to -.1, "weight.status" to .5, "distance.scale.km" to 0.0,
             "earth.radius.km" to Double.NaN, "population.max" to 4000.0, "status.PPL" to 2.0,
+            "bonus.pplc" to -.1, "bonus.pplc" to 1.1, "bonus.pplc" to Double.NaN,
             "difficulty.easy" to .2).forEach { (key,value) -> assertThrows(IllegalArgumentException::class.java) { RankingModel(model.values + (key to value), model.centers) } }
         assertThrows(IllegalArgumentException::class.java) { RankingModel(model.values, emptyList()) }
         assertThrows(IllegalArgumentException::class.java) { RankingModel(model.values, model.centers + model.centers.first()) }
@@ -58,5 +59,24 @@ class RankingTest {
             Files.writeString(temp,"invalid")
             assertArrayEquals(snapshot.modelBytes,loaded.modelBytes)
         } finally { Files.deleteIfExists(temp) }
+    }
+
+    @Test fun capitalBonusIsExclusiveBoundedAndVersioned() {
+        val legacy = RankingModel(model.values - "bonus.pplc", model.centers, LEGACY_ALGORITHM_VERSION)
+        for (code in listOf("PPLC", "PPLA", "PPLA2", "PPLA3", "PPLA4", "PPLA5", "PPL", "OTHER")) {
+            val c = city(code, 100000, 0.0, 0.0)
+            val base = legacy.calculate(c).rank
+            assertEquals(if (code == "PPLC") base + .5 * (1 - base) else base, model.calculate(c).rank, 0.0)
+            assertEquals(base, RankingModel(model.values + ("bonus.pplc" to 0.0), model.centers).calculate(c).rank, 0.0)
+            assertEquals(if (code == "PPLC") 1.0 else base,
+                RankingModel(model.values + ("bonus.pplc" to 1.0), model.centers).calculate(c).rank, 0.0)
+        }
+        assertThrows(IllegalArgumentException::class.java) { RankingModel(model.values - "bonus.pplc", model.centers) }
+        assertThrows(IllegalArgumentException::class.java) { RankingModel(model.values, model.centers, LEGACY_ALGORITHM_VERSION) }
+        assertThrows(IllegalArgumentException::class.java) { RankingModel(model.values, model.centers, "fr-unknown") }
+        val oldBytes = snapshot.modelBytes.toString(Charsets.UTF_8).lineSequence().filterNot { it.startsWith("bonus.pplc=") }
+            .joinToString("\n").toByteArray()
+        assertEquals(LEGACY_ALGORITHM_VERSION, ModelSnapshot.fromBytes(oldBytes, snapshot.centerBytes, LEGACY_ALGORITHM_VERSION).model.algorithmVersion)
+        assertThrows(IllegalArgumentException::class.java) { ModelSnapshot.fromBytes(oldBytes, snapshot.centerBytes) }
     }
 }

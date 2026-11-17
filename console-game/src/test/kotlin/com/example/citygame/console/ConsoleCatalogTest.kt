@@ -45,6 +45,12 @@ internal fun sha(path: Path): List<Byte> = Files.newInputStream(path).use { inpu
 }
 
 class ConsoleCatalogTest {
+    @Test fun recognizedRankingAlgorithmsKeepPreparedIndicators() = catalogFixture { file ->
+        for (algorithm in listOf("fr-v3", "fr-v4-pplc-bonus")) {
+            executeSql(file,"UPDATE catalog_metadata SET value='$algorithm' WHERE key='algorithm_version'")
+            assertEquals(.8,ConsoleCatalogLoader.load(file).indicators.getValue("1").familiarityRank,0.0)
+        }
+    }
     @Test fun v2RequiresCountryTableAndProvenance() = catalogFixture { file ->
         DriverManager.getConnection("jdbc:sqlite:$file").use { db -> db.createStatement().use { it.execute("UPDATE catalog_metadata SET value='2' WHERE key='schema_version'") } }
         assertThrows(Exception::class.java) { ConsoleCatalogLoader.load(file) }
@@ -120,10 +126,10 @@ class ConsoleCatalogTest {
         val file = Path.of(DEFAULT_DATABASE)
         val before = sha(file)
         val catalog = ConsoleCatalogLoader.load(file)
-        assertEquals("country-names-v1", catalog.version)
+        assertEquals("pplc-bonus-v1", catalog.version)
         assertEquals(33401, catalog.cities.size)
         assertEquals(1027, catalog.cities.sumOf { it.names.getValue(GameLanguage.Russian).aliases.size })
-        assertEquals(listOf(597,2406,10002,20396), (1..4).map { level -> catalog.indicators.values.count { it.difficulty == level } })
+        assertEquals(listOf(375,2674,9956,20396), (1..4).map { level -> catalog.indicators.values.count { it.difficulty == level } })
         for ((key, id) in mapOf("ереван" to "616052", "астана" to "1526273", "мурманск" to "524305", "питер" to "498817")) {
             assertEquals(setOf(id), catalog.playerLookup.findExact(key).map { it.name.cityId }.toSet())
         }

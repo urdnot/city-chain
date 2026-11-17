@@ -5,9 +5,11 @@ import java.sql.Connection
 import java.sql.DriverManager
 
 const val SCHEMA_VERSION = "2"
-const val GENERATOR_VERSION = "catalog-tool-3"
+const val GENERATOR_VERSION = "catalog-tool-4"
 const val LANGUAGE_VERSION = "russian-stage2-v1"
-const val ALGORITHM_VERSION = "fr-v3"
+const val LEGACY_ALGORITHM_VERSION = "fr-v3"
+const val ALGORITHM_VERSION = "fr-v4-pplc-bonus"
+val SUPPORTED_ALGORITHM_VERSIONS = setOf(LEGACY_ALGORITHM_VERSION, ALGORITHM_VERSION)
 
 object CatalogDatabase {
     private val schema = listOf(
@@ -138,8 +140,8 @@ object CatalogDatabase {
                 require(!rows.wasNull() && rank.isFinite() && rank in 0.0..1.0 && rows.getInt("difficulty") in 1..4 && rows.getInt("isCanonical") in 0..1) { "Invalid rank/difficulty $id" }
             } }
         }
-        require(meta["algorithm_version"] == ALGORITHM_VERSION) { "Incompatible ranking algorithm" }
-        val snapshot = ModelSnapshot.fromBytes(meta.getValue("model_config").toByteArray(Charsets.UTF_8), meta.getValue("centers_config").toByteArray(Charsets.UTF_8))
+        val snapshot = ModelSnapshot.fromBytes(meta.getValue("model_config").toByteArray(Charsets.UTF_8),
+            meta.getValue("centers_config").toByteArray(Charsets.UTF_8), meta.getValue("algorithm_version"))
         require(digestHex(snapshot.modelBytes) == meta["model_sha256"] && digestHex(snapshot.centerBytes) == meta["centers_sha256"]) { "Configuration hash mismatch" }
         verifyModel(connection, snapshot.model)
         return meta

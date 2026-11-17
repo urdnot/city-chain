@@ -28,7 +28,7 @@ class BenchmarkTest {
     private fun fixture() = temp.root.toPath().resolve("catalog.sqlite").also { path ->
         DriverManager.getConnection("jdbc:sqlite:$path").use { c -> c.createStatement().use { s ->
             s.execute("CREATE TABLE catalog_metadata(key TEXT,value TEXT)")
-            s.execute("INSERT INTO catalog_metadata VALUES ('schema_version','1'),('catalog_version','fixture')")
+            s.execute("INSERT INTO catalog_metadata VALUES ('schema_version','1'),('catalog_version','fixture'),('algorithm_version','fr-v3')")
             s.execute("CREATE TABLE cities(id INTEGER,countryCode TEXT,latitude REAL,longitude REAL,population INTEGER)")
             s.execute("CREATE TABLE city_names(nameId INTEGER,cityId INTEGER,displayName TEXT,isCanonical INTEGER,difficulty INTEGER,language TEXT)")
             data().forEach { row ->
@@ -68,14 +68,25 @@ class BenchmarkTest {
         assertEquals(hash,fileHash(path))
     }
 
+    @Test fun rankingAlgorithmCompatibilityIsExplicit() {
+        val path=fixture()
+        for (algorithm in listOf("fr-v3","fr-v4-pplc-bonus","unknown")) {
+            DriverManager.getConnection("jdbc:sqlite:$path").use { c -> c.createStatement().use {
+                it.execute("UPDATE catalog_metadata SET value='$algorithm' WHERE key='algorithm_version'")
+            } }
+            if(algorithm=="unknown") assertThrows(IllegalArgumentException::class.java) { loadCatalog(path) }
+            else assertEquals(84,loadCatalog(path).cities.size)
+        }
+    }
+
     @Test fun defaultAssetRelease() {
         val root = java.nio.file.Path.of(System.getProperty("cityGameRoot"))
         val path = Options.parse(emptyArray(), root).db
         val catalog = loadCatalog(path)
-        assertEquals("country-names-v1", catalog.version)
+        assertEquals("pplc-bonus-v1", catalog.version)
         assertEquals(33401, catalog.cities.size)
         assertEquals(34428, catalog.nameCount)
-        assertEquals("c1b2d2747f23084fb98874b75b9910a4e0aa66f4b415d81a45a5f139f9363efc", fileHash(path))
+        assertEquals("80f6c0b8ffce37c3419c85979d165d4477e55438b92bbdbfeb364202a9a3fbb9", fileHash(path))
     }
 
     @Test fun invalidSchemaAndMissingCanonicalFail() {

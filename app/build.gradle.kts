@@ -1,3 +1,5 @@
+import java.security.MessageDigest
+
 plugins {
     alias(libs.plugins.ksp)
     alias(libs.plugins.android.application)
@@ -76,3 +78,21 @@ dependencies {
 }
 
 ksp { arg("room.schemaLocation", "$projectDir/schemas") }
+
+val verifyCatalogAsset by tasks.registering {
+    group = "verification"
+    description = "Checks that the bundled SQLite file matches its release manifest."
+    val database = layout.projectDirectory.file("src/main/assets/catalog/cities-ru.sqlite")
+    val manifest = layout.projectDirectory.file("src/main/assets/catalog/catalog-manifest.json")
+    inputs.files(database, manifest)
+    doLast {
+        val info = groovy.json.JsonSlurper().parseText(manifest.asFile.readText()) as Map<*, *>
+        val bytes = database.asFile.readBytes()
+        val sha = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
+        check(info["file"] == database.asFile.name && info["language"] == "ru" &&
+            info["sha256"] == sha && (info["size_bytes"] as Number).toLong() == bytes.size.toLong()) {
+            "Bundled catalog and manifest disagree; activate a verified release pair."
+        }
+    }
+}
+tasks.matching { it.name == "preBuild" }.configureEach { dependsOn(verifyCatalogAsset) }

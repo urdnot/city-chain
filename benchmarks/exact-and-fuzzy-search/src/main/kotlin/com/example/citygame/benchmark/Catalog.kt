@@ -26,6 +26,7 @@ fun loadCatalog(path: Path): Catalog {
                 buildMap { while (r.next()) put(r.getString(1), r.getString(2)) }
             } }
             require(metadata["schema_version"] in setOf("1","2") && !metadata["catalog_version"].isNullOrBlank()) { "Incompatible catalog metadata" }
+            require(metadata["algorithm_version"] in setOf("fr-v3", "fr-v4-pplc-bonus")) { "Unsupported ranking algorithm" }
             data class Source(val id: Long, val country: String, val latitude: Double, val longitude: Double, val population: Long)
             if(metadata["schema_version"]=="2") {
                 val expected="CREATE TABLE country_names (countryCode TEXT NOT NULL, languageCode TEXT NOT NULL, name TEXT NOT NULL, PRIMARY KEY (countryCode, languageCode))"

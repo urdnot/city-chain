@@ -120,7 +120,7 @@ internal object CatalogCompatibility {
                 buildMap { while (rows.moveToNext()) { checkCancellation(signal); put(rows.getString(0), rows.getString(1)) } }
             }
             require(metadata == manifest.metadata) { "Catalog metadata differs from manifest" }
-            require(metadata["schema_version"] == "2" && metadata["algorithm_version"] == "fr-v3" &&
+            require(metadata["schema_version"] == "2" && metadata["algorithm_version"] in setOf("fr-v3", "fr-v4-pplc-bonus") &&
                 metadata["normalization_version"] == "russian-stage2-v1" && metadata["letter_rules_version"] == "russian-stage2-v1") {
                 "Unsupported catalog versions"
             }

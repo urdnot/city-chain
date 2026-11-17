@@ -28,6 +28,15 @@ class CatalogCompatibilityTest {
         CatalogCompatibility.open(file).use { db -> CatalogCompatibility.validate(db, manifest, null); assertTrue(db.isReadOnly) }
     }
 
+    @Test fun unknownRankingAlgorithmIsRejected() = fixture { file, manifest ->
+        SQLiteDatabase.openDatabase(file.path,null,SQLiteDatabase.NO_LOCALIZED_COLLATORS).use {
+            it.execSQL("UPDATE catalog_metadata SET value='fr-unknown' WHERE key='algorithm_version'")
+        }
+        CatalogCompatibility.open(file).use { db ->
+            rejects { CatalogCompatibility.validate(db,manifest.copy(metadata=manifest.metadata+("algorithm_version" to "fr-unknown")),null) }
+        }
+    }
+
     @Test fun unsupportedVersionAndChecksum() = fixture { file, manifest ->
         rejects { manifest.copy(sha256 = "0".repeat(64)).checkFile(file, null) }
         val meta = manifest.metadata + ("schema_version" to "99")

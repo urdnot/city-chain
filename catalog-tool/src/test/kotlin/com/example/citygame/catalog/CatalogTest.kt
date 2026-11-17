@@ -150,6 +150,41 @@ class CatalogTest {
         CatalogDatabase.connect(updated,true).use { c -> assertEquals(3L,CatalogDatabase.count(c,"SELECT COUNT(*) FROM city_names WHERE difficulty=4 AND familiarityRank=0")) }
         assertFalse(Files.exists(Path.of("$updated-wal")))
     }
+    @Test fun legacyToV4PreservesCountriesNamesSchemaAndSourceAndRejectsAlgorithmSpoofing() {
+        val db = build(cities = listOf(city(code="PPLC"), city(2,code="PPLA")))
+        val current = ModelSnapshot.load(model, centers)
+        val legacyBytes = current.modelBytes.toString(Charsets.UTF_8).lineSequence()
+            .filterNot { it.startsWith("bonus.pplc=") }.joinToString("\n")
+            .replace("difficulty.easy=0.675", "difficulty.easy=0.6").toByteArray()
+        val legacy = ModelSnapshot.fromBytes(legacyBytes, current.centerBytes, LEGACY_ALGORITHM_VERSION)
+        CatalogDatabase.connect(db).use { c ->
+            val meta = CatalogDatabase.metadata(c) + mapOf("algorithm_version" to LEGACY_ALGORITHM_VERSION,
+                "generator_version" to "catalog-tool-3", "model_config" to strictUtf8(legacyBytes), "model_sha256" to digestHex(legacyBytes))
+            CatalogDatabase.recalculate(c, legacy.model, meta)
+            c.createStatement().use { it.execute("INSERT INTO country_names VALUES ('RU','ru','Россия')") }
+        }
+        assertEquals(LEGACY_ALGORITHM_VERSION, tool.validate(db)["algorithm_version"])
+        val sourceHash = fileHash(db)
+        val oldData = snapshot(db, false)
+        fun ddl(path: Path) = CatalogDatabase.connect(path,true).use { rows(it,"SELECT type,name,sql FROM sqlite_master WHERE name NOT LIKE 'sqlite_%' ORDER BY type,name") }
+        val originalDdl = ddl(db)
+        Files.delete(path("cities.txt")); Files.delete(path("names.txt"))
+        val updated = tool.recalculate(db,centers,model,"bonus-v4",path("bonus-v4"))
+        assertEquals(sourceHash,fileHash(db)); assertEquals(oldData,snapshot(updated,false)); assertEquals(originalDdl,ddl(updated))
+        assertEquals(sourceHash,tool.validate(updated)["source_catalog_sha256"])
+        assertEquals("fixture-v1",tool.validate(updated)["parent_catalog_version"])
+        assertEquals(ALGORITHM_VERSION,tool.validate(updated)["algorithm_version"])
+        CatalogDatabase.connect(updated,true).use { c ->
+            assertEquals(listOf(listOf("RU","ru","Россия")),rows(c,"SELECT * FROM country_names"))
+            assertEquals(2L,CatalogDatabase.count(c,"SELECT COUNT(*) FROM city_names WHERE cityId=1 AND difficulty=1"))
+            assertEquals(1L,CatalogDatabase.count(c,"SELECT COUNT(DISTINCT familiarityRank) FROM city_names WHERE cityId=1"))
+            assertEquals(.775,rows(c,"SELECT familiarityRank FROM city_names WHERE nameId=10").single().single()!!.toDouble(),1e-15)
+        }
+        CatalogDatabase.connect(db).use { c -> c.createStatement().use { it.execute("UPDATE catalog_metadata SET value='$ALGORITHM_VERSION' WHERE key='algorithm_version'") } }
+        assertThrows(IllegalArgumentException::class.java) { tool.validate(db) }
+        CatalogDatabase.connect(updated).use { c -> c.createStatement().use { it.execute("UPDATE catalog_metadata SET value='$LEGACY_ALGORITHM_VERSION' WHERE key='algorithm_version'") } }
+        assertThrows(IllegalArgumentException::class.java) { tool.validate(updated) }
+    }
     @Test fun failedRecalculationRollsBackAndDoesNotPublish() {
         val db=build(); val originalHash=fileHash(db)
         assertThrows(IllegalStateException::class.java) { tool.recalculate(db,centers,model,"v2",path("failed")) { error("Injected failure") } }

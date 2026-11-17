@@ -104,8 +104,8 @@ class CatalogSnapshotTest {
         try {
             context.assets.open("catalog/cities-ru.sqlite").use { input -> file.outputStream().use { input.copyTo(it) } }
             val manifest = CatalogManifest.read(context)
-            assertEquals("country-names-v1", manifest.metadata.getValue("catalog_version"))
-            assertEquals("c1b2d2747f23084fb98874b75b9910a4e0aa66f4b415d81a45a5f139f9363efc", fileHash(file, null))
+            assertEquals("pplc-bonus-v1", manifest.metadata.getValue("catalog_version"))
+            assertEquals("80f6c0b8ffce37c3419c85979d165d4477e55438b92bbdbfeb364202a9a3fbb9", fileHash(file, null))
             CatalogCompatibility.open(file).use { db ->
                 CatalogCompatibility.validate(db, manifest, null)
                 val snapshot = CatalogSnapshot.prepare(db, manifest, null)
@@ -118,7 +118,7 @@ class CatalogSnapshotTest {
                     }
                 }
                 assertEquals(1027, snapshot.cities.values.sumOf { it.names.getValue(GameLanguage.Russian).aliases.size })
-                assertEquals(listOf(597,2406,10002,20396), (1..4).map { level -> snapshot.gameplay.values.count { it.difficulty == level } })
+                assertEquals(listOf(375,2674,9956,20396), (1..4).map { level -> snapshot.gameplay.values.count { it.difficulty == level } })
                 for ((key, id) in mapOf("ереван" to "616052", "астана" to "1526273", "мурманск" to "524305",
                     "питер" to "498817", "хельсинки" to "658225", "вена" to "2761369")) {
                     assertEquals(setOf(id), snapshot.lookup.findExact(key).map { it.name.cityId }.toSet())

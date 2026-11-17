@@ -47,6 +47,7 @@ class CatalogTool {
         val snapshot = ModelSnapshot.load(model, centers)
         requireVersion(version)
         val source = input.toRealPath()
+        val sourceHash = fileHash(source)
         val report = QualityReport("recalculate")
         return CatalogDatabase.connect(source, true).use { sourceConnection ->
             val previous = CatalogDatabase.validate(sourceConnection)
@@ -60,7 +61,10 @@ class CatalogTool {
                     // Use provenance from the copied snapshot if a live source changed between reads.
                     val copiedMetadata = CatalogDatabase.validate(connection)
                     require(version != copiedMetadata["catalog_version"]) { "New catalog_version must differ from parent" }
-                    val metadata = copiedMetadata + baseMetadata(version, snapshot) + mapOf("schema_version" to copiedMetadata.getValue("schema_version"), "parent_catalog_version" to copiedMetadata.getValue("catalog_version"))
+                    require(fileHash(source) == sourceHash) { "Source catalog changed during copy" }
+                    val metadata = copiedMetadata + baseMetadata(version, snapshot) + mapOf(
+                        "schema_version" to copiedMetadata.getValue("schema_version"),
+                        "parent_catalog_version" to copiedMetadata.getValue("catalog_version"), "source_catalog_sha256" to sourceHash)
                     CatalogDatabase.recalculate(connection, snapshot.model, metadata, afterUpdate)
                     CatalogDatabase.validate(connection)
                     report.write(directory, connection, metadata)
@@ -102,7 +106,7 @@ class CatalogTool {
                     }
                     c.createStatement().use { it.execute("DETACH DATABASE original") }
                     QualityReport("enrich-countries").write(directory,c,metadata)
-                    val snapshot=ModelSnapshot.fromBytes(metadata.getValue("model_config").toByteArray(Charsets.UTF_8),metadata.getValue("centers_config").toByteArray(Charsets.UTF_8))
+                    val snapshot=ModelSnapshot.fromBytes(metadata.getValue("model_config").toByteArray(Charsets.UTF_8),metadata.getValue("centers_config").toByteArray(Charsets.UTF_8),metadata.getValue("algorithm_version"))
                     writeSnapshots(directory,snapshot)
                 }
                 require(fileHash(source)==inputHash) { "Input changed during enrichment" }
@@ -113,7 +117,7 @@ class CatalogTool {
     private fun baseMetadata(version: String, snapshot: ModelSnapshot) = mapOf(
         "schema_version" to SCHEMA_VERSION, "catalog_version" to version, "generator_version" to GENERATOR_VERSION,
         "normalization_version" to LANGUAGE_VERSION, "letter_rules_version" to LANGUAGE_VERSION,
-        "algorithm_version" to ALGORITHM_VERSION, "model_sha256" to digestHex(snapshot.modelBytes), "centers_sha256" to digestHex(snapshot.centerBytes),
+        "algorithm_version" to snapshot.model.algorithmVersion, "model_sha256" to digestHex(snapshot.modelBytes), "centers_sha256" to digestHex(snapshot.centerBytes),
         "model_config" to strictUtf8(snapshot.modelBytes), "centers_config" to strictUtf8(snapshot.centerBytes)
     )
 
