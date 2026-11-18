@@ -28,17 +28,25 @@ class UnsupportedGameLanguage(val language: GameLanguage) :
     IllegalArgumentException("UnsupportedLanguage: ${language.code}")
 
 /** Explicitly installed profiles; no fallback to a different language. */
-class GameLanguageRegistry(profiles: List<GameLanguageProfile>) {
+class GameLanguageRegistry(profiles: List<GameLanguageProfile>, storageProfiles: List<GameLanguageProfile> = emptyList()) {
     private val byLanguage = profiles.associateBy { it.language }
+    private val byVersion = (profiles + storageProfiles).associateBy { Triple(it.language, it.rulesVersion, it.normalizationVersion) }
     val languages: List<GameLanguage> = Collections.unmodifiableList(profiles.map { it.language })
 
-    init { require(byLanguage.size == profiles.size) { "Duplicate language profile" } }
+    init {
+        require(byLanguage.size == profiles.size) { "Duplicate language profile" }
+        require(byVersion.size == profiles.size + storageProfiles.size) { "Duplicate profile version" }
+        require(storageProfiles.all { it.language in byLanguage }) { "Storage profile without a current language" }
+    }
 
     fun find(language: GameLanguage): GameLanguageProfile? = byLanguage[language]
 
     fun require(language: GameLanguage, rulesVersion: String? = null,
         normalizationVersion: String? = null): GameLanguageProfile {
         val profile = find(language) ?: throw UnsupportedGameLanguage(language)
+        if (rulesVersion != null && normalizationVersion != null) return requireNotNull(byVersion[Triple(language, rulesVersion, normalizationVersion)]) {
+            "Unsupported rules/normalization pair: ${language.code}/$rulesVersion/$normalizationVersion"
+        }
         require(rulesVersion == null || profile.rulesVersion == rulesVersion) { "Letter rules version mismatch: ${language.code}" }
         require(normalizationVersion == null || profile.normalizationVersion == normalizationVersion) { "Normalization version mismatch: ${language.code}" }
         return profile
@@ -46,11 +54,21 @@ class GameLanguageRegistry(profiles: List<GameLanguageProfile>) {
 }
 
 object GameLanguageProfiles {
-    const val RUSSIAN_VERSION = "russian-stage2-v1"
+    const val LEGACY_RUSSIAN_VERSION = "russian-stage2-v1"
+    const val RUSSIAN_VERSION = "russian-apostrophe-v2"
     val russian = GameLanguageProfile(GameLanguage.Russian, RUSSIAN_VERSION, RUSSIAN_VERSION,
         RussianCityNameNormalizer(), RussianCityLetterRules())
-    const val ENGLISH_VERSION = "english-stage22-v1"
+    const val LEGACY_ENGLISH_VERSION = "english-stage22-v1"
+    const val ENGLISH_VERSION = "english-apostrophe-v2"
     val english = GameLanguageProfile(GameLanguage.English, ENGLISH_VERSION, ENGLISH_VERSION,
         EnglishCityNameNormalizer(), EnglishCityLetterRules())
-    val production = GameLanguageRegistry(listOf(russian, english))
+    val legacyRussian = GameLanguageProfile(GameLanguage.Russian, LEGACY_RUSSIAN_VERSION, LEGACY_RUSSIAN_VERSION,
+        RussianCityNameNormalizer(false), RussianCityLetterRules(false))
+    val legacyEnglish = GameLanguageProfile(GameLanguage.English, LEGACY_ENGLISH_VERSION, LEGACY_ENGLISH_VERSION,
+        EnglishCityNameNormalizer(false), EnglishCityLetterRules(false))
+    fun isProductionEnglish(profile: GameLanguageProfile) = profile.language == GameLanguage.English &&
+        profile.rulesVersion == profile.normalizationVersion && profile.rulesVersion in setOf(ENGLISH_VERSION, LEGACY_ENGLISH_VERSION)
+    val production = GameLanguageRegistry(listOf(russian, english), listOf(legacyRussian, legacyEnglish))
 }
+
+internal fun isSupportedApostrophe(codePoint: Int) = codePoint == 0x0027 || codePoint == 0x2019 || codePoint == 0x02BC

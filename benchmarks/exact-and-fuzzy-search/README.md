@@ -95,3 +95,14 @@ ID — ошибка; в Typo targetFound=false — результат диагн
 ## Выбор языка каталога — этап20
 
 Добавлена опция `--language ru` (default ru). Standalone-сборка по-прежнему не требует Android SDK. Loader понимает legacy RU и format2, проверяет выбранный профиль и готовит только его имена/показатели, включая пакетное чтение стран. Production доступен только ru; синтетический профиль подключается исключительно тестами. Колонки результатов и отдельное измерение подготовки сохранены. Контракт: [catalog-format.md](../../codex-artifacts/stage_20/catalog-format.md).
+
+## Apostrophe profiles
+
+Catalog loading validates legacy persisted keys/letters/ranges before returning the current
+RU/EN working profile. Queries and the prepared lookup use that same profile. The SQLite
+file is read-only; keys containing apostrophes are prepared from displayName in memory.
+This does not add new catalog names or rerun the import.
+
+Текущий asset после повторного EN импорта: english-apostrophe-v2. EN хранит текущие
+апострофные ключи, RU storage остаётся v1; runtime lookup обоих языков использует v2.
+Бенчмарк загружает этот же согласованный DB/manifest asset; полный прогон для переимпорта не требуется.

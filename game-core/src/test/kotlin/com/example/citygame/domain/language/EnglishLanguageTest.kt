@@ -12,7 +12,7 @@ class EnglishLanguageTest {
     private val profile = GameLanguageProfiles.english
     @Test fun normalizationLettersAndOriginalRanges() {
         val examples = mapOf("Kraków" to "krakow", "Malmö" to "malmo", "Łódź" to "lodz", "New York" to "new york",
-            "Mexico City" to "mexico city", "St. John's" to "st johns", "Aix-en-Provence" to "aix-en-provence",
+            "Mexico City" to "mexico city", "St. John's" to "st john's", "Aix-en-Provence" to "aix-en-provence",
             " ÆŒØŁẞÐÞ " to "aeoeolssdth", " SA\u0303O  –  Paulo " to "sao-paulo", "Ta`u" to "tau")
         examples.forEach { (input, key) -> assertEquals(input, NameNormalizationResult.Success(key), profile.normalizer.normalize(input)) }
         mapOf("Halifax" to 'a', "Bordeaux" to 'u', "Phoenix" to 'i', "foo-x" to 'o', "Nice" to 'e', "ABXX" to 'b').forEach { (s, letter) ->

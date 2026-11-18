@@ -386,3 +386,43 @@ Optional metadata language.en.feature_policy_version=allowed-feature-codes-v1 an
 record the exact list. Validation scopes the constraint to EN names; absent optional keys retain legacy behavior.
 Repack/recalculate preserve input feature metadata, without stamping legacy releases with a new policy.
 Change the allowlist through a full source build. See codex-artifacts/en_import_rules.md §0.
+
+## Current apostrophe profiles and legacy storage
+
+Working rules are russian-apostrophe-v2 / english-apostrophe-v2. Supported apostrophes
+U+0027/U+2019/U+02BC normalize to ASCII apostrophe as a separate, hyphen-like separator.
+Storage validation chooses the exact rules/normalization pair declared in metadata;
+legacy RU rejects apostrophes and legacy EN removes them. Loading a catalog validates
+its persisted key/letters/ranges before preparing current keys from displayName in memory.
+DB/manifest remain unchanged. Future current-profile imports use format2 with --languages;
+the unversioned RU-only build explicitly keeps legacy semantics. See codex-artifacts/apostrophe_normalization_rules.md.
+
+## Замена только английской выборки
+
+После изменения правил апострофа EN можно повторно импортировать без RU-импорта.
+`replace-english` принимает проверенный baseline format2 ru,en и проверенный EN-only
+пакет с текущим профилем. Источники, модели/центры, даты и прочие политики должны
+совпадать. Общие cities с отличающимися значениями и конфликты nameId отклоняются;
+RU строки/descriptor/counts остаются неизменными. Оба входа read-only, output должен
+быть новым. Не использовать общий current ru,en build, если требуется сохранить RU v1.
+
+```powershell
+$env:JAVA_HOME='C:/Program Files/Android/Android Studio/jbr'
+.\gradlew.bat :catalog-tool:installDist --max-workers=2
+$env:CATALOG_TOOL_OPTS='-Xmx1536m'
+.\catalog-tool\build\install\catalog-tool\bin\catalog-tool.bat build --languages en --profile-config catalog-tool/language-profiles.properties --cities geo-names/cities5000.txt --alternate-names geo-names/alternateNamesV2.txt --country-info geo-names/countryInfo.txt --catalog-version english-apostrophe-en-source-v2 --output-dir catalog-tool/build/catalog/english-apostrophe-en-source-v2
+.\catalog-tool\build\install\catalog-tool\bin\catalog-tool.bat replace-english --input build/en-catalog-reimport-according-to-new-apostrophe-rules/baseline.sqlite --english-input catalog-tool/build/catalog/english-apostrophe-en-source-v2/cities-ru.sqlite --catalog-version english-apostrophe-v2 --output-dir catalog-tool/build/catalog/english-apostrophe-v2
+```
+
+Перед запуском сохранить текущую DB/manifest пару в baseline.sqlite и baseline-manifest.json
+в указанной папке. Полная проверка diff предшествует замене assets. Повторять команды
+с новыми output/version; опубликованные выходы не перезаписываются. Откат: вернуть
+согласованную baseline пару и прежние release pins, пересобрать приложение. Пользовательские
+DataStore/TOP10 не очищать, поддержку legacy storage/current runtime сохранять.
+
+Активная поставка после EN reimport: `english-apostrophe-v2`, schema2/format2,
+filename cities-ru.sqlite. EN31717 городов/97831 имя/66114 aliases; RU33401/34428/1027.
+EN storage использует english-apostrophe-v2, RU сохраняет russian-stage2-v1.
+Восстановлено388 прежде объединённых имён, одно имя объединено новым separator key;
+города, показатели сложности/известности и названия стран не изменились.
+Подробные hashes/diff/rollback: openspec/changes/en-catalog-reimport-according-to-new-apostrophe-rules/implementation-report.md.

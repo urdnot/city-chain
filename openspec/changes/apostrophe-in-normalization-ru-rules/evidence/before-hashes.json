@@ -1,0 +1,13 @@
+{
+  "app/src/main/assets/catalog/cities-ru.sqlite": "31542829191c5418c3432cbd2ffb9bb626244e50d755593100e25b077a157dab",
+  "app/src/main/assets/catalog/catalog-manifest.json": "d74b4a80201e8c5f9e164b1cb5b9a0011bfdbd59f66499df74a5489f44b77e85",
+  "geo-names/cities5000.txt": "f2f686ab023a9424073644fe2dd5ccdcbb1073cd290c5ffeb955819080fb98b4",
+  "geo-names/alternateNamesV2.txt": "44ac5d6dd00dacefa71406af51a1d59d3c1c557c337852a149f074f86dfaa423",
+  "geo-names/countryInfo.txt": "ad4766012f421aae72f8f58823caf21bbf974ec6c1923407bf31a7a7694f1a92",
+  "catalog-tool/model.properties": "620aa5a447d96c151039d0c88ebe25fdb4916d828b8335ec2acec272639e3b6e",
+  "catalog-tool/model-en.properties": "620aa5a447d96c151039d0c88ebe25fdb4916d828b8335ec2acec272639e3b6e",
+  "catalog-tool/cultural-centers.tsv": "10e97220591cffcbd031f1238cc7c2bb490d36dc584cccb4c777e917ae3ba5fb",
+  "catalog-tool/cultural-centers-en.tsv": "9d47e40648ef8cbc567bafa4ff42347b4ea803dfba45c7f151244823bf6c1f65",
+  "catalog-tool/language-profiles.properties": "e3cc746b776346ca831410ecf9f2e1209b5079907bcdeba716f0860062ef2aed",
+  "catalog-tool/name-overrides.tsv": "407862e23a6d9b5198d377b48407e2953f14e3796a3bddba3897a614badab511"
+}

@@ -41,7 +41,8 @@ class AndroidCatalogProvider internal constructor(private val installer: Catalog
             val manifest = installer.manifest()
             val descriptor = requireNotNull(manifest.descriptors.find { it.language == language }) { "Language not in catalog: ${language.code}" }
             installer.profiles.require(language,descriptor.rulesVersion,descriptor.normalizationVersion)
-            val key = ViewKey(manifest.sha256,language,descriptor.rulesVersion,descriptor.normalizationVersion)
+            val runtimeProfile = installer.profiles.require(language)
+            val key = ViewKey(manifest.sha256,language,runtimeProfile.rulesVersion,runtimeProfile.normalizationVersion)
             cached[key]?.takeUnless { it.isClosed } ?: installer.install(signal,language).let { installed ->
                 try { AndroidCatalogBundle(installed, onClosed = ::release).also { cached[key] = it } }
                 catch (failure: Throwable) { installed.database.close(); throw failure }

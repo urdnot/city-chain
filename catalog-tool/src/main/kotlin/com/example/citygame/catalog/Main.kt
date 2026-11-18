@@ -13,6 +13,7 @@ enrich-countries --input <sqlite> --country-info <tsv> --alternate-names <tsv> -
 recalculate --input <sqlite> --centers <tsv> --model <properties> --catalog-version <new-id> --output-dir <new-dir>
 validate --input <sqlite>
 repack --input <sqlite> --catalog-version <new-id> --output-dir <new-dir>
+replace-english --input <ru-en-baseline> --english-input <en-only-sqlite> --catalog-version <new-id> --output-dir <new-dir>
 For format2 build/recalculate add --languages ru,en (or a selected subset). --profile-config <UTF-8-properties> replaces model/centers/overrides/country-date options and requires --languages.
 Paths are explicit. Existing outputs are never overwritten. --help prints this text.
 """
@@ -28,6 +29,7 @@ fun runCli(args: Array<String>, out: PrintStream = System.out, err: PrintStream 
             "recalculate" -> setOf("input", "centers", "model", "catalog-version", "output-dir")
             "validate" -> setOf("input")
             "repack" -> setOf("input","catalog-version","output-dir")
+            "replace-english" -> setOf("input","english-input","catalog-version","output-dir")
             else -> error("Unknown command: $command. Use --help")
         }.toMutableSet()
         if ("--profile-config" in args && command in setOf("build","recalculate")) {
@@ -72,6 +74,7 @@ fun runCli(args: Array<String>, out: PrintStream = System.out, err: PrintStream 
             }
         }
         val result = when (command) {
+            "replace-english" -> MultilanguageCatalogTool().replaceEnglish(path("input"),path("english-input"),options.getValue("catalog-version"),path("output-dir")).toString()
             "repack" -> MultilanguageCatalogTool().repack(path("input"),options.getValue("catalog-version"),path("output-dir")).toString()
             "build" -> if (selectedProfiles != null) MultilanguageCatalogTool().build(path("cities"),path("alternate-names"),path("country-info"),selectedProfiles,options.getValue("catalog-version"),path("output-dir")).toString()
                 else tool.build(path("cities"), path("alternate-names"), path("centers"), path("model"), options["name-overrides"]?.let(Path::of), options.getValue("catalog-version"), path("output-dir"),path("country-info"),LocalDate.parse(options.getValue("country-names-as-of"))).toString()

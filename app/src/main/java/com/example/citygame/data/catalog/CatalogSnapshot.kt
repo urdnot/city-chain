@@ -8,6 +8,7 @@ import com.example.citygame.domain.search.InMemoryPlayerCitiesLookup
 import java.util.Collections
 import com.example.citygame.domain.language.*
 import com.example.citygame.domain.catalog.CatalogLanguages
+import com.example.citygame.domain.catalog.validateStoredName
 
 internal class CatalogSnapshot private constructor(
     val cities: Map<String, City>,
@@ -17,11 +18,14 @@ internal class CatalogSnapshot private constructor(
 ) {
     companion object {
         fun prepare(db: SQLiteDatabase, manifest: CatalogManifest, signal: CancellationSignal?,
-            profile: GameLanguageProfile = GameLanguageProfiles.russian): CatalogSnapshot {
+            profile: GameLanguageProfile = manifest.descriptors.single { it.language == GameLanguage.Russian }.let {
+                GameLanguageProfiles.production.require(it.language, it.rulesVersion, it.normalizationVersion)
+            }, runtimeProfile: GameLanguageProfile = GameLanguageProfiles.production.require(profile.language)): CatalogSnapshot {
             checkWorker()
             val language = profile.language
             val descriptor = requireNotNull(manifest.descriptors.find { it.language == language }) { "Language not in catalog" }
             require(profile.rulesVersion == descriptor.rulesVersion && profile.normalizationVersion == descriptor.normalizationVersion)
+            require(runtimeProfile.language == language)
             return cancelling(signal) {
                 // Prepare once, not once per city/name or during history rendering.
                 val countries = LinkedHashMap<String, MutableMap<String, String>>()
@@ -46,6 +50,8 @@ internal class CatalogSnapshot private constructor(
                         require(!rows.isNull(rankIndex))
                         val rank = rows.getDouble(rankIndex)
                         require(rank.isFinite() && rank in 0.0..1.0 && int("difficulty") in 1..4)
+                        validateStoredName(profile, text("displayName"), text("normalizedKey"), text("firstLetter"),
+                            text("lastLetter"), int("lastStart"), int("lastEnd"))
                         names.getOrPut(cityId.toString()) { ArrayList() }.add(Name(text("displayName"), text("normalizedKey"),
                             text("firstLetter"), text("lastLetter"), int("lastStart"), int("lastEnd"), int("isCanonical") == 1, int("difficulty"), rank))
                     }
@@ -75,15 +81,8 @@ internal class CatalogSnapshot private constructor(
                 val expectedCities = if (manifest.format2) CatalogLanguages.counts(manifest.metadata,language).cities else manifest.cities.toLong()
                 require(cities.size.toLong() == expectedCities && names.keys == cities.keys)
                 checkCancellation(signal)
-                val lookup = InMemoryPlayerCitiesLookup(cities.values.toList(), manifest.metadata.getValue("catalog_version"), language, profile)
+                val lookup = InMemoryPlayerCitiesLookup(cities.values.toList(), manifest.metadata.getValue("catalog_version"), language, runtimeProfile)
                 checkCancellation(signal)
-                names.forEach { (id, entries) -> entries.forEach { stored ->
-                    checkCancellation(signal)
-                    val name = requireNotNull(lookup.findName(id, stored.display))
-                    require(name.normalizedKey == stored.key && name.firstSymbol.letter.toString() == stored.first &&
-                        name.lastSymbol.letter.toString() == stored.last && name.lastSymbol.range.startInclusive == stored.start &&
-                        name.lastSymbol.range.endExclusive == stored.end) { "Invalid stored name/letters/range for $id" }
-                } }
                 CatalogSnapshot(Collections.unmodifiableMap(cities), Collections.unmodifiableMap(data), lookup,
                     Collections.unmodifiableMap(LinkedHashMap(manifest.metadata)))
             }

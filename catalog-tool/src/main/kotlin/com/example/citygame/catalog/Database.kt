@@ -115,7 +115,7 @@ object CatalogDatabase {
         require(version in setOf("1","2")) { "Incompatible schema_version" }
         val descriptors = if (meta["format_version"] != null) CatalogLanguages.read(meta) else emptyList()
         if (descriptors.isEmpty()) require(meta["normalization_version"] == LANGUAGE_VERSION && meta["letter_rules_version"] == LANGUAGE_VERSION) { "Incompatible language rules" }
-        val languageProfiles = if (descriptors.isEmpty()) mapOf("ru" to profiles.require(GameLanguage.Russian))
+        val languageProfiles = if (descriptors.isEmpty()) mapOf("ru" to profiles.require(GameLanguage.Russian,meta.getValue("letter_rules_version"),meta.getValue("normalization_version")))
             else descriptors.associate { it.language.code to profiles.require(it.language, it.rulesVersion, it.normalizationVersion) }
         val required = setOf("catalog_version", "generator_version", "algorithm_version", "model_sha256", "centers_sha256", "source_cities_sha256",
             "source_names_sha256", "source_overrides_sha256", "source_snapshot_date", "source_cities", "source_names", "license", "attribution")
@@ -170,7 +170,7 @@ object CatalogDatabase {
                 WHERE n.language='en' AND c.population<$minimum AND c.featureCode!='PPLC' AND n.difficulty!=1""") == 0L) { "EN city violates population eligibility" }
         }
         configs.forEach { (language, config) ->
-            if (languageProfiles.getValue(language).rulesVersion == GameLanguageProfiles.ENGLISH_VERSION)
+            if (GameLanguageProfiles.isProductionEnglish(languageProfiles.getValue(language)))
                 require(config["import_policy_version"] == EN_IMPORT_POLICY_VERSION) { "Unsupported English import policy" }
             val snapshot = ModelSnapshot.fromBytes(config.getValue("model_config").toByteArray(Charsets.UTF_8),
                 config.getValue("centers_config").toByteArray(Charsets.UTF_8), config.getValue("algorithm_version"))

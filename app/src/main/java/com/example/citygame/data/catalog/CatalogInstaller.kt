@@ -51,6 +51,7 @@ internal class CatalogInstaller(private val directory: File, private val source:
             val manifest = timed("manifest") { source.manifest() }
             val descriptor = requireNotNull(manifest.descriptors.find { it.language == language }) { "Language not in catalog: ${language.code}" }
             val profile = profiles.require(language,descriptor.rulesVersion,descriptor.normalizationVersion)
+            val runtimeProfile = profiles.require(language)
             require(directory.isDirectory || directory.mkdirs()) { "Cannot create catalog directory" }
             // Only installation temp files belong to this component. Published older versions are retained.
             directory.listFiles()?.filter { it.name.startsWith("install-") && it.name.endsWith(".tmp") && it.isFile }?.forEach { it.delete() }
@@ -77,7 +78,7 @@ internal class CatalogInstaller(private val directory: File, private val source:
                     timed("asset_hash") { manifest.checkFile(temp, signal) }
                     CatalogCompatibility.open(temp).use { db ->
                         timed("validation") { CatalogCompatibility.validate(db, manifest, signal) }
-                        prepared = timed("prepare") { CatalogSnapshot.prepare(db, manifest, signal, profile) }
+                        prepared = timed("prepare") { CatalogSnapshot.prepare(db, manifest, signal, profile, runtimeProfile) }
                     }
                     checkCancellation(signal)
                     // A verified temp replaces only this release's corrupt cache. No live handle is repaired here.
@@ -90,7 +91,7 @@ internal class CatalogInstaller(private val directory: File, private val source:
             try {
                 if (prepared == null) {
                     timed("validation") { CatalogCompatibility.validate(db, manifest, signal) }
-                    prepared = timed("prepare") { CatalogSnapshot.prepare(db, manifest, signal, profile) }
+                    prepared = timed("prepare") { CatalogSnapshot.prepare(db, manifest, signal, profile, runtimeProfile) }
                 }
                 checkCancellation(signal)
                 Installed(db, requireNotNull(prepared), manifest, target, java.util.Collections.unmodifiableMap(timings))

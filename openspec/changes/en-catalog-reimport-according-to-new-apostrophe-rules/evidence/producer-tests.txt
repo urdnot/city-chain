@@ -1,0 +1,23 @@
+> Task :catalog-tool:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :game-core:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :game-core:compileKotlin UP-TO-DATE
+> Task :game-core:compileJava NO-SOURCE
+> Task :game-core:processResources NO-SOURCE
+> Task :game-core:classes UP-TO-DATE
+> Task :game-core:jar UP-TO-DATE
+> Task :catalog-tool:processResources NO-SOURCE
+> Task :catalog-tool:processTestResources NO-SOURCE
+> Task :catalog-tool:compileKotlin
+> Task :catalog-tool:compileJava NO-SOURCE
+> Task :catalog-tool:classes UP-TO-DATE
+> Task :catalog-tool:jar
+> Task :catalog-tool:compileTestKotlin
+> Task :catalog-tool:startScripts
+> Task :catalog-tool:compileTestJava NO-SOURCE
+> Task :catalog-tool:testClasses UP-TO-DATE
+> Task :catalog-tool:test
+> Task :catalog-tool:installDist
+
+BUILD SUCCESSFUL in 10s
+8 actionable tasks: 6 executed, 2 up-to-date
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.4.1/userguide/configuration_cache_enabling.html

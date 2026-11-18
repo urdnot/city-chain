@@ -7,6 +7,7 @@ import java.security.DigestInputStream
 import java.security.MessageDigest
 import java.sql.DriverManager
 import com.example.citygame.domain.catalog.CatalogLanguages
+import com.example.citygame.domain.catalog.validateStoredName
 import com.example.citygame.domain.language.*
 
 data class BenchmarkCity(val city: City, val difficulty: Int, val familiarityRank: Double = 0.0)
@@ -32,7 +33,8 @@ fun loadCatalog(path: Path, language: GameLanguage = GameLanguage.Russian,
             require(metadata["schema_version"] in setOf("1","2") && !metadata["catalog_version"].isNullOrBlank()) { "Incompatible catalog metadata" }
             val descriptors = CatalogLanguages.read(if (metadata["schema_version"] == "1") metadata + ("schema_version" to "2") else metadata)
             val descriptor = requireNotNull(descriptors.find { it.language == language }) { "Language not in catalog: ${language.code}" }
-            val profile = profiles.require(language,descriptor.rulesVersion,descriptor.normalizationVersion)
+            val storageProfile = profiles.require(language,descriptor.rulesVersion,descriptor.normalizationVersion)
+            val profile = profiles.require(language)
             val languageCodes = descriptors.joinToString(",") { "'${it.language.code}'" }
             data class Source(val id: Long, val country: String, val latitude: Double, val longitude: Double, val population: Long)
             if(metadata["schema_version"]=="2") {
@@ -49,7 +51,7 @@ fun loadCatalog(path: Path, language: GameLanguage = GameLanguage.Russian,
                 require(metadata["country_import_policy_version"]=="country-names-v1" &&
                     listOf("source_country_info_sha256","country_names_source_sha256").all { metadata[it]?.matches(Regex("[0-9a-f]{64}"))==true }) { "Invalid country provenance" }
             }
-            data class Name(val display: String, val canonical: Boolean, val difficulty: Int, val rank: Double)
+            data class Name(val display: String, val key: String, val canonical: Boolean, val difficulty: Int, val rank: Double)
             val countries = if(metadata["schema_version"] == "2") connection.createStatement().use { s -> s.executeQuery("SELECT countryCode,languageCode,name FROM country_names WHERE languageCode IN ('${language.code}','en')").use { r ->
                 buildMap<String,MutableMap<String,String>> { while(r.next()) getOrPut(r.getString(1)){linkedMapOf()}[r.getString(2)] = r.getString(3) }
             } } else emptyMap()
@@ -61,7 +63,7 @@ fun loadCatalog(path: Path, language: GameLanguage = GameLanguage.Russian,
                 } }
             } }
             val names = mutableMapOf<Long, MutableList<Name>>()
-            connection.createStatement().use { s -> s.executeQuery("SELECT cityId,displayName,isCanonical,difficulty,familiarityRank FROM city_names WHERE language='${language.code}' ORDER BY cityId,nameId").use { r ->
+            connection.createStatement().use { s -> s.executeQuery("SELECT cityId,displayName,normalizedKey,firstLetter,lastLetter,lastStart,lastEnd,isCanonical,difficulty,familiarityRank FROM city_names WHERE language='${language.code}' ORDER BY cityId,nameId").use { r ->
                 while (r.next()) {
                     val id = r.getLong("cityId")
                     require(id in sources) { "Orphan name for $id" }
@@ -70,12 +72,16 @@ fun loadCatalog(path: Path, language: GameLanguage = GameLanguage.Russian,
                     require(canonical in 0..1 && difficulty in 1..4) { "Invalid name attributes for $id" }
                     val rank = r.getDouble("familiarityRank")
                     require(!r.wasNull() && rank.isFinite() && rank in 0.0..1.0)
-                    names.getOrPut(id) { mutableListOf() }.add(Name(requireNotNull(r.getString("displayName")), canonical == 1, difficulty, rank))
+                    val display = requireNotNull(r.getString("displayName"))
+                    val key = requireNotNull(r.getString("normalizedKey"))
+                    validateStoredName(storageProfile, display, key, r.getString("firstLetter"), r.getString("lastLetter"), r.getInt("lastStart"), r.getInt("lastEnd"))
+                    names.getOrPut(id) { mutableListOf() }.add(Name(display, key, canonical == 1, difficulty, rank))
                 }
             } }
             val cities = names.toSortedMap().map { (id, values) ->
                 val canonical = values.singleOrNull { it.canonical } ?: error("Expected one canonical ru name for $id")
                 require(values.all { it.difficulty == canonical.difficulty && it.rank == canonical.rank }) { "Alias indicators differ for $id" }
+                require(values.map { it.key }.distinct().size == values.size) { "Duplicate stored name key for $id" }
                 val source = sources.getValue(id)
                 BenchmarkCity(City(id.toString(), mapOf(language to CityNames(canonical.display,
                     values.filterNot { it.canonical }.map { it.display })), source.country,

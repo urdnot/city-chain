@@ -9,17 +9,84 @@ import java.time.LocalDate
 
 data class ImportLanguageProfile(val game: GameLanguageProfile, val snapshot: ModelSnapshot,
     val overrides: Path?, val countryAsOf: LocalDate,
-    val importPolicyVersion: String = if (game.rulesVersion == GameLanguageProfiles.ENGLISH_VERSION) EN_IMPORT_POLICY_VERSION else IMPORT_POLICY_VERSION,
+    val importPolicyVersion: String = if (GameLanguageProfiles.isProductionEnglish(game)) EN_IMPORT_POLICY_VERSION else IMPORT_POLICY_VERSION,
     val minPopulation: Long = 0) {
     init {
         require(minPopulation >= 0 && (game.language.code == "en" || minPopulation == 0L)) { "Invalid language minPopulation" }
         require(snapshot.model.centers.any { it.language == game.language.code }) { "Missing language centers" }
         // EN has its own admission/identity policy; existing profiles retain their original policy.
-        require(importPolicyVersion == if (game.rulesVersion == GameLanguageProfiles.ENGLISH_VERSION) EN_IMPORT_POLICY_VERSION else IMPORT_POLICY_VERSION) { "Unsupported name import policy" }
+        require(importPolicyVersion == if (GameLanguageProfiles.isProductionEnglish(game)) EN_IMPORT_POLICY_VERSION else IMPORT_POLICY_VERSION) { "Unsupported name import policy" }
     }
 }
 
 class MultilanguageCatalogTool(private val profiles: GameLanguageRegistry = GameLanguageProfiles.production) {
+    /** Replace only EN; the source identities and RU storage semantics are preserved. */
+    fun replaceEnglish(input: Path, englishInput: Path, version: String, output: Path): Path {
+        val source = input.toRealPath()
+        val english = englishInput.toRealPath()
+        val sourceHash = fileHash(source)
+        val englishHash = fileHash(english)
+        val previous = CatalogDatabase.connect(source, true).use { CatalogDatabase.validate(it, profiles) }
+        val replacement = CatalogDatabase.connect(english, true).use { CatalogDatabase.validate(it, profiles) }
+        require(previous["format_version"] == "2" && replacement["format_version"] == "2")
+        val oldLanguages = CatalogLanguages.read(previous).associateBy { it.language.code }
+        val newLanguages = CatalogLanguages.read(replacement)
+        require(oldLanguages.keys == setOf("ru", "en") && newLanguages.size == 1 && newLanguages.single().language.code == "en")
+        val descriptor = newLanguages.single()
+        require(descriptor.rulesVersion == GameLanguageProfiles.ENGLISH_VERSION && descriptor.normalizationVersion == GameLanguageProfiles.ENGLISH_VERSION)
+        require(version != previous["catalog_version"] && version != replacement["catalog_version"])
+        val compatibility = listOf("source_cities_sha256", "source_names_sha256") + previous.keys.filter {
+            it.contains("sha256") && it.contains("countr")
+        } + listOf("language.en.name_as_of", "language.en.min_population", "language.en.population_policy_version",
+            "language.en.feature_policy_version", "language.en.allowed_feature_codes") + CatalogLanguages.fields.filter {
+                it !in setOf("letter_rules_version", "normalization_version")
+            }.map { "language.en.$it" }
+        compatibility.forEach { key -> require(previous[key] == replacement[key]) { "EN replacement compatibility mismatch: $key" } }
+        return publish(output, version) { directory ->
+            val target = directory.resolve(CatalogTool.DB_NAME)
+            CatalogDatabase.connect(source, true).use { c -> c.prepareStatement("VACUUM INTO ?").use {
+                it.setString(1, target.toString()); it.execute()
+            } }
+            CatalogDatabase.connect(target).use { c ->
+                fun attach(path: Path, alias: String) = c.prepareStatement("ATTACH DATABASE ? AS $alias").use {
+                    it.setString(1, path.toUri().toString() + "?mode=ro"); it.execute()
+                }
+                attach(source, "baseline"); attach(english, "incoming")
+                fun execute(sql: String) = c.createStatement().use { it.executeUpdate(sql) }
+                CatalogDatabase.transaction(c) {
+                    require(CatalogDatabase.count(c, "SELECT COUNT(*) FROM (SELECT i.* FROM incoming.cities i JOIN main.cities b ON b.id=i.id EXCEPT SELECT b.* FROM main.cities b JOIN incoming.cities i ON i.id=b.id)") == 0L) { "Conflicting city attributes" }
+                    execute("DELETE FROM main.city_names WHERE language='en'")
+                    execute("DELETE FROM main.country_names WHERE languageCode='en'")
+                    execute("INSERT INTO main.cities SELECT * FROM incoming.cities WHERE id NOT IN (SELECT id FROM main.cities)")
+                    execute("INSERT INTO main.city_names SELECT * FROM incoming.city_names")
+                    execute("INSERT INTO main.country_names SELECT * FROM incoming.country_names")
+                    execute("DELETE FROM main.cities WHERE id NOT IN (SELECT cityId FROM main.city_names)")
+                    val languages = oldLanguages.values.associate { old -> old.language to
+                        if (old.language.code == "en") descriptor.metadata else old.metadata }
+                    val metadata = CatalogLanguages.declare(previous + mapOf("catalog_version" to version,
+                        "generator_version" to "catalog-tool-5", "parent_catalog_version" to previous.getValue("catalog_version"),
+                        "source_catalog_sha256" to sourceHash, "replacement_en_catalog_version" to replacement.getValue("catalog_version"),
+                        "replacement_en_catalog_sha256" to englishHash), languages)
+                    CatalogDatabase.putMetadata(c, metadata)
+                    for (table in listOf("city_names", "country_names", "cities")) {
+                        val where = when (table) {
+                            "city_names" -> "language='ru'"
+                            "country_names" -> "languageCode='ru'"
+                            else -> "id IN (SELECT cityId FROM baseline.city_names WHERE language='ru')"
+                        }
+                        for ((left,right) in listOf("main" to "baseline", "baseline" to "main"))
+                            require(CatalogDatabase.count(c,"SELECT COUNT(*) FROM (SELECT * FROM $left.$table WHERE $where EXCEPT SELECT * FROM $right.$table WHERE $where)") == 0L) { "Replacement changed RU $table" }
+                    }
+                }
+                execute("DETACH DATABASE incoming"); execute("DETACH DATABASE baseline")
+                CatalogPackage.finish(c, directory)
+                CatalogDatabase.validate(c, profiles)
+                require(CatalogDatabase.metadata(c).filterKeys { it.startsWith("language.ru.") } == previous.filterKeys { it.startsWith("language.ru.") })
+            }
+            require(fileHash(source) == sourceHash && fileHash(english) == englishHash) { "Input changed during replacement" }
+        }
+    }
+
     fun repack(input: Path, version: String, output: Path): Path {
         val source = input.toRealPath(); val hash = fileHash(source)
         return CatalogDatabase.connect(source,true).use { original ->

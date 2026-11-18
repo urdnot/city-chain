@@ -4,7 +4,7 @@ import com.example.citygame.domain.model.LetterRange
 import java.text.Normalizer
 import java.util.Locale
 
-internal enum class SegmentKind { Letter, Space, Hyphen }
+internal enum class SegmentKind { Letter, Space, Hyphen, Apostrophe }
 
 internal data class RussianNameSegment(
     val kind: SegmentKind,
@@ -18,7 +18,7 @@ internal sealed interface RussianNameParseResult {
 }
 
 /** Validates the whole source before any consumer can select a letter. */
-internal fun parseRussianName(source: String): RussianNameParseResult {
+internal fun parseRussianName(source: String, preserveApostrophes: Boolean = true): RussianNameParseResult {
     val segments = ArrayList<RussianNameSegment>()
     var hasLetter = false
     var hasHyphen = false
@@ -27,6 +27,10 @@ internal fun parseRussianName(source: String): RussianNameParseResult {
         val codePoint = source.codePointAt(offset)
         var end = offset + Character.charCount(codePoint)
         when {
+            preserveApostrophes && isSupportedApostrophe(codePoint) -> {
+                segments.add(RussianNameSegment(SegmentKind.Apostrophe, '\'', LetterRange(offset, end)))
+                hasHyphen = true
+            }
             isRussianLetter(codePoint) -> {
                 while (end < source.length && isCombiningMark(source.codePointAt(end))) {
                     end += Character.charCount(source.codePointAt(end))

@@ -19,7 +19,7 @@ class CatalogTool {
         return publish(output) { directory ->
             try {
                 val countryImport=CountryImport(countryInfo,countryAsOf)
-                val imported = Importer(report).load(cities, names, overrides,countryImport)
+                val imported = Importer(report, GameLanguageProfiles.legacyRussian).load(cities, names, overrides,countryImport)
                 val countries=countryImport.finish(imported.cities.map { it.country }.toSet(),imported.hashes.getValue("source_names_sha256"))
                 val metadata = baseMetadata(version, snapshot) + imported.hashes + countries.metadata + mapOf(
                     "import_policy_version" to IMPORT_POLICY_VERSION,

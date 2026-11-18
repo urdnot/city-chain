@@ -1,0 +1,156 @@
+INSTRUMENTATION_STATUS: numtests=9
+INSTRUMENTATION_STATUS: stream=
+com.example.citygame.data.catalog.ReducedEnglishCatalogTest:
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: test=reducedViewsStartAndReleaseWithAllExceptions
+INSTRUMENTATION_STATUS: class=com.example.citygame.data.catalog.ReducedEnglishCatalogTest
+INSTRUMENTATION_STATUS: current=1
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: numtests=9
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: test=reducedViewsStartAndReleaseWithAllExceptions
+INSTRUMENTATION_STATUS: class=com.example.citygame.data.catalog.ReducedEnglishCatalogTest
+INSTRUMENTATION_STATUS: current=1
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: numtests=9
+INSTRUMENTATION_STATUS: stream=
+com.example.citygame.data.catalog.CatalogSnapshotTest:
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: test=invalidStoredKeysRangesAndIndicators
+INSTRUMENTATION_STATUS: class=com.example.citygame.data.catalog.CatalogSnapshotTest
+INSTRUMENTATION_STATUS: current=2
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: numtests=9
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: test=invalidStoredKeysRangesAndIndicators
+INSTRUMENTATION_STATUS: class=com.example.citygame.data.catalog.CatalogSnapshotTest
+INSTRUMENTATION_STATUS: current=2
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: numtests=9
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: test=cancelledPreparationDoesNotPublishCountryData
+INSTRUMENTATION_STATUS: class=com.example.citygame.data.catalog.CatalogSnapshotTest
+INSTRUMENTATION_STATUS: current=3
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: numtests=9
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: test=cancelledPreparationDoesNotPublishCountryData
+INSTRUMENTATION_STATUS: class=com.example.citygame.data.catalog.CatalogSnapshotTest
+INSTRUMENTATION_STATUS: current=3
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: numtests=9
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: test=countryTranslationsReachExactAliasAndAiWithoutPerCityQueries
+INSTRUMENTATION_STATUS: class=com.example.citygame.data.catalog.CatalogSnapshotTest
+INSTRUMENTATION_STATUS: current=4
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: numtests=9
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: test=countryTranslationsReachExactAliasAndAiWithoutPerCityQueries
+INSTRUMENTATION_STATUS: class=com.example.citygame.data.catalog.CatalogSnapshotTest
+INSTRUMENTATION_STATUS: current=4
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: numtests=9
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: test=independentMappingGolden
+INSTRUMENTATION_STATUS: class=com.example.citygame.data.catalog.CatalogSnapshotTest
+INSTRUMENTATION_STATUS: current=5
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: numtests=9
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: test=independentMappingGolden
+INSTRUMENTATION_STATUS: class=com.example.citygame.data.catalog.CatalogSnapshotTest
+INSTRUMENTATION_STATUS: current=5
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: numtests=9
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: test=completeAssetSnapshot
+INSTRUMENTATION_STATUS: class=com.example.citygame.data.catalog.CatalogSnapshotTest
+INSTRUMENTATION_STATUS: current=6
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: numtests=9
+INSTRUMENTATION_STATUS: stream=
+Error in completeAssetSnapshot(com.example.citygame.data.catalog.CatalogSnapshotTest):
+org.junit.ComparisonFailure: expected:<[multilanguage-foundation-ru]-v1> but was:<[english-feature-codes]-v1>
+	at org.junit.Assert.assertEquals(Assert.java:117)
+	at org.junit.Assert.assertEquals(Assert.java:146)
+	at com.example.citygame.data.catalog.CatalogSnapshotTest.completeAssetSnapshot(CatalogSnapshotTest.kt:109)
+
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: test=completeAssetSnapshot
+INSTRUMENTATION_STATUS: class=com.example.citygame.data.catalog.CatalogSnapshotTest
+INSTRUMENTATION_STATUS: stack=org.junit.ComparisonFailure: expected:<[multilanguage-foundation-ru]-v1> but was:<[english-feature-codes]-v1>
+	at org.junit.Assert.assertEquals(Assert.java:117)
+	at org.junit.Assert.assertEquals(Assert.java:146)
+	at com.example.citygame.data.catalog.CatalogSnapshotTest.completeAssetSnapshot(CatalogSnapshotTest.kt:109)
+
+INSTRUMENTATION_STATUS: current=6
+INSTRUMENTATION_STATUS_CODE: -2
+INSTRUMENTATION_STATUS: numtests=9
+INSTRUMENTATION_STATUS: stream=
+com.example.citygame.data.catalog.MultilanguageCatalogTest:
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: test=selectedViewsRemainIndependentAndShareOnlyVerifiedFile
+INSTRUMENTATION_STATUS: class=com.example.citygame.data.catalog.MultilanguageCatalogTest
+INSTRUMENTATION_STATUS: current=7
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: numtests=9
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: test=selectedViewsRemainIndependentAndShareOnlyVerifiedFile
+INSTRUMENTATION_STATUS: class=com.example.citygame.data.catalog.MultilanguageCatalogTest
+INSTRUMENTATION_STATUS: current=7
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: numtests=9
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: test=envelopeRejectsUnknownFormatFileAndInconsistentLanguageCounts
+INSTRUMENTATION_STATUS: class=com.example.citygame.data.catalog.MultilanguageCatalogTest
+INSTRUMENTATION_STATUS: current=8
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: numtests=9
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: test=envelopeRejectsUnknownFormatFileAndInconsistentLanguageCounts
+INSTRUMENTATION_STATUS: class=com.example.citygame.data.catalog.MultilanguageCatalogTest
+INSTRUMENTATION_STATUS: current=8
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: numtests=9
+INSTRUMENTATION_STATUS: stream=
+com.example.citygame.data.catalog.ApostropheCatalogTest:
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: test=storedValidationAndCurrentProjectionDoNotMutateTheFile
+INSTRUMENTATION_STATUS: class=com.example.citygame.data.catalog.ApostropheCatalogTest
+INSTRUMENTATION_STATUS: current=9
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: numtests=9
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: test=storedValidationAndCurrentProjectionDoNotMutateTheFile
+INSTRUMENTATION_STATUS: class=com.example.citygame.data.catalog.ApostropheCatalogTest
+INSTRUMENTATION_STATUS: current=9
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_RESULT: stream=
+
+Time: 50.334
+There was 1 failure:
+1) completeAssetSnapshot(com.example.citygame.data.catalog.CatalogSnapshotTest)
+org.junit.ComparisonFailure: expected:<[multilanguage-foundation-ru]-v1> but was:<[english-feature-codes]-v1>
+	at org.junit.Assert.assertEquals(Assert.java:117)
+	at org.junit.Assert.assertEquals(Assert.java:146)
+	at com.example.citygame.data.catalog.CatalogSnapshotTest.completeAssetSnapshot(CatalogSnapshotTest.kt:109)
+
+FAILURES!!!
+Tests run: 9,  Failures: 1
+
+
+INSTRUMENTATION_CODE: -1

@@ -47,7 +47,8 @@ object ConsoleCatalogLoader {
                     require(metadata["schema_version"] in setOf("1","2"))
                     val descriptors = CatalogLanguages.read(if(metadata["schema_version"] == "1") metadata + ("schema_version" to "2") else metadata)
                     val descriptor = requireNotNull(descriptors.find { it.language == language }) { "Language not in catalog: ${language.code}" }
-                    val profile = profiles.require(language,descriptor.rulesVersion,descriptor.normalizationVersion)
+                    val storageProfile = profiles.require(language,descriptor.rulesVersion,descriptor.normalizationVersion)
+                    val profile = profiles.require(language)
                     val languageCodes = descriptors.joinToString(",") { "'${it.language.code}'" }
                     val version = requireNotNull(metadata["catalog_version"]).also { require(it.isNotBlank()) }
             if(metadata["schema_version"]=="2") {
@@ -97,6 +98,8 @@ object ConsoleCatalogLoader {
                             val rank = rows.number("familiarityRank").also { require(it.isFinite() && it in 0.0..1.0) }
                             val start = rows.integer("lastStart").also { require(it in 0L..Int.MAX_VALUE.toLong()) }.toInt()
                             val end = rows.integer("lastEnd").also { require(it in 1L..Int.MAX_VALUE.toLong()) }.toInt()
+                            validateStoredName(storageProfile, rows.text("displayName"), rows.text("normalizedKey"),
+                                rows.text("firstLetter"), rows.text("lastLetter"), start, end)
                             names.getOrPut(id) { ArrayList() }.add(Name(rows.text("displayName"), rows.text("normalizedKey"), rows.text("firstLetter"),
                                 rows.text("lastLetter"), start, end, canonical == 1L, difficulty, rank))
                         }
@@ -112,18 +115,11 @@ object ConsoleCatalogLoader {
                         City(id, mapOf(language to CityNames(canonical.display, entries.filterNot { it.canonical }.map { it.display })),
                             countryCode = source.country, population = source.population, location = source.location, countryNames = countries[source.country].orEmpty())
                     }
-                    val catalog = ConsoleCatalog(cities, indicators, version, descriptor.rulesVersion, profile)
+                    val catalog = ConsoleCatalog(cities, indicators, version, profile.rulesVersion, profile)
                     if (metadata["format_version"] == "2") {
                         val counts = CatalogLanguages.counts(metadata,language)
                         require(cities.size.toLong() == counts.cities && names.values.sumOf { it.size }.toLong() == counts.names)
                     }
-                    names.forEach { (id, entries) -> entries.forEach { stored ->
-                        val prepared = requireNotNull(catalog.playerLookup.findName(id, stored.display))
-                        require(prepared.normalizedKey == stored.key && prepared.firstSymbol.letter.toString() == stored.first &&
-                            prepared.lastSymbol.letter.toString() == stored.last && prepared.lastSymbol.range == LetterRange(stored.start, stored.end)) {
-                            "Invalid stored key/letters/range for $id"
-                        }
-                    } }
                     db.commit()
                     catalog
                 }

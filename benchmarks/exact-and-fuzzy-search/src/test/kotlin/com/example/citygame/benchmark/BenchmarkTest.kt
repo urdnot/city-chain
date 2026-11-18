@@ -13,6 +13,26 @@ import java.sql.DriverManager
 import kotlin.random.Random
 
 class BenchmarkTest {
+    @Test fun apostropheProjectionRejectsCorruptStoredKey() {
+        val source=java.nio.file.Path.of(System.getProperty("cityGameRoot")).resolve("test-fixtures/catalog/english-stage22.sqlite")
+        val file=temp.root.toPath().resolve("apostrophe.sqlite")
+        Files.copy(source,file)
+        fun replaceKey(key:String) = DriverManager.getConnection("jdbc:sqlite:$file").use { c ->
+            c.prepareStatement("UPDATE city_names SET displayName=?,normalizedKey=?,firstLetter='j',lastLetter='s',lastStart=5,lastEnd=6 WHERE cityId=1 AND language='en' AND isCanonical=1").use {
+                it.setString(1,"John’s");it.setString(2,key);it.executeUpdate()
+            }
+        }
+        replaceKey("johns")
+        val hash=fileHash(file)
+        val catalog=loadCatalog(file,GameLanguage.English)
+        assertEquals(com.example.citygame.domain.language.GameLanguageProfiles.ENGLISH_VERSION,catalog.profile.rulesVersion)
+        val lookup=InMemoryPlayerCitiesLookup(catalog.cities.map { it.city },catalog.version,GameLanguage.English,catalog.profile)
+        val resolver=CityNameResolver(lookup,catalog.profile)
+        for(text in listOf("John's","John’s","Johnʼs")) assertTrue(resolver.resolve(text) is NameResolution.Exact)
+        assertTrue(lookup.findExact("johns").isEmpty()); assertEquals(hash,fileHash(file))
+        replaceKey("corrupt")
+        assertThrows(IllegalArgumentException::class.java) { loadCatalog(file,GameLanguage.English) }
+    }
     @Test fun v2WithoutCountryTableIsRejected() {
         val path=fixture()
         DriverManager.getConnection("jdbc:sqlite:$path").use { c -> c.createStatement().use { it.execute("UPDATE catalog_metadata SET value='2' WHERE key='schema_version'") } }
@@ -31,11 +51,20 @@ class BenchmarkTest {
             s.execute("INSERT INTO catalog_metadata VALUES ('schema_version','1'),('catalog_version','fixture'),('algorithm_version','fr-v3'),('letter_rules_version','russian-stage2-v1'),('normalization_version','russian-stage2-v1')")
             s.execute("CREATE TABLE cities(id INTEGER,countryCode TEXT,latitude REAL,longitude REAL,population INTEGER)")
             s.execute("CREATE TABLE city_names(nameId INTEGER,cityId INTEGER,displayName TEXT,isCanonical INTEGER,difficulty INTEGER,language TEXT,familiarityRank REAL DEFAULT 0.0)")
+            for ((column, type) in listOf("normalizedKey" to "TEXT", "firstLetter" to "TEXT", "lastLetter" to "TEXT", "lastStart" to "INTEGER", "lastEnd" to "INTEGER"))
+                s.execute("ALTER TABLE city_names ADD COLUMN $column $type")
             data().forEach { row ->
                 s.execute("INSERT INTO cities VALUES (${row.city.id},'RU',55,37,5000)")
                 val names = row.city.names.getValue(ru)
                 s.execute("INSERT INTO city_names(nameId,cityId,displayName,isCanonical,difficulty,language) VALUES (${row.city.id.toInt()*2},${row.city.id},'${names.canonicalName}',1,${row.difficulty},'ru')")
                 s.execute("INSERT INTO city_names(nameId,cityId,displayName,isCanonical,difficulty,language) VALUES (${row.city.id.toInt()*2+1},${row.city.id},'${names.aliases.single()}',0,${row.difficulty},'ru')")
+                for ((index, display) in listOf(names.canonicalName, names.aliases.single()).withIndex()) {
+                    val profile = com.example.citygame.domain.language.GameLanguageProfiles.legacyRussian
+                    val key = (profile.normalizer.normalize(display) as com.example.citygame.domain.language.NameNormalizationResult.Success).key
+                    val first = profile.letterRules.firstSymbol(display) as com.example.citygame.domain.language.CitySymbolResult.Found
+                    val last = profile.letterRules.lastSymbol(display) as com.example.citygame.domain.language.CitySymbolResult.Found
+                    s.execute("UPDATE city_names SET normalizedKey='$key',firstLetter='${first.letter}',lastLetter='${last.letter}',lastStart=${last.range.startInclusive},lastEnd=${last.range.endExclusive} WHERE nameId=${row.city.id.toInt()*2+index}")
+                }
             }
         } }
     }
@@ -83,10 +112,10 @@ class BenchmarkTest {
         val root = java.nio.file.Path.of(System.getProperty("cityGameRoot"))
         val path = Options.parse(emptyArray(), root).db
         val catalog = loadCatalog(path)
-        assertEquals("english-feature-codes-v1", catalog.version)
+        assertEquals("english-apostrophe-v2", catalog.version)
         assertEquals(33401, catalog.cities.size)
         assertEquals(34428, catalog.nameCount)
-        assertEquals("31542829191c5418c3432cbd2ffb9bb626244e50d755593100e25b077a157dab", fileHash(path))
+        assertEquals("3bfdbd6f5eb3fdb62b7a5cf51a7f91ef84e85ea4bbd3f8e7c019cfb79077d1cd", fileHash(path))
     }
 
     @Test fun invalidSchemaAndMissingCanonicalFail() {

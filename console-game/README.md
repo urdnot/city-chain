@@ -127,3 +127,15 @@ GameEngine, стандартные RandomSource и профили AI не мен
 ## Выбор языка каталога — этап20
 
 Опция `--language ru` явная; по умолчанию ru. Известный неподготовленный язык отклоняется. Поддерживаются прежние RU schema1/schema2 и новый format2 со scoped metadata. Загрузчик готовит выбранные имена/показатели и пакетно читает переводы стран; имя другого языка не подставляется. Production-профиль только русский; сценарий игры и формат консольных сообщений прежние. Контракт: [catalog-format.md](../codex-artifacts/stage_20/catalog-format.md).
+
+## Apostrophe compatibility
+
+The loader validates stored name keys/letters/ranges with the exact profile declared by
+the catalog, then builds the working lookup with the current RU/EN apostrophe profile.
+The session uses that working profile. Display names, city IDs, indicators and SQLite bytes
+are retained; an old English stored key johns can therefore have the working key john's.
+No implicit alias without the apostrophe is added. See codex-artifacts/apostrophe_normalization_rules.md.
+
+Текущий asset: english-apostrophe-v2. EN reimport сохраняет апостроф в disk key
+и восстанавливает source aliases; RU view и ranking не изменены. Loader поддерживает
+независимые legacy/current storage descriptors, runtime обоих языков использует v2.
