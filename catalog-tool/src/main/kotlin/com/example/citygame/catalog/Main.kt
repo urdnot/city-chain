@@ -67,7 +67,8 @@ fun runCli(args: Array<String>, out: PrintStream = System.out, err: PrintStream 
                         LocalDate.parse(descriptor.metadata.getValue("country_names_as_of"))
                     }
                 val algorithm = config?.getProperty("$code.algorithmVersion") ?: ALGORITHM_VERSION
-                ImportLanguageProfile(profile,ModelSnapshot.load(modelPath,centersPath,algorithm),overrides,asOf)
+                val minimum = config?.getProperty("$code.minPopulation")?.let(::parseMinPopulation) ?: 0L
+                ImportLanguageProfile(profile,ModelSnapshot.load(modelPath,centersPath,algorithm),overrides,asOf, minPopulation = minimum)
             }
         }
         val result = when (command) {
@@ -100,4 +101,8 @@ fun runCli(args: Array<String>, out: PrintStream = System.out, err: PrintStream 
 
 fun main(args: Array<String>) {
     exitProcess(runCli(args, PrintStream(System.out, true, Charsets.UTF_8), PrintStream(System.err, true, Charsets.UTF_8)))
+}
+
+internal fun parseMinPopulation(value: String): Long = requireNotNull(value.toLongOrNull()?.takeIf { it >= 0 }) {
+    "minPopulation must be a nonnegative Long"
 }

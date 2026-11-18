@@ -1,12 +1,12 @@
 {
 "format_version": 2,
 "file": "cities-ru.sqlite",
-"sha256": "9d3fb6b60a77c4c7fc601b882e5335c3ffe2081419476e86e0fed730bae65e78",
-"size_bytes": 34041856,
+"sha256": "bdf6a3127c0aad00c1ce78bd8e774379fcaa23b9cae3d061d9032f457b3969b6",
+"size_bytes": 22618112,
 "metadata": {
 "algorithm_version": "fr-v4-pplc-bonus",
 "attribution": "GeoNames | https://www.geonames.org/",
-"catalog_version": "english-stage22-v1",
+"catalog_version": "english-min15000-v1",
 "centers_config": "language\tcenterId\tname\tlatitude\tlongitude\nru\tmoscow\tМосква\t55.7558\t37.6173\nru\tkrasnodar\tКраснодар\t45.0355\t38.9753\nru\tvladivostok\tВладивосток\t43.1155\t131.8855\n",
 "centers_sha256": "10e97220591cffcbd031f1238cc7c2bb490d36dc584cccb4c777e917ae3ba5fb",
 "country_import_policy_version": "country-names-v1",
@@ -18,23 +18,25 @@
 "language.en.algorithm_version": "fr-v4-pplc-bonus",
 "language.en.centers_config": "language\tcenterId\tname\tlatitude\tlongitude\nen\tlondon\tLondon\t51.50853\t-0.12574\nen\tnew-york\tNew York\t40.71427\t-74.00597\nen\tlos-angeles\tLos Angeles\t34.05223\t-118.24368\nen\ttoronto\tToronto\t43.65333\t-79.38389\nen\tsydney\tSydney\t-33.86785\t151.20732\r\n",
 "language.en.centers_sha256": "9d47e40648ef8cbc567bafa4ff42347b4ea803dfba45c7f151244823bf6c1f65",
-"language.en.count.aliases": "104576",
-"language.en.count.canonical": "69931",
-"language.en.count.cities": "69931",
-"language.en.count.country_names": "245",
+"language.en.count.aliases": "67589",
+"language.en.count.canonical": "34211",
+"language.en.count.cities": "34211",
+"language.en.count.country_names": "244",
 "language.en.count.difficulty.1": "315",
-"language.en.count.difficulty.2": "2480",
-"language.en.count.difficulty.3": "20042",
-"language.en.count.difficulty.4": "47094",
-"language.en.count.names": "174507",
+"language.en.count.difficulty.2": "2479",
+"language.en.count.difficulty.3": "14989",
+"language.en.count.difficulty.4": "16428",
+"language.en.count.names": "101800",
 "language.en.country_import_policy_version": "country-names-v1",
 "language.en.country_names_as_of": "2026-11-12",
 "language.en.import_policy_version": "english-ascii-latin-source-order-v1",
 "language.en.letter_rules_version": "english-stage22-v1",
+"language.en.min_population": "15000",
 "language.en.model_config": "# Familiarity v4 PPLC bonus. UTF-8. All keys are mandatory; unknown/duplicate keys fail.\nbonus.pplc=0.5\nweight.status=0.35\nweight.distance=0.20\nweight.population=0.45\nearth.radius.km=6371\ndistance.scale.km=1800\npopulation.min=5000\npopulation.max=10000000\nstatus.PPLC=1.0\nstatus.PPLA=0.75\nstatus.PPLA2=0.50\nstatus.PPLA3=0.35\nstatus.PPLA4=0.30\nstatus.PPL=0.25\nstatus.default=0.25\ndifficulty.easy=0.675\ndifficulty.medium=0.4585\ndifficulty.hard=0.288127\n",
 "language.en.model_sha256": "620aa5a447d96c151039d0c88ebe25fdb4916d828b8335ec2acec272639e3b6e",
 "language.en.name_as_of": "2026-11-12",
 "language.en.normalization_version": "english-stage22-v1",
+"language.en.population_policy_version": "minimum-population-capital-easy-v1",
 "language.en.source_overrides_sha256": "none",
 "language.ru.algorithm_version": "fr-v4-pplc-bonus",
 "language.ru.centers_config": "language\tcenterId\tname\tlatitude\tlongitude\nru\tmoscow\tМосква\t55.7558\t37.6173\nru\tkrasnodar\tКраснодар\t45.0355\t38.9753\nru\tvladivostok\tВладивосток\t43.1155\t131.8855\n",
@@ -73,11 +75,11 @@
 "source_snapshot_date": "unknown"
 },
 "counts": {
-"cities": 69932,
-"names": 208935,
-"country_names": 489,
-"canonical": 103332,
-"aliases": 105603,
+"cities": 48934,
+"names": 136228,
+"country_names": 488,
+"canonical": 67612,
+"aliases": 68616,
 "country_codes": 245
 },
 "languages": {
@@ -124,24 +126,24 @@
 "source_overrides_sha256": "none"
 },
 "counts": {
-"cities": 69931,
-"names": 174507,
-"canonical": 69931,
-"aliases": 104576,
-"country_names": 245
+"cities": 34211,
+"names": 101800,
+"canonical": 34211,
+"aliases": 67589,
+"country_names": 244
 },
 "difficulty_canonical": {
 "1": 315,
-"2": 2480,
-"3": 20042,
-"4": 47094
+"2": 2479,
+"3": 14989,
+"4": 16428
 }
 }
 },
 "difficulty_canonical": {
 "1": 690,
-"2": 5154,
-"3": 29998,
-"4": 67490
+"2": 5153,
+"3": 24945,
+"4": 36824
 }
 }

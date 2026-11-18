@@ -43,7 +43,7 @@ class EnglishAcceptanceTest {
         val db = SQLiteDatabase.openDatabase(catalogFile.path, null, SQLiteDatabase.OPEN_READONLY)
         fun count(sql: String) = db.rawQuery(sql, null).use { it.moveToFirst(); it.getInt(0) }
         try {
-            assertEquals(69931, count("SELECT COUNT(*) FROM city_names WHERE language='en' AND isCanonical=1"))
+            assertEquals(34211, count("SELECT COUNT(*) FROM city_names WHERE language='en' AND isCanonical=1"))
             assertEquals(33401, count("SELECT COUNT(*) FROM city_names WHERE language='ru' AND isCanonical=1"))
             assertTrue(count("SELECT COUNT(*) FROM city_names WHERE language='en' AND normalizedKey='london'") > 0)
             assertEquals(0, count("SELECT COUNT(*) FROM city_names WHERE language='ru' AND normalizedKey='london'"))

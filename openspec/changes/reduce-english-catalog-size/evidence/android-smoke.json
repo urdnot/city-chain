@@ -1,0 +1,54 @@
+{
+  "api": 24,
+  "device": "Android SDK built for x86_64",
+  "build": "Android\/sdk_google_phone_x86_64\/generic_x86_64:7.0\/NYC\/6696031:userdebug\/dev-keys",
+  "max_heap_bytes": 268435456,
+  "phases": [
+    {
+      "language": "en",
+      "heap_before_open": 6852600,
+      "stage": "closed",
+      "open_ns": 21281067300,
+      "heap_open": 86161344,
+      "preparation_ns": {
+        "manifest": 6398000,
+        "copy": 239945900,
+        "asset_hash": 66533300,
+        "validation": 1706208600,
+        "prepare": 19093550500,
+        "open": 232200
+      },
+      "catalog_version": "english-min15000-v1",
+      "catalog_sha256": "bdf6a3127c0aad00c1ce78bd8e774379fcaa23b9cae3d061d9032f457b3969b6",
+      "cities": 34211,
+      "easy": 315,
+      "capitals": 241,
+      "heap_after_close": 86777080,
+      "payload_owned_after_close": false,
+      "cached_views_after_close": 0
+    },
+    {
+      "language": "ru",
+      "heap_before_open": 86787976,
+      "stage": "closed",
+      "open_ns": 7177322600,
+      "heap_open": 57475984,
+      "preparation_ns": {
+        "manifest": 3291100,
+        "installed_hash": 64404300,
+        "open": 145500,
+        "validation": 1668774100,
+        "prepare": 5428362100
+      },
+      "catalog_version": "english-min15000-v1",
+      "catalog_sha256": "bdf6a3127c0aad00c1ce78bd8e774379fcaa23b9cae3d061d9032f457b3969b6",
+      "cities": 33401,
+      "easy": 375,
+      "capitals": 0,
+      "heap_after_close": 58076800,
+      "payload_owned_after_close": false,
+      "cached_views_after_close": 0
+    }
+  ],
+  "complete": true
+}

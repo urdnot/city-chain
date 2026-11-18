@@ -163,6 +163,7 @@ class PriorityAudit(private val language: String = "ru") {
 
 private fun reasonText(code: String, language: String = "ru"): String = when (code) {
     "cities.bad_fields" -> "Неверное число полей города"
+    "cities.below_min_population" -> "Население ниже порога EN; город не PPLC и не относится к английской сложности 1"
     "cities.bad_id" -> "Недопустимый ID города"
     "cities.bad_coordinates" -> "Недопустимые координаты города"
     "cities.bad_attributes" -> "Недопустимые атрибуты города/код страны"

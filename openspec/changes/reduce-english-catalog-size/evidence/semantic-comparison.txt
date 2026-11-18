@@ -1,0 +1,19 @@
+RU names full_bidirectional_diff=0
+RU countries full_bidirectional_diff=0
+RU cities full_bidirectional_diff=0
+RU descriptor/counts/config full_bidirectional_diff=0
+EN retained names full_bidirectional_diff=0
+Union cities full_bidirectional_diff=0
+EN country names full_bidirectional_diff=0
+EN model_sha256 full_bidirectional_diff=0
+EN centers_sha256 full_bidirectional_diff=0
+EN import_policy_version full_bidirectional_diff=0
+EN letter_rules_version full_bidirectional_diff=0
+EN normalization_version full_bidirectional_diff=0
+ru cities/names/aliases/countries/difficulty=[33401, 34428, 1027, 244, 375, 2674, 9956, 20396]
+en cities/names/aliases/countries/difficulty=[34211, 101800, 67589, 244, 315, 2479, 14989, 16428]
+lost c.featureCode='PPLC'=0
+lost n.difficulty=1=0
+Removed PPLA=1052
+Retained below population=40; capital/easy overlap=40
+ALL COMPARISONS PASSED

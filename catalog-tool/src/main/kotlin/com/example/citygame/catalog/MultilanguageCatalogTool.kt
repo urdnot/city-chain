@@ -9,8 +9,10 @@ import java.time.LocalDate
 
 data class ImportLanguageProfile(val game: GameLanguageProfile, val snapshot: ModelSnapshot,
     val overrides: Path?, val countryAsOf: LocalDate,
-    val importPolicyVersion: String = if (game.rulesVersion == GameLanguageProfiles.ENGLISH_VERSION) EN_IMPORT_POLICY_VERSION else IMPORT_POLICY_VERSION) {
+    val importPolicyVersion: String = if (game.rulesVersion == GameLanguageProfiles.ENGLISH_VERSION) EN_IMPORT_POLICY_VERSION else IMPORT_POLICY_VERSION,
+    val minPopulation: Long = 0) {
     init {
+        require(minPopulation >= 0 && (game.language.code == "en" || minPopulation == 0L)) { "Invalid language minPopulation" }
         require(snapshot.model.centers.any { it.language == game.language.code }) { "Missing language centers" }
         // EN has its own admission/identity policy; existing profiles retain their original policy.
         require(importPolicyVersion == if (game.rulesVersion == GameLanguageProfiles.ENGLISH_VERSION) EN_IMPORT_POLICY_VERSION else IMPORT_POLICY_VERSION) { "Unsupported name import policy" }
@@ -65,7 +67,7 @@ class MultilanguageCatalogTool(private val profiles: GameLanguageRegistry = Game
             val imported = languages.associate { p ->
                 val code = p.game.language.code
                 val reportDir = Files.createDirectory(directory.resolve(code))
-                code to if (p.importPolicyVersion == EN_IMPORT_POLICY_VERSION) EnglishImporter(reports.getValue(code), p.game, p.countryAsOf, reportDir)
+                code to if (p.importPolicyVersion == EN_IMPORT_POLICY_VERSION) EnglishImporter(reports.getValue(code), p.game, p.countryAsOf, reportDir, p.minPopulation, p.snapshot.model)
                     .load(cities, routed.getValue(code), countryImports.getValue(code), names, sourceLines.getValue(code))
                 else Importer(reports.getValue(code), p.game)
                     .load(cities, routed.getValue(code), p.overrides, countryImports.getValue(code),names,sourceLines.getValue(code))
@@ -85,7 +87,10 @@ class MultilanguageCatalogTool(private val profiles: GameLanguageRegistry = Game
                 "source_cities" to "geo-names/cities5000.txt | https://download.geonames.org/export/dump/cities5000.zip",
                 "source_names" to "geo-names/alternateNamesV2.txt | https://download.geonames.org/export/dump/alternateNamesV2.zip",
                 "license" to "CC BY 4.0 | https://creativecommons.org/licenses/by/4.0/",
-                "attribution" to "GeoNames | https://www.geonames.org/"), descriptors)
+                "attribution" to "GeoNames | https://www.geonames.org/") +
+                if (languages.any { it.importPolicyVersion == EN_IMPORT_POLICY_VERSION }) mapOf(
+                    "language.en.min_population" to languages.single { it.game.language.code == "en" }.minPopulation.toString(),
+                    "language.en.population_policy_version" to EN_POPULATION_POLICY_VERSION) else emptyMap(), descriptors)
             CatalogDatabase.connect(directory.resolve(CatalogTool.DB_NAME)).use { c ->
                 CatalogDatabase.create(c)
                 CatalogDatabase.write(c, ImportedCatalog(union, allNames, emptyMap(), null), languages.first().snapshot.model,
@@ -121,6 +126,12 @@ class MultilanguageCatalogTool(private val profiles: GameLanguageRegistry = Game
             val previous = CatalogDatabase.validate(original, profiles)
             val existing = CatalogLanguages.read(previous).associateBy { it.language }
             require(languages.all { it.game.language in existing }) { "Recalculation language missing from catalog" }
+            if ((previous["language.en.min_population"]?.toLong() ?: 0L) > 0L) languages.filter { it.game.language.code == "en" }.forEach { p ->
+                val old = existing.getValue(p.game.language).metadata
+                require(old["model_sha256"] == digestHex(p.snapshot.modelBytes) && old["centers_sha256"] == digestHex(p.snapshot.centerBytes)) {
+                    "EN population eligibility depends on ranking: model/centers changes require a full rebuild from sources"
+                }
+            }
             require(version != previous["catalog_version"])
             publish(output, version) { directory ->
                 val target = directory.resolve(CatalogTool.DB_NAME)

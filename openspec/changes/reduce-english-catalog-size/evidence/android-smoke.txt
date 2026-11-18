@@ -1,0 +1,8 @@
+
+com.example.citygame.data.catalog.ReducedEnglishCatalogTest:.
+
+Time: 29.67
+
+OK (1 test)
+
+

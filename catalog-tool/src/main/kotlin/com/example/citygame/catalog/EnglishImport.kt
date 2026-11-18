@@ -6,15 +6,20 @@ import java.nio.file.Path
 import java.time.LocalDate
 
 const val EN_IMPORT_POLICY_VERSION = "english-ascii-latin-source-order-v1"
+const val EN_POPULATION_POLICY_VERSION = "minimum-population-capital-easy-v1"
 private const val ID_BASE = 1_000_000_000_000L
 
 /** Independent admission policy: Russian source identities, filtering and ordering stay untouched. */
 class EnglishImporter(private val report: QualityReport, private val profile: GameLanguageProfile,
-    private val asOf: LocalDate, private val directory: Path) {
+    private val asOf: LocalDate, private val directory: Path,
+    private val minPopulation: Long = 0, private val model: RankingModel? = null) {
     fun load(citiesPath: Path, namesPath: Path, countries: CountryImport,
         originalNames: Path = namesPath, originalLines: List<Long>? = null): ImportedCatalog {
         require(profile.language.code == "en")
+        require(minPopulation >= 0 && (minPopulation == 0L || model != null))
         val cities = sortedMapOf<Long, SourceCity>()
+        val difficulty = mutableMapOf<Long, Int>()
+        val excludedPopulation = hashSetOf<Long>()
         val candidates = mutableListOf<SourceName>()
         val rawEnglish = hashSetOf<Long>()
         val seenIds = hashSetOf<Long>()
@@ -42,6 +47,16 @@ class EnglishImporter(private val report: QualityReport, private val profile: Ga
                     report.populationFallbacks.add(listOf(id.toString(), line.toString(), f[14]))
                 }
                 cities[id] = SourceCity(id, f[8], f[7], lat, lon, population, f[1], f[2], line)
+                val level = model?.calculate(cities.getValue(id), "en")?.difficulty ?: 4
+                difficulty[id] = level
+                if (population < minPopulation) report.count("cities.source_below_min_population")
+                if (population >= minPopulation) report.count("cities.admitted_by_population")
+                if (f[7] == "PPLC") report.count("cities.admitted_by_capital")
+                if (level == 1) report.count("cities.admitted_by_easy")
+                if (population < minPopulation && f[7] != "PPLC" && level != 1) {
+                    excludedPopulation.add(id)
+                    reject("cities.below_min_population")
+                } else report.count("cities.admitted_unique")
                 report.count("cities.valid")
             }
             fun add(fields: List<String>, line: Long, kind: String, sourceId: Long, language: String) {
@@ -82,7 +97,7 @@ class EnglishImporter(private val report: QualityReport, private val profile: Ga
                 report.count("names.eligible")
                 if (kind == "main") report.count("main.admitted")
             }
-            cities.values.forEach { city ->
+            cities.values.filter { it.id !in excludedPopulation }.forEach { city ->
                 add(listOf("", city.id.toString(), "", city.asciiName, "", "", "", "", "", ""), city.sourceLine, "main", city.id, "")
             }
             val namesHash = readSource(namesPath) { routedLine, fields ->
@@ -93,6 +108,7 @@ class EnglishImporter(private val report: QualityReport, private val profile: Ga
                 val cityId = fields[1].toLongOrNull()
                 if (cityId !in cities) return@readSource
                 if (fields[2] == "en") rawEnglish.add(cityId!!)
+                if (cityId in excludedPopulation) return@readSource
                 val id = checkedId(fields[0])
                 require(seenIds.add(id)) { "Duplicate relevant alternateNameId $id" }
                 add(fields, line, "alternate", id, fields[2])
@@ -123,10 +139,18 @@ class EnglishImporter(private val report: QualityReport, private val profile: Ga
                 }
             }
             Files.newBufferedWriter(directory.resolve("excluded-en-cities.tsv")).use { writer ->
-                writer.appendLine("cityId\tsourceLine\toriginalName\tasciiname\treason")
+                writer.appendLine("cityId\tsourceLine\toriginalName\tasciiname\tpopulation\tminPopulation\tdifficulty\treason")
                 cities.values.filter { it.id !in populated }.forEach {
-                    report.reject("cities.no_usable_en", "id=${it.id}")
-                    writer.appendLine(listOf(it.id, it.sourceLine, it.sourceName, it.asciiName, "no_usable_en_names").joinToString("\t", transform = ::clean))
+                    val reason = if (it.id in excludedPopulation) "cities.below_min_population" else "no_usable_en_names"
+                    if (it.id !in excludedPopulation) report.reject("cities.no_usable_en", "id=${it.id}")
+                    writer.appendLine(listOf(it.id, it.sourceLine, it.sourceName, it.asciiName, it.population, minPopulation, difficulty.getValue(it.id), reason).joinToString("\t", transform = ::clean))
+                }
+            }
+            Files.newBufferedWriter(directory.resolve("retained-below-population.tsv")).use { writer ->
+                writer.appendLine("cityId\tpopulation\tdifficulty\tkeptByCapital\tkeptByEasy")
+                cities.values.filter { it.id in populated && it.population < minPopulation }.forEach {
+                    report.count("cities.retained_below_min_population")
+                    writer.appendLine(listOf(it.id, it.population, difficulty.getValue(it.id), it.featureCode == "PPLC", difficulty.getValue(it.id) == 1).joinToString("\t"))
                 }
             }
             report.count("source.raw_en_cities", rawEnglish.size.toLong())

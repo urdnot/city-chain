@@ -126,7 +126,7 @@ class ConsoleCatalogTest {
         val file = Path.of(DEFAULT_DATABASE)
         val before = sha(file)
         val catalog = ConsoleCatalogLoader.load(file)
-        assertEquals("english-stage22-v1", catalog.version)
+        assertEquals("english-min15000-v1", catalog.version)
         assertEquals(33401, catalog.cities.size)
         assertEquals(1027, catalog.cities.sumOf { it.names.getValue(GameLanguage.Russian).aliases.size })
         assertEquals(listOf(375,2674,9956,20396), (1..4).map { level -> catalog.indicators.values.count { it.difficulty == level } })

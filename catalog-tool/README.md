@@ -348,8 +348,28 @@ English model-en.properties and cultural-centers-en.tsv are editable and indepen
 ```powershell
 $env:JAVA_HOME='C:\Program Files\Android\Android Studio\jbr'
 .\gradlew.bat :catalog-tool:installDist
-.\catalog-tool\build\install\catalog-tool\bin\catalog-tool.bat build --languages ru,en --profile-config catalog-tool/language-profiles.properties --cities geo-names/cities5000.txt --alternate-names geo-names/alternateNamesV2.txt --country-info geo-names/countryInfo.txt --catalog-version english-stage22-v1 --output-dir catalog-tool/build/catalog/english-stage22-v1
+.\catalog-tool\build\install\catalog-tool\bin\catalog-tool.bat build --languages ru,en --profile-config catalog-tool/language-profiles.properties --cities geo-names/cities5000.txt --alternate-names geo-names/alternateNamesV2.txt --country-info geo-names/countryInfo.txt --catalog-version english-min15000-v1 --output-dir catalog-tool/build/catalog/english-min15000-v1
 .\catalog-tool\build\install\catalog-tool\bin\catalog-tool.bat recalculate --languages en --profile-config catalog-tool/language-profiles.properties --input app/src/main/assets/catalog/cities-ru.sqlite --catalog-version english-adjusted-v2 --output-dir catalog-tool/build/catalog/english-adjusted-v2
 ```
 
 Activation requires a zero full-value RU semantic diff against the previous asset and joint replacement of DB/manifest/readiness declarations. Existing user preferences and records are retained. Roll back with the previous coherent application/catalog pair, not just an RU-only DB under an enabled English selector.
+
+## English population eligibility
+
+Production `en.minPopulation=15000` is independent of model `population.min=5000`.
+After the existing population fallback, compute difficulty using the EN model before admission:
+`population >= minPopulation OR featureCode == PPLC OR EN difficulty == 1`.
+PPLA has no separate exemption. Valid names remain mandatory; all retained aliases and IDs stay unchanged.
+Absent minPopulation means legacy 0; negative/non-numeric/overflow values or nonzero RU cutoffs fail before publication.
+
+Optional metadata `language.en.min_population` and `language.en.population_policy_version=minimum-population-capital-easy-v1`
+is checked as a pair; absence of both retains legacy compatibility. Repack and same-model recalculation preserve it.
+For filtered catalogs, changes to EN model/centers require a full source rebuild: recalculation cannot restore previously excluded easy cities.
+RU-only recalculation leaves EN unchanged. Changing the cutoff also requires a rebuild.
+
+`cities.source_below_min_population` counts all valid source cities below the cutoff; admitted_by_population/capital/easy
+are independent, overlapping flags. `cities.admitted_unique` counts eligibility decisions once, before name validity.
+`cities.no_usable_en` counts admitted cities with no playable names; `cities.below_min_population` counts rejections.
+`retained-below-population.tsv` lists only actually retained cities with population/difficulty/keptByCapital/keptByEasy.
+`excluded-en-cities.tsv` lists every excluded city with the population decision or name failure.
+Raw EN presence/missing reports use the complete valid source inventory before the filter, not the retained subset.

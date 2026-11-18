@@ -1,0 +1,107 @@
+[
+  {
+    "counter": "canonical.main_fallback",
+    "before": 64672,
+    "after": 31164
+  },
+  {
+    "counter": "canonical.other_fallback",
+    "before": 64,
+    "after": 36
+  },
+  {
+    "counter": "canonical.preferred_en",
+    "before": 5195,
+    "after": 3011
+  },
+  {
+    "counter": "cities.admitted_by_capital",
+    "before": 0,
+    "after": 241
+  },
+  {
+    "counter": "cities.admitted_by_easy",
+    "before": 0,
+    "after": 315
+  },
+  {
+    "counter": "cities.admitted_by_population",
+    "before": 0,
+    "after": 34222
+  },
+  {
+    "counter": "cities.admitted_unique",
+    "before": 0,
+    "after": 34262
+  },
+  {
+    "counter": "cities.below_min_population",
+    "before": 0,
+    "after": 35753
+  },
+  {
+    "counter": "cities.no_usable_en",
+    "before": 84,
+    "after": 51
+  },
+  {
+    "counter": "cities.retained_below_min_population",
+    "before": 0,
+    "after": 40
+  },
+  {
+    "counter": "cities.source_below_min_population",
+    "before": 0,
+    "after": 35793
+  },
+  {
+    "counter": "main.admitted",
+    "before": 69867,
+    "after": 34175
+  },
+  {
+    "counter": "names.colloquial",
+    "before": 375,
+    "after": 239
+  },
+  {
+    "counter": "names.contains_digits",
+    "before": 677,
+    "after": 484
+  },
+  {
+    "counter": "names.duplicate_key",
+    "before": 265171,
+    "after": 160072
+  },
+  {
+    "counter": "names.eligible",
+    "before": 439678,
+    "after": 261872
+  },
+  {
+    "counter": "names.expired",
+    "before": 86,
+    "after": 51
+  },
+  {
+    "counter": "names.historic",
+    "before": 4396,
+    "after": 3099
+  },
+  {
+    "counter": "names.invalid_or_unplayable",
+    "before": 255276,
+    "after": 168270
+  },
+  {
+    "counter": "names.invalid_period",
+    "before": 97,
+    "after": 76
+  },
+  {
+    "counter": "names.service_record",
+    "before": 150311,
+    "after": 91687
+  }
+]

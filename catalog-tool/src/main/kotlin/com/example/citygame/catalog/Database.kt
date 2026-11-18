@@ -153,6 +153,14 @@ object CatalogDatabase {
             } }
         }
         val configs = if (descriptors.isEmpty()) mapOf("ru" to meta) else descriptors.associate { it.language.code to it.metadata }
+        val populationPolicy = meta["language.en.population_policy_version"]
+        val minimumPopulation = meta["language.en.min_population"]
+        if (populationPolicy != null || minimumPopulation != null) {
+            require(populationPolicy == EN_POPULATION_POLICY_VERSION && "en" in configs) { "Unsupported EN population policy" }
+            val minimum = parseMinPopulation(requireNotNull(minimumPopulation) { "Missing EN min_population" })
+            require(count(connection, """SELECT COUNT(*) FROM city_names n JOIN cities c ON c.id=n.cityId
+                WHERE n.language='en' AND c.population<$minimum AND c.featureCode!='PPLC' AND n.difficulty!=1""") == 0L) { "EN city violates population eligibility" }
+        }
         configs.forEach { (language, config) ->
             if (languageProfiles.getValue(language).rulesVersion == GameLanguageProfiles.ENGLISH_VERSION)
                 require(config["import_policy_version"] == EN_IMPORT_POLICY_VERSION) { "Unsupported English import policy" }
