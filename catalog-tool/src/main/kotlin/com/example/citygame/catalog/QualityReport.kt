@@ -99,6 +99,7 @@ class QualityReport(val operation: String, val language: String = "ru") {
             } else appendLine("TSV не читались; покрытие исходного набора не оценивалось.")
             appendLine(); appendLine("## Ограничения"); appendLine()
             appendLine(when (metadata["language.$language.import_policy_version"] ?: metadata["import_policy_version"]) {
+                RU_IMPORT_POLICY_VERSION -> "RU: первичный отбор типов; GeoNames имеют приоритет над ручным TSV; непригодные варианты пропущены с причинами в ru-name-provenance.tsv и supplemental-name-decisions.tsv."
                 EN_IMPORT_POLICY_VERSION -> "EN: asciiname и латинские алиасы разных языков; имена с цифрами и historic исключены, периоды проверены у всех городов. Canonical: preferred-en по исходной строке, иначе main/пригодный alias. Provenance и missing-en-source.tsv отделяют отсутствие сырого en от исключения города."
                 IMPORT_POLICY_VERSION -> "Исторические имена исключены. Для PPLC/PPLA разговорные имена принимаются и from/to игнорируются; для остальных кодов действуют прежние фильтры."
                 null -> "Legacy-политика: исторические, разговорные и датированные имена исключены."

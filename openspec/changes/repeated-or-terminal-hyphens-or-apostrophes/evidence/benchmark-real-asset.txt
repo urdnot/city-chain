@@ -1,0 +1,21 @@
+> Task :checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :game-core:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :game-core:processResources NO-SOURCE
+> Task :processResources NO-SOURCE
+> Task :processTestResources NO-SOURCE
+> Task :game-core:compileKotlin
+> Task :game-core:compileJava NO-SOURCE
+> Task :game-core:classes UP-TO-DATE
+> Task :game-core:jar
+> Task :compileKotlin UP-TO-DATE
+> Task :compileJava NO-SOURCE
+> Task :classes UP-TO-DATE
+> Task :jar UP-TO-DATE
+> Task :compileTestKotlin
+> Task :compileTestJava NO-SOURCE
+> Task :testClasses UP-TO-DATE
+> Task :test
+
+BUILD SUCCESSFUL in 7s
+6 actionable tasks: 4 executed, 2 up-to-date
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.4.1/userguide/configuration_cache_enabling.html

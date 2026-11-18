@@ -1,7 +1,8 @@
 package com.example.citygame.domain.language
 
 /** Creates a search key without changing the original display name. */
-class RussianCityNameNormalizer(private val preserveApostrophes: Boolean = true) : CityNameNormalizer {
+class RussianCityNameNormalizer(private val preserveApostrophes: Boolean = true,
+    private val cleanupSeparators: Boolean = true) : CityNameNormalizer {
     override fun normalize(input: String): NameNormalizationResult = when (val parsed = parseRussianName(input, preserveApostrophes)) {
         is RussianNameParseResult.Invalid -> NameNormalizationResult.InvalidName(parsed.issue)
         is RussianNameParseResult.Success -> {
@@ -21,7 +22,7 @@ class RussianCityNameNormalizer(private val preserveApostrophes: Boolean = true)
                     }
                 }
             }
-            NameNormalizationResult.Success(key.toString())
+            NameNormalizationResult.Success(if (cleanupSeparators) cleanSeparators(key.toString()) else key.toString())
         }
     }
 }

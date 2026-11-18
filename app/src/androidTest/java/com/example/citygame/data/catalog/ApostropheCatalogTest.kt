@@ -13,16 +13,19 @@ import java.util.UUID
 
 class ApostropheCatalogTest {
     @Test fun storedValidationAndCurrentProjectionDoNotMutateTheFile() {
-        for (storage in listOf(GameLanguageProfiles.legacyEnglish, GameLanguageProfiles.english, GameLanguageProfiles.russian))
+        for (storage in listOf(GameLanguageProfiles.legacyEnglish, GameLanguageProfiles.apostropheEnglish,
+            GameLanguageProfiles.apostropheRussian, GameLanguageProfiles.english, GameLanguageProfiles.russian))
             SmallCatalog.withFile { file, original ->
                 val code = storage.language.code
                 val current = GameLanguageProfiles.production.require(storage.language)
-                val display = if (code == "en") "John’s" else "А’Б"
+                val plain = if (code == "en") "John’s" else "А’Б"
+                val display = "--$plain''"
+                val collision = storage.rulesVersion != current.rulesVersion
                 val sourceMetadata = CatalogManifest.read(InstrumentationRegistry.getInstrumentation().targetContext)
                     .descriptors.single { it.language == storage.language }.metadata + mapOf(
                     "letter_rules_version" to storage.rulesVersion, "normalization_version" to storage.normalizationVersion)
                 SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.NO_LOCALIZED_COLLATORS).use { db ->
-                    for ((id, text) in listOf(1 to display, 2 to if (code == "en") "Other" else "Другое", 3 to if (code == "en") "London" else "Москва")) {
+                    for ((id, text) in listOf(1 to display, 2 to if (collision) plain else if (code == "en") "Other" else "Другое", 3 to if (code == "en") "London" else "Москва")) {
                         val key = (storage.normalizer.normalize(text) as NameNormalizationResult.Success).key
                         val first = storage.letterRules.firstSymbol(text) as CitySymbolResult.Found
                         val last = storage.letterRules.lastSymbol(text) as CitySymbolResult.Found
@@ -50,7 +53,10 @@ class ApostropheCatalogTest {
                         assertEquals(storage.rulesVersion,owner.snapshot.metadata.getValue("language.$code.letter_rules_version"))
                         val resolver = CityNameResolver(owner.playerLookup,current)
                         for(glyph in listOf("'","’","ʼ")) assertTrue(resolver.resolve(display.replace("’",glyph)) is NameResolution.Exact)
-                        assertEquals(display,owner.playerLookup.findExact(if(code=="en") "john's" else "а'б").single().name.playedName)
+                        val matches=owner.playerLookup.findExact(if(code=="en") "john's" else "а'б")
+                        assertEquals(if(collision) 2 else 1,matches.size)
+                        assertTrue(matches.any { it.name.playedName==display })
+                        assertNotNull(owner.playerLookup.findName("1",display))
                         if(storage === GameLanguageProfiles.legacyEnglish) assertTrue(owner.playerLookup.findExact("johns").isEmpty())
                     } finally { owner.close() }
                     assertFalse(owner.ownsPayload);assertEquals(0,provider.retainedViewCount)

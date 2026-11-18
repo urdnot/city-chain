@@ -13,6 +13,7 @@ enrich-countries --input <sqlite> --country-info <tsv> --alternate-names <tsv> -
 recalculate --input <sqlite> --centers <tsv> --model <properties> --catalog-version <new-id> --output-dir <new-dir>
 validate --input <sqlite>
 repack --input <sqlite> --catalog-version <new-id> --output-dir <new-dir>
+replace-russian --input <ru-en-baseline> --russian-input <ru-only-sqlite> --catalog-version <new-id> --output-dir <new-dir>
 replace-english --input <ru-en-baseline> --english-input <en-only-sqlite> --catalog-version <new-id> --output-dir <new-dir>
 For format2 build/recalculate add --languages ru,en (or a selected subset). --profile-config <UTF-8-properties> replaces model/centers/overrides/country-date options and requires --languages.
 Paths are explicit. Existing outputs are never overwritten. --help prints this text.
@@ -30,6 +31,7 @@ fun runCli(args: Array<String>, out: PrintStream = System.out, err: PrintStream 
             "validate" -> setOf("input")
             "repack" -> setOf("input","catalog-version","output-dir")
             "replace-english" -> setOf("input","english-input","catalog-version","output-dir")
+            "replace-russian" -> setOf("input","russian-input","catalog-version","output-dir")
             else -> error("Unknown command: $command. Use --help")
         }.toMutableSet()
         if ("--profile-config" in args && command in setOf("build","recalculate")) {
@@ -70,10 +72,12 @@ fun runCli(args: Array<String>, out: PrintStream = System.out, err: PrintStream 
                     }
                 val algorithm = config?.getProperty("$code.algorithmVersion") ?: ALGORITHM_VERSION
                 val minimum = config?.getProperty("$code.minPopulation")?.let(::parseMinPopulation) ?: 0L
-                ImportLanguageProfile(profile,ModelSnapshot.load(modelPath,centersPath,algorithm),overrides,asOf, minPopulation = minimum)
+                ImportLanguageProfile(profile,ModelSnapshot.load(modelPath,centersPath,algorithm),overrides,asOf, minPopulation = minimum,
+                    supplementalNames = config?.getProperty("$code.supplementalNames")?.let(Path::of))
             }
         }
         val result = when (command) {
+            "replace-russian" -> MultilanguageCatalogTool().replaceRussian(path("input"),path("russian-input"),options.getValue("catalog-version"),path("output-dir")).toString()
             "replace-english" -> MultilanguageCatalogTool().replaceEnglish(path("input"),path("english-input"),options.getValue("catalog-version"),path("output-dir")).toString()
             "repack" -> MultilanguageCatalogTool().repack(path("input"),options.getValue("catalog-version"),path("output-dir")).toString()
             "build" -> if (selectedProfiles != null) MultilanguageCatalogTool().build(path("cities"),path("alternate-names"),path("country-info"),selectedProfiles,options.getValue("catalog-version"),path("output-dir")).toString()

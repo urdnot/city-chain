@@ -139,3 +139,13 @@ No implicit alias without the apostrophe is added. See codex-artifacts/apostroph
 Текущий asset: english-apostrophe-v2. EN reimport сохраняет апостроф в disk key
 и восстанавливает source aliases; RU view и ranking не изменены. Loader поддерживает
 независимые legacy/current storage descriptors, runtime обоих языков использует v2.
+
+Separator profiles v3 удаляют крайние разделители и схлопывают повторы каждого вида.
+Loader валидирует v1/v2 persisted значения точными профилями, затем строит один current
+lookup. Совпавшие рабочие ключи старых canonical/aliases сохраняют обе display identities.
+
+Последняя подключённая поставка: english-separators-v3. EN31717 городов/97734 имени,
+RU33401/34428; RU persisted данные сохранены, рабочие правила обоих языков v3.
+
+Последняя поставка: ru-feature-manual-names-v1. RU34831 город/35837 имён, EN31717/97734.
+Ручные RU имена приходят через тот же lookup; непригодные варианты не исправляются.

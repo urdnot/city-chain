@@ -426,3 +426,53 @@ EN storage использует english-apostrophe-v2, RU сохраняет rus
 Восстановлено388 прежде объединённых имён, одно имя объединено новым separator key;
 города, показатели сложности/известности и названия стран не изменились.
 Подробные hashes/diff/rollback: openspec/changes/en-catalog-reimport-according-to-new-apostrophe-rules/implementation-report.md.
+
+## Ключи separator profiles v3
+
+Current RU/EN: russian-separators-v3 / english-separators-v3. После проверки символов
+и прежней унификации glyphs/пробелов крайние дефисы/апострофы удаляются, соседние
+повторы каждого вида схлопываются отдельно. Display/ranges неизменны. V1/V2 storage
+семантика сохранена; legacy ключ не сравнивается с current ключом. EN source build
+дедуплицирует по v3; replace-english проверяет совместимость и сохраняет RU полностью.
+Для нового повторного импорта использовать новые version/output-dir, baseline копировать
+до сборки: english-separators-en-source-v3 → english-separators-v3 (команды те же,
+что в разделе замены EN, с новыми version/path). Исходники/модели/пороги не менять.
+
+Активная поставка после separator cleanup: english-separators-v3, EN31717 городов/
+97734 имени/66017 aliases. RU storage33401/34428 не изменён. Новые runtime профили
+RU/EN — separators-v3, EN disk profile — v3, RU disk — russian-stage2-v1.
+Новые output/version: english-separators-en-source-v3 и english-separators-v3;
+baseline для replace-english расположен в build/repeated-or-terminal-hyphens-or-apostrophes.
+Полные команды/diff/rollback: openspec/changes/repeated-or-terminal-hyphens-or-apostrophes/implementation-report.md.
+
+## Русская выборка: feature filter и ручные имена
+
+Текущие новые RU builds используют ru-feature-manual-v2 и существующий профиль
+russian-separators-v3. Первое правило — только PPL,PPLA,PPLA2,PPLA3,PPLA4,PPLA5,PPLC,PPLCD.
+Подробно: codex-artifacts/ru_import_rules.md. ru.supplementalNames в profile-config
+подключает TSV geonameid/asciiname/russian_name; GeoNames canonical имеет приоритет,
+manual становится alias или canonical при отсутствии пригодного GeoNames имени.
+Неподдерживаемый символ/no playable letter — skipped с причиной; структура/UTF8/ID/
+asciiname mismatch — fatal. TSV не исправляется, все строки учитываются в отчёте.
+
+```powershell
+$env:JAVA_HOME='C:/Program Files/Android/Android Studio/jbr'
+.\gradlew.bat :catalog-tool:installDist --max-workers=2
+$env:CATALOG_TOOL_OPTS='-Xmx1536m'
+.\catalog-tool\build\install\catalog-tool\bin\catalog-tool.bat build --languages ru --profile-config catalog-tool/language-profiles.properties --cities geo-names/cities5000.txt --alternate-names geo-names/alternateNamesV2.txt --country-info geo-names/countryInfo.txt --catalog-version ru-feature-manual-source-v1 --output-dir catalog-tool/build/catalog/ru-feature-manual-source-v1
+.\catalog-tool\build\install\catalog-tool\bin\catalog-tool.bat replace-russian --input build/update-import-rules-for-ru-catalog/baseline.sqlite --russian-input catalog-tool/build/catalog/ru-feature-manual-source-v1/cities-ru.sqlite --catalog-version ru-feature-manual-names-v1 --output-dir catalog-tool/build/catalog/ru-feature-manual-names-v1
+```
+
+Перед запуском сохранить согласованную baseline DB/manifest пару и unsigned APK в
+build/update-import-rules-for-ru-catalog. Outputs должны быть новыми. replace-russian
+проверяет source/model/date совместимость и общие cities, сохраняет все EN строки и
+language.en metadata, обновляет primary RU provenance. Файлы inputs read-only.
+Сначала полный diff и validation, затем замена assets парой. Откат: вернуть baseline
+пару и прежние pins, пересобрать с прежней profile compatibility; settings/TOP10 не очищать.
+Изолированные legacy RU-only build и старые storage profiles не получают feature filter
+или manual source автоматически. EN importer/policies не меняются.
+
+Активная поставка после RU refresh: ru-feature-manual-names-v1, RU34831 город/35837
+имён/1006 aliases, EN31717/97734 полностью сохранён. Оба storage/current профиля —
+соответствующий separators-v3. Из2760 ручных имён2758 canonical,1 alias,1 skipped.
+Полный diff/hashes/команды/rollback: openspec/changes/update-import-rules-for-ru-catalog/implementation-report.md.

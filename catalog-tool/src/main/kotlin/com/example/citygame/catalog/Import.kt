@@ -54,11 +54,17 @@ fun readSource(path: Path, action: (Long, List<String>) -> Unit): String {
     return digest.digest().hex()
 }
 
-class Importer(private val report: QualityReport, private val profile: GameLanguageProfile = GameLanguageProfiles.russian) {
+class Importer(private val report: QualityReport, private val profile: GameLanguageProfile = GameLanguageProfiles.russian,
+    private val policy: String = IMPORT_POLICY_VERSION, private val reportDirectory: Path? = null) {
     fun load(citiesPath: Path, namesPath: Path, overridesPath: Path?, countryImport: CountryImport? = null,
-        originalNamesPath: Path = namesPath, originalLines: List<Long>? = null): ImportedCatalog {
+        originalNamesPath: Path = namesPath, originalLines: List<Long>? = null, supplementalPath: Path? = null): ImportedCatalog {
+        val modern = policy == RU_IMPORT_POLICY_VERSION
+        require(policy == IMPORT_POLICY_VERSION || modern && currentRussian(profile)) { "Unsupported RU import profile/policy" }
+        require(supplementalPath == null || modern) { "Supplemental names require current RU import policy" }
         val cities = TreeMap<Long, SourceCity>()
         val seenCityIds = hashSetOf<Long>()
+        val rejectedTypes = mutableListOf<List<String>>()
+        val decisions = mutableListOf<RussianNameDecision>()
         val citiesHash = readSource(citiesPath) { line, f ->
             report.count("cities.rows")
             val auditRow = report.priorityAudit.city(f, citiesPath.fileName.toString(), line)
@@ -67,6 +73,11 @@ class Importer(private val report: QualityReport, private val profile: GameLangu
             val id = f[0].toLongOrNull()?.takeIf { it > 0 }
             if (id == null) { rejectCity("cities.bad_id", "line=$line"); return@readSource }
             require(seenCityIds.add(id)) { "Duplicate city ID $id at line $line" }
+            if (modern && f[7] !in russianFeatures) {
+                rejectCity("cities.unsupported_ru_feature_code", "id=$id line=$line featureCode=${f[7]}")
+                rejectedTypes.add(listOf(id.toString(),line.toString(),f[7],"cities.unsupported_ru_feature_code"))
+                return@readSource
+            }
             val latitude = f[4].toDoubleOrNull()
             val longitude = f[5].toDoubleOrNull()
             if (latitude == null || longitude == null || !validCoordinates(latitude, longitude)) {
@@ -79,7 +90,7 @@ class Importer(private val report: QualityReport, private val profile: GameLangu
                 report.reject("cities.population_fallback", "id=$id line=$line")
                 report.populationFallbacks.add(listOf(id.toString(), line.toString(), f[14]))
             }
-            cities[id] = SourceCity(id, f[8], f[7], latitude, longitude, population)
+            cities[id] = SourceCity(id, f[8], f[7], latitude, longitude, population, f[1], f[2], line)
             report.count("cities.valid")
         }
         val overrideBytes = overridesPath?.let { Files.readAllBytes(it) }
@@ -92,14 +103,19 @@ class Importer(private val report: QualityReport, private val profile: GameLangu
             countryImport?.accept(line,f)
             report.count("names.rows")
             val auditRow = report.priorityAudit.name(f, originalNamesPath.fileName.toString(), line)
-            fun rejectName(code: String, detail: String) { report.reject(code, detail); auditRow?.reject(code) }
+            var tracked: RussianNameDecision? = null
+            fun rejectName(code: String, detail: String) { report.reject(code, detail); auditRow?.reject(code); tracked?.reason = "$code: $detail" }
             if (f.size != 10) { rejectName("names.bad_fields", "line=$line"); return@readSource }
             if (f[2] != profile.language.code) { report.count("names.other_language"); return@readSource }
             val cityId = f[1].toLongOrNull()?.takeIf { it > 0 }
             if (cityId == null) { report.reject("names.bad_city_id", "line=$line"); return@readSource }
-            if (cityId !in cities) { report.count("names.outside_cities"); auditRow?.reject("parent_city_rejected"); return@readSource }
             val id = f[0].toLongOrNull()?.takeIf { it > 0 }
             if (id == null) { rejectName("names.bad_id", "line=$line city=$cityId"); return@readSource }
+            if(modern && cityId in seenCityIds) {
+                require(id < 1_000_000_000_000L) { "RU alternateNameId overlaps reserved namespace at line $line" }
+                tracked = RussianNameDecision(id,cityId,originalNamesPath.toString(),line,"alternate",f[3]).also(decisions::add)
+            }
+            if (cityId !in cities) { report.count("names.outside_cities"); auditRow?.reject("parent_city_rejected"); tracked?.reason="parent_city_rejected"; return@readSource }
             require(seenNameIds.add(id)) { "Duplicate relevant alternateNameId $id" }
             val correction = overrides[id]
             if (correction != null) {
@@ -113,20 +129,46 @@ class Importer(private val report: QualityReport, private val profile: GameLangu
             }
             if (f[7] == "1") { rejectName("names.historic", "id=$id line=$line"); return@readSource }
             val priority = isPriorityCity(cities.getValue(cityId).featureCode)
-            if (!priority && f[6] == "1") { report.reject("names.colloquial", "id=$id line=$line"); return@readSource }
-            if (!priority && (f[8].isNotEmpty() || f[9].isNotEmpty())) { report.reject("names.dated", "id=$id line=$line"); return@readSource }
+            if (!priority && f[6] == "1") { rejectName("names.colloquial", "id=$id line=$line"); return@readSource }
+            if (!priority && (f[8].isNotEmpty() || f[9].isNotEmpty())) { rejectName("names.dated", "id=$id line=$line"); return@readSource }
             val display = correction?.display ?: f[3]
             val parsed = parseName(display, profile)
             if (parsed == null) {
-                val reason = if (profile.normalizer.normalize(display) is NameNormalizationResult.Success) "names.no_playable_letter" else "names.invalid_name"
-                rejectName(reason, "id=$id line=$line name=$display"); return@readSource
+                val (reason,detail) = invalidRussianName(display,profile)
+                rejectName(reason, "id=$id line=$line name=$display $detail"); return@readSource
             }
             candidates.add(SourceName(id, cityId, display, parsed, f[4] == "1", f[5] == "1", language = profile.language.code))
             report.count("names.eligible")
         }
         require(seenOverrides == overrides.keys) { "Unknown/ineligible override references: ${overrides.keys - seenOverrides}" }
+        val supplementalBytes = supplementalPath?.let(Files::readAllBytes)
+        if(supplementalBytes != null) {
+            val lines = strictUtf8(supplementalBytes).removePrefix("\uFEFF").lineSequence().toList().let { if(it.lastOrNull()=="") it.dropLast(1) else it }
+            require(lines.firstOrNull()=="geonameid\tasciiname\trussian_name") { "Invalid supplemental header: $supplementalPath:1" }
+            val manualIds=hashSetOf<Long>()
+            lines.drop(1).forEachIndexed { index,row ->
+                val line=(index+2).toLong();val f=row.split('\t')
+                require(f.size==3) { "Invalid supplemental fields at $supplementalPath:$line" }
+                val id=requireNotNull(f[0].toLongOrNull()?.takeIf { it in 1 until 1_000_000_000_000L }) { "Invalid supplemental ID at $supplementalPath:$line" }
+                require(manualIds.add(id)) { "Duplicate supplemental ID $id at $supplementalPath:$line" }
+                val city=requireNotNull(cities[id]) { "Unknown/rejected supplemental city $id at $supplementalPath:$line" }
+                require(f[1]==city.asciiName) { "Supplemental asciiname mismatch for $id at $supplementalPath:$line" }
+                val nameId=MANUAL_ID_BASE+id
+                require(seenNameIds.add(nameId)) { "Supplemental nameId collision $nameId" }
+                val tracked=RussianNameDecision(nameId,id,supplementalPath.toString(),line,"manual_supplement",f[2]).also(decisions::add)
+                val fields=listOf(nameId.toString(),id.toString(),profile.language.code,f[2],"","","","","","")
+                val audit=report.priorityAudit.name(fields,supplementalPath.fileName.toString(),line)
+                val parsed=parseName(f[2],profile)
+                if(parsed==null) {
+                    val (reason,detail)=invalidRussianName(f[2],profile)
+                    tracked.reason="$reason: $detail";audit?.reject(reason)
+                    report.reject(reason,"source=$supplementalPath line=$line city=$id $detail")
+                } else candidates.add(SourceName(nameId,id,f[2],parsed,false,false,language=profile.language.code,
+                    sourceId=id,sourceLine=line,sourceKind="manual_supplement"))
+            }
+        }
         val names = candidates.groupBy { it.cityId }.toSortedMap().flatMap { (_, group) ->
-            val sorted = group.sortedWith(compareByDescending<SourceName> { it.preferred }.thenBy { it.short }.thenBy { it.id })
+            val sorted = group.sortedWith(compareBy<SourceName> { it.sourceKind == "manual_supplement" }.thenByDescending { it.preferred }.thenBy { it.short }.thenBy { it.id })
             val unique = sorted.distinctBy { it.parsed.key }
             report.count("names.duplicate_key", (sorted.size - unique.size).toLong())
             unique.mapIndexed { index, name -> name.copy(canonical = index == 0) }
@@ -134,6 +176,22 @@ class Importer(private val report: QualityReport, private val profile: GameLangu
         val populated = names.mapTo(hashSetOf()) { it.cityId }
         cities.keys.filter { it !in populated }.forEach { report.reject("cities.no_usable_${profile.language.code}", "id=$it") }
         report.priorityAudit.finish(candidates, names)
+        if(modern) {
+            val accepted=candidates.associateBy { it.id };val retained=names.associateBy { it.cityId to it.parsed.key }
+            decisions.forEach { row -> accepted[row.nameId]?.let { candidate ->
+                val name=retained.getValue(candidate.cityId to candidate.parsed.key)
+                row.key=candidate.parsed.key;row.retainedId=name.id
+                row.decision=if(name.id!=candidate.id) "merged" else if(name.canonical) "canonical" else "alias"
+                row.reason=if(row.decision=="merged") "duplicate_normalized_key" else ""
+            } }
+            require(decisions.all { it.decision!="skipped" || it.reason.isNotEmpty() }) { "Unaccounted RU source row" }
+            reportDirectory?.let { directory ->
+                writeRussianDecisions(directory,decisions)
+                Files.writeString(directory.resolve("excluded-ru-feature-cities.tsv"),"cityId\tsourceLine\tfeatureCode\treason\n"+rejectedTypes.joinToString("\n") { it.joinToString("\t") }+"\n")
+                Files.writeString(directory.resolve("excluded-ru-no-name-cities.tsv"),"cityId\treason\n"+cities.keys.filter { it !in populated }.joinToString("\n") { "$it\tno_usable_ru_names" }+"\n")
+                supplementalBytes?.let { Files.write(directory.resolve("supplemental-names.tsv"),it) }
+            }
+        }
         require(populated.isNotEmpty()) { "Empty catalog: no cities with usable ${profile.language.code} names" }
         return ImportedCatalog(cities.values.filter { it.id in populated }, names,
             mapOf("source_cities_sha256" to citiesHash, "source_names_sha256" to namesHash,

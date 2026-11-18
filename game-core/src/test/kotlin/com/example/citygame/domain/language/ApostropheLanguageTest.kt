@@ -17,8 +17,8 @@ class ApostropheLanguageTest {
             fun key(input: String) = (profile.normalizer.normalize(input) as NameNormalizationResult.Success).key
             for (glyph in listOf("'", "’", "ʼ")) {
                 assertEquals("${a.lowercase()}'${b.lowercase()}", key(" $a $glyph $b "))
-                assertEquals("'${a.lowercase()}'", key(" $glyph $a $glyph "))
-                assertEquals("${a.lowercase()}''${b.lowercase()}", key("$a$glyph$glyph$b"))
+                assertEquals(a.lowercase(), key(" $glyph $a $glyph "))
+                assertEquals("${a.lowercase()}'${b.lowercase()}", key("$a$glyph$glyph$b"))
                 assertEquals("${a.lowercase()}-'${b.lowercase()}", key("$a - $glyph $b"))
                 assertEquals(key("$a$glyph$b"), key(key("$a$glyph$b")))
                 assertEquals(CitySymbolResult.Found(a.lowercase(Locale.ROOT).single(), LetterRange(1, 2)), profile.letterRules.firstSymbol("$glyph$a$glyph"))

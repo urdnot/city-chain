@@ -55,13 +55,13 @@ class RussianCityNameNormalizerTest {
         assertEquals(NameNormalizationResult.Success("нижний новгород"), normalizer.normalize("  Нижний\u00A0\u202FНовгород  "))
     }
 
-    @Test fun canonicalizesSupportedHyphensAndSpacesButDoesNotRepairRepeatedHyphens() {
+    @Test fun canonicalizesSupportedHyphensAndRemovesRepeatedAndTerminalHyphens() {
         listOf('-', '\u2010', '\u2011').forEach { hyphen ->
             assertEquals(NameNormalizationResult.Success("ростов-на-дону"), normalizer.normalize(" Ростов $hyphen на $hyphen Дону "))
         }
-        assertEquals(NameNormalizationResult.Success("ростов--на-дону"), normalizer.normalize("Ростов--на-Дону"))
-        assertEquals(NameNormalizationResult.Success("а--б"), normalizer.normalize("А - - Б"))
-        assertEquals(NameNormalizationResult.Success("-москва-"), normalizer.normalize(" - Москва - "))
+        assertEquals(NameNormalizationResult.Success("ростов-на-дону"), normalizer.normalize("Ростов--на-Дону"))
+        assertEquals(NameNormalizationResult.Success("а-б"), normalizer.normalize("А - - Б"))
+        assertEquals(NameNormalizationResult.Success("москва"), normalizer.normalize(" - Москва - "))
     }
 
     @Test fun returnsExplicitErrorsInsteadOfCleaningBadInput() {

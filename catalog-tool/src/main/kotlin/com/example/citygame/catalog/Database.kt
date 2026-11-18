@@ -153,6 +153,20 @@ object CatalogDatabase {
             } }
         }
         val configs = if (descriptors.isEmpty()) mapOf("ru" to meta) else descriptors.associate { it.language.code to it.metadata }
+        val ruPolicy = configs["ru"]?.get("import_policy_version")
+        val ruFeature = meta["language.ru.feature_policy_version"]
+        val ruCodes = meta["language.ru.allowed_feature_codes"]
+        val ruManual = meta["language.ru.manual_names_policy_version"]
+        val ruSupplemental = meta["language.ru.source_supplemental_names_sha256"]
+        if (ruPolicy == RU_IMPORT_POLICY_VERSION || listOf(ruFeature,ruCodes,ruManual,ruSupplemental).any { it != null }) {
+            require(ruPolicy == RU_IMPORT_POLICY_VERSION && currentRussian(languageProfiles.getValue("ru")) &&
+                ruFeature == RU_FEATURE_POLICY_VERSION && ruCodes == RU_ALLOWED_FEATURE_CODES &&
+                ruManual == RU_MANUAL_POLICY_VERSION && ruSupplemental != null &&
+                (ruSupplemental == "none" || ruSupplemental.matches(Regex("[0-9a-f]{64}")))) { "Unsupported or incomplete RU import policy" }
+            val codes=RU_ALLOWED_FEATURE_CODES.split(',').joinToString(",") { "'$it'" }
+            require(count(connection,"SELECT COUNT(*) FROM city_names n JOIN cities c ON c.id=n.cityId WHERE n.language='ru' AND c.featureCode NOT IN ($codes)") == 0L) { "RU city violates feature eligibility" }
+        }
+        if (ruPolicy != null) require(ruPolicy in setOf(IMPORT_POLICY_VERSION,RU_IMPORT_POLICY_VERSION)) { "Unsupported RU import policy" }
         val featurePolicy = meta["language.en.feature_policy_version"]
         val allowedFeatures = meta["language.en.allowed_feature_codes"]
         if (featurePolicy != null || allowedFeatures != null) {

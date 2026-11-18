@@ -1,0 +1,15 @@
+{
+  "geo-names/cities5000.txt": "f2f686ab023a9424073644fe2dd5ccdcbb1073cd290c5ffeb955819080fb98b4",
+  "geo-names/alternateNamesV2.txt": "44ac5d6dd00dacefa71406af51a1d59d3c1c557c337852a149f074f86dfaa423",
+  "geo-names/countryInfo.txt": "ad4766012f421aae72f8f58823caf21bbf974ec6c1923407bf31a7a7694f1a92",
+  "catalog-tool/model.properties": "620aa5a447d96c151039d0c88ebe25fdb4916d828b8335ec2acec272639e3b6e",
+  "catalog-tool/model-en.properties": "620aa5a447d96c151039d0c88ebe25fdb4916d828b8335ec2acec272639e3b6e",
+  "catalog-tool/cultural-centers.tsv": "10e97220591cffcbd031f1238cc7c2bb490d36dc584cccb4c777e917ae3ba5fb",
+  "catalog-tool/cultural-centers-en.tsv": "9d47e40648ef8cbc567bafa4ff42347b4ea803dfba45c7f151244823bf6c1f65",
+  "catalog-tool/language-profiles.properties": "e3cc746b776346ca831410ecf9f2e1209b5079907bcdeba716f0860062ef2aed",
+  "catalog-tool/name-overrides.tsv": "407862e23a6d9b5198d377b48407e2953f14e3796a3bddba3897a614badab511",
+  "codex-artifacts/ru-catalog-correction-missed-populated-cities.tsv": "0d698aed204f2b69525c404c08bf8350a58454d4a47cd9c4581ba0f99cbbe774",
+  "build\\repeated-or-terminal-hyphens-or-apostrophes\\baseline-manifest.json": "ca57f69e4a3f22dd8d09236b65979aaf70e5d29fe4a6c1e26303a90621433cd1",
+  "build\\repeated-or-terminal-hyphens-or-apostrophes\\baseline-release-unsigned.apk": "04efc2efd6560d9a450eef74719c25631a990e5d5ff0191a03a2ed17c3723bc3",
+  "build\\repeated-or-terminal-hyphens-or-apostrophes\\baseline.sqlite": "3bfdbd6f5eb3fdb62b7a5cf51a7f91ef84e85ea4bbd3f8e7c019cfb79077d1cd"
+}

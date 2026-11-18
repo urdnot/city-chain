@@ -126,10 +126,10 @@ class ConsoleCatalogTest {
         val file = Path.of(DEFAULT_DATABASE)
         val before = sha(file)
         val catalog = ConsoleCatalogLoader.load(file)
-        assertEquals("english-apostrophe-v2", catalog.version)
-        assertEquals(33401, catalog.cities.size)
-        assertEquals(1027, catalog.cities.sumOf { it.names.getValue(GameLanguage.Russian).aliases.size })
-        assertEquals(listOf(375,2674,9956,20396), (1..4).map { level -> catalog.indicators.values.count { it.difficulty == level } })
+        assertEquals("ru-feature-manual-names-v1", catalog.version)
+        assertEquals(34831, catalog.cities.size)
+        assertEquals(1006, catalog.cities.sumOf { it.names.getValue(GameLanguage.Russian).aliases.size })
+        assertEquals(listOf(375,2645,10835,20976), (1..4).map { level -> catalog.indicators.values.count { it.difficulty == level } })
         for ((key, id) in mapOf("ереван" to "616052", "астана" to "1526273", "мурманск" to "524305", "питер" to "498817")) {
             assertEquals(setOf(id), catalog.playerLookup.findExact(key).map { it.name.cityId }.toSet())
         }

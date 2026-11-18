@@ -106,3 +106,13 @@ This does not add new catalog names or rerun the import.
 Текущий asset после повторного EN импорта: english-apostrophe-v2. EN хранит текущие
 апострофные ключи, RU storage остаётся v1; runtime lookup обоих языков использует v2.
 Бенчмарк загружает этот же согласованный DB/manifest asset; полный прогон для переимпорта не требуется.
+
+Separator profiles v3 очищают только рабочий key, сохраняя displayName и ranges.
+V1/V2 keys проверяются их storage-профилями. Loader не строит второй legacy индекс;
+полный benchmark не требуется для проверки переимпорта.
+
+Последняя подключённая поставка: english-separators-v3. RU33401/34428 сохранён,
+EN31717/97734. Default asset test проверяет новую version/SHA; source/config прежние.
+
+Последняя поставка default asset: ru-feature-manual-names-v1, RU34831/35837,
+EN31717/97734. EN rows/metadata сохранены; benchmark алгоритм не менялся.

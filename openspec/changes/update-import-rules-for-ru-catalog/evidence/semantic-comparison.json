@@ -1,0 +1,96 @@
+{
+  "en_equal": {
+    "city_names": true,
+    "country_names": true,
+    "cities": true,
+    "metadata": true
+  },
+  "common_city_attributes_equal": true,
+  "retained_ru_indicators_equal": true,
+  "immutable_hashes_equal": 19,
+  "profile_config_change": "only ru.supplementalNames added",
+  "profile_config_sha256": "777425ab4c5ff31c9ce2b0403a467bd9235dbaae280e5dafa70661abd8becb3b",
+  "name_changes": {
+    "removed:unsupported_ru_feature_code": 1380,
+    "added:newly_eligible_source_name_under_existing_v3": 30,
+    "added:manual_supplement": 2759
+  },
+  "removed_ru_cityIds": 1358,
+  "added_ru_cityIds": 2788,
+  "manual_decisions": {
+    "canonical": 2758,
+    "alias": 1,
+    "skipped": 1
+  },
+  "skipped_manual_names": [
+    {
+      "nameId": "3000000601417",
+      "cityId": "601417",
+      "source": "codex-artifacts\\ru-catalog-correction-missed-populated-cities.tsv",
+      "sourceLine": "1931",
+      "sourceKind": "manual_supplement",
+      "displayName": "Олтинко`л",
+      "normalizedKey": "",
+      "decision": "skipped",
+      "reason": "names.invalid_name: U+0060 at UTF16=7",
+      "retainedId": ""
+    }
+  ],
+  "before": {
+    "union": 47424,
+    "ru": {
+      "cities": 33401,
+      "names": 34428,
+      "aliases": 1027,
+      "difficulty": [
+        375,
+        2674,
+        9956,
+        20396
+      ],
+      "countries": 244
+    },
+    "en": {
+      "cities": 31717,
+      "names": 97734,
+      "aliases": 66017,
+      "difficulty": [
+        315,
+        2435,
+        13593,
+        15374
+      ],
+      "countries": 244
+    }
+  },
+  "after": {
+    "union": 46082,
+    "ru": {
+      "cities": 34831,
+      "names": 35837,
+      "aliases": 1006,
+      "difficulty": [
+        375,
+        2645,
+        10835,
+        20976
+      ],
+      "countries": 244
+    },
+    "en": {
+      "cities": 31717,
+      "names": 97734,
+      "aliases": 66017,
+      "difficulty": [
+        315,
+        2435,
+        13593,
+        15374
+      ],
+      "countries": 244
+    }
+  },
+  "db_sha256": "6574c889f71a7cbbf4f400f5dcd68fa877670df70e461e99edf0c94e0965afad",
+  "manifest_sha256": "00e2f681eb94577e80504e26f31819e4da5f94973107d9c96bcd7c4cb7774837",
+  "db_bytes": 21839872
+}

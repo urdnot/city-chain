@@ -15,7 +15,9 @@ internal object SmallCatalog {
         try {
             val baseline = CatalogManifest.read(context)
             // This deliberately small legacy fixture must not inherit format2 release counts.
-            val legacyMetadata = baseline.metadata.filterKeys { it != "format_version" && it != "languages" && !it.startsWith("language.") }
+            val legacyMetadata = baseline.metadata.filterKeys { it != "format_version" && it != "languages" && !it.startsWith("language.") } + mapOf(
+                "normalization_version" to "russian-stage2-v1", "letter_rules_version" to "russian-stage2-v1",
+                "import_policy_version" to "pplc-ppla-current-v1")
             SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.CREATE_IF_NECESSARY or SQLiteDatabase.NO_LOCALIZED_COLLATORS).use { db ->
                 CatalogCompatibility.ddl.forEach { db.execSQL(it) }
                 legacyMetadata.forEach { (key, value) -> db.execSQL("INSERT INTO catalog_metadata VALUES (?,?)", arrayOf(key, value)) }

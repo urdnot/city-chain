@@ -1,0 +1,21 @@
+{
+  "geo-names/cities5000.txt": "f2f686ab023a9424073644fe2dd5ccdcbb1073cd290c5ffeb955819080fb98b4",
+  "geo-names/alternateNamesV2.txt": "44ac5d6dd00dacefa71406af51a1d59d3c1c557c337852a149f074f86dfaa423",
+  "geo-names/countryInfo.txt": "ad4766012f421aae72f8f58823caf21bbf974ec6c1923407bf31a7a7694f1a92",
+  "catalog-tool/model.properties": "620aa5a447d96c151039d0c88ebe25fdb4916d828b8335ec2acec272639e3b6e",
+  "catalog-tool/model-en.properties": "620aa5a447d96c151039d0c88ebe25fdb4916d828b8335ec2acec272639e3b6e",
+  "catalog-tool/cultural-centers.tsv": "10e97220591cffcbd031f1238cc7c2bb490d36dc584cccb4c777e917ae3ba5fb",
+  "catalog-tool/cultural-centers-en.tsv": "9d47e40648ef8cbc567bafa4ff42347b4ea803dfba45c7f151244823bf6c1f65",
+  "catalog-tool/name-overrides.tsv": "407862e23a6d9b5198d377b48407e2953f14e3796a3bddba3897a614badab511",
+  "codex-artifacts/ru-catalog-correction-missed-populated-cities.tsv": "0d698aed204f2b69525c404c08bf8350a58454d4a47cd9c4581ba0f99cbbe774",
+  "game-core/src/main/kotlin/com/example/citygame/domain/language/RussianNameParser.kt": "4d7f497b992403efe48fdfca40c1f5d9b8237c98de8a9213bd34c3bb17d50cc1",
+  "game-core/src/main/kotlin/com/example/citygame/domain/language/RussianCityNameNormalizer.kt": "d10f4de4ead8ba5445a4757e12d184fe61b5cacd40cbb3c49a8153c606dc8cc4",
+  "game-core/src/main/kotlin/com/example/citygame/domain/language/RussianCityLetterRules.kt": "896961b0d00526e083c2d00e538ed48b717f52b0f32383d599e583c83b6aa1e8",
+  "game-core/src/main/kotlin/com/example/citygame/domain/language/EnglishCityNames.kt": "b7c8d6c0b45290c3dea85291b8351a79cfc8b0fcada7beb83fe4bd283fc6702d",
+  "game-core/src/main/kotlin/com/example/citygame/domain/language/GameLanguageProfile.kt": "de82db3641dc99edd040ed26878898c5c1ce549b30e0aea193f7185b079cbb38",
+  "game-core/src/main/kotlin/com/example/citygame/domain/language/SeparatorCleanup.kt": "7ed5b0c9399d94a7b366c6fc23757dba3321437992b88b113bd3564bc5077a86",
+  "build\\update-import-rules-for-ru-catalog\\baseline-language-profiles.properties": "e3cc746b776346ca831410ecf9f2e1209b5079907bcdeba716f0860062ef2aed",
+  "build\\update-import-rules-for-ru-catalog\\baseline-manifest.json": "54f343dffe18cbb4571661823ba5e2fd5a6af25737b53a0e20eefbe19e5c2e14",
+  "build\\update-import-rules-for-ru-catalog\\baseline-release-unsigned.apk": "82c87ba2841cc8d880d4b49abf9a94ba8f96952d56701ba8a0df1d0dcfe7a23d",
+  "build\\update-import-rules-for-ru-catalog\\baseline.sqlite": "749bd0c0419da36bf7b871576cdbab559fe08934b886d2d19900e02ab8c27d34"
+}

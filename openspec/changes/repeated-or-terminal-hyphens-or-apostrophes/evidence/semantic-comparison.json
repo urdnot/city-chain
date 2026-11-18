@@ -1,0 +1,84 @@
+{
+  "ru_equal": {
+    "city_names": true,
+    "country_names": true,
+    "cities": true,
+    "metadata": true
+  },
+  "all_city_attributes_equal": true,
+  "all_country_names_equal": true,
+  "common_en_indicators_equal": true,
+  "added_cityIds": [],
+  "removed_cityIds": [],
+  "name_changes": {
+    "changed:separator_cleanup_or_canonical_selection": 227,
+    "removed:merged_under_separator_v3": 97
+  },
+  "changed_fields": {
+    "normalizedKey": 225,
+    "isCanonical": 8
+  },
+  "before": {
+    "union": 47424,
+    "ru": {
+      "cities": 33401,
+      "names": 34428,
+      "aliases": 1027,
+      "difficulty": [
+        375,
+        2674,
+        9956,
+        20396
+      ],
+      "countries": 244,
+      "capitals": 238
+    },
+    "en": {
+      "cities": 31717,
+      "names": 97831,
+      "aliases": 66114,
+      "difficulty": [
+        315,
+        2435,
+        13593,
+        15374
+      ],
+      "countries": 244,
+      "capitals": 241
+    }
+  },
+  "after": {
+    "union": 47424,
+    "ru": {
+      "cities": 33401,
+      "names": 34428,
+      "aliases": 1027,
+      "difficulty": [
+        375,
+        2674,
+        9956,
+        20396
+      ],
+      "countries": 244,
+      "capitals": 238
+    },
+    "en": {
+      "cities": 31717,
+      "names": 97734,
+      "aliases": 66017,
+      "difficulty": [
+        315,
+        2435,
+        13593,
+        15374
+      ],
+      "countries": 244,
+      "capitals": 241
+    }
+  },
+  "db_sha256": "749bd0c0419da36bf7b871576cdbab559fe08934b886d2d19900e02ab8c27d34",
+  "manifest_sha256": "54f343dffe18cbb4571661823ba5e2fd5a6af25737b53a0e20eefbe19e5c2e14",
+  "db_bytes": 21639168,
+  "en_storage": "english-separators-v3",
+  "ru_storage": "russian-stage2-v1"
+}

@@ -47,7 +47,8 @@ private val punctuationTypes = setOf(Character.CONNECTOR_PUNCTUATION.toInt(), Ch
     Character.END_PUNCTUATION.toInt(), Character.OTHER_PUNCTUATION.toInt(), Character.INITIAL_QUOTE_PUNCTUATION.toInt(), Character.FINAL_QUOTE_PUNCTUATION.toInt())
 private val specialLetters = mapOf('ł' to "l", 'ø' to "o", 'æ' to "ae", 'œ' to "oe", 'ß' to "ss", 'ð' to "d", 'þ' to "th")
 
-class EnglishCityNameNormalizer(private val preserveApostrophes: Boolean = true) : CityNameNormalizer {
+class EnglishCityNameNormalizer(private val preserveApostrophes: Boolean = true,
+    private val cleanupSeparators: Boolean = true) : CityNameNormalizer {
     override fun normalize(input: String): NameNormalizationResult {
         val parsed = parseEnglish(input, preserveApostrophes)
         parsed.issue?.let { return NameNormalizationResult.InvalidName(it) }
@@ -62,7 +63,7 @@ class EnglishCityNameNormalizer(private val preserveApostrophes: Boolean = true)
                 }
             }
         }
-        return NameNormalizationResult.Success(key)
+        return NameNormalizationResult.Success(if (cleanupSeparators) cleanSeparators(key) else key)
     }
 }
 

@@ -1,0 +1,65 @@
+{
+  "api": 24,
+  "device": "Android SDK built for x86_64",
+  "build": "Android\/sdk_google_phone_x86_64\/generic_x86_64:7.0\/NYC\/6696031:userdebug\/dev-keys",
+  "max_heap_bytes": 268435456,
+  "phases": [
+    {
+      "language": "en",
+      "heap_before_open": 7271528,
+      "stage": "closed",
+      "open_ns": 29058041200,
+      "heap_open": 92966968,
+      "preparation_ns": {
+        "manifest": 4848400,
+        "copy": 224707900,
+        "asset_hash": 56807100,
+        "validation": 1571139600,
+        "prepare": 27070391600,
+        "open": 132100
+      },
+      "catalog_version": "english-separators-v3",
+      "catalog_sha256": "749bd0c0419da36bf7b871576cdbab559fe08934b886d2d19900e02ab8c27d34",
+      "working_rules_version": "english-separators-v3",
+      "storage_rules_version": "english-separators-v3",
+      "apostrophe_city_id": "281165",
+      "apostrophe_display": "'Abasan al Kabirah",
+      "stored_key": "abasan al kabirah",
+      "working_key": "abasan al kabirah",
+      "separator_name_id": "1000000281165",
+      "names": 97734,
+      "cities": 31717,
+      "easy": 315,
+      "capitals": 241,
+      "heap_after_close": 81272808,
+      "payload_owned_after_close": false,
+      "cached_views_after_close": 0
+    },
+    {
+      "language": "ru",
+      "heap_before_open": 81299368,
+      "stage": "closed",
+      "open_ns": 8829621600,
+      "heap_open": 60883336,
+      "preparation_ns": {
+        "manifest": 3608200,
+        "installed_hash": 53884900,
+        "open": 176000,
+        "validation": 1576130100,
+        "prepare": 7182701200
+      },
+      "catalog_version": "english-separators-v3",
+      "catalog_sha256": "749bd0c0419da36bf7b871576cdbab559fe08934b886d2d19900e02ab8c27d34",
+      "working_rules_version": "russian-separators-v3",
+      "storage_rules_version": "russian-stage2-v1",
+      "names": 34428,
+      "cities": 33401,
+      "easy": 375,
+      "capitals": 0,
+      "heap_after_close": 56997712,
+      "payload_owned_after_close": false,
+      "cached_views_after_close": 0
+    }
+  ],
+  "complete": true
+}

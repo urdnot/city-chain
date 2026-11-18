@@ -1,0 +1,69 @@
+{
+  "api": 24,
+  "device": "Android SDK built for x86_64",
+  "build": "Android\/sdk_google_phone_x86_64\/generic_x86_64:7.0\/NYC\/6696031:userdebug\/dev-keys",
+  "max_heap_bytes": 268435456,
+  "phases": [
+    {
+      "language": "en",
+      "heap_before_open": 7443344,
+      "stage": "closed",
+      "open_ns": 28508419700,
+      "heap_open": 93546064,
+      "preparation_ns": {
+        "manifest": 5254500,
+        "copy": 195804400,
+        "asset_hash": 55017600,
+        "validation": 1530513800,
+        "prepare": 26597273100,
+        "open": 149000
+      },
+      "catalog_version": "ru-feature-manual-names-v1",
+      "catalog_sha256": "6574c889f71a7cbbf4f400f5dcd68fa877670df70e461e99edf0c94e0965afad",
+      "working_rules_version": "english-separators-v3",
+      "storage_rules_version": "english-separators-v3",
+      "apostrophe_city_id": "281165",
+      "apostrophe_display": "'Abasan al Kabirah",
+      "stored_key": "abasan al kabirah",
+      "working_key": "abasan al kabirah",
+      "separator_name_id": "1000000281165",
+      "names": 97734,
+      "cities": 31717,
+      "easy": 315,
+      "capitals": 241,
+      "heap_after_close": 81440688,
+      "payload_owned_after_close": false,
+      "cached_views_after_close": 0
+    },
+    {
+      "language": "ru",
+      "heap_before_open": 81464984,
+      "stage": "closed",
+      "open_ns": 8776050300,
+      "heap_open": 59211024,
+      "preparation_ns": {
+        "manifest": 3053900,
+        "installed_hash": 51635200,
+        "open": 136900,
+        "validation": 1525331000,
+        "prepare": 7181503200
+      },
+      "catalog_version": "ru-feature-manual-names-v1",
+      "catalog_sha256": "6574c889f71a7cbbf4f400f5dcd68fa877670df70e461e99edf0c94e0965afad",
+      "working_rules_version": "russian-separators-v3",
+      "storage_rules_version": "russian-separators-v3",
+      "manual_city_id": "10276592",
+      "manual_display": "Огбия",
+      "manual_key": "огбия",
+      "backtick_variant_absent": true,
+      "names": 35837,
+      "cities": 34831,
+      "easy": 375,
+      "capitals": 0,
+      "heap_after_close": 58919928,
+      "payload_owned_after_close": false,
+      "cached_views_after_close": 0
+    }
+  ],
+  "complete": true
+}

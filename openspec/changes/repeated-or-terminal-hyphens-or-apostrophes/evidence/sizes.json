@@ -1,0 +1,18 @@
+{
+  "before": {
+    "db": 21622784,
+    "apk": 19478042,
+    "compressed_db": 10316522
+  },
+  "after": {
+    "db": 21639168,
+    "apk": 19480650,
+    "compressed_db": 10319125,
+    "apk_sha256": "82c87ba2841cc8d880d4b49abf9a94ba8f96952d56701ba8a0df1d0dcfe7a23d"
+  },
+  "delta_bytes": {
+    "db": 16384,
+    "apk": 2608,
+    "compressed_db": 2603
+  }
+}

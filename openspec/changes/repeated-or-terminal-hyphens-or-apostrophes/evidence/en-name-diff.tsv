@@ -1,0 +1,325 @@
+change	nameId	cityId	displayName	oldKey	newKey	oldCanonical	newCanonical	changedFields	reason	sourceKind	sourceId	sourceLine	oldRetainedId	newRetainedId
+changed	1000000042517	42517	'Eyn-e Do	'eyn-e do	eyn-e do	1	1	normalizedKey	separator_cleanup_or_canonical_selection	main	42517	36253	1000000042517	1000000042517
+changed	1000000078428	78428	'Amran	'amran	amran	1	1	normalizedKey	separator_cleanup_or_canonical_selection	main	78428	69243	1000000078428	1000000078428
+changed	1000000089055	89055	Al Bayda'	al bayda'	al bayda	1	1	normalizedKey	separator_cleanup_or_canonical_selection	main	89055	42462	1000000089055	1000000089055
+changed	1000000091597	91597	Samarra'	samarra'	samarra	1	1	normalizedKey	separator_cleanup_or_canonical_selection	main	91597	36078	1000000091597	1000000091597
+changed	1000000098822	98822	'Aqrah	'aqrah	aqrah	0	0	normalizedKey	separator_cleanup_or_canonical_selection	main	98822	36127	1000000098822	1000000098822
+changed	1000000099306	99306	'Ali al Gharbi	'ali al gharbi	ali al gharbi	1	1	normalizedKey	separator_cleanup_or_canonical_selection	main	99306	36146	1000000099306	1000000099306
+changed	1000000099738	99738	'Afak	'afak	afak	1	1	normalizedKey	separator_cleanup_or_canonical_selection	main	99738	36158	1000000099738	1000000099738
+changed	1000000101516	101516	Tayma'	tayma'	tayma	1	1	normalizedKey	separator_cleanup_or_canonical_selection	main	101516	55680	1000000101516	1000000101516
+changed	1000000106667	106667	Fayfa'	fayfa'	fayfa	1	1	normalizedKey	separator_cleanup_or_canonical_selection	main	106667	55718	1000000106667	1000000106667
+changed	1000000107588	107588	Baq'a'	baq'a'	baq'a	1	1	normalizedKey	separator_cleanup_or_canonical_selection	main	107588	55725	1000000107588	1000000107588
+changed	1000000108655	108655	'Inak	'inak	inak	1	1	normalizedKey	separator_cleanup_or_canonical_selection	main	108655	55742	1000000108655	1000000108655
+changed	1000000108782	108782	'Uyun al Jiwa'	'uyun al jiwa'	uyun al jiwa	1	1	normalizedKey	separator_cleanup_or_canonical_selection	main	108782	55745	1000000108782	1000000108782
+changed	1000000109391	109391	Al Khabra'	al khabra'	al khabra	1	1	normalizedKey	separator_cleanup_or_canonical_selection	main	109391	55764	1000000109391	1000000109391
+changed	1000000143471	143471	'Anbarabad	'anbarabad	anbarabad	1	1	normalizedKey	separator_cleanup_or_canonical_selection	main	143471	36870	1000000143471	1000000143471
+changed	1000000144038	144038	'Ali Abad-e Katul	'ali abad-e katul	ali abad-e katul	1	1	normalizedKey	separator_cleanup_or_canonical_selection	main	144038	36880	1000000144038	1000000144038
+changed	1000000172256	172256	'Ayn al 'Arab	'ayn al'arab	ayn al'arab	1	1	normalizedKey	separator_cleanup_or_canonical_selection	main	172256	57144	1000000172256	1000000172256
+changed	1000000173230	173230	'Amuda	'amuda	amuda	1	1	normalizedKey	separator_cleanup_or_canonical_selection	main	173230	57154	1000000173230	1000000173230
+changed	1000000250799	250799	'Ajlun	'ajlun	ajlun	0	0	normalizedKey	separator_cleanup_or_canonical_selection	main	250799	39260	1000000250799	1000000250799
+changed	1000000281165	281165	'Abasan al Kabirah	'abasan al kabirah	abasan al kabirah	1	1	normalizedKey	separator_cleanup_or_canonical_selection	main	281165	51160	1000000281165	1000000281165
+changed	1000000284572	284572	'Atarut	'atarut	atarut	1	1	normalizedKey	separator_cleanup_or_canonical_selection	main	284572	51238	1000000284572	1000000284572
+changed	1000000284583	284583	As Samu'	as samu'	as samu	1	1	normalizedKey	separator_cleanup_or_canonical_selection	main	284583	51239	1000000284583	1000000284583
+changed	1000000285799	285799	Al Jahra'	al jahra'	al jahra	1	1	normalizedKey	separator_cleanup_or_canonical_selection	main	285799	41809	1000000285799	1000000285799
+changed	1000000287830	287830	'Ibri	'ibri	ibri	1	1	normalizedKey	separator_cleanup_or_canonical_selection	main	287830	47971	1000000287830	1000000287830
+changed	1000000287832	287832	Ibra'	ibra'	ibra	1	1	normalizedKey	separator_cleanup_or_canonical_selection	main	287832	47972	1000000287832	1000000287832
+changed	1000000288899	288899	Bahla'	bahla'	bahla	1	1	normalizedKey	separator_cleanup_or_canonical_selection	main	288899	47977	1000000288899	1000000288899
+changed	1000000294605	294605	Kafr Qari'	kafr qari'	kafr qari	1	1	normalizedKey	separator_cleanup_or_canonical_selection	main	294605	29353	1000000294605	1000000294605
+changed	1000000334826	334826	Hayk'	hayk'	hayk	1	1	normalizedKey	separator_cleanup_or_canonical_selection	main	334826	22222	1000000334826	1000000334826
+changed	1000000339823	339823	Debark'	debark'	debark	1	1	normalizedKey	separator_cleanup_or_canonical_selection	main	339823	22280	1000000339823	1000000339823
+changed	1000000344267	344267	'Alem T'ena	'alem t'ena	alem t'ena	1	1	normalizedKey	separator_cleanup_or_canonical_selection	main	344267	22321	1000000344267	1000000344267
+changed	1000000344272	344272	'Alem Ketema	'alem ketema	alem ketema	1	1	normalizedKey	separator_cleanup_or_canonical_selection	main	344272	22322	1000000344272	1000000344272
+changed	1000000344282	344282	'Alemaya	'alemaya	alemaya	1	1	normalizedKey	separator_cleanup_or_canonical_selection	main	344282	22323	1000000344282	1000000344282
+changed	1000000358769	358769	Birkat as Sab'	birkat as sab'	birkat as sab	1	1	normalizedKey	separator_cleanup_or_canonical_selection	main	358769	20495	1000000358769	1000000358769
+changed	1000000359953	359953	Ash Shuhada'	ash shuhada'	ash shuhada	1	1	normalizedKey	separator_cleanup_or_canonical_selection	main	359953	20522	1000000359953	1000000359953
+changed	1000000361119	361119	'Izbat 'Ali as Sayyid	'izbat'ali as sayyid	izbat'ali as sayyid	1	1	normalizedKey	separator_cleanup_or_canonical_selection	main	361119	20556	1000000361119	1000000361119
+changed	1000000385038	385038	Ar Rifa'	ar rifa'	ar rifa	1	1	normalizedKey	separator_cleanup_or_canonical_selection	main	385038	4281	1000000385038	1000000385038
+changed	1000000445694	445694	'Akra	'akra	akra	1	1	normalizedKey	separator_cleanup_or_canonical_selection	main	445694	36165	1000000445694	1000000445694
+changed	1000000468063	468063	Yelan'	yelan'	yelan	1	1	normalizedKey	separator_cleanup_or_canonical_selection	main	468063	52955	1000000468063	1000000468063
+changed	1000000478317	478317	Usman'	usman'	usman	1	1	normalizedKey	separator_cleanup_or_canonical_selection	main	478317	53103	1000000478317	1000000478317
+changed	1000000480060	480060	Tver	tver	tver	0	1	isCanonical	separator_cleanup_or_canonical_selection	main	480060	53133	1000000480060	1000000480060
+changed	1000000484856	484856	Agidel'	agidel'	agidel	0	1	normalizedKey,isCanonical	separator_cleanup_or_canonical_selection	main	484856	53213	1000000484856	1000000484856
+changed	1000000500096	500096	Ryazan'	ryazan'	ryazan	0	1	normalizedKey,isCanonical	separator_cleanup_or_canonical_selection	main	500096	53476	1000000500096	1000000500096
+changed	1000000501215	501215	Rossosh'	rossosh'	rossosh	0	1	normalizedKey,isCanonical	separator_cleanup_or_canonical_selection	main	501215	53492	1000000501215	1000000501215
+changed	1000000501231	501231	Rossosh'	rossosh'	rossosh	1	1	normalizedKey	separator_cleanup_or_canonical_selection	main	501231	53493	1000000501231	1000000501231
+changed	1000000501283	501283	Roslavl'	roslavl'	roslavl	1	1	normalizedKey	separator_cleanup_or_canonical_selection	main	501283	53495	1000000501283	1000000501283
+changed	1000000501320	501320	Roshal'	roshal'	roshal	1	1	normalizedKey	separator_cleanup_or_canonical_selection	main	501320	53498	1000000501320	1000000501320
+changed	1000000519447	519447	Novaya Usman'	novaya usman'	novaya usman	1	1	normalizedKey	separator_cleanup_or_canonical_selection	main	519447	53780	1000000519447	1000000519447
+changed	1000000522410	522410	Nevel'	nevel'	nevel	0	1	normalizedKey,isCanonical	separator_cleanup_or_canonical_selection	main	522410	53818	1000000522410	1000000522410
+changed	1000000536518	536518	Lebedyan'	lebedyan'	lebedyan	1	1	normalizedKey	separator_cleanup_or_canonical_selection	main	536518	54019	1000000536518	1000000536518
+changed	1000000548625	548625	Kinel'	kinel'	kinel	1	1	normalizedKey	separator_cleanup_or_canonical_selection	main	548625	54218	1000000548625	1000000548625
+changed	1000000551487	551487	Kazan	kazan	kazan	0	1	isCanonical	separator_cleanup_or_canonical_selection	main	551487	54248	1000000551487	1000000551487
+changed	1000000563523	563523	Elektrostal'	elektrostal'	elektrostal	0	1	normalizedKey,isCanonical	separator_cleanup_or_canonical_selection	main	563523	54450	1000000563523	1000000563523
+changed	1000000567990	567990	Chistopol'	chistopol'	chistopol	1	1	normalizedKey	separator_cleanup_or_canonical_selection	main	567990	54528	1000000567990	1000000567990
+changed	1000000583437	583437	Alatyr'	alatyr'	alatyr	1	1	normalizedKey	separator_cleanup_or_canonical_selection	main	583437	54756	1000000583437	1000000583437
+changed	1000000625743	625743	Lyepyel'	lyepyel'	lyepyel	1	1	normalizedKey	separator_cleanup_or_canonical_selection	main	625743	9115	1000000625743	1000000625743
+changed	1000000627907	627907	Homyel'	homyel'	homyel	0	1	normalizedKey,isCanonical	separator_cleanup_or_canonical_selection	main	627907	9146	1000000627907	1000000627907
+changed	1000001217084	1217084	Karakul'	karakul'	karakul	1	1	normalizedKey	separator_cleanup_or_canonical_selection	main	1217084	68341	1000001217084	1000001217084
+changed	1000001490402	1490402	Sysert'	sysert'	sysert	1	1	normalizedKey	separator_cleanup_or_canonical_selection	main	1490402	54948	1000001490402	1000001490402
+changed	1000001496421	1496421	Ob'	ob'	ob	1	1	normalizedKey	separator_cleanup_or_canonical_selection	main	1496421	55029	1000001496421	1000001496421
+changed	1000001505260	1505260	Ivdel'	ivdel'	ivdel	1	1	normalizedKey	separator_cleanup_or_canonical_selection	main	1505260	55162	1000001505260	1000001505260
+changed	1000001505438	1505438	Isil'kul'	isil'kul'	isil'kul	1	1	normalizedKey	separator_cleanup_or_canonical_selection	main	1505438	55164	1000001505438	1000001505438
+changed	1000001508350	1508350	Chebarkul'	chebarkul'	chebarkul	1	1	normalizedKey	separator_cleanup_or_canonical_selection	main	1508350	55202	1000001508350	1000001508350
+changed	1000001513010	1513010	Poytug'	poytug'	poytug	1	1	normalizedKey	separator_cleanup_or_canonical_selection	main	1513010	68389	1000001513010	1000001513010
+changed	1000001513092	1513092	Novyy Turtkul'	novyy turtkul'	novyy turtkul	1	1	normalizedKey	separator_cleanup_or_canonical_selection	main	1513092	68398	1000001513092	1000001513092
+changed	1000001526797	1526797	Akkol'	akkol'	akkol	1	1	normalizedKey	separator_cleanup_or_canonical_selection	main	1526797	42060	1000001526797	1000001526797
+changed	1000001528124	1528124	Kara-Kul'	kara-kul'	kara-kul	1	1	normalizedKey	separator_cleanup_or_canonical_selection	main	1528124	41334	1000001528124	1000001528124
+changed	1000002013258	2013258	Vrangel'	vrangel'	vrangel	1	1	normalizedKey	separator_cleanup_or_canonical_selection	main	2013258	55317	1000002013258	1000002013258
+changed	1000002026303	2026303	Bol'soj Kamen'	bol'soj kamen'	bol'soj kamen	0	0	normalizedKey	separator_cleanup_or_canonical_selection	main	2026303	55480	1000002026303	1000002026303
+changed	1000002121052	2121052	Sovetskaya Gavan'	sovetskaya gavan'	sovetskaya gavan	1	1	normalizedKey	separator_cleanup_or_canonical_selection	main	2121052	55521	1000002121052	1000002121052
+changed	1000002210394	2210394	Tajura'	tajura'	tajura	1	1	normalizedKey	separator_cleanup_or_canonical_selection	main	2210394	42478	1000002210394	1000002210394
+changed	1000002218983	2218983	Az Zahra'	az zahra'	az zahra	1	1	normalizedKey	separator_cleanup_or_canonical_selection	main	2218983	42511	1000002218983	1000002218983
+changed	1000002508010	2508010	'Ain Merane	'ain merane	ain merane	1	1	normalizedKey	separator_cleanup_or_canonical_selection	main	2508010	20183	1000002508010	1000002508010
+changed	1000002508119	2508119	'Ain el Turk	'ain el turk	ain el turk	1	1	normalizedKey	separator_cleanup_or_canonical_selection	main	2508119	20187	1000002508119	1000002508119
+changed	1000002508130	2508130	'Ain el Melh	'ain el melh	ain el melh	1	1	normalizedKey	separator_cleanup_or_canonical_selection	main	2508130	20188	1000002508130	1000002508130
+changed	1000002508152	2508152	'Ain el Hammam	'ain el hammam	ain el hammam	1	1	normalizedKey	separator_cleanup_or_canonical_selection	main	2508152	20189	1000002508152	1000002508152
+changed	1000002508180	2508180	'Ain el Berd	'ain el berd	ain el berd	1	1	normalizedKey	separator_cleanup_or_canonical_selection	main	2508180	20193	1000002508180	1000002508180
+changed	1000002508184	2508184	'Ain el Bell	'ain el bell	ain el bell	1	1	normalizedKey	separator_cleanup_or_canonical_selection	main	2508184	20194	1000002508184	1000002508184
+changed	1000002508225	2508225	'Ain Deheb	'ain deheb	ain deheb	1	1	normalizedKey	separator_cleanup_or_canonical_selection	main	2508225	20195	1000002508225	1000002508225
+changed	1000002508275	2508275	'Ain Benian	'ain benian	ain benian	1	1	normalizedKey	separator_cleanup_or_canonical_selection	main	2508275	20199	1000002508275	1000002508275
+changed	1000002508295	2508295	'Ain Azel	'ain azel	ain azel	1	1	normalizedKey	separator_cleanup_or_canonical_selection	main	2508295	20201	1000002508295	1000002508295
+changed	1000002508309	2508309	'Ain Abid	'ain abid	ain abid	1	1	normalizedKey	separator_cleanup_or_canonical_selection	main	2508309	20203	1000002508309	1000002508309
+changed	1000002747351	2747351	's-Hertogenbosch	's-hertogenbosch	s-hertogenbosch	1	1	normalizedKey	separator_cleanup_or_canonical_selection	main	2747351	47084	1000002747351	1000002747351
+changed	1000002747364	2747364	's-Gravenzande	's-gravenzande	s-gravenzande	1	1	normalizedKey	separator_cleanup_or_canonical_selection	main	2747364	47085	1000002747364	1000002747364
+changed	1000005855051	5855051	'Ewa Beach	'ewa beach	ewa beach	1	1	normalizedKey	separator_cleanup_or_canonical_selection	main	5855051	67838	1000005855051	1000005855051
+changed	1000005855070	5855070	'Ewa Gentry	'ewa gentry	ewa gentry	1	1	normalizedKey	separator_cleanup_or_canonical_selection	main	5855070	67839	1000005855070	1000005855070
+changed	1000006765385	6765385	'Anah	'anah	anah	1	1	normalizedKey	separator_cleanup_or_canonical_selection	main	6765385	36170	1000006765385	1000006765385
+changed	1000008310136	8310136	Tel Sheva'	tel sheva'	tel sheva	1	1	normalizedKey	separator_cleanup_or_canonical_selection	main	8310136	29435	1000008310136	1000008310136
+changed	1000008374203	8374203	'Ar'ara BaNegev	'ar'ara banegev	ar'ara banegev	1	1	normalizedKey	separator_cleanup_or_canonical_selection	main	8374203	29436	1000008374203	1000008374203
+changed	1000008522943	8522943	'Ali Shahr	'ali shahr	ali shahr	1	1	normalizedKey	separator_cleanup_or_canonical_selection	main	8522943	37068	1000008522943	1000008522943
+changed	1000011835536	11835536	Riyad al Khabra'	riyad al khabra'	riyad al khabra	1	1	normalizedKey	separator_cleanup_or_canonical_selection	main	11835536	55805	1000011835536	1000011835536
+changed	1000013132452	13132452	'Ardamata	'ardamata	ardamata	1	1	normalizedKey	separator_cleanup_or_canonical_selection	main	13132452	55942	1000013132452	1000013132452
+changed	2000000010217	59611	Galka‘yo’	galkayo'	galkayo	0	0	normalizedKey	separator_cleanup_or_canonical_selection	alternate	10217	15382406	2000000010217	2000000010217
+changed	2000000018029	71137	Şan‘ā’	sana'	sana	0	0	normalizedKey	separator_cleanup_or_canonical_selection	alternate	18029	18930167	2000000018029	2000000018029
+changed	2000000031440	89055	Zāwiyat al Bayḑā’	zawiyat al bayda'	zawiyat al bayda	0	0	normalizedKey	separator_cleanup_or_canonical_selection	alternate	31440	10541683	2000000031440	2000000031440
+changed	2000000031442	89055	Zāwiyat el-Bēḑā’	zawiyat el-beda'	zawiyat el-beda	0	0	normalizedKey	separator_cleanup_or_canonical_selection	alternate	31442	10541685	2000000031442	2000000031442
+changed	2000000031446	89055	Az Zāwiyah al Bayḑā’	az zawiyah al bayda'	az zawiyah al bayda	0	0	normalizedKey	separator_cleanup_or_canonical_selection	alternate	31446	10541689	2000000031446	2000000031446
+changed	2000000044875	102170	Ash Shaqrā’	ash shaqra'	ash shaqra	0	0	normalizedKey	separator_cleanup_or_canonical_selection	alternate	44875	14967645	2000000044875	2000000044875
+changed	2000000049753	106909	Z̧ibā’	ziba'	ziba	0	0	normalizedKey	separator_cleanup_or_canonical_selection	alternate	49753	14979461	2000000049753	2000000049753
+changed	2000000051870	108782	’Ayūn	'ayun	ayun	0	0	normalizedKey	separator_cleanup_or_canonical_selection	alternate	51870	14984572	2000000051870	2000000051870
+removed	2000000051872	108782	‘Uyūn al Jiwā’	uyun al jiwa'		0			merged_under_separator_v3	alternate	51872	14984574	2000000051872	1000000108782
+changed	2000000053543	109998	’Awāmīyah	'awamiyah	awamiyah	0	0	normalizedKey	separator_cleanup_or_canonical_selection	alternate	53543	14988414	2000000053543	2000000053543
+changed	2000000111411	147429	Nakhichevan’	nakhichevan'	nakhichevan	0	0	normalizedKey	separator_cleanup_or_canonical_selection	alternate	111411	937509	2000000111411	2000000111411
+changed	2000000111720	147622	Lenkoran'	lenkoran'	lenkoran	0	0	normalizedKey	separator_cleanup_or_canonical_selection	alternate	111720	940099	2000000111720	2000000111720
+changed	2000000160295	250090	Qal‘at az Zarqā’	qalat az zarqa'	qalat az zarqa	0	0	normalizedKey	separator_cleanup_or_canonical_selection	alternate	160295	9022121	2000000160295	2000000160295
+changed	2000000198678	285856	Ad Dasmā’	ad dasma'	ad dasma	0	0	normalizedKey	separator_cleanup_or_canonical_selection	alternate	198678	10066051	2000000198678	2000000198678
+changed	2000000199985	287832	Sufālat Ibrā’	sufalat ibra'	sufalat ibra	0	0	normalizedKey	separator_cleanup_or_canonical_selection	alternate	199985	12868227	2000000199985	2000000199985
+removed	2000000200892	289174	Liwā’	liwa'		0			merged_under_separator_v3	alternate	200892	12872369	2000000200892	1000000289174
+changed	2000000208952	295530	B'eyr-Sheva'	b'eyr-sheva'	b'eyr-sheva	0	0	normalizedKey	separator_cleanup_or_canonical_selection	alternate	208952	7612876	2000000208952	2000000208952
+changed	2000000232055	334826	Hāyek’	hayek'	hayek	0	0	normalizedKey	separator_cleanup_or_canonical_selection	alternate	232055	5317820	2000000232055	2000000232055
+changed	2000000234743	339823	Dabārk’	dabark'	dabark	0	0	normalizedKey	separator_cleanup_or_canonical_selection	alternate	234743	5322955	2000000234743	2000000234743
+changed	2000000248107	355596	Ihnāsiyah al Khaḑrā’	ihnasiyah al khadra'	ihnasiyah al khadra	0	0	normalizedKey	separator_cleanup_or_canonical_selection	alternate	248107	4982732	2000000248107	2000000248107
+removed	2000000267215	385038	Ar Rifa	ar rifa		0			merged_under_separator_v3	alternate	267215	1228739	2000000267215	1000000385038
+changed	2000000301698	501215	Pervaya Rossosh’	pervaya rossosh'	pervaya rossosh	0	0	normalizedKey	separator_cleanup_or_canonical_selection	alternate	301698	13872459	2000000301698	2000000301698
+changed	2000000309382	519447	Novo-Usman’	novo-usman'	novo-usman	0	0	normalizedKey	separator_cleanup_or_canonical_selection	alternate	309382	13945713	2000000309382	2000000309382
+changed	2000000311066	523064	Posëlok Nazran’	poselok nazran'	poselok nazran	0	0	normalizedKey	separator_cleanup_or_canonical_selection	alternate	311066	13960581	2000000311066	2000000311066
+changed	2000000337762	584954	Siazan’	siazan'	siazan	0	0	normalizedKey	separator_cleanup_or_canonical_selection	alternate	337762	961079	2000000337762	2000000337762
+changed	2000000340264	586523	Yelizavetpol’	yelizavetpol'	yelizavetpol	0	0	normalizedKey	separator_cleanup_or_canonical_selection	alternate	340264	978953	2000000340264	2000000340264
+changed	2000000340265	586523	Elizavetpol’	elizavetpol'	elizavetpol	0	0	normalizedKey	separator_cleanup_or_canonical_selection	alternate	340265	978954	2000000340265	2000000340265
+changed	2000000343022	588409	Revel'	revel'	revel	0	0	normalizedKey	separator_cleanup_or_canonical_selection	alternate	343022	4920791	2000000343022	2000000343022
+changed	2000000346878	591260	Tyurpsal’	tyurpsal'	tyurpsal	0	0	normalizedKey	separator_cleanup_or_canonical_selection	alternate	346878	4932905	2000000346878	2000000346878
+changed	2000000355651	597231	Mariyampol’	mariyampol'	mariyampol	0	0	normalizedKey	separator_cleanup_or_canonical_selection	alternate	355651	10408596	2000000355651	2000000355651
+changed	2000000355653	597231	Mariampol’	mariampol'	mariampol	0	0	normalizedKey	separator_cleanup_or_canonical_selection	alternate	355653	10408598	2000000355653	2000000355653
+changed	2000000361602	601417	Altynkul’	altynkul'	altynkul	0	0	normalizedKey	separator_cleanup_or_canonical_selection	alternate	361602	18759800	2000000361602	2000000361602
+changed	2000000361692	601534	Kyzyl-Oktyabr’	kyzyl-oktyabr'	kyzyl-oktyabr	0	0	normalizedKey	separator_cleanup_or_canonical_selection	alternate	361692	16145721	2000000361692	2000000361692
+changed	2000000365335	608679	Oktyabr’	oktyabr'	oktyabr	0	0	normalizedKey	separator_cleanup_or_canonical_selection	alternate	365335	10071298	2000000365335	2000000365335
+changed	2000000370739	616062	Norak’aghak’	norak'aghak'	norak'aghak	0	0	normalizedKey	separator_cleanup_or_canonical_selection	alternate	370739	431357	2000000370739	2000000370739
+changed	2000000370746	616062	Kayrak’aghak’	kayrak'aghak'	kayrak'aghak	0	0	normalizedKey	separator_cleanup_or_canonical_selection	alternate	370746	431362	2000000370746	2000000370746
+removed	2000000372912	617239	Tiraspol’	tiraspol'		0			merged_under_separator_v3	alternate	372912	10673480	2000000372912	1000000617239
+changed	2000000373212	617345	Bilichen’	bilichen'	bilichen	0	0	normalizedKey	separator_cleanup_or_canonical_selection	alternate	373212	10674473	2000000373212	2000000373212
+changed	2000000374872	617993	Gynchesht’	gynchesht'	gynchesht	0	0	normalizedKey	separator_cleanup_or_canonical_selection	alternate	374872	10679047	2000000374872	2000000374872
+changed	2000000374876	617993	Khynchesht’	khynchesht'	khynchesht	0	0	normalizedKey	separator_cleanup_or_canonical_selection	alternate	374876	10679051	2000000374876	2000000374876
+changed	2000000375798	618329	Floresht’	floresht'	floresht	0	0	normalizedKey	separator_cleanup_or_canonical_selection	alternate	375798	10681276	2000000375798	2000000375798
+changed	2000000375873	618356	Durlesht’	durlesht'	durlesht	0	0	normalizedKey	separator_cleanup_or_canonical_selection	alternate	375873	10681617	2000000375873	2000000375873
+changed	2000000376863	619066	Zaslavl’	zaslavl'	zaslavl	0	0	normalizedKey	separator_cleanup_or_canonical_selection	alternate	376863	1611245	2000000376863	2000000376863
+changed	2000000378087	621713	Smorgon’	smorgon'	smorgon	0	0	normalizedKey	separator_cleanup_or_canonical_selection	alternate	378087	1620230	2000000378087	2000000378087
+changed	2000000379821	625324	Mozyr’	mozyr'	mozyr	0	0	normalizedKey	separator_cleanup_or_canonical_selection	alternate	379821	1633335	2000000379821	2000000379821
+changed	2000000380021	625743	Lepel’	lepel'	lepel	0	0	normalizedKey	separator_cleanup_or_canonical_selection	alternate	380021	1634742	2000000380021	2000000380021
+changed	2000000386600	645211	Nodendal'	nodendal'	nodendal	0	0	normalizedKey	separator_cleanup_or_canonical_selection	alternate	386600	5355706	2000000386600	2000000386600
+changed	2000000415703	699553	Zvyagel’	zvyagel'	zvyagel	0	0	normalizedKey	separator_cleanup_or_canonical_selection	alternate	415703	16681558	2000000415703	2000000415703
+changed	2000000417335	701643	Massan’	massan'	massan	0	0	normalizedKey	separator_cleanup_or_canonical_selection	alternate	417335	16692417	2000000417335	2000000417335
+changed	2000000419587	704737	Kostopol’	kostopol'	kostopol	0	0	normalizedKey	separator_cleanup_or_canonical_selection	alternate	419587	16709332	2000000419587	2000000419587
+changed	2000000421766	707565	Irpen’	irpen'	irpen	0	0	normalizedKey	separator_cleanup_or_canonical_selection	alternate	421766	16724145	2000000421766	2000000421766
+changed	2000000424182	710554	Kristinopol’	kristinopol'	kristinopol	0	0	normalizedKey	separator_cleanup_or_canonical_selection	alternate	424182	16740101	2000000424182	2000000424182
+changed	2000000425096	711660	Borispol’	borispol'	borispol	0	0	normalizedKey	separator_cleanup_or_canonical_selection	alternate	425096	16746541	2000000425096	2000000425096
+changed	2000000464491	761168	Peremyshl’	peremyshl'	peremyshl	0	0	normalizedKey	separator_cleanup_or_canonical_selection	alternate	464491	13411525	2000000464491	2000000464491
+changed	2000000464492	761168	Pshemys’l’	pshemys'l'	pshemys'l	0	0	normalizedKey	separator_cleanup_or_canonical_selection	alternate	464492	13411526	2000000464492	2000000464492
+changed	2000000464493	761168	Peremishl’	peremishl'	peremishl	0	0	normalizedKey	separator_cleanup_or_canonical_selection	alternate	464493	13411527	2000000464493	2000000464493
+changed	2000000495749	830844	Yuryuzan’	yuryuzan'	yuryuzan	0	0	normalizedKey	separator_cleanup_or_canonical_selection	alternate	495749	14260172	2000000495749	2000000495749
+changed	2000000632611	1218021	Iolotan’	iolotan'	iolotan	0	0	normalizedKey	separator_cleanup_or_canonical_selection	alternate	632611	16146482	2000000632611	2000000632611
+changed	2000000653715	1280957	Tseyasyuyguan’	tseyasyuyguan'	tseyasyuyguan	0	0	normalizedKey	separator_cleanup_or_canonical_selection	alternate	653715	2018253	2000000653715	2000000653715
+changed	2000000729190	1496476	Nyakhyn’	nyakhyn'	nyakhyn	0	0	normalizedKey	separator_cleanup_or_canonical_selection	alternate	729190	14335737	2000000729190	2000000729190
+changed	2000000733436	1504871	Kamen’	kamen'	kamen	0	0	normalizedKey	separator_cleanup_or_canonical_selection	alternate	733436	14370693	2000000733436	2000000733436
+changed	2000000737961	1513966	Golodnaya Step’	golodnaya step'	golodnaya step	0	0	normalizedKey	separator_cleanup_or_canonical_selection	alternate	737961	18769688	2000000737961	2000000737961
+changed	2000000737962	1513966	Mirzachul’	mirzachul'	mirzachul	0	0	normalizedKey	separator_cleanup_or_canonical_selection	alternate	737962	18769689	2000000737962	2000000737962
+removed	2000000744419	1519725	Saran’	saran'		0			merged_under_separator_v3	alternate	744419	10091566	2000000744419	1000001519725
+changed	2000000745762	1521379	Lenger-Ugol’	lenger-ugol'	lenger-ugol	0	0	normalizedKey	separator_cleanup_or_canonical_selection	alternate	745762	10097879	2000000745762	2000000745762
+changed	2000000747758	1524325	Ekibastuzugol’	ekibastuzugol'	ekibastuzugol	0	0	normalizedKey	separator_cleanup_or_canonical_selection	alternate	747758	10107085	2000000747758	2000000747758
+changed	2000000748979	1525988	Sergiopol’	sergiopol'	sergiopol	0	0	normalizedKey	separator_cleanup_or_canonical_selection	alternate	748979	10112421	2000000748979	2000000748979
+changed	2000000750259	1528124	Kara-Kël’	kara-kel'	kara-kel	0	0	normalizedKey	separator_cleanup_or_canonical_selection	alternate	750259	9425419	2000000750259	2000000750259
+changed	2000000750896	1529031	Kurashar’	kurashar'	kurashar	0	0	normalizedKey	separator_cleanup_or_canonical_selection	alternate	750896	2023684	2000000750896	2000000750896
+changed	2000000867070	1784199	Chzhunsyan’	chzhunsyan'	chzhunsyan	0	0	normalizedKey	separator_cleanup_or_canonical_selection	alternate	867070	2043472	2000000867070	2000000867070
+changed	2000000868519	1785212	Chzhantszyachuan’	chzhantszyachuan'	chzhantszyachuan	0	0	normalizedKey	separator_cleanup_or_canonical_selection	alternate	868519	2047377	2000000868519	2000000868519
+changed	2000000869217	1785699	Yun’mön’chzhen’	yun'mon'chzhen'	yun'mon'chzhen	0	0	normalizedKey	separator_cleanup_or_canonical_selection	alternate	869217	2049268	2000000869217	2000000869217
+changed	2000000869218	1785699	Yun’myn’chzhen’	yun'myn'chzhen'	yun'myn'chzhen	0	0	normalizedKey	separator_cleanup_or_canonical_selection	alternate	869218	2049269	2000000869218	2000000869218
+changed	2000000871462	1787266	Yansyan’	yansyan'	yansyan	0	0	normalizedKey	separator_cleanup_or_canonical_selection	alternate	871462	2055405	2000000871462	2000000871462
+changed	2000000874019	1789030	Tsin’an’	tsin'an'	tsin'an	0	0	normalizedKey	separator_cleanup_or_canonical_selection	alternate	874019	2062069	2000000874019	2000000874019
+changed	2000000876995	1791007	Nin’yuan’	nin'yuan'	nin'yuan	0	0	normalizedKey	separator_cleanup_or_canonical_selection	alternate	876995	2069785	2000000876995	2000000876995
+changed	2000000878872	1792520	Tunsyan’	tunsyan'	tunsyan	0	0	normalizedKey	separator_cleanup_or_canonical_selection	alternate	878872	2075177	2000000878872	2000000878872
+changed	2000000879429	1792916	Pensyan’	pensyan'	pensyan	0	0	normalizedKey	separator_cleanup_or_canonical_selection	alternate	879429	2076681	2000000879429	2000000879429
+changed	2000000881399	1794328	Shosyan’	shosyan'	shosyan	0	0	normalizedKey	separator_cleanup_or_canonical_selection	alternate	881399	2082204	2000000881399	2000000881399
+changed	2000000881826	1794682	Shuantszyanchzhen’	shuantszyanchzhen'	shuantszyanchzhen	0	0	normalizedKey	separator_cleanup_or_canonical_selection	alternate	881826	2083368	2000000881826	2000000881826
+changed	2000000884904	1797091	Tunzhen’	tunzhen'	tunzhen	0	0	normalizedKey	separator_cleanup_or_canonical_selection	alternate	884904	2092325	2000000884904	2000000884904
+changed	2000000887166	1798422	Puyan’	puyan'	puyan	0	0	normalizedKey	separator_cleanup_or_canonical_selection	alternate	887166	2097874	2000000887166	2000000887166
+changed	2000000887698	1798827	Pindinshan’	pindinshan'	pindinshan	0	0	normalizedKey	separator_cleanup_or_canonical_selection	alternate	887698	2099510	2000000887698	2000000887698
+changed	2000000887847	1798946	Penchenchzhen’	penchenchzhen'	penchenchzhen	0	0	normalizedKey	separator_cleanup_or_canonical_selection	alternate	887847	2099962	2000000887847	2000000887847
+changed	2000000890219	1800818	Meyshan’	meyshan'	meyshan	0	0	normalizedKey	separator_cleanup_or_canonical_selection	alternate	890219	2106961	2000000890219	2000000890219
+changed	2000000892636	1802811	Lisyan’	lisyan'	lisyan	0	0	normalizedKey	separator_cleanup_or_canonical_selection	alternate	892636	2113902	2000000892636	2000000892636
+changed	2000000898182	1806788	Khuysyan’	khuysyan'	khuysyan	0	0	normalizedKey	separator_cleanup_or_canonical_selection	alternate	898182	2129616	2000000898182	2000000898182
+changed	2000000903265	1810509	Gaotszyachzhen’	gaotszyachzhen'	gaotszyachzhen	0	0	normalizedKey	separator_cleanup_or_canonical_selection	alternate	903265	2144034	2000000903265	2000000903265
+changed	2000000907586	1813875	Danchanchzhen’	danchanchzhen'	danchanchzhen	0	0	normalizedKey	separator_cleanup_or_canonical_selection	alternate	907586	2156516	2000000907586	2000000907586
+changed	2000000909259	1815188	Chensyan’	chensyan'	chensyan	0	0	normalizedKey	separator_cleanup_or_canonical_selection	alternate	909259	2161509	2000000909259	2000000909259
+changed	2000000909528	1815413	Chzhaotyan’	chzhaotyan'	chzhaotyan	0	0	normalizedKey	separator_cleanup_or_canonical_selection	alternate	909528	2162430	2000000909528	2000000909528
+changed	2000000910357	1816080	Tsan’syan’	tsan'syan'	tsan'syan	0	0	normalizedKey	separator_cleanup_or_canonical_selection	alternate	910357	2164849	2000000910357	2000000910357
+changed	2000000910588	1816256	Botuchzhen’	botuchzhen'	botuchzhen	0	0	normalizedKey	separator_cleanup_or_canonical_selection	alternate	910588	2165521	2000000910588	2000000910588
+changed	2000001008603	2033149	Chzhaoyuan’	chzhaoyuan'	chzhaoyuan	0	0	normalizedKey	separator_cleanup_or_canonical_selection	alternate	1008603	2266304	2000001008603	2000001008603
+changed	2000001009999	2034312	Van’’yemyao	van''yemyao	van'yemyao	0	0	normalizedKey	separator_cleanup_or_canonical_selection	alternate	1009999	2270417	2000001009999	2000001009999
+changed	2000001014019	2037334	Yantszyatun’	yantszyatun'	yantszyatun	0	0	normalizedKey	separator_cleanup_or_canonical_selection	alternate	1014019	2282469	2000001014019	2000001014019
+changed	2000001014209	2037485	Erlyan’	erlyan'	erlyan	0	0	normalizedKey	separator_cleanup_or_canonical_selection	alternate	1014209	2283058	2000001014209	2000001014209
+changed	2000001014464	2037712	Tszhantszyavan’	tszhantszyavan'	tszhantszyavan	0	0	normalizedKey	separator_cleanup_or_canonical_selection	alternate	1014464	2283857	2000001014464	2000001014464
+changed	2000001014721	2037930	Dalaysyan’	dalaysyan'	dalaysyan	0	0	normalizedKey	separator_cleanup_or_canonical_selection	alternate	1014721	2284641	2000001014721	2000001014721
+changed	2000001015768	2038670	Aygun’	aygun'	aygun	0	0	normalizedKey	separator_cleanup_or_canonical_selection	alternate	1015768	2287645	2000001015768	2000001015768
+changed	2000001160229	2470088	Sūq al Arba‘ā’	suq al arbaa'	suq al arbaa	0	0	normalizedKey	separator_cleanup_or_canonical_selection	alternate	1160229	16170928	2000001160229	2000001160229
+changed	2000001161630	2471003	Ghār ad Dimā’	ghar ad dima'	ghar ad dima	0	0	normalizedKey	separator_cleanup_or_canonical_selection	alternate	1161630	16173425	2000001161630	2000001161630
+changed	2000001176724	2508174	’Aïn el Bia	'ain el bia	ain el bia	0	0	normalizedKey	separator_cleanup_or_canonical_selection	alternate	1176724	4878852	2000001176724	2000001176724
+changed	2000001202794	2553604	Ad Dār al Bayḑā’	ad dar al bayda'	ad dar al bayda	0	0	normalizedKey	separator_cleanup_or_canonical_selection	alternate	1202794	10619863	2000001202794	2000001202794
+changed	2000001207144	2560939	’Aïn al ’Awda	'ain al'awda	ain al'awda	0	0	normalizedKey	separator_cleanup_or_canonical_selection	alternate	1207144	10632377	2000001207144	2000001207144
+changed	2000001207145	2560939	’Aïn el ’Aouda	'ain el'aouda	ain el'aouda	0	0	normalizedKey	separator_cleanup_or_canonical_selection	alternate	1207145	10632378	2000001207145	2000001207145
+changed	2000001260697	2801150	's-Gravenbrakel	's-gravenbrakel	s-gravenbrakel	0	0	normalizedKey	separator_cleanup_or_canonical_selection	alternate	1260697	1135355	2000001260697	2000001260697
+changed	2000001272299	2962026	Maryboro'	maryboro'	maryboro	0	0	normalizedKey	separator_cleanup_or_canonical_selection	alternate	1272299	7564490	2000001272299	2000001272299
+changed	2000001313021	3081368	Breslavl’	breslavl'	breslavl	0	0	normalizedKey	separator_cleanup_or_canonical_selection	alternate	1313021	13445230	2000001313021	2000001313021
+changed	2000001313239	3082197	Velyun'	velyun'	velyun	0	0	normalizedKey	separator_cleanup_or_canonical_selection	alternate	1313239	13447008	2000001313239	2000001313239
+changed	2000001551601	569696	Cheboksar’	cheboksar'	cheboksar	0	0	normalizedKey	separator_cleanup_or_canonical_selection	alternate	1551601	14145398	2000001551601	2000001551601
+removed	2000001611957	597231	Mariampol	mariampol		0			merged_under_separator_v3	alternate	1611957	10408605	2000001611957	2000000355653
+removed	2000001612200	563523	Elektrostal	elektrostal		1			merged_under_separator_v3	alternate	1612200	14121140	2000001612200	1000000563523
+changed	2000001617240	3165456	Torre d''o Grieco	torre d''o grieco	torre d'o grieco	0	0	normalizedKey	separator_cleanup_or_canonical_selection	alternate	1617240	8765076	2000001617240	2000001617240
+removed	2000001644014	500096	Ryazan	ryazan		1			merged_under_separator_v3	alternate	1644014	13867757	2000001644014	1000000500096
+removed	2000001672430	501215	Rossosh	rossosh		1			merged_under_separator_v3	alternate	1672430	13872462	2000001672430	1000000501215
+removed	2000001689456	691255	Trostyanets'	trostyanets'		0			merged_under_separator_v3	alternate	1689456	16637768	2000001689456	1000000691255
+removed	2000001692193	484972	Syzran'	syzran'		0			merged_under_separator_v3	alternate	1692193	13807304	2000001692193	1000000484972
+removed	2000001695340	621713	Smarhon'	smarhon'		0			merged_under_separator_v3	alternate	1695340	1620231	2000001695340	1000000621713
+removed	2000001709478	1526797	Akkol	akkol		0			merged_under_separator_v3	alternate	1709478	10115216	2000001709478	1000001526797
+changed	2000001709594	625409	Mar''ina Horka	mar''ina horka	mar'ina horka	0	0	normalizedKey	separator_cleanup_or_canonical_selection	alternate	1709594	1633631	2000001709594	2000001709594
+removed	2000001714910	480060	Tver'	tver'		1			merged_under_separator_v3	alternate	1714910	13793665	2000001714910	1000000480060
+changed	2000001722070	501231	Rossoh'	rossoh'	rossoh	0	0	normalizedKey	separator_cleanup_or_canonical_selection	alternate	1722070	13872518	2000001722070	2000001722070
+removed	2000001722368	627907	Homyel	homyel		1			merged_under_separator_v3	alternate	1722368	1642314	2000001722368	1000000627907
+removed	2000001748463	711660	Boryspil'	boryspil'		0			merged_under_separator_v3	alternate	1748463	16746542	2000001748463	1000000711660
+removed	2000001749465	523064	Nazran'	nazran'		0			merged_under_separator_v3	alternate	1749465	13960591	2000001749465	1000000523064
+removed	2000001750058	712389	Berezan'	berezan'		0			merged_under_separator_v3	alternate	1750058	16750407	2000001750058	1000000712389
+removed	2000001759747	1488754	Tyumen'	tyumen'		0			merged_under_separator_v3	alternate	1759747	14305384	2000001759747	1000001488754
+removed	2000001894641	588409	Revel	revel		0			merged_under_separator_v3	alternate	1894641	4920838	2000001894641	2000000343022
+changed	2000001907092	3178999	Kyšryʼ	kysry'	kysry	0	0	normalizedKey	separator_cleanup_or_canonical_selection	alternate	1907092	8818935	2000001907092	2000001907092
+removed	2000001916525	625324	Mozyr	mozyr		0			merged_under_separator_v3	alternate	1916525	1633345	2000001916525	2000000379821
+removed	2000001922230	484856	Agidel	agidel		1			merged_under_separator_v3	alternate	1922230	13806894	2000001922230	1000000484856
+removed	2000001937033	704617	Kovel'	kovel'		0			merged_under_separator_v3	alternate	1937033	16708611	2000001937033	1000000704617
+removed	2000001959396	2801150	s-Gravenbrakel	s-gravenbrakel		0			merged_under_separator_v3	alternate	1959396	1135360	2000001959396	2000001260697
+removed	2000001984909	71137	Şana‘ā'	sanaa'		0			merged_under_separator_v3	alternate	1984909	18930179	2000001984909	1000000071137
+removed	2000001997490	691650	Ternopil'	ternopil'		0			merged_under_separator_v3	alternate	1997490	16639921	2000001997490	1000000691650
+changed	2000001999966	3180224	Casalàcc’	casalacc'	casalacc	0	0	normalizedKey	separator_cleanup_or_canonical_selection	alternate	1999966	8823695	2000001999966	2000001999966
+changed	2000002187805	3046526	Peçuy-	pecuy-	pecuy	0	0	normalizedKey	separator_cleanup_or_canonical_selection	alternate	2187805	7004921	2000002187805	2000002187805
+removed	2000002456716	478317	Usman	usman		0			merged_under_separator_v3	alternate	2456716	13788669	2000002456716	1000000478317
+removed	2000002461580	1496421	Ob	ob		0			merged_under_separator_v3	alternate	2461580	14335524	2000002461580	1000001496421
+removed	2000002467937	2013258	Vrangel	vrangel		0			merged_under_separator_v3	alternate	2467937	14422947	2000002467937	1000002013258
+removed	2000002468504	522410	Nevel	nevel		1			merged_under_separator_v3	alternate	2468504	13957834	2000002468504	1000000522410
+removed	2000002472784	548625	Kinel	kinel		0			merged_under_separator_v3	alternate	2472784	14061850	2000002472784	1000000548625
+removed	2000002474460	501283	Roslavl	roslavl		0			merged_under_separator_v3	alternate	2474460	13872695	2000002474460	1000000501283
+removed	2000002475981	1490402	Sysert	sysert		0			merged_under_separator_v3	alternate	2475981	14310458	2000002475981	1000001490402
+removed	2000002698367	287830	Ibri	ibri		0			merged_under_separator_v3	alternate	2698367	12868217	2000002698367	1000000287830
+removed	2000002702141	5855051	Ewa Beach	ewa beach		0			merged_under_separator_v3	alternate	2702141	18583167	2000002702141	1000005855051
+removed	2000002702143	5855070	Ewa Gentry	ewa gentry		0			merged_under_separator_v3	alternate	2702143	18583184	2000002702143	1000005855070
+removed	2000002727898	91597	Samarra	samarra		0			merged_under_separator_v3	alternate	2727898	7767495	2000002727898	1000000091597
+removed	2000003115466	79836	Al Bayḑā’	al bayda'		0			merged_under_separator_v3	alternate	3115466	18950542	2000003115466	1000000079836
+removed	2000003123615	99306	‘Alī al Gharbī	ali al gharbi		0			merged_under_separator_v3	alternate	3123615	7801959	2000003123615	1000000099306
+removed	2000003126039	122397	Nekā’	neka'		0			merged_under_separator_v3	alternate	3126039	8136926	2000003126039	1000000122397
+removed	2000003160785	78428	‘Amrān	amran		0			merged_under_separator_v3	alternate	3160785	18947012	2000003160785	1000000078428
+removed	2000003590986	42517	‘Eyn-e Do	eyn-e do		0			merged_under_separator_v3	alternate	3590986	8042826	2000003590986	1000000042517
+removed	2000003674157	94824	Karbalā’	karbala'		0			merged_under_separator_v3	alternate	3674157	7780989	2000003674157	1000000094824
+removed	2000003678456	99738	‘Afak	afak		0			merged_under_separator_v3	alternate	3678456	7803634	2000003678456	1000000099738
+removed	2000003680805	102170	Shaqrā’	shaqra'		0			merged_under_separator_v3	alternate	3680805	14967648	2000003680805	1000000102170
+changed	2000003685937	107588	Baq‘ā’	baqa'	baqa	0	0	normalizedKey	separator_cleanup_or_canonical_selection	alternate	3685937	14981031	2000003685937	2000003685937
+removed	2000003715935	143471	‘Anbarābād	anbarabad		0			merged_under_separator_v3	alternate	3715935	8246299	2000003715935	1000000143471
+removed	2000003736938	487147	Stroitel’	stroitel'		0			merged_under_separator_v3	alternate	3736938	13814550	2000003736938	1000000487147
+removed	2000003738190	487846	Stavropol’	stavropol'		0			merged_under_separator_v3	alternate	3738190	13817424	2000003738190	1000000487846
+removed	2000003865510	551487	Kazan'	kazan'		1			merged_under_separator_v3	alternate	3865510	14072918	2000003865510	1000000551487
+changed	2000003909064	2026303	Bol’shoy Kamen’	bol'shoy kamen'	bol'shoy kamen	0	0	normalizedKey	separator_cleanup_or_canonical_selection	alternate	3909064	14476592	2000003909064	2000003909064
+removed	2000003923273	2127202	Anadyr’	anadyr'		0			merged_under_separator_v3	alternate	3923273	14540600	2000003923273	1000002127202
+changed	2000004019903	601534	Oktyabr’	oktyabr'	oktyabr	0	0	normalizedKey	separator_cleanup_or_canonical_selection	alternate	4019903	16145722	2000004019903	2000004019903
+changed	2000004020823	1220163	Vose’	vose'	vose	0	0	normalizedKey	separator_cleanup_or_canonical_selection	alternate	4020823	16120645	2000004020823	2000004020823
+changed	2000004306511	2381291	’Ayoûn el ’Atroûs	'ayoun el'atrous	ayoun el'atrous	0	0	normalizedKey	separator_cleanup_or_canonical_selection	alternate	4306511	10933865	2000004306511	2000004306511
+removed	2000004371308	691179	Truskavets’	truskavets'		0			merged_under_separator_v3	alternate	4371308	16637396	2000004371308	1000000691179
+removed	2000004372403	693301	Sokal’	sokal'		0			merged_under_separator_v3	alternate	4372403	16648758	2000004372403	1000000693301
+removed	2000004373739	695912	Radomyshl’	radomyshl'		0			merged_under_separator_v3	alternate	4373739	16662362	2000004373739	1000000695912
+changed	2000004376853	701643	Masan’	masan'	masan	0	0	normalizedKey	separator_cleanup_or_canonical_selection	alternate	4376853	16692418	2000004376853	2000004376853
+removed	2000004378428	704737	Kostopil’	kostopil'		0			merged_under_separator_v3	alternate	4378428	16709335	2000004378428	1000000704737
+removed	2000004378513	704901	Korosten’	korosten'		0			merged_under_separator_v3	alternate	4378513	16710272	2000004378513	1000000704901
+removed	2000004379936	707565	Irpin’	irpin'		0			merged_under_separator_v3	alternate	4379936	16724150	2000004379936	1000000707565
+changed	2000004400726	250090	Az Zarqā’	az zarqa'	az zarqa	0	0	normalizedKey	separator_cleanup_or_canonical_selection	alternate	4400726	9022132	2000004400726	2000004400726
+removed	2000004401420	250799	‘Ajlūn	ajlun		0			merged_under_separator_v3	alternate	4401420	9025586	2000004401420	1000000250799
+removed	2000004463193	281165	‘Abasān al Kabīrah	abasan al kabirah		0			merged_under_separator_v3	alternate	4463193	13528116	2000004463193	1000000281165
+removed	2000004465492	284572	‘Aţārūt	atarut		0			merged_under_separator_v3	alternate	4465492	13535818	2000004465492	1000000284572
+removed	2000004465501	284583	As Samū‘	as samu		0			merged_under_separator_v3	alternate	4465501	13535847	2000004465501	1000000284583
+removed	2000004467810	287832	Ibrā	ibra		0			merged_under_separator_v3	alternate	4467810	12868229	2000004467810	1000000287832
+changed	2000004468684	289174	Al Liwā’	al liwa'	al liwa	0	0	normalizedKey	separator_cleanup_or_canonical_selection	alternate	4468684	12872371	2000004468684	2000004468684
+removed	2000004473422	294605	Kafr Qari‘	kafr qari		0			merged_under_separator_v3	alternate	4473422	7606188	2000004473422	1000000294605
+removed	2000004530296	344267	‘Alem T’ēna	alem t'ena		0			merged_under_separator_v3	alternate	4530296	5327103	2000004530296	1000000344267
+removed	2000004530299	344272	‘Alem Ketema	alem ketema		0			merged_under_separator_v3	alternate	4530299	5327123	2000004530299	1000000344272
+removed	2000004605023	358769	Birkat as Sab‘	birkat as sab		0			merged_under_separator_v3	alternate	4605023	4991194	2000004605023	1000000358769
+removed	2000004699666	364132	Wādī Ḩalfā’	wadi halfa'		0			merged_under_separator_v3	alternate	4699666	15037244	2000004699666	1000000364132
+removed	2000005813095	71137	Sana	sana		0			merged_under_separator_v3	alternate	5813095	18930202	2000005813095	2000000018029
+removed	2000005882457	1816670	Pekin'	pekin'		0			merged_under_separator_v3	alternate	5882457	2167140	2000005882457	2000000911157
+removed	2000005884746	285799	Al Jahra	al jahra		0			merged_under_separator_v3	alternate	5884746	10065563	2000005884746	1000000285799
+changed	2000006634139	284583	Al-Samou’	al-samou'	al-samou	0	0	normalizedKey	separator_cleanup_or_canonical_selection	alternate	6634139	13535849	2000006634139	2000006634139
+changed	2000006634140	284583	al-Samu'	al-samu'	al-samu	0	0	normalizedKey	separator_cleanup_or_canonical_selection	alternate	6634140	13535850	2000006634140	2000006634140
+removed	2000007362188	704000	Krolevets’	krolevets'		0			merged_under_separator_v3	alternate	7362188	16705048	2000007362188	1000000704000
+removed	2000008151308	701822	Mariupol'	mariupol'		0			merged_under_separator_v3	alternate	8151308	16693198	2000008151308	1000000701822
+removed	2000008165895	8522943	‘Ālī Shahr	ali shahr		0			merged_under_separator_v3	alternate	8165895	8541190	2000008165895	1000008522943
+removed	2000008191556	2553604	Ad Dar al Bayda	ad dar al bayda		0			merged_under_separator_v3	alternate	8191556	10619912	2000008191556	2000001202794
+removed	2000008200918	706524	Kerč'	kerc'		0			merged_under_separator_v3	alternate	8200918	16718692	2000008200918	2000001611781
+changed	2000008304377	5467328	Tótaʼ	tota'	tota	0	0	normalizedKey	separator_cleanup_or_canonical_selection	alternate	8304377	18272984	2000008304377	2000008304377
+changed	2000008344807	360829	Al-Maḥallah al-Kubra’	al-mahallah al-kubra'	al-mahallah al-kubra	0	0	normalizedKey	separator_cleanup_or_canonical_selection	alternate	8344807	4999301	2000008344807	2000008344807
+removed	2000008438656	173230	‘Āmūdā	amuda		0			merged_under_separator_v3	alternate	8438656	15471271	2000008438656	1000000173230
+removed	2000008698685	511196	Perm'	perm'		0			merged_under_separator_v3	alternate	8698685	13911785	2000008698685	1000000511196
+removed	2000008700971	627907	Homel'	homel'		0			merged_under_separator_v3	alternate	8700971	1642328	2000008700971	2000000381095
+changed	2000008736045	2036581	Ťia-mu-s’	tia-mu-s'	tia-mu-s	0	0	normalizedKey	separator_cleanup_or_canonical_selection	alternate	8736045	2279490	2000008736045	2000008736045
+removed	2000009360558	59611	Galkayo	galkayo		0			merged_under_separator_v3	alternate	9360558	15382415	2000009360558	2000000010217
+removed	2000009708895	147622	Lenkoran	lenkoran		0			merged_under_separator_v3	alternate	9708895	940105	2000009708895	2000000111720
+removed	2000010132747	704737	Kostopol	kostopol		0			merged_under_separator_v3	alternate	10132747	16709338	2000010132747	2000000419587
+removed	2000010159130	6765385	‘Anah	anah		0			merged_under_separator_v3	alternate	10159130	7837538	2000010159130	1000006765385
+changed	2000010785286	1527004	Issyk-Kul’	issyk-kul'	issyk-kul	0	0	normalizedKey	separator_cleanup_or_canonical_selection	alternate	10785286	9420243	2000010785286	2000010785286
+removed	2000011318976	468902	Jaroslavl'	jaroslavl'		0			merged_under_separator_v3	alternate	11318976	13763628	2000011318976	2000000287770
+removed	2000011325182	580497	Astrachan'	astrachan'		0			merged_under_separator_v3	alternate	11325182	14188080	2000011325182	2000008513623
+removed	2000011326525	1488754	Tjumen'	tjumen'		0			merged_under_separator_v3	alternate	11326525	14305394	2000011326525	2000000725396
+removed	2000011406104	1511466	Aramil'	aramil'		0			merged_under_separator_v3	alternate	11406104	14396181	2000011406104	1000001511466
+removed	2000011844948	1513010	Poytug‘	poytug		0			merged_under_separator_v3	alternate	11844948	18767575	2000011844948	1000001513010
+changed	2000011905334	3057685	Sered'	sered'	sered	0	0	normalizedKey	separator_cleanup_or_canonical_selection	alternate	11905334	15311364	2000011905334	2000011905334
+changed	2000011998729	1813325	Dasyan’	dasyan'	dasyan	0	0	normalizedKey	separator_cleanup_or_canonical_selection	alternate	11998729	2154649	2000011998729	2000011998729
+removed	2000012095999	583437	Alatyr	alatyr		0			merged_under_separator_v3	alternate	12095999	14200247	2000012095999	1000000583437
+changed	2000012596223	4612862	Atala'nuwa'	atala'nuwa'	atala'nuwa	0	0	normalizedKey	separator_cleanup_or_canonical_selection	alternate	12596223	17385150	2000012596223	2000012596223
+changed	2000012749142	5879400	Dgheyay Kaq'	dgheyay kaq'	dgheyay kaq	0	0	normalizedKey	separator_cleanup_or_canonical_selection	alternate	12749142	18623231	2000012749142	2000012749142
+changed	2000013294188	697593	Ol’viopol’	ol'viopol'	ol'viopol	0	0	normalizedKey	separator_cleanup_or_canonical_selection	alternate	13294188	16671118	2000013294188	2000013294188
+removed	2000013445930	108655	‘Inak	inak		0			merged_under_separator_v3	alternate	13445930	14984251	2000013445930	1000000108655
+removed	2000013640073	344282	‘Alemaya	alemaya		0			merged_under_separator_v3	alternate	13640073	5327132	2000013640073	1000000344282
+removed	2000013865718	1526168	Arys’	arys'		0			merged_under_separator_v3	alternate	13865718	10112990	2000013865718	1000001526168
+changed	2000013935410	712165	Belaya Tserkov’	belaya tserkov'	belaya tserkov	0	0	normalizedKey	separator_cleanup_or_canonical_selection	alternate	13935410	16749235	2000013935410	2000013935410
+changed	2000016083619	359953	Ash Shudadā’	ash shudada'	ash shudada	0	0	normalizedKey	separator_cleanup_or_canonical_selection	alternate	16083619	4995529	2000016083619	2000016083619
+changed	2000016330473	2553604	ad-Dār al-Bayḍāʼ	ad-dar al-bayda'	ad-dar al-bayda	0	0	normalizedKey	separator_cleanup_or_canonical_selection	alternate	16330473	10619950	2000016330473	2000016330473
+changed	2000016331871	2500889	ad-Dār al-Bayḍāʼ	ad-dar al-bayda'	ad-dar al-bayda	0	0	normalizedKey	separator_cleanup_or_canonical_selection	alternate	16331871	4869950	2000016331871	2000016331871
+removed	2000016608206	8310136	Tel Sheva	tel sheva		0			merged_under_separator_v3	alternate	16608206	7621926	2000016608206	1000008310136
+removed	2000016633993	98822	‘Aqrah	aqrah		0			merged_under_separator_v3	alternate	16633993	7799565	2000016633993	1000000098822
+removed	2000016711889	701404	Melitopolʼ	melitopol'		0			merged_under_separator_v3	alternate	16711889	16691246	2000016711889	1000000701404
+removed	2000017994869	290187	'Isa	'isa		0			merged_under_separator_v3	alternate	17994869	1227328	2000017994869	2000000202240
+changed	2000020367538	709932	Kam''jans'ke	kam''jans'ke	kam'jans'ke	0	0	normalizedKey	separator_cleanup_or_canonical_selection	alternate	20367538	16736614	2000020367538	2000020367538
+removed	2000020485324	700051	Nikopol'	nikopol'		0			merged_under_separator_v3	alternate	20485324	16684300	2000020485324	1000000700051
+changed	2000020498237	1792947	Tyan'czin'	tyan'czin'	tyan'czin	0	0	normalizedKey	separator_cleanup_or_canonical_selection	alternate	20498237	2076901	2000020498237	2000020498237
+removed	2000020509624	89055	Al Bayda	al bayda		0			merged_under_separator_v3	alternate	20509624	10541702	2000020509624	1000000089055
+removed	2000020675380	690688	Uman'	uman'		0			merged_under_separator_v3	alternate	20675380	16634812	2000020675380	1000000690688

@@ -1,0 +1,51 @@
+> Task :game-core:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :game-core:compileKotlin UP-TO-DATE
+> Task :game-core:compileJava NO-SOURCE
+> Task :game-core:processResources NO-SOURCE
+> Task :game-core:classes UP-TO-DATE
+> Task :game-core:jar UP-TO-DATE
+> Task :game-core:processTestResources UP-TO-DATE
+> Task :catalog-tool:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :game-core:compileTestKotlin
+> Task :game-core:compileTestJava NO-SOURCE
+> Task :game-core:testClasses UP-TO-DATE
+> Task :catalog-tool:compileKotlin
+> Task :game-core:test
+> Task :catalog-tool:compileJava NO-SOURCE
+> Task :catalog-tool:processResources NO-SOURCE
+> Task :catalog-tool:classes UP-TO-DATE
+> Task :catalog-tool:jar
+> Task :catalog-tool:processTestResources NO-SOURCE
+> Task :console-game:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :console-game:compileKotlin
+> Task :console-game:compileJava NO-SOURCE
+> Task :console-game:processResources NO-SOURCE
+> Task :console-game:classes UP-TO-DATE
+> Task :console-game:jar
+> Task :catalog-tool:compileTestKotlin
+> Task :catalog-tool:compileTestJava NO-SOURCE
+> Task :catalog-tool:testClasses UP-TO-DATE
+> Task :console-game:compileTestKotlin
+> Task :catalog-tool:test
+> Task :console-game:compileTestJava NO-SOURCE
+> Task :console-game:processTestResources NO-SOURCE
+> Task :console-game:testClasses UP-TO-DATE
+
+> Task :console-game:test FAILED
+
+ApostropheCatalogTest > v2KeysProjectToCollidingCurrentKeysWithoutLosingDisplayIdentity FAILED
+    org.sqlite.SQLiteException at ApostropheCatalogTest.kt:25
+
+4 tests completed, 1 failed
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':console-game:test'.
+> There were failing tests. See the report at: file:///C:/Users/urdno/Documents/Projects/Android/CityGame/console-game/build/reports/tests/test/index.html
+
+* Try:
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+
+BUILD FAILED in 14s
+13 actionable tasks: 10 executed, 3 up-to-date

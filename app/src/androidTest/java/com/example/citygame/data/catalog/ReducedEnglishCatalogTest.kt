@@ -26,7 +26,7 @@ class ReducedEnglishCatalogTest {
         val phases = JSONArray()
         val report = JSONObject().put("api", Build.VERSION.SDK_INT).put("device", Build.MODEL)
             .put("build", Build.FINGERPRINT).put("max_heap_bytes", heap.maxMemory()).put("phases", phases).put("complete", false)
-        val reportFile = File(context.getExternalFilesDir(null), "en-catalog-reimport-according-to-new-apostrophe-rules/smoke.json").apply { parentFile!!.mkdirs() }
+        val reportFile = File(context.getExternalFilesDir(null), "update-import-rules-for-ru-catalog/smoke.json").apply { parentFile!!.mkdirs() }
         fun save() = reportFile.writeText(report.toString(2))
         fun used() = heap.totalMemory() - heap.freeMemory()
         val provider = AndroidCatalogProvider(context)
@@ -47,22 +47,24 @@ class ReducedEnglishCatalogTest {
                 assertEquals(GameLanguageProfiles.production.require(language).rulesVersion, profile.rulesVersion)
                 phase.put("working_rules_version",profile.rulesVersion)
                     .put("storage_rules_version",bundle.snapshot.metadata.getValue("language.${language.code}.letter_rules_version"))
-                assertEquals(if (language == GameLanguage.English) GameLanguageProfiles.ENGLISH_VERSION else GameLanguageProfiles.LEGACY_RUSSIAN_VERSION,
+                assertEquals(if (language == GameLanguage.English) GameLanguageProfiles.ENGLISH_VERSION else GameLanguageProfiles.RUSSIAN_VERSION,
                     bundle.snapshot.metadata.getValue("language.${language.code}.normalization_version"))
-                assertEquals("english-apostrophe-v2", bundle.catalogVersion)
+                assertEquals("ru-feature-manual-names-v1", bundle.catalogVersion)
                 val key = if (language == GameLanguage.English) "london" else "москва"
                 assertTrue(bundle.playerLookup.findExact(key).isNotEmpty())
                 if (language == GameLanguage.English) {
                     bundle.read {
-                        // Source alternateNameId 51872 was merged in v1, restored by this source reimport.
-                        bundle.query("SELECT cityId,displayName,normalizedKey FROM city_names WHERE language='en' AND nameId=2000000051872",emptyArray()).use { rows ->
+                        // Source main name keeps its apostrophe in display, but not at the key boundary.
+                        bundle.query("SELECT cityId,displayName,normalizedKey FROM city_names WHERE language='en' AND nameId=1000000281165",emptyArray()).use { rows ->
                             assertTrue(rows.moveToFirst())
                             val id=rows.getString(0); val display=rows.getString(1); val storedKey=rows.getString(2)
                             val name=bundle.playerLookup.findName(id,display)!!
-                            assertEquals("108782",id)
-                            assertEquals("‘Uyūn al Jiwā’",display)
+                            assertEquals("281165",id)
+                            assertEquals("'Abasan al Kabirah",display)
                             assertEquals(storedKey,name.normalizedKey)
-                            assertTrue(name.normalizedKey.contains('\''))
+                            assertEquals("abasan al kabirah",storedKey)
+                            assertEquals(LetterRange(1,2),name.firstSymbol.range)
+                            assertEquals(LetterRange(17,18),name.lastSymbol.range)
                             val storage=GameLanguageProfiles.production.require(language,
                                 bundle.snapshot.metadata.getValue("language.en.letter_rules_version"),
                                 bundle.snapshot.metadata.getValue("language.en.normalization_version"))
@@ -70,13 +72,14 @@ class ReducedEnglishCatalogTest {
                             val resolver=CityNameResolver(bundle.playerLookup,profile)
                             val ascii=display.replace('’','\'').replace('ʼ','\'')
                             for(glyph in listOf('\'','’','ʼ')) {
-                                val result=resolver.resolve(ascii.replace('\'',glyph))
+                                val result=resolver.resolve("--"+ascii.replace('\'',glyph)+"’’--")
                                 assertTrue(result is NameResolution.Exact)
                                 assertTrue((result as NameResolution.Exact).candidates.any { it.name.cityId==id })
                             }
+                            assertTrue(resolver.resolve(storedKey) is NameResolution.Exact)
                             phase.put("apostrophe_city_id",id).put("apostrophe_display",display)
                                 .put("stored_key",storedKey).put("working_key",name.normalizedKey)
-                                .put("restored_alias_name_id","2000000051872")
+                                .put("separator_name_id","1000000281165")
                         }
                     }
                     // Adamstown (population 46) exercises overlapping capital/easy retention.
@@ -86,13 +89,24 @@ class ReducedEnglishCatalogTest {
                     assertNull(bundle.playerLookup.findName("5693164", "Alliance"))
                     assertTrue(bundle.playerLookup.findExact("alliance").none { it.name.cityId == "5693164" })
                     assertNull(bundle.gameplayLookup.find("5693164"))
-                    // Puxi is PPLX: its EN view is excluded, while RU must retain the shared city.
+                    // Puxi is PPLX: neither the EN nor the new RU view admits it.
                     assertNull(bundle.playerLookup.findName("11072148", "Puxi"))
                     assertTrue(bundle.playerLookup.findExact("puxi").none { it.name.cityId == "11072148" })
                     assertNull(bundle.gameplayLookup.find("11072148"))
                 } else {
-                    assertTrue(bundle.playerLookup.findExact("пуси").any { it.name.cityId == "11072148" })
-                    assertNotNull(bundle.gameplayLookup.find("11072148"))
+                    assertTrue(bundle.playerLookup.findExact("пуси").none { it.name.cityId == "11072148" })
+                    assertNull(bundle.gameplayLookup.find("11072148"))
+                    assertTrue(bundle.playerLookup.findExact("тольятти").any { it.name.cityId=="482283" })
+                    val manual=bundle.playerLookup.findName("10276592","Огбия")!!
+                    assertEquals("огбия",manual.normalizedKey)
+                    assertEquals(LetterRange(4,5),manual.lastSymbol.range)
+                    assertTrue(CityNameResolver(bundle.playerLookup,profile).resolve("Огбия") is NameResolution.Exact)
+                    assertNull(bundle.playerLookup.findName("601417","Олтинко`л"))
+                    bundle.read { bundle.query("SELECT COUNT(*) FROM city_names WHERE language='ru' AND displayName=?",arrayOf("Олтинко`л")).use {
+                        assertTrue(it.moveToFirst());assertEquals(0,it.getInt(0))
+                    } }
+                    phase.put("manual_city_id","10276592").put("manual_display",manual.playedName)
+                        .put("manual_key",manual.normalizedKey).put("backtick_variant_absent",true)
                 }
                 var candidates = 0; var capitals = 0; var easy = 0
                 bundle.aiStore.visitCandidates(AICandidateQuery(null, 4)) { candidate ->
@@ -103,9 +117,9 @@ class ReducedEnglishCatalogTest {
                         assertNotEquals("11072148", candidate.cityId)
                     }
                 }
-                assertEquals(if (language == GameLanguage.English) 31717 else 33401, candidates)
+                assertEquals(if (language == GameLanguage.English) 31717 else 34831, candidates)
                 phase.put("names",bundle.snapshot.metadata.getValue("language.${language.code}.count.names").toInt())
-                assertEquals(if (language == GameLanguage.English) "97831" else "34428",
+                assertEquals(if (language == GameLanguage.English) "97734" else "35837",
                     bundle.snapshot.metadata.getValue("language.${language.code}.count.names"))
                 assertEquals(if (language == GameLanguage.English) 315 else 375, easy)
                 if (language == GameLanguage.English) bundle.read {

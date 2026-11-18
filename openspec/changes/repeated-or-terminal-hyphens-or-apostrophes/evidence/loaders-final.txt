@@ -1,0 +1,29 @@
+> Task :console-game:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :game-core:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :game-core:compileKotlin UP-TO-DATE
+> Task :game-core:compileJava NO-SOURCE
+> Task :game-core:processResources NO-SOURCE
+> Task :game-core:classes UP-TO-DATE
+> Task :game-core:jar UP-TO-DATE
+> Task :console-game:compileKotlin UP-TO-DATE
+> Task :console-game:compileJava NO-SOURCE
+> Task :console-game:processResources NO-SOURCE
+> Task :console-game:classes UP-TO-DATE
+> Task :console-game:jar UP-TO-DATE
+> Task :console-game:processTestResources NO-SOURCE
+> Task :catalog-tool:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :catalog-tool:compileKotlin UP-TO-DATE
+> Task :catalog-tool:compileJava NO-SOURCE
+> Task :catalog-tool:processResources NO-SOURCE
+> Task :catalog-tool:classes UP-TO-DATE
+> Task :catalog-tool:jar UP-TO-DATE
+> Task :catalog-tool:startScripts
+> Task :catalog-tool:installDist
+> Task :console-game:compileTestKotlin
+> Task :console-game:compileTestJava NO-SOURCE
+> Task :console-game:testClasses UP-TO-DATE
+> Task :console-game:test
+
+BUILD SUCCESSFUL in 4s
+10 actionable tasks: 4 executed, 6 up-to-date
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.4.1/userguide/configuration_cache_enabling.html

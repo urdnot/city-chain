@@ -18,11 +18,11 @@ class BenchmarkTest {
         val file=temp.root.toPath().resolve("apostrophe.sqlite")
         Files.copy(source,file)
         fun replaceKey(key:String) = DriverManager.getConnection("jdbc:sqlite:$file").use { c ->
-            c.prepareStatement("UPDATE city_names SET displayName=?,normalizedKey=?,firstLetter='j',lastLetter='s',lastStart=5,lastEnd=6 WHERE cityId=1 AND language='en' AND isCanonical=1").use {
-                it.setString(1,"John’s");it.setString(2,key);it.executeUpdate()
+            c.prepareStatement("UPDATE city_names SET displayName=?,normalizedKey=?,firstLetter='j',lastLetter='s',lastStart=7,lastEnd=8 WHERE cityId=1 AND language='en' AND isCanonical=1").use {
+                it.setString(1,"--John’s''");it.setString(2,key);it.executeUpdate()
             }
         }
-        replaceKey("johns")
+        replaceKey("--johns")
         val hash=fileHash(file)
         val catalog=loadCatalog(file,GameLanguage.English)
         assertEquals(com.example.citygame.domain.language.GameLanguageProfiles.ENGLISH_VERSION,catalog.profile.rulesVersion)
@@ -30,6 +30,14 @@ class BenchmarkTest {
         val resolver=CityNameResolver(lookup,catalog.profile)
         for(text in listOf("John's","John’s","Johnʼs")) assertTrue(resolver.resolve(text) is NameResolution.Exact)
         assertTrue(lookup.findExact("johns").isEmpty()); assertEquals(hash,fileHash(file))
+        assertNotNull(lookup.findName("1","--John’s''"))
+        DriverManager.getConnection("jdbc:sqlite:$file").use { c -> c.prepareStatement("UPDATE catalog_metadata SET value=? WHERE key IN ('language.en.letter_rules_version','language.en.normalization_version')").use {
+            it.setString(1,com.example.citygame.domain.language.GameLanguageProfiles.APOSTROPHE_ENGLISH_VERSION);it.executeUpdate()
+        } }
+        replaceKey("--john's''")
+        val v2=loadCatalog(file,GameLanguage.English)
+        assertEquals(com.example.citygame.domain.language.GameLanguageProfiles.ENGLISH_VERSION,v2.profile.rulesVersion)
+        assertTrue(CityNameResolver(InMemoryPlayerCitiesLookup(v2.cities.map { it.city },v2.version,GameLanguage.English,v2.profile),v2.profile).resolve("Johnʼs") is NameResolution.Exact)
         replaceKey("corrupt")
         assertThrows(IllegalArgumentException::class.java) { loadCatalog(file,GameLanguage.English) }
     }
@@ -112,10 +120,10 @@ class BenchmarkTest {
         val root = java.nio.file.Path.of(System.getProperty("cityGameRoot"))
         val path = Options.parse(emptyArray(), root).db
         val catalog = loadCatalog(path)
-        assertEquals("english-apostrophe-v2", catalog.version)
-        assertEquals(33401, catalog.cities.size)
-        assertEquals(34428, catalog.nameCount)
-        assertEquals("3bfdbd6f5eb3fdb62b7a5cf51a7f91ef84e85ea4bbd3f8e7c019cfb79077d1cd", fileHash(path))
+        assertEquals("ru-feature-manual-names-v1", catalog.version)
+        assertEquals(34831, catalog.cities.size)
+        assertEquals(35837, catalog.nameCount)
+        assertEquals("6574c889f71a7cbbf4f400f5dcd68fa877670df70e461e99edf0c94e0965afad", fileHash(path))
     }
 
     @Test fun invalidSchemaAndMissingCanonicalFail() {
