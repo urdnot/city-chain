@@ -13,28 +13,37 @@ import com.example.citygame.domain.scoring.PlayerScoreCalculator
 import com.example.citygame.domain.search.*
 import java.io.File
 import java.util.concurrent.locks.ReentrantLock
+import kotlin.concurrent.withLock
 
 class CatalogClosedException : IllegalStateException("Catalog is closed")
 class CatalogBusyException : IllegalStateException("Catalog has active readers")
 
 /** Keep one provider in the application owner, shared by games. No Activity is retained. */
-class AndroidCatalogProvider internal constructor(private val installer: CatalogInstaller) {
+class AndroidCatalogProvider internal constructor(private val installer: CatalogInstaller,
+    private val dispatchClosed: (() -> Unit) -> Unit = { it() }) {
     constructor(context: Context) : this(CatalogInstaller(File(context.applicationContext.noBackupFilesDir, "catalog"), BundledCatalogSource(context)))
     private val lock = ReentrantLock()
     private data class ViewKey(val sha: String, val language: GameLanguage, val rules: String, val normalization: String)
     private val cached = mutableMapOf<ViewKey, AndroidCatalogBundle>()
+    internal val retainedViewCount get() = lock.withLock { cached.size }
+
+    private fun release(closed: AndroidCatalogBundle) = dispatchClosed {
+        lock.withLock { cached.entries.removeAll { it.value === closed } }
+    }
 
     fun getOrOpen(signal: CancellationSignal? = null): AndroidCatalogBundle = getOrOpen(GameLanguage.Russian, signal)
 
     fun getOrOpen(language: GameLanguage, signal: CancellationSignal? = null): AndroidCatalogBundle {
         checkWorker()
         return lock.cancellable(signal) {
+            // A delayed close notification must not retain old views during a new preparation.
+            cached.entries.removeAll { it.value.isClosed }
             val manifest = installer.manifest()
             val descriptor = requireNotNull(manifest.descriptors.find { it.language == language }) { "Language not in catalog: ${language.code}" }
             installer.profiles.require(language,descriptor.rulesVersion,descriptor.normalizationVersion)
             val key = ViewKey(manifest.sha256,language,descriptor.rulesVersion,descriptor.normalizationVersion)
             cached[key]?.takeUnless { it.isClosed } ?: installer.install(signal,language).let { installed ->
-                try { AndroidCatalogBundle(installed).also { cached[key] = it } }
+                try { AndroidCatalogBundle(installed, onClosed = ::release).also { cached[key] = it } }
                 catch (failure: Throwable) { installed.database.close(); throw failure }
             }
         }
@@ -46,21 +55,29 @@ internal fun interface CatalogCursorFactory {
 }
 
 class AndroidCatalogBundle internal constructor(
-    private val installed: CatalogInstaller.Installed,
+    installed: CatalogInstaller.Installed,
     private val cursors: CatalogCursorFactory = CatalogCursorFactory { db, sql, args, signal -> CatalogCompatibility.query(db, sql, signal, args) },
+    onClosed: ((AndroidCatalogBundle) -> Unit)? = null,
 ) : AutoCloseable {
     private val gate = Any()
+    // Only this slot owns the heavy snapshot/connection. Closed adapters retain just this shell.
+    private var payload: CatalogInstaller.Installed? = installed
+    private var onClosed: ((AndroidCatalogBundle) -> Unit)? = onClosed
+    internal val ownsPayload get() = synchronized(gate) { payload != null }
+    private fun installed(): CatalogInstaller.Installed = synchronized(gate) {
+        payload ?: throw CatalogClosedException()
+    }
     private val signals = ThreadLocal<CancellationSignal?>()
     private var readers = 0
     @Volatile internal var isClosed = false
         private set
-    internal val snapshot get() = installed.snapshot
-    internal val databaseFile get() = installed.file
-    val preparationTimingsNanos: Map<String, Long> get() = installed.timings
-    val catalogVersion: String get() = snapshot.metadata.getValue("catalog_version")
-    val rulesVersion: String get() = snapshot.lookup.profile.rulesVersion
-    val language: GameLanguage get() = snapshot.lookup.language
-    val catalogSha256: String get() = installed.manifest.sha256
+    internal val snapshot get() = installed().snapshot
+    internal val databaseFile = installed.file
+    val preparationTimingsNanos: Map<String, Long> = installed.timings
+    val catalogVersion: String = installed.snapshot.metadata.getValue("catalog_version")
+    val rulesVersion: String = installed.snapshot.lookup.profile.rulesVersion
+    val language: GameLanguage = installed.snapshot.lookup.language
+    val catalogSha256: String = installed.manifest.sha256
     val playerLookup: PlayerCitiesLookup = AndroidPlayerCitiesLookup(this)
     val gameplayLookup: CityGameplayLookup = AndroidCityGameplayLookup(this)
     val aiStore: AICitiesStore = SQLiteAICitiesStore(this)
@@ -89,7 +106,7 @@ class AndroidCatalogBundle internal constructor(
 
     internal fun poll() = checkCancellation(signals.get())
     internal fun query(sql: String, args: Array<String>): Cursor = cancelling(signals.get()) {
-        cursors.query(installed.database, sql, args, signals.get())
+        cursors.query(installed().database, sql, args, signals.get())
     }
 
     fun newEngine(random: RandomSource = KotlinRandomSource()): GameEngine = read {
@@ -105,12 +122,17 @@ class AndroidCatalogBundle internal constructor(
 
     override fun close() {
         checkWorker()
-        synchronized(gate) {
+        val notify = synchronized(gate) {
             if (isClosed) return
             if (readers != 0) throw CatalogBusyException()
-            installed.database.close()
+            installed().database.close()
+            payload = null
             isClosed = true
+            onClosed.also { onClosed = null }
         }
+        // Provider lock -> gate is used on open; never acquire the provider lock under gate.
+        // Identity-based removal also makes a delayed notification harmless to a replacement.
+        notify?.invoke(this)
     }
 }
 

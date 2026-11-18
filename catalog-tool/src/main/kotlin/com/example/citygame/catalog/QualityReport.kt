@@ -48,7 +48,7 @@ class QualityReport(val operation: String, val language: String = "ru") {
         output["report_language"] = language
         if (metadata["format_version"] == "2") output["language_counts"] = CatalogPackage.languageCounts(connection,language)
         if(metadata["schema_version"]=="2") {
-            val targeted=CatalogDatabase.count(connection,"SELECT COUNT(DISTINCT countryCode) FROM cities")
+            val targeted=CatalogDatabase.count(connection,"SELECT COUNT(DISTINCT countryCode) FROM cities WHERE id IN (SELECT cityId FROM city_names WHERE language='$language')")
             val selected=CatalogDatabase.count(connection,"SELECT COUNT(*) FROM country_names WHERE languageCode='$language'")
             output["country_codes"]=targeted; output["country_names"]=selected
             output["country_names_missing"]=if (metadata["format_version"] == "2") targeted-CatalogDatabase.count(connection,"SELECT COUNT(*) FROM country_names WHERE languageCode='$language'") else targeted-selected
@@ -98,7 +98,8 @@ class QualityReport(val operation: String, val language: String = "ru") {
                 appendLine("Полные записи: ${PriorityAudit.EXCLUSIONS} и ${PriorityAudit.COVERAGE}. Дубли merged не являются отказами; покрытие городов и отказы имён считаются отдельно.")
             } else appendLine("TSV не читались; покрытие исходного набора не оценивалось.")
             appendLine(); appendLine("## Ограничения"); appendLine()
-            appendLine(when (metadata["import_policy_version"]) {
+            appendLine(when (metadata["language.$language.import_policy_version"] ?: metadata["import_policy_version"]) {
+                EN_IMPORT_POLICY_VERSION -> "EN: asciiname и латинские алиасы разных языков; имена с цифрами и historic исключены, периоды проверены у всех городов. Canonical: preferred-en по исходной строке, иначе main/пригодный alias. Provenance и missing-en-source.tsv отделяют отсутствие сырого en от исключения города."
                 IMPORT_POLICY_VERSION -> "Исторические имена исключены. Для PPLC/PPLA разговорные имена принимаются и from/to игнорируются; для остальных кодов действуют прежние фильтры."
                 null -> "Legacy-политика: исторические, разговорные и датированные имена исключены."
                 else -> "Политика происхождения: ${metadata["import_policy_version"]}. Этот отчёт не выполнял повторный импорт."

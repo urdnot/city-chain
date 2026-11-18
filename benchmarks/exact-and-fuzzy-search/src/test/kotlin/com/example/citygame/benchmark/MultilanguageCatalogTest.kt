@@ -8,6 +8,16 @@ import org.junit.Test
 import java.nio.file.Path
 
 class MultilanguageCatalogTest {
+    @Test fun realEnglishRulesReadTheSameProducerFixture() {
+        val path = Path.of(System.getProperty("cityGameRoot")).resolve("test-fixtures/catalog/english-stage22.sqlite")
+        val catalog = loadCatalog(path, GameLanguage.English)
+        assertEquals(setOf("1", "2", "3", "5", "7"), catalog.cities.map { it.city.id }.toSet())
+        val lookup = InMemoryPlayerCitiesLookup(catalog.cities.map { it.city }, catalog.version, GameLanguage.English, catalog.profile)
+        assertEquals("2", lookup.findExact("ascii fallback").single().name.cityId)
+        assertEquals("1", lookup.findExact("autre").single().name.cityId)
+        assertTrue(lookup.findExact("москва").isEmpty())
+        assertEquals("Russia", catalog.cities.first { it.city.id == "1" }.city.countryNames["en"])
+    }
     @Test fun sameProducerFixtureLoadsSelectedNamesIndicatorsAndCountryBatch() {
         val root=Path.of(System.getProperty("cityGameRoot"))
         val path=root.resolve("test-fixtures/catalog/synthetic-mixed.sqlite")

@@ -49,5 +49,8 @@ object GameLanguageProfiles {
     const val RUSSIAN_VERSION = "russian-stage2-v1"
     val russian = GameLanguageProfile(GameLanguage.Russian, RUSSIAN_VERSION, RUSSIAN_VERSION,
         RussianCityNameNormalizer(), RussianCityLetterRules())
-    val production = GameLanguageRegistry(listOf(russian))
+    const val ENGLISH_VERSION = "english-stage22-v1"
+    val english = GameLanguageProfile(GameLanguage.English, ENGLISH_VERSION, ENGLISH_VERSION,
+        EnglishCityNameNormalizer(), EnglishCityLetterRules())
+    val production = GameLanguageRegistry(listOf(russian, english))
 }

@@ -27,7 +27,7 @@ class SelectedLanguageTest {
         assertTrue(resolver.resolve("Москва") is NameResolution.Invalid)
         assertTrue(lookup.findExact("москва").isEmpty())
         assertThrows(IllegalArgumentException::class.java) { CityNameResolver(lookup, GameLanguageProfiles.russian) }
-        assertThrows(UnsupportedGameLanguage::class.java) { InMemoryPlayerCitiesLookup(listOf(source), "fixture", language) }
+        assertThrows(UnsupportedGameLanguage::class.java) { InMemoryPlayerCitiesLookup(listOf(source), "fixture", GameLanguage.Ukrainian) }
     }
 
     @Test fun engineUsesSelectedLettersIndicatorsAndPinsLanguage() {

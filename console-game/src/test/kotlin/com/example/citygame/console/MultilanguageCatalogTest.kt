@@ -7,6 +7,18 @@ import org.junit.Test
 import java.nio.file.Path
 
 class MultilanguageCatalogTest {
+    @Test fun realEnglishRulesLoadTheProducerFixtureWithoutRawEnglishNames() {
+        val path = Path.of("test-fixtures/catalog/english-stage22.sqlite")
+        val english = ConsoleCatalogLoader.load(path, GameLanguage.English)
+        val russian = ConsoleCatalogLoader.load(path, GameLanguage.Russian)
+        assertEquals(setOf("1", "2", "3", "5", "7"), english.cities.map { it.id }.toSet())
+        assertEquals("2", english.playerLookup.findExact("ascii fallback").single().name.cityId)
+        assertEquals("1", english.playerLookup.findExact("autre").single().name.cityId)
+        assertTrue(english.playerLookup.findExact("москва").isEmpty())
+        assertEquals("1", russian.playerLookup.findExact("москва").single().name.cityId)
+        assertEquals(GameLanguage.English, english.config(Difficulty.Easy).language)
+        assertTrue(english.indicators.values.all { it.language == GameLanguage.English })
+    }
     @Test fun sharedFormatTwoFixtureHasIndependentViewsAndNoNameFallback() {
         val path=Path.of("test-fixtures/catalog/synthetic-mixed.sqlite")
         val ru=ConsoleCatalogLoader.load(path,GameLanguage.Russian,syntheticCatalogProfiles())

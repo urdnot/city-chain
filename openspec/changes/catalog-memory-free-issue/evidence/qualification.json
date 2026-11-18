@@ -1,0 +1,122 @@
+{
+  "api": 36,
+  "device": "SM-A256B",
+  "debuggable": true,
+  "max_heap_bytes": 268435456,
+  "phases": [
+    {
+      "index": 0,
+      "language": "en",
+      "heap_before_open": 10941152,
+      "stage": "closed",
+      "open_ns": 43575967161,
+      "heap_open": 178696928,
+      "preparation_ns": {
+        "manifest": 22930116,
+        "installed_hash": 54523923,
+        "open": 9638923,
+        "validation": 2581490613,
+        "prepare": 40826379086
+      },
+      "catalog_sha256": "9d3fb6b60a77c4c7fc601b882e5335c3ffe2081419476e86e0fed730bae65e78",
+      "catalog_version": "english-stage22-v1",
+      "ai_candidates": 315,
+      "heap_before_close": 178762464,
+      "heap_after_close": 178762464,
+      "payload_owned_after_close": false,
+      "cached_views_after_close": 0
+    },
+    {
+      "index": 1,
+      "language": "en",
+      "heap_before_open": 178795232,
+      "stage": "closed",
+      "open_ns": 40849610932,
+      "heap_open": 173556448,
+      "preparation_ns": {
+        "manifest": 5780461,
+        "installed_hash": 46384385,
+        "open": 1007731,
+        "validation": 2572700652,
+        "prepare": 38205295435
+      },
+      "catalog_sha256": "9d3fb6b60a77c4c7fc601b882e5335c3ffe2081419476e86e0fed730bae65e78",
+      "catalog_version": "english-stage22-v1",
+      "ai_candidates": 315,
+      "heap_before_close": 173654752,
+      "heap_after_close": 173654752,
+      "payload_owned_after_close": false,
+      "cached_views_after_close": 0
+    },
+    {
+      "index": 2,
+      "language": "ru",
+      "heap_before_open": 173654752,
+      "stage": "closed",
+      "open_ns": 8304311686,
+      "heap_open": 59372256,
+      "preparation_ns": {
+        "manifest": 5619884,
+        "installed_hash": 46185384,
+        "open": 933962,
+        "validation": 2557292268,
+        "prepare": 5676104227
+      },
+      "catalog_sha256": "9d3fb6b60a77c4c7fc601b882e5335c3ffe2081419476e86e0fed730bae65e78",
+      "catalog_version": "english-stage22-v1",
+      "ai_candidates": 375,
+      "heap_before_close": 59470560,
+      "heap_after_close": 59470560,
+      "payload_owned_after_close": false,
+      "cached_views_after_close": 0
+    },
+    {
+      "index": 3,
+      "language": "en",
+      "heap_before_open": 59470560,
+      "stage": "closed",
+      "open_ns": 40600290317,
+      "heap_open": 173417184,
+      "preparation_ns": {
+        "manifest": 5827923,
+        "installed_hash": 46020461,
+        "open": 880116,
+        "validation": 2564504383,
+        "prepare": 37964561896
+      },
+      "catalog_sha256": "9d3fb6b60a77c4c7fc601b882e5335c3ffe2081419476e86e0fed730bae65e78",
+      "catalog_version": "english-stage22-v1",
+      "ai_candidates": 315,
+      "heap_before_close": 173515488,
+      "heap_after_close": 173515488,
+      "payload_owned_after_close": false,
+      "cached_views_after_close": 0
+    },
+    {
+      "index": 4,
+      "language": "ru",
+      "heap_before_open": 173548256,
+      "stage": "closed",
+      "open_ns": 7905326340,
+      "heap_open": 53830368,
+      "preparation_ns": {
+        "manifest": 5393615,
+        "installed_hash": 45786346,
+        "open": 1001692,
+        "validation": 2559831921,
+        "prepare": 5275446496
+      },
+      "catalog_sha256": "9d3fb6b60a77c4c7fc601b882e5335c3ffe2081419476e86e0fed730bae65e78",
+      "catalog_version": "english-stage22-v1",
+      "ai_candidates": 375,
+      "heap_before_close": 53928672,
+      "heap_after_close": 53961440,
+      "payload_owned_after_close": false,
+      "cached_views_after_close": 0
+    }
+  ],
+  "complete": true,
+  "heap_after_final_diagnostic_gc": 2482912,
+  "retained_shells": 5,
+  "retained_runtimes": 5
+}

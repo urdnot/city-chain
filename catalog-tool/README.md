@@ -334,3 +334,22 @@ $env:JAVA_HOME='C:\Program Files\Android\Android Studio\jbr'
 Команда предназначена для ещё не активированного исходника country-names-v1;
 выходная папка должна быть новой. После активации для повторения используйте
 сохранённую исходную БД и новый output-dir/version. GeoNames TSV для recalculate не нужны.
+
+## English stage 22 (format 2)
+
+`--languages ru,en --profile-config catalog-tool/language-profiles.properties` builds one union file with independent language views. Russian configuration and source admission stay unchanged. English uses `english-ascii-latin-source-order-v1`: consider every main asciiname, then Latin aliases from language-coded/untagged source rows; exclude service/link/post/airport records, other scripts, digits (whole name), historic, expired/future/malformed periods for all feature codes. Colloquial aliases are eligible only for PPLC/PPLA. Periods use inclusive year/month/day bounds and fixed 2026-11-12 from the EN configuration; empty endpoints are unbounded.
+
+Canonical: first eligible preferred-en by original source line, otherwise main asciiname, otherwise first eligible alias with an explicit diagnostic. Deduplication is per city/en/key and retains the main record when present. Cities without any playable names are excluded and reported; missing raw en does not exclude a valid asciiname. No cross-script transliteration or separator-insensitive exact search is added.
+
+IDs: B=1000000000000; EN main=B+cityId, EN alternate=2B+alternateNameId. Source IDs must be positive and less than B. RU IDs/schema 2 are preserved; collisions stop publication. Original source ID/language/line/display and merge target are in en/en-name-provenance.tsv. Other full reports: missing-en-source.tsv, excluded-en-cities.tsv, priority-city-coverage.tsv and priority-city-exclusions.tsv. Quality counters distinguish raw en coverage, main admission and canonical fallback. Country translations remain explicitly language-scoped; target codes come from each language's accepted cities.
+
+English model-en.properties and cultural-centers-en.tsv are editable and independent; v4 bonus/thresholds stay .5 and .675/.4585/.288127. Centers: London, New York, Los Angeles, Toronto, Sydney. Recalculate changes only the selected language and preserves the other view. Paths below are relative to the project root; use a fresh output directory/version on every publication.
+
+```powershell
+$env:JAVA_HOME='C:\Program Files\Android\Android Studio\jbr'
+.\gradlew.bat :catalog-tool:installDist
+.\catalog-tool\build\install\catalog-tool\bin\catalog-tool.bat build --languages ru,en --profile-config catalog-tool/language-profiles.properties --cities geo-names/cities5000.txt --alternate-names geo-names/alternateNamesV2.txt --country-info geo-names/countryInfo.txt --catalog-version english-stage22-v1 --output-dir catalog-tool/build/catalog/english-stage22-v1
+.\catalog-tool\build\install\catalog-tool\bin\catalog-tool.bat recalculate --languages en --profile-config catalog-tool/language-profiles.properties --input app/src/main/assets/catalog/cities-ru.sqlite --catalog-version english-adjusted-v2 --output-dir catalog-tool/build/catalog/english-adjusted-v2
+```
+
+Activation requires a zero full-value RU semantic diff against the previous asset and joint replacement of DB/manifest/readiness declarations. Existing user preferences and records are retained. Roll back with the previous coherent application/catalog pair, not just an RU-only DB under an enabled English selector.

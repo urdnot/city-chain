@@ -13,7 +13,7 @@ enrich-countries --input <sqlite> --country-info <tsv> --alternate-names <tsv> -
 recalculate --input <sqlite> --centers <tsv> --model <properties> --catalog-version <new-id> --output-dir <new-dir>
 validate --input <sqlite>
 repack --input <sqlite> --catalog-version <new-id> --output-dir <new-dir>
-For format2 build/recalculate add --languages ru. --profile-config <UTF-8-properties> replaces model/centers/overrides/country-date options and requires --languages.
+For format2 build/recalculate add --languages ru,en (or a selected subset). --profile-config <UTF-8-properties> replaces model/centers/overrides/country-date options and requires --languages.
 Paths are explicit. Existing outputs are never overwritten. --help prints this text.
 """
 

@@ -1,12 +1,12 @@
 {
 "format_version": 2,
 "file": "cities-ru.sqlite",
-"sha256": "533ec948352a0bfe4b1e090341a556bfdbe5bbd104102123d75f10276469d9f0",
-"size_bytes": 7524352,
+"sha256": "9d3fb6b60a77c4c7fc601b882e5335c3ffe2081419476e86e0fed730bae65e78",
+"size_bytes": 34041856,
 "metadata": {
 "algorithm_version": "fr-v4-pplc-bonus",
 "attribution": "GeoNames | https://www.geonames.org/",
-"catalog_version": "multilanguage-foundation-ru-v1",
+"catalog_version": "english-stage22-v1",
 "centers_config": "language\tcenterId\tname\tlatitude\tlongitude\nru\tmoscow\tМосква\t55.7558\t37.6173\nru\tkrasnodar\tКраснодар\t45.0355\t38.9753\nru\tvladivostok\tВладивосток\t43.1155\t131.8855\n",
 "centers_sha256": "10e97220591cffcbd031f1238cc7c2bb490d36dc584cccb4c777e917ae3ba5fb",
 "country_import_policy_version": "country-names-v1",
@@ -15,6 +15,27 @@
 "format_version": "2",
 "generator_version": "catalog-tool-5",
 "import_policy_version": "pplc-ppla-current-v1",
+"language.en.algorithm_version": "fr-v4-pplc-bonus",
+"language.en.centers_config": "language\tcenterId\tname\tlatitude\tlongitude\nen\tlondon\tLondon\t51.50853\t-0.12574\nen\tnew-york\tNew York\t40.71427\t-74.00597\nen\tlos-angeles\tLos Angeles\t34.05223\t-118.24368\nen\ttoronto\tToronto\t43.65333\t-79.38389\nen\tsydney\tSydney\t-33.86785\t151.20732\r\n",
+"language.en.centers_sha256": "9d47e40648ef8cbc567bafa4ff42347b4ea803dfba45c7f151244823bf6c1f65",
+"language.en.count.aliases": "104576",
+"language.en.count.canonical": "69931",
+"language.en.count.cities": "69931",
+"language.en.count.country_names": "245",
+"language.en.count.difficulty.1": "315",
+"language.en.count.difficulty.2": "2480",
+"language.en.count.difficulty.3": "20042",
+"language.en.count.difficulty.4": "47094",
+"language.en.count.names": "174507",
+"language.en.country_import_policy_version": "country-names-v1",
+"language.en.country_names_as_of": "2026-11-12",
+"language.en.import_policy_version": "english-ascii-latin-source-order-v1",
+"language.en.letter_rules_version": "english-stage22-v1",
+"language.en.model_config": "# Familiarity v4 PPLC bonus. UTF-8. All keys are mandatory; unknown/duplicate keys fail.\nbonus.pplc=0.5\nweight.status=0.35\nweight.distance=0.20\nweight.population=0.45\nearth.radius.km=6371\ndistance.scale.km=1800\npopulation.min=5000\npopulation.max=10000000\nstatus.PPLC=1.0\nstatus.PPLA=0.75\nstatus.PPLA2=0.50\nstatus.PPLA3=0.35\nstatus.PPLA4=0.30\nstatus.PPL=0.25\nstatus.default=0.25\ndifficulty.easy=0.675\ndifficulty.medium=0.4585\ndifficulty.hard=0.288127\n",
+"language.en.model_sha256": "620aa5a447d96c151039d0c88ebe25fdb4916d828b8335ec2acec272639e3b6e",
+"language.en.name_as_of": "2026-11-12",
+"language.en.normalization_version": "english-stage22-v1",
+"language.en.source_overrides_sha256": "none",
 "language.ru.algorithm_version": "fr-v4-pplc-bonus",
 "language.ru.centers_config": "language\tcenterId\tname\tlatitude\tlongitude\nru\tmoscow\tМосква\t55.7558\t37.6173\nru\tkrasnodar\tКраснодар\t45.0355\t38.9753\nru\tvladivostok\tВладивосток\t43.1155\t131.8855\n",
 "language.ru.centers_sha256": "10e97220591cffcbd031f1238cc7c2bb490d36dc584cccb4c777e917ae3ba5fb",
@@ -35,15 +56,13 @@
 "language.ru.model_sha256": "620aa5a447d96c151039d0c88ebe25fdb4916d828b8335ec2acec272639e3b6e",
 "language.ru.normalization_version": "russian-stage2-v1",
 "language.ru.source_overrides_sha256": "407862e23a6d9b5198d377b48407e2953f14e3796a3bddba3897a614badab511",
-"languages": "ru",
+"languages": "ru,en",
 "letter_rules_version": "russian-stage2-v1",
 "license": "CC BY 4.0 | https://creativecommons.org/licenses/by/4.0/",
 "model_config": "# Familiarity v4 PPLC bonus. UTF-8. All keys are mandatory; unknown/duplicate keys fail.\nbonus.pplc=0.5\nweight.status=0.35\nweight.distance=0.20\nweight.population=0.45\nearth.radius.km=6371\ndistance.scale.km=1800\npopulation.min=5000\npopulation.max=10000000\nstatus.PPLC=1.0\nstatus.PPLA=0.75\nstatus.PPLA2=0.50\nstatus.PPLA3=0.35\nstatus.PPLA4=0.30\nstatus.PPL=0.25\nstatus.default=0.25\ndifficulty.easy=0.675\ndifficulty.medium=0.4585\ndifficulty.hard=0.288127\n",
 "model_sha256": "620aa5a447d96c151039d0c88ebe25fdb4916d828b8335ec2acec272639e3b6e",
 "normalization_version": "russian-stage2-v1",
-"parent_catalog_version": "pplc-bonus-v1",
 "schema_version": "2",
-"source_catalog_sha256": "80f6c0b8ffce37c3419c85979d165d4477e55438b92bbdbfeb364202a9a3fbb9",
 "source_cities": "geo-names/cities5000.txt | https://download.geonames.org/export/dump/cities5000.zip",
 "source_cities_sha256": "f2f686ab023a9424073644fe2dd5ccdcbb1073cd290c5ffeb955819080fb98b4",
 "source_country_info": "geo-names\\countryInfo.txt",
@@ -54,12 +73,12 @@
 "source_snapshot_date": "unknown"
 },
 "counts": {
-"cities": 33401,
-"names": 34428,
-"country_names": 244,
-"canonical": 33401,
-"aliases": 1027,
-"country_codes": 244
+"cities": 69932,
+"names": 208935,
+"country_names": 489,
+"canonical": 103332,
+"aliases": 105603,
+"country_codes": 245
 },
 "languages": {
 "ru": {
@@ -89,12 +108,40 @@
 "3": 9956,
 "4": 20396
 }
+},
+"en": {
+"metadata": {
+"letter_rules_version": "english-stage22-v1",
+"normalization_version": "english-stage22-v1",
+"import_policy_version": "english-ascii-latin-source-order-v1",
+"algorithm_version": "fr-v4-pplc-bonus",
+"model_sha256": "620aa5a447d96c151039d0c88ebe25fdb4916d828b8335ec2acec272639e3b6e",
+"centers_sha256": "9d47e40648ef8cbc567bafa4ff42347b4ea803dfba45c7f151244823bf6c1f65",
+"model_config": "# Familiarity v4 PPLC bonus. UTF-8. All keys are mandatory; unknown/duplicate keys fail.\nbonus.pplc=0.5\nweight.status=0.35\nweight.distance=0.20\nweight.population=0.45\nearth.radius.km=6371\ndistance.scale.km=1800\npopulation.min=5000\npopulation.max=10000000\nstatus.PPLC=1.0\nstatus.PPLA=0.75\nstatus.PPLA2=0.50\nstatus.PPLA3=0.35\nstatus.PPLA4=0.30\nstatus.PPL=0.25\nstatus.default=0.25\ndifficulty.easy=0.675\ndifficulty.medium=0.4585\ndifficulty.hard=0.288127\n",
+"centers_config": "language\tcenterId\tname\tlatitude\tlongitude\nen\tlondon\tLondon\t51.50853\t-0.12574\nen\tnew-york\tNew York\t40.71427\t-74.00597\nen\tlos-angeles\tLos Angeles\t34.05223\t-118.24368\nen\ttoronto\tToronto\t43.65333\t-79.38389\nen\tsydney\tSydney\t-33.86785\t151.20732\r\n",
+"country_import_policy_version": "country-names-v1",
+"country_names_as_of": "2026-11-12",
+"source_overrides_sha256": "none"
+},
+"counts": {
+"cities": 69931,
+"names": 174507,
+"canonical": 69931,
+"aliases": 104576,
+"country_names": 245
+},
+"difficulty_canonical": {
+"1": 315,
+"2": 2480,
+"3": 20042,
+"4": 47094
+}
 }
 },
 "difficulty_canonical": {
-"1": 375,
-"2": 2674,
-"3": 9956,
-"4": 20396
+"1": 690,
+"2": 5154,
+"3": 29998,
+"4": 67490
 }
 }

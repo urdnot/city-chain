@@ -50,7 +50,20 @@ class MultilanguageCatalogTest {
                 other.sessionConfig(Difficulty.Easy)) is com.example.citygame.domain.engine.EngineResult.Applied)
             assertEquals(GameLanguage.English,engine.snapshot()!!.config.language)
             ru.close()
+            assertFalse(ru.ownsPayload)
+            assertEquals(1,provider.retainedViewCount)
             assertEquals("3",other.playerLookup.findExact("xqqx").single().name.cityId)
+            other.close()
+            assertFalse(other.ownsPayload)
+            assertEquals(0,provider.retainedViewCount)
+            provider.getOrOpen(GameLanguage.English).use { reopened ->
+                assertNotSame(other,reopened)
+                assertEquals("3",reopened.playerLookup.findExact("xqqx").single().name.cityId)
+            }
+            provider.getOrOpen(GameLanguage.Russian).use { reopened ->
+                assertEquals("1",reopened.playerLookup.findExact("москва").single().name.cityId)
+            }
+            assertEquals(0,provider.retainedViewCount)
             assertThrows(IllegalArgumentException::class.java) { provider.getOrOpen(GameLanguage.Ukrainian) }
         } finally { ru.close();other.close();directory.deleteRecursively() }
     }

@@ -9,11 +9,11 @@ import java.time.LocalDate
 
 data class ImportLanguageProfile(val game: GameLanguageProfile, val snapshot: ModelSnapshot,
     val overrides: Path?, val countryAsOf: LocalDate,
-    val importPolicyVersion: String = IMPORT_POLICY_VERSION) {
+    val importPolicyVersion: String = if (game.rulesVersion == GameLanguageProfiles.ENGLISH_VERSION) EN_IMPORT_POLICY_VERSION else IMPORT_POLICY_VERSION) {
     init {
         require(snapshot.model.centers.any { it.language == game.language.code }) { "Missing language centers" }
-        // The existing policy is deliberately shared, not inferred from Russian letter rules.
-        require(importPolicyVersion == IMPORT_POLICY_VERSION) { "Unsupported name import policy" }
+        // EN has its own admission/identity policy; existing profiles retain their original policy.
+        require(importPolicyVersion == if (game.rulesVersion == GameLanguageProfiles.ENGLISH_VERSION) EN_IMPORT_POLICY_VERSION else IMPORT_POLICY_VERSION) { "Unsupported name import policy" }
     }
 }
 
@@ -49,30 +49,38 @@ class MultilanguageCatalogTool(private val profiles: GameLanguageRegistry = Game
             val routed = languages.associate { it.game.language.code to directory.resolve("source-${it.game.language.code}.tsv") }
             val writers = routed.mapValues { Files.newBufferedWriter(it.value) }
             val sourceLines = routed.mapValues { mutableListOf<Long>() }
+            val cityIds = hashSetOf<Long>()
+            readSource(cities) { _, f -> f.firstOrNull()?.toLongOrNull()?.let(cityIds::add) }
             val namesHash = try {
                 readSource(names) { line, fields ->
                     require(fields.size == 10) { "Invalid alternateNames structure at $line" }
-                    writers[fields[2]]?.let { writer ->
-                        writer.appendLine(fields.joinToString("\t")); sourceLines.getValue(fields[2]).add(line)
+                    for ((code, writer) in writers) if (fields[2] == code || code == "en" && fields[1].toLongOrNull() in cityIds) {
+                        writer.appendLine(fields.joinToString("\t")); sourceLines.getValue(code).add(line)
                     }
                 }
             } finally { writers.values.forEach { it.close() } }
             val reports = languages.associate { it.game.language.code to QualityReport("build", it.game.language.code) }
             val countryImports = languages.associate { it.game.language.code to CountryImport(countryInfo, it.countryAsOf, it.game.language.code) }
             try {
-            val imported = languages.associate { p -> p.game.language.code to Importer(reports.getValue(p.game.language.code), p.game)
-                .load(cities, routed.getValue(p.game.language.code), p.overrides, countryImports.getValue(p.game.language.code),names,sourceLines.getValue(p.game.language.code)) }
+            val imported = languages.associate { p ->
+                val code = p.game.language.code
+                val reportDir = Files.createDirectory(directory.resolve(code))
+                code to if (p.importPolicyVersion == EN_IMPORT_POLICY_VERSION) EnglishImporter(reports.getValue(code), p.game, p.countryAsOf, reportDir)
+                    .load(cities, routed.getValue(code), countryImports.getValue(code), names, sourceLines.getValue(code))
+                else Importer(reports.getValue(code), p.game)
+                    .load(cities, routed.getValue(code), p.overrides, countryImports.getValue(code),names,sourceLines.getValue(code))
+            }
             val union = imported.values.flatMap { it.cities }.associateBy { it.id }.values.sortedBy { it.id }
             val allNames = imported.values.flatMap { it.names }.sortedBy { it.id }
             require(allNames.map { it.id }.distinct().size == allNames.size) { "Duplicate cross-language nameId" }
-            val codes = union.map { it.country }.toSet()
-            val countries = countryImports.mapValues { it.value.finish(codes, namesHash) }
+            val countries = countryImports.mapValues { (code, collector) -> collector.finish(imported.getValue(code).cities.map { it.country }.toSet(), namesHash) }
             val descriptors = languages.associate { p ->
                 p.game.language to languageMetadata(p) + countries.getValue(p.game.language.code).metadata
             }
             val primary = descriptors.values.first()
             val metadata = CatalogLanguages.declare(primary + imported.values.first().hashes + mapOf(
                 "source_names_sha256" to namesHash, "schema_version" to "2", "catalog_version" to version,
+                "language.en.name_as_of" to languages.find { it.importPolicyVersion == EN_IMPORT_POLICY_VERSION }?.countryAsOf?.toString().orEmpty(),
                 "generator_version" to "catalog-tool-5", "source_snapshot_date" to "unknown",
                 "source_cities" to "geo-names/cities5000.txt | https://download.geonames.org/export/dump/cities5000.zip",
                 "source_names" to "geo-names/alternateNamesV2.txt | https://download.geonames.org/export/dump/alternateNamesV2.zip",
@@ -84,7 +92,7 @@ class MultilanguageCatalogTool(private val profiles: GameLanguageRegistry = Game
                     metadata, languages.associate { it.game.language.code to it.snapshot.model })
                 languages.forEach { p ->
                     val code = p.game.language.code
-                    val reportDir = Files.createDirectory(directory.resolve(code))
+                    val reportDir = directory.resolve(code)
                     countries.getValue(code).write(c, reportDir)
                     Files.write(reportDir.resolve("model.properties"), p.snapshot.modelBytes)
                     Files.write(reportDir.resolve("cultural-centers.tsv"), p.snapshot.centerBytes)

@@ -154,6 +154,8 @@ object CatalogDatabase {
         }
         val configs = if (descriptors.isEmpty()) mapOf("ru" to meta) else descriptors.associate { it.language.code to it.metadata }
         configs.forEach { (language, config) ->
+            if (languageProfiles.getValue(language).rulesVersion == GameLanguageProfiles.ENGLISH_VERSION)
+                require(config["import_policy_version"] == EN_IMPORT_POLICY_VERSION) { "Unsupported English import policy" }
             val snapshot = ModelSnapshot.fromBytes(config.getValue("model_config").toByteArray(Charsets.UTF_8),
                 config.getValue("centers_config").toByteArray(Charsets.UTF_8), config.getValue("algorithm_version"))
             require(digestHex(snapshot.modelBytes) == config["model_sha256"] && digestHex(snapshot.centerBytes) == config["centers_sha256"]) { "Configuration hash mismatch" }

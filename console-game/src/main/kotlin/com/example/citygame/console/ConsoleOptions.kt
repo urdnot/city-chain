@@ -7,7 +7,7 @@ import java.nio.file.Path
 
 const val DEFAULT_DATABASE = "app/src/main/assets/catalog/cities-ru.sqlite"
 const val USAGE = """Города — консольная игра
-Запуск из корня проекта: console-game.bat [--db <путь>] [--difficulty <уровень>] [--language ru]
+Запуск из корня проекта: console-game.bat [--db <путь>] [--difficulty <уровень>] [--language ru|en]
 Уровни: easy, medium, hard, expert (по умолчанию expert).
 База по умолчанию: app/src/main/assets/catalog/cities-ru.sqlite
 --help — справка. /exit или конец ввода — выход из игры.

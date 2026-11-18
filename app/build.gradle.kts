@@ -97,8 +97,8 @@ val verifyCatalogAsset by tasks.registering {
         val sha = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
         val languageDeclaration = when ((info["format_version"] as? Number)?.toInt()) {
             null -> !info.containsKey("format_version") && info["language"] == "ru"
-            2 -> (info["languages"] as? Map<*, *>)?.keys == setOf("ru") &&
-                (info["metadata"] as? Map<*, *>)?.let { it["format_version"] == "2" && it["languages"] == "ru" } == true
+            2 -> (info["languages"] as? Map<*, *>)?.keys == setOf("ru", "en") &&
+                (info["metadata"] as? Map<*, *>)?.let { it["format_version"] == "2" && it["languages"] == "ru,en" } == true
             else -> false
         }
         check(info["file"] == database.asFile.name && languageDeclaration &&

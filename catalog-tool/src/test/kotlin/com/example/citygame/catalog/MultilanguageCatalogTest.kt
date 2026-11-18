@@ -79,7 +79,7 @@ class MultilanguageCatalogTest {
         assertThrows(IllegalStateException::class.java) { tool.recalculate(db,listOf(changed),"mixed-failed",failed) { error("injected transaction failure") } }
         assertFalse(Files.exists(failed));assertEquals(before,fileHash(db))
         val unsupported=temp.root.toPath().resolve("unsupported")
-        assertThrows(UnsupportedGameLanguage::class.java) {
+        assertThrows(IllegalArgumentException::class.java) {
             MultilanguageCatalogTool().recalculate(db,listOf(changed),"unsupported",unsupported)
         }
         assertFalse(Files.exists(unsupported))

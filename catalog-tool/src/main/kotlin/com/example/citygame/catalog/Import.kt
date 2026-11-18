@@ -11,9 +11,11 @@ import java.security.DigestInputStream
 import java.security.MessageDigest
 import java.util.TreeMap
 
-data class SourceCity(val id: Long, val country: String, val featureCode: String, val latitude: Double, val longitude: Double, val population: Long)
+data class SourceCity(val id: Long, val country: String, val featureCode: String, val latitude: Double, val longitude: Double, val population: Long,
+    val sourceName: String = "", val asciiName: String = "", val sourceLine: Long = 0)
 data class ParsedName(val key: String, val first: String, val last: String, val start: Int, val end: Int)
-data class SourceName(val id: Long, val cityId: Long, val display: String, val parsed: ParsedName, val preferred: Boolean, val short: Boolean, val canonical: Boolean = false, val language: String = "ru")
+data class SourceName(val id: Long, val cityId: Long, val display: String, val parsed: ParsedName, val preferred: Boolean, val short: Boolean, val canonical: Boolean = false, val language: String = "ru",
+    val sourceId: Long = id, val sourceLanguage: String = language, val sourceLine: Long = 0, val sourceKind: String = "alternate")
 data class OverrideName(val cityId: Long, val display: String, val reason: String)
 data class ImportedCatalog(val cities: List<SourceCity>, val names: List<SourceName>, val hashes: Map<String, String>, val overridesBytes: ByteArray?)
 

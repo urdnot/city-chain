@@ -25,7 +25,9 @@ class GamePresentationRegistry(profiles: List<GamePresentationProfile>) {
 object GamePresentationProfiles {
     val russian = GamePresentationProfile(GameLanguage.Russian, R.string.language_russian,
         FontFamily(Font(R.font.russo_one_regular)))
-    val production = GamePresentationRegistry(listOf(russian))
+    val english = GamePresentationProfile(GameLanguage.English, R.string.language_english,
+        russian.fontFamily)
+    val production = GamePresentationRegistry(listOf(russian, english))
 }
 
 val LocalGamePresentation = staticCompositionLocalOf { GamePresentationProfiles.russian }
