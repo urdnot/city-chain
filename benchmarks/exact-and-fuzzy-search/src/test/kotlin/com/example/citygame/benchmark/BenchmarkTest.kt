@@ -83,10 +83,10 @@ class BenchmarkTest {
         val root = java.nio.file.Path.of(System.getProperty("cityGameRoot"))
         val path = Options.parse(emptyArray(), root).db
         val catalog = loadCatalog(path)
-        assertEquals("english-min15000-v1", catalog.version)
+        assertEquals("english-feature-codes-v1", catalog.version)
         assertEquals(33401, catalog.cities.size)
         assertEquals(34428, catalog.nameCount)
-        assertEquals("bdf6a3127c0aad00c1ce78bd8e774379fcaa23b9cae3d061d9032f457b3969b6", fileHash(path))
+        assertEquals("31542829191c5418c3432cbd2ffb9bb626244e50d755593100e25b077a157dab", fileHash(path))
     }
 
     @Test fun invalidSchemaAndMissingCanonicalFail() {

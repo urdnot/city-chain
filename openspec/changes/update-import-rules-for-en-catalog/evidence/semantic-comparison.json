@@ -1,0 +1,44 @@
+{
+  "bidirectional_full_value_differences": {
+    "RU city_names": 0,
+    "RU country_names": 0,
+    "RU city attributes": 0,
+    "RU descriptor/config/counts": 0,
+    "EN surviving complete names": 0,
+    "Union city attributes": 0,
+    "EN actual country target names": 0,
+    "EN capitals": 0,
+    "EN easy": 0
+  },
+  "scoped_counts_cities_names_aliases_countries_difficulty": {
+    "en": [
+      31717,
+      97444,
+      65727,
+      244,
+      315,
+      2435,
+      13593,
+      15374
+    ],
+    "ru": [
+      33401,
+      34428,
+      1027,
+      244,
+      375,
+      2674,
+      9956,
+      20396
+    ]
+  },
+  "union": 47424,
+  "removed_en_ids": 2494,
+  "removed_en_only": 1510,
+  "retained_in_ru": 984,
+  "source_config_hashes_match_baseline_and_local_files": true,
+  "baseline_sha256": "bdf6a3127c0aad00c1ce78bd8e774379fcaa23b9cae3d061d9032f457b3969b6",
+  "candidate_sha256": "31542829191c5418c3432cbd2ffb9bb626244e50d755593100e25b077a157dab",
+  "candidate_manifest_sha256": "d74b4a80201e8c5f9e164b1cb5b9a0011bfdbd59f66499df74a5489f44b77e85",
+  "checks": "ALL PASSED"
+}

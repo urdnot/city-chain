@@ -1,0 +1,47 @@
+geonameid	asciiname	reason
+353219	6th of October City	decimal_digit
+12076997	Jose C. Paz	roman_token:C
+2970479	Paris 15 Vaugirard	decimal_digit
+3015772	Paris 13 Gobelins	decimal_digit
+3029372	Paris 19 Buttes-Chaumont	decimal_digit
+3034610	Paris 17 Batignolles-Monceau	decimal_digit
+13607966	Circoiscrizione II	roman_token:II
+2986082	Paris 11 Popincourt	decimal_digit
+2983854	Paris 12 Reuilly	decimal_digit
+2989781	Paris 14 Observatoire	decimal_digit
+13607972	Circoiscrizione VIII	roman_token:VIII
+13607967	Circoiscrizione III	roman_token:III
+13607969	Circoiscrizione V	roman_token:V
+7284842	Budapest III. keruelet	roman_token:III
+1157290	Ban I Chang	roman_token:I
+7284830	Budapest XIII. keruelet	roman_token:XIII
+13607970	Circoiscrizione VI	roman_token:VI
+12432977	Riacho Fundo II	roman_token:II
+13607968	Circoiscrizione IV	roman_token:IV
+7284831	Budapest IV. keruelet	roman_token:IV
+7284836	Budapest XVIII. keruelet	roman_token:XVIII
+13607971	Circoiscrizione VII	roman_token:VII
+7284843	Budapest II. keruelet	roman_token:II
+2473626	Le Kram	roman_ordinal:Le
+13546318	Le Sud-Ouest	roman_ordinal:Le
+3020216	Paris 10 Entrepot	decimal_digit
+12432965	Sobradinho II	roman_token:II
+7284826	Budapest VIII. keruelet	roman_token:VIII
+7284832	Budapest XV. keruelet	roman_token:XV
+8656395	Cam Le	roman_ordinal:Le
+13607965	Circoiscrizione I	roman_token:I
+7284841	Budapest XVII. keruelet	roman_token:XVII
+8335333	Electronic City Phase I	roman_token:I
+7284839	Budapest XXI. keruelet	roman_token:XXI
+7284833	Budapest XVI. keruelet	roman_token:XVI
+2508002	Ain M'Lila	roman_token:M
+2357109	Nioko I	roman_token:I
+7284840	Budapest XX. keruelet	roman_token:XX
+7284835	Budapest XIX. keruelet	roman_token:XIX
+2989487	Paris 09 Opera	decimal_digit
+7284823	Budapest XII. keruelet	roman_token:XII
+2988623	Paris 05 Pantheon	decimal_digit
+3179337	Cava De Tirreni	roman_ordinal:De
+13526890	Downtown DC	roman_token:DC
+7284890	Marseille 10	decimal_digit
+7284838	Budapest XXII. keruelet	roman_token:XXII

@@ -23,7 +23,7 @@ class ReducedEnglishCatalogTest {
         val phases = JSONArray()
         val report = JSONObject().put("api", Build.VERSION.SDK_INT).put("device", Build.MODEL)
             .put("build", Build.FINGERPRINT).put("max_heap_bytes", heap.maxMemory()).put("phases", phases).put("complete", false)
-        val reportFile = File(context.getExternalFilesDir(null), "reduce-english-catalog-size/smoke.json").apply { parentFile!!.mkdirs() }
+        val reportFile = File(context.getExternalFilesDir(null), "update-import-rules-for-en-catalog/smoke.json").apply { parentFile!!.mkdirs() }
         fun save() = reportFile.writeText(report.toString(2))
         fun used() = heap.totalMemory() - heap.freeMemory()
         val provider = AndroidCatalogProvider(context)
@@ -40,25 +40,35 @@ class ReducedEnglishCatalogTest {
                 phase.put("open_ns", SystemClock.elapsedRealtimeNanos() - start).put("heap_open", used())
                     .put("preparation_ns", JSONObject(bundle.preparationTimingsNanos)).put("catalog_version", bundle.catalogVersion)
                     .put("catalog_sha256", bundle.catalogSha256).put("stage", "open"); save()
-                assertEquals("english-min15000-v1", bundle.catalogVersion)
+                assertEquals("english-feature-codes-v1", bundle.catalogVersion)
                 val key = if (language == GameLanguage.English) "london" else "москва"
                 assertTrue(bundle.playerLookup.findExact(key).isNotEmpty())
                 if (language == GameLanguage.English) {
                     // Adamstown (population 46) exercises overlapping capital/easy retention.
                     assertTrue(bundle.playerLookup.findExact("adamstown").any { it.name.cityId == "4030723" })
                     assertEquals(1, bundle.gameplayLookup.find("4030723")!!.difficulty)
-                    // Alliance (8522, difficulty 3) was in the baseline, with all its aliases removed.
+                    // Alliance still exercises population admission independently of the feature filter.
                     assertNull(bundle.playerLookup.findName("5693164", "Alliance"))
                     assertTrue(bundle.playerLookup.findExact("alliance").none { it.name.cityId == "5693164" })
                     assertNull(bundle.gameplayLookup.find("5693164"))
+                    // Puxi is PPLX: its EN view is excluded, while RU must retain the shared city.
+                    assertNull(bundle.playerLookup.findName("11072148", "Puxi"))
+                    assertTrue(bundle.playerLookup.findExact("puxi").none { it.name.cityId == "11072148" })
+                    assertNull(bundle.gameplayLookup.find("11072148"))
+                } else {
+                    assertTrue(bundle.playerLookup.findExact("пуси").any { it.name.cityId == "11072148" })
+                    assertNotNull(bundle.gameplayLookup.find("11072148"))
                 }
                 var candidates = 0; var capitals = 0; var easy = 0
                 bundle.aiStore.visitCandidates(AICandidateQuery(null, 4)) { candidate ->
                     candidates++
                     if (candidate.data.difficulty == 1) easy++
-                    if (language == GameLanguage.English) assertNotEquals("5693164", candidate.cityId)
+                    if (language == GameLanguage.English) {
+                        assertNotEquals("5693164", candidate.cityId)
+                        assertNotEquals("11072148", candidate.cityId)
+                    }
                 }
-                assertEquals(if (language == GameLanguage.English) 34211 else 33401, candidates)
+                assertEquals(if (language == GameLanguage.English) 31717 else 33401, candidates)
                 assertEquals(if (language == GameLanguage.English) 315 else 375, easy)
                 if (language == GameLanguage.English) bundle.read {
                     bundle.query("SELECT COUNT(*) FROM cities c WHERE c.featureCode='PPLC' AND EXISTS (SELECT 1 FROM city_names n WHERE n.cityId=c.id AND n.language='en')", emptyArray()).use {

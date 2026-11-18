@@ -90,7 +90,9 @@ class MultilanguageCatalogTool(private val profiles: GameLanguageRegistry = Game
                 "attribution" to "GeoNames | https://www.geonames.org/") +
                 if (languages.any { it.importPolicyVersion == EN_IMPORT_POLICY_VERSION }) mapOf(
                     "language.en.min_population" to languages.single { it.game.language.code == "en" }.minPopulation.toString(),
-                    "language.en.population_policy_version" to EN_POPULATION_POLICY_VERSION) else emptyMap(), descriptors)
+                    "language.en.population_policy_version" to EN_POPULATION_POLICY_VERSION,
+                    "language.en.feature_policy_version" to EN_FEATURE_POLICY_VERSION,
+                    "language.en.allowed_feature_codes" to EN_ALLOWED_FEATURE_CODES) else emptyMap(), descriptors)
             CatalogDatabase.connect(directory.resolve(CatalogTool.DB_NAME)).use { c ->
                 CatalogDatabase.create(c)
                 CatalogDatabase.write(c, ImportedCatalog(union, allNames, emptyMap(), null), languages.first().snapshot.model,

@@ -153,6 +153,14 @@ object CatalogDatabase {
             } }
         }
         val configs = if (descriptors.isEmpty()) mapOf("ru" to meta) else descriptors.associate { it.language.code to it.metadata }
+        val featurePolicy = meta["language.en.feature_policy_version"]
+        val allowedFeatures = meta["language.en.allowed_feature_codes"]
+        if (featurePolicy != null || allowedFeatures != null) {
+            require(featurePolicy == EN_FEATURE_POLICY_VERSION && allowedFeatures == EN_ALLOWED_FEATURE_CODES && "en" in configs) { "Unsupported or incomplete EN feature policy" }
+            val sqlCodes = EN_ALLOWED_FEATURE_CODES.split(',').joinToString(",") { "'$it'" }
+            require(count(connection, """SELECT COUNT(*) FROM city_names n JOIN cities c ON c.id=n.cityId
+                WHERE n.language='en' AND c.featureCode NOT IN ($sqlCodes)""") == 0L) { "EN city violates feature eligibility" }
+        }
         val populationPolicy = meta["language.en.population_policy_version"]
         val minimumPopulation = meta["language.en.min_population"]
         if (populationPolicy != null || minimumPopulation != null) {

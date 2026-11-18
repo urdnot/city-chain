@@ -367,9 +367,22 @@ is checked as a pair; absence of both retains legacy compatibility. Repack and s
 For filtered catalogs, changes to EN model/centers require a full source rebuild: recalculation cannot restore previously excluded easy cities.
 RU-only recalculation leaves EN unchanged. Changing the cutoff also requires a rebuild.
 
-`cities.source_below_min_population` counts all valid source cities below the cutoff; admitted_by_population/capital/easy
+`cities.source_below_min_population` counts feature-eligible source cities below the cutoff; admitted_by_population/capital/easy
 are independent, overlapping flags. `cities.admitted_unique` counts eligibility decisions once, before name validity.
 `cities.no_usable_en` counts admitted cities with no playable names; `cities.below_min_population` counts rejections.
 `retained-below-population.tsv` lists only actually retained cities with population/difficulty/keptByCapital/keptByEasy.
 `excluded-en-cities.tsv` lists every excluded city with the population decision or name failure.
 Raw EN presence/missing reports use the complete valid source inventory before the filter, not the retained subset.
+
+## English feature eligibility
+
+The first EN admission rule accepts only PPL,PPLA,PPLA2,PPLA3,PPLA4,PPLA5,PPLC,PPLCD.
+Other types are rejected before ranking, population admission and main/alias preparation, even if easy or populous.
+After structural source validation, keep the complete inventory for raw-en coverage; the new full exclusion reason
+is cities.unsupported_en_feature_code, with featureCode and an empty difficulty (not calculated).
+Feature-pass counters precede population/name counters. Russian admission and shared RU rows remain unchanged.
+PPLCD receives no new population or naming exemption. The name and population policy versions stay unchanged.
+Optional metadata language.en.feature_policy_version=allowed-feature-codes-v1 and language.en.allowed_feature_codes
+record the exact list. Validation scopes the constraint to EN names; absent optional keys retain legacy behavior.
+Repack/recalculate preserve input feature metadata, without stamping legacy releases with a new policy.
+Change the allowlist through a full source build. See codex-artifacts/en_import_rules.md §0.
