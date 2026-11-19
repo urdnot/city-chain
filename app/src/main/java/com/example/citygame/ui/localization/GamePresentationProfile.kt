@@ -27,7 +27,17 @@ object GamePresentationProfiles {
         FontFamily(Font(R.font.russo_one_regular)))
     val english = GamePresentationProfile(GameLanguage.English, R.string.language_english,
         russian.fontFamily)
-    val production = GamePresentationRegistry(listOf(russian, english))
+    val ukrainian = GamePresentationProfile(GameLanguage.Ukrainian, R.string.language_ukrainian,
+        russian.fontFamily)
+    val production = GamePresentationRegistry(listOf(russian, english, ukrainian))
+
+    fun qualifiedLanguages(descriptors: List<com.example.citygame.domain.catalog.CatalogLanguageDescriptor>): List<GameLanguage> {
+        val rules = com.example.citygame.domain.language.GameLanguageProfiles.production
+        return rules.languages.filter { language ->
+            language in production.languages && descriptors.any { descriptor -> descriptor.language == language &&
+                runCatching { rules.require(language, descriptor.rulesVersion, descriptor.normalizationVersion) }.isSuccess }
+        }
+    }
 }
 
 val LocalGamePresentation = staticCompositionLocalOf { GamePresentationProfiles.russian }

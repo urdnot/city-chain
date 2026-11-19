@@ -26,7 +26,8 @@ distributions {
     main {
         contents {
             into("bin") { from("cultural-centers.tsv", "model.properties", "name-overrides.tsv",
-                "cultural-centers-en.tsv", "model-en.properties", "language-profiles.properties") }
+                "cultural-centers-en.tsv", "model-en.properties", "cultural-centers-uk.tsv", "model-uk.properties",
+                "name-overrides-uk.tsv", "language-profiles.properties") }
         }
     }
 }

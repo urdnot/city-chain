@@ -52,7 +52,16 @@ class CountriesTest {
         assertThrows(java.nio.charset.MalformedInputException::class.java) { CountryImport(bad,COUNTRY_TEST_DATE) }
     }
     @Test fun enrichmentPreservesGameRowsAndRecalculationPreservesCountries() {
-        val tool=CatalogTool(); val input=Path.of("app/src/main/assets/catalog/cities-ru.sqlite")
+        val tool=CatalogTool()
+        // This legacy RU-only command must use a RU-only fixture, not the growing production package.
+        val cities=Files.writeString(path("baseline-cities.tsv"),listOf("RU","ZZ").mapIndexed { index,code ->
+            MutableList(19) { "" }.also { it[0]="${index+1}";it[4]="55";it[5]="37";it[7]="PPLC";it[8]=code;it[14]="6000" }.joinToString("\t")
+        }.joinToString("\n"))
+        val baselineNames=Files.writeString(path("baseline-names.tsv"),listOf("Москва","Вена").mapIndexed { index,text ->
+            listOf("${index+101}","${index+1}","ru",text,"","","","","","").joinToString("\t")
+        }.joinToString("\n"))
+        val input=tool.build(cities,baselineNames,Path.of("catalog-tool/cultural-centers.tsv"),Path.of("catalog-tool/model.properties"),
+            null,"countries-baseline",path("baseline"),countryFixture(temp.root.toPath()),COUNTRY_TEST_DATE)
         val hash=fileHash(input)
         val names=Files.writeString(path("names.tsv"),name(5,"Россия",preferred="1").joinToString("\t"))
         val db=tool.enrichCountries(input,countryFixture(temp.root.toPath()),names,COUNTRY_TEST_DATE,"countries-test",path("out"))

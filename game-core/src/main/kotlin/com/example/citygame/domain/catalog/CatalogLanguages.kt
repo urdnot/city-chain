@@ -30,6 +30,14 @@ object CatalogLanguages {
             val values = fields.associateWith { field ->
                 requireNotNull(metadata["language.$code.$field"]?.takeIf { it.isNotBlank() }) { "Missing language.$code.$field" }
             }
+            if (language == GameLanguage.Ukrainian) {
+                require(values["import_policy_version"] == "uk-ru-baseline-tsv-v1") { "Unsupported UK import policy" }
+                for (key in listOf("source_baseline_sha256","source_cities_sha256","source_names_sha256","source_translations_sha256","source_country_info_sha256")) {
+                    require(metadata["language.uk.$key"]?.matches(Regex("[0-9a-f]{64}")) == true) { "Missing UK provenance: $key" }
+                }
+                require(!metadata["language.uk.source_baseline_version"].isNullOrBlank() &&
+                    metadata["language.uk.review_status_policy"] == "informational-any-v1") { "Invalid UK baseline/status policy" }
+            }
             for (key in listOf("model_sha256", "centers_sha256"))
                 require(values.getValue(key).matches(Regex("[0-9a-f]{64}"))) { "Invalid $code config hash" }
             require(values["algorithm_version"] in setOf("fr-v3", "fr-v4-pplc-bonus")) { "Unsupported ranking version: $code" }

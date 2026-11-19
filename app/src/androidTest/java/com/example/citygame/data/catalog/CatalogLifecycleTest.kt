@@ -79,8 +79,8 @@ class CatalogLifecycleTest {
                 val context = InstrumentationRegistry.getInstrumentation().targetContext
                 val nextProvider = AndroidCatalogProvider(CatalogInstaller(dir, BundledCatalogSource(context)))
                 nextProvider.getOrOpen().use { newer ->
-                    assertEquals("ru-feature-manual-names-v1", newer.catalogVersion)
-                    assertEquals("6574c889f71a7cbbf4f400f5dcd68fa877670df70e461e99edf0c94e0965afad", newer.catalogSha256)
+                    assertEquals("ru-en-uk-stage21-v1", newer.catalogVersion)
+                    assertEquals("79d6ec492b777e854153bc4d4318fdb6e1d709d25abdfa71445c098c7a8fea71", newer.catalogSha256)
                     assertEquals(34831, newer.snapshot.cities.size)
                     assertNotEquals(old.databaseFile, newer.databaseFile)
                     assertEquals(oldHash, fileHash(old.databaseFile, null))

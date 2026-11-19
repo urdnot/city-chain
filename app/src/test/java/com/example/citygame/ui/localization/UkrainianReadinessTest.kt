@@ -1,0 +1,19 @@
+package com.example.citygame.ui.localization
+
+import com.example.citygame.domain.catalog.CatalogLanguageDescriptor
+import com.example.citygame.domain.language.GameLanguageProfiles
+import com.example.citygame.domain.model.GameLanguage
+import org.junit.Assert.*
+import org.junit.Test
+
+class UkrainianReadinessTest {
+    @Test fun onlyInstalledExactProfilesWithPresentationAreSelectable() {
+        val descriptors=listOf(GameLanguageProfiles.russian,GameLanguageProfiles.english,GameLanguageProfiles.ukrainian).map {
+            CatalogLanguageDescriptor(it.language,mapOf("letter_rules_version" to it.rulesVersion,"normalization_version" to it.normalizationVersion))
+        }
+        assertEquals(listOf(GameLanguage.Russian,GameLanguage.English,GameLanguage.Ukrainian),GamePresentationProfiles.qualifiedLanguages(descriptors))
+        assertEquals(listOf(GameLanguage.Russian,GameLanguage.English),GamePresentationProfiles.qualifiedLanguages(descriptors.dropLast(1)))
+        val incompatible=descriptors.last().copy(metadata=descriptors.last().metadata+("normalization_version" to "unknown"))
+        assertFalse(GameLanguage.Ukrainian in GamePresentationProfiles.qualifiedLanguages(descriptors.dropLast(1)+incompatible))
+    }
+}

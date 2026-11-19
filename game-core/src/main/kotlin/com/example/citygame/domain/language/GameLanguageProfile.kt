@@ -74,7 +74,11 @@ object GameLanguageProfiles {
         EnglishCityNameNormalizer(cleanupSeparators = false), EnglishCityLetterRules())
     fun isProductionEnglish(profile: GameLanguageProfile) = profile.language == GameLanguage.English &&
         profile.rulesVersion == profile.normalizationVersion && profile.rulesVersion in setOf(ENGLISH_VERSION, APOSTROPHE_ENGLISH_VERSION, LEGACY_ENGLISH_VERSION)
-    val production = GameLanguageRegistry(listOf(russian, english), listOf(legacyRussian, legacyEnglish, apostropheRussian, apostropheEnglish))
+    const val UKRAINIAN_RULES_VERSION = "ukrainian-stage21-v1"
+    const val UKRAINIAN_NORMALIZATION_VERSION = "ukrainian-separators-v1"
+    val ukrainian = GameLanguageProfile(GameLanguage.Ukrainian, UKRAINIAN_RULES_VERSION, UKRAINIAN_NORMALIZATION_VERSION,
+        UkrainianCityNameNormalizer(), UkrainianCityLetterRules())
+    val production = GameLanguageRegistry(listOf(russian, english, ukrainian), listOf(legacyRussian, legacyEnglish, apostropheRussian, apostropheEnglish))
 }
 
 internal fun isSupportedApostrophe(codePoint: Int) = codePoint == 0x0027 || codePoint == 0x2019 || codePoint == 0x02BC

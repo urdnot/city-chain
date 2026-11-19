@@ -49,7 +49,7 @@ class ReducedEnglishCatalogTest {
                     .put("storage_rules_version",bundle.snapshot.metadata.getValue("language.${language.code}.letter_rules_version"))
                 assertEquals(if (language == GameLanguage.English) GameLanguageProfiles.ENGLISH_VERSION else GameLanguageProfiles.RUSSIAN_VERSION,
                     bundle.snapshot.metadata.getValue("language.${language.code}.normalization_version"))
-                assertEquals("ru-feature-manual-names-v1", bundle.catalogVersion)
+                assertEquals("ru-en-uk-stage21-v1", bundle.catalogVersion)
                 val key = if (language == GameLanguage.English) "london" else "москва"
                 assertTrue(bundle.playerLookup.findExact(key).isNotEmpty())
                 if (language == GameLanguage.English) {

@@ -12,6 +12,22 @@ import java.io.IOException
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class MenuCoordinatorTest {
+    @Test fun ukrainianSelectionStartsImmediatelyBeforeSaveAndSurvivesWriteFailure() = runTest {
+        val f = Fixture(this, listOf(GameLanguage.Russian,GameLanguage.English,GameLanguage.Ukrainian))
+        val release=CompletableDeferred<Unit>()
+        try {
+            f.settings.writeLanguage = { release.await(); throw IOException("disk") }
+            f.tick(); val context=f.state.menuContext
+            f.coordinator.changeLanguage(1,context); f.coordinator.changeLanguage(1,context)
+            f.coordinator.start(context); f.tick()
+            assertEquals(GameLanguage.Ukrainian,f.state.displayedSettings!!.language)
+            f.worker.queue.removeFirst()(); f.tick()
+            assertEquals(GameLanguage.Ukrainian,f.opened.single().language)
+            release.complete(Unit); f.tick()
+            assertEquals(GameLanguage.Ukrainian,f.state.displayedSettings!!.language)
+            assertEquals(GameLanguage.Russian,f.settings.read().language)
+        } finally { release.complete(Unit); f.close() }
+    }
     private class Settings : LastGameSettingsRepository {
         val values = MutableStateFlow(Result.success(LastGameSettings()))
         override val settings = values.map { it.getOrThrow() }

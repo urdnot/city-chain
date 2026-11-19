@@ -23,17 +23,34 @@ class GameViewModelFactory(
     private val settings: LastGameSettingsRepository,
     private val scores: HighScoresRepository,
     private val runtime: () -> GameRuntimeFactory,
+    private val availableLanguages: List<com.example.citygame.domain.model.GameLanguage> =
+        com.example.citygame.domain.language.GameLanguageProfiles.production.languages,
 ) : ViewModelProvider.Factory {
     constructor(context: Context) : this(SettingsStorage.get(context.applicationContext),
-        HighScoresStorage.get(context.applicationContext), productionRuntime(context))
+        HighScoresStorage.get(context.applicationContext), productionRuntime(context), productionLanguages())
 
     override fun <T : ViewModel> create(modelClass: Class<T>): T {
         require(modelClass == GameViewModel::class.java)
         @Suppress("UNCHECKED_CAST")
         return GameViewModel(settings as? ImeLayoutCachePort ?: MemoryImeLayoutCache()) {
-            scope -> GameCoordinator(scope, settings, scores, runtime()) } as T
+            scope -> GameCoordinator(scope, settings, scores, runtime(), availableLanguages = availableLanguages) } as T
     }
 }
+
+// Build-time declarations come from the asset pair checked by verifyCatalogAsset.
+// Full runtime validation remains on the catalog worker; menu creation performs no catalog IO.
+private fun productionLanguages(): List<com.example.citygame.domain.model.GameLanguage> =
+    runCatching {
+        com.example.citygame.ui.localization.GamePresentationProfiles.qualifiedLanguages(
+            com.example.citygame.BuildConfig.CATALOG_GAME_PROFILES.split(',').map { declaration ->
+                val fields = declaration.split(':')
+                require(fields.size == 3)
+                com.example.citygame.domain.catalog.CatalogLanguageDescriptor(
+                    requireNotNull(com.example.citygame.domain.model.GameLanguage.fromCode(fields[0])),
+                    mapOf("letter_rules_version" to fields[1], "normalization_version" to fields[2]))
+            })
+    }.getOrDefault(emptyList()).takeIf { com.example.citygame.domain.model.GameLanguage.Russian in it }
+        ?: listOf(com.example.citygame.domain.model.GameLanguage.Russian)
 
 private fun productionRuntime(context: Context): () -> GameRuntimeFactory {
     val application = context.applicationContext

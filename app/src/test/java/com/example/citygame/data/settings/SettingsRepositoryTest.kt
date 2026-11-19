@@ -16,6 +16,13 @@ import java.io.IOException
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class SettingsRepositoryTest {
+    @Test fun ukrainianPersistsAcrossOwners() = runTest {
+        val path=file()
+        val first=Owner(path,testScheduler,languages=listOf(GameLanguage.Russian,GameLanguage.Ukrainian))
+        try { first.repository.setLanguage(GameLanguage.Ukrainian) } finally { first.close() }
+        val reopened=Owner(path,testScheduler,languages=listOf(GameLanguage.Russian,GameLanguage.Ukrainian))
+        try { assertEquals(GameLanguage.Ukrainian,reopened.repository.read().language) } finally { reopened.close() }
+    }
     @get:Rule val temp = TemporaryFolder()
     private fun file() = File(temp.newFolder(), "settings.preferences_pb")
 

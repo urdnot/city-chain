@@ -9,9 +9,9 @@ class GameLanguageProfilesTest {
         assertEquals(listOf("ru", "uk", "en", "es"), GameLanguage.entries.map { it.code })
         for (language in GameLanguage.entries) assertEquals(language, GameLanguage.fromCode(language.code))
         for (code in listOf(null, "", "Russian", "RU", "fr", "1")) assertNull(GameLanguage.fromCode(code))
-        assertEquals(listOf(GameLanguage.Russian, GameLanguage.English), GameLanguageProfiles.production.languages)
-        assertNull(GameLanguageProfiles.production.find(GameLanguage.Ukrainian))
-        assertThrows(UnsupportedGameLanguage::class.java) { GameLanguageProfiles.production.require(GameLanguage.Ukrainian) }
+        assertEquals(listOf(GameLanguage.Russian, GameLanguage.English, GameLanguage.Ukrainian), GameLanguageProfiles.production.languages)
+        assertSame(GameLanguageProfiles.ukrainian, GameLanguageProfiles.production.find(GameLanguage.Ukrainian))
+        assertThrows(UnsupportedGameLanguage::class.java) { GameLanguageProfiles.production.require(GameLanguage.Spanish) }
     }
 
     @Test fun versionsDuplicatesAndRegistryOrderAreExplicit() {

@@ -26,6 +26,13 @@ android {
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        val catalogInfo = groovy.json.JsonSlurper().parseText(providers.fileContents(
+            layout.projectDirectory.file("src/main/assets/catalog/catalog-manifest.json")).asText.get()) as Map<*, *>
+        val catalogMetadata = catalogInfo["metadata"] as Map<*, *>
+        val profileDeclarations = (catalogMetadata["languages"] as String).split(',').joinToString(",") { code ->
+            "$code:${catalogMetadata["language.$code.letter_rules_version"]}:${catalogMetadata["language.$code.normalization_version"]}"
+        }
+        buildConfigField("String", "CATALOG_GAME_PROFILES", groovy.json.JsonOutput.toJson(profileDeclarations))
     }
 
     buildTypes {
@@ -54,6 +61,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
 
@@ -97,8 +105,8 @@ val verifyCatalogAsset by tasks.registering {
         val sha = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
         val languageDeclaration = when ((info["format_version"] as? Number)?.toInt()) {
             null -> !info.containsKey("format_version") && info["language"] == "ru"
-            2 -> (info["languages"] as? Map<*, *>)?.keys == setOf("ru", "en") &&
-                (info["metadata"] as? Map<*, *>)?.let { it["format_version"] == "2" && it["languages"] == "ru,en" } == true
+            2 -> (info["languages"] as? Map<*, *>)?.keys == setOf("ru", "en", "uk") &&
+                (info["metadata"] as? Map<*, *>)?.let { it["format_version"] == "2" && it["languages"] == "ru,en,uk" } == true
             else -> false
         }
         check(info["file"] == database.asFile.name && languageDeclaration &&

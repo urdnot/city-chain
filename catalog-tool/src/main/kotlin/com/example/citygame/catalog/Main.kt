@@ -8,6 +8,7 @@ import com.example.citygame.domain.model.GameLanguage
 import kotlin.system.exitProcess
 
 private const val HELP = """catalog-tool (JVM, local GeoNames TSV)
+add-ukrainian --input <baseline> --cities <tsv> --alternate-names <tsv> --country-info <tsv> --translations <tsv> --model <properties> --centers <tsv> [--name-overrides <tsv>] --catalog-version <id> --output-dir <new-dir>
 build --cities <tsv> --alternate-names <tsv> --country-info <tsv> --country-names-as-of <YYYY-MM-DD> --centers <tsv> --model <properties> [--name-overrides <tsv>] --catalog-version <id> --output-dir <new-dir>
 enrich-countries --input <sqlite> --country-info <tsv> --alternate-names <tsv> --country-names-as-of <YYYY-MM-DD> --catalog-version <id> --output-dir <new-dir>
 recalculate --input <sqlite> --centers <tsv> --model <properties> --catalog-version <new-id> --output-dir <new-dir>
@@ -25,6 +26,7 @@ fun runCli(args: Array<String>, out: PrintStream = System.out, err: PrintStream 
         require(args.isNotEmpty()) { "Command required. Use --help" }
         val command = args[0]
         val required = when (command) {
+            "add-ukrainian" -> setOf("input","cities","alternate-names","country-info","translations","model","centers","catalog-version","output-dir")
             "build" -> setOf("cities", "alternate-names", "centers", "model", "catalog-version", "output-dir", "country-info", "country-names-as-of")
             "enrich-countries" -> setOf("input","country-info","alternate-names","country-names-as-of","catalog-version","output-dir")
             "recalculate" -> setOf("input", "centers", "model", "catalog-version", "output-dir")
@@ -43,7 +45,7 @@ fun runCli(args: Array<String>, out: PrintStream = System.out, err: PrintStream 
         args.drop(1).chunked(2).forEach { pair ->
             require(pair[0].startsWith("--") && !pair[1].startsWith("--")) { "Invalid option/value" }
             val key = pair[0].removePrefix("--")
-            require(key !in options && (key in required || command == "build" && key == "name-overrides" ||
+            require(key !in options && (key in required || command in setOf("build","add-ukrainian") && key == "name-overrides" ||
                 command in setOf("build","recalculate") && key in setOf("languages","profile-config"))) { "Unknown/duplicate option: $key" }
             options[key] = pair[1]
         }
@@ -77,6 +79,9 @@ fun runCli(args: Array<String>, out: PrintStream = System.out, err: PrintStream 
             }
         }
         val result = when (command) {
+            "add-ukrainian" -> UkrainianCatalogTool().add(path("input"),path("cities"),path("alternate-names"),path("country-info"),path("translations"),
+                ModelSnapshot.load(path("model"),path("centers")),options.getValue("catalog-version"),path("output-dir"),
+                overrides=options["name-overrides"]?.let(Path::of)).toString()
             "replace-russian" -> MultilanguageCatalogTool().replaceRussian(path("input"),path("russian-input"),options.getValue("catalog-version"),path("output-dir")).toString()
             "replace-english" -> MultilanguageCatalogTool().replaceEnglish(path("input"),path("english-input"),options.getValue("catalog-version"),path("output-dir")).toString()
             "repack" -> MultilanguageCatalogTool().repack(path("input"),options.getValue("catalog-version"),path("output-dir")).toString()

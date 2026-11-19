@@ -7,6 +7,15 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class HistoryCountryTest {
+    @Test fun ukrainianUsesEnglishEvenWhenCityHasNoEnglishName() {
+        fun played(country: Map<String,String>, code: String? = "UA") = Move(Player.Human,
+            City("uk-only", mapOf(GameLanguage.Ukrainian to CityNames("Київ")), countryCode=code, countryNames=country),
+            GameLanguage.Ukrainian, 'в', LetterRange(3,4)).toPlayedCity()
+        assertEquals("Україна",played(mapOf("uk" to "Україна","en" to "Ukraine")).countryName)
+        assertEquals("Ukraine",played(mapOf("en" to "Ukraine")).countryName)
+        assertEquals("UA",played(emptyMap()).countryName)
+        assertEquals("—",played(emptyMap(),null).countryName)
+    }
     private fun move(id: String = "one", code: String? = "AT", translations: Map<String, String> = emptyMap()) =
         Move(Player.Human, City(id, mapOf(GameLanguage.Russian to CityNames("Вена", listOf("Виенна"))),
             countryCode = code, countryNames = translations), GameLanguage.Russian, 'а', LetterRange(5, 6), playedName = "Виенна")

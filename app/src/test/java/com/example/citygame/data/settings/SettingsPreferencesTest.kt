@@ -14,7 +14,7 @@ class SettingsPreferencesTest {
                 SettingsPreferences.difficulty to "hard", SettingsPreferences.imeHeight to 500,
                 SettingsPreferences.baseHeight to 1000)
             val before = prefs.asMap().toMap()
-            assertEquals(if (language in listOf(GameLanguage.Russian, GameLanguage.English)) language else GameLanguage.Russian,
+            assertEquals(if (language in com.example.citygame.domain.language.GameLanguageProfiles.production.languages) language else GameLanguage.Russian,
                 SettingsPreferences.decode(prefs).language)
             assertEquals(language, SettingsPreferences.decode(prefs, GameLanguage.entries).language)
             assertEquals(Difficulty.Hard, SettingsPreferences.decode(prefs).difficulty)
@@ -49,7 +49,7 @@ class SettingsPreferencesTest {
             assertEquals(code, preferences[SettingsPreferences.difficulty])
         }
         for (preferences in listOf(
-            preferencesOf(SettingsPreferences.difficulty to "expert", SettingsPreferences.language to "uk"),
+            preferencesOf(SettingsPreferences.difficulty to "expert", SettingsPreferences.language to "es"),
             preferencesOf(SettingsPreferences.difficulty to "expert", intPreferencesKey("language") to 5),
         )) assertEquals(LastGameSettings(Difficulty.Expert), SettingsPreferences.decode(preferences))
         val extra = stringPreferencesKey("future")

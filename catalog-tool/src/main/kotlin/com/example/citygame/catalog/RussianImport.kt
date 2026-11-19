@@ -14,6 +14,7 @@ internal const val MANUAL_ID_BASE = 3_000_000_000_000L
 internal fun currentRussian(profile: GameLanguageProfile) = profile.language == GameLanguage.Russian &&
     profile.rulesVersion == GameLanguageProfiles.RUSSIAN_VERSION && profile.normalizationVersion == GameLanguageProfiles.RUSSIAN_VERSION
 internal fun importPolicy(profile: GameLanguageProfile) = when {
+    profile == GameLanguageProfiles.ukrainian -> UK_IMPORT_POLICY_VERSION
     GameLanguageProfiles.isProductionEnglish(profile) -> EN_IMPORT_POLICY_VERSION
     currentRussian(profile) -> RU_IMPORT_POLICY_VERSION
     else -> IMPORT_POLICY_VERSION

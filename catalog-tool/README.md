@@ -1,5 +1,25 @@
 # Каталог городов — этап 3
 
+## Украинский язык — этап 21
+
+Из корня проекта после `:catalog-tool:installDist` (PowerShell, JAVA_HOME указывает на JDK):
+
+```powershell
+& .\catalog-tool\build\install\catalog-tool\bin\catalog-tool.bat add-ukrainian --input app/src/main/assets/catalog/cities-ru.sqlite --cities geo-names/cities5000.txt --alternate-names geo-names/alternateNamesV2.txt --country-info geo-names/countryInfo.txt --translations codex-artifacts/uk-catalog-correction-missed-populated-cities.tsv --model catalog-tool/model-uk.properties --centers catalog-tool/cultural-centers-uk.tsv --catalog-version ru-en-uk-stage21-v1 --output-dir build/catalog-stage21
+```
+
+`add-ukrainian` требует baseline с RU и без UK. После подключения UK исходный baseline для воспроизведения нужно брать из сохранённой предыдущей версии, а выходной каталог всегда должен быть новым. Все RU/EN-строки и scoped metadata сравниваются до публикации. GeoNames uk имеют приоритет; иначе используется TSV независимо от review_status. Источники, модель и центр Киев фиксируются хешами. Отчёты `uk-name-decisions.tsv`, `uk-city-coverage.tsv`, `uk-import-summary.json`, `country-name*.tsv` находятся рядом с SQLite.
+
+Повторный расчёт только UK, без изменения RU/EN:
+
+```powershell
+& .\catalog-tool\build\install\catalog-tool\bin\catalog-tool.bat recalculate --input app/src/main/assets/catalog/cities-ru.sqlite --languages uk --profile-config catalog-tool/language-profiles.properties --catalog-version uk-rerank-v2 --output-dir build/uk-rerank-v2
+```
+
+UK-имена стран импортируются отдельно; при отсутствии украинского названия история использует английское, затем countryCode. Английский fallback не записывается как украинский перевод. Подключать DB, manifest и build qualification вместе; откат выполняется той же парой и списком готовых языков, без сброса рекордов и настроек.
+
+Для явной редакторской коррекции GeoNames UK предусмотрен пустой `catalog-tool/name-overrides-uk.tsv` (alternateNameId, cityId, displayName, reason) и необязательный `--name-overrides <файл>`. Без этой опции corrections не применяются, metadata содержит `source_overrides_sha256=none`. Неизвестные ссылки прерывают сборку; исправленное имя проходит те же флаги/даты/UK-проверки. Переводы TSV редактируются в собственном источнике.
+
 ## Основа нескольких языков — этап20
 
 DDL остаётся schema2; новая поставка использует manifest format2 и `language.<code>.*` metadata. Реальный production-профиль пока только ru. Полный контракт, legacy-совместимость, структура отчётов и атомарность описаны в [catalog-format.md](../codex-artifacts/stage_20/catalog-format.md).
