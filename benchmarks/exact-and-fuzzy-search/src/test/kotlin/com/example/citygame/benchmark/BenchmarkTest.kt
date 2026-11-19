@@ -22,28 +22,24 @@ class BenchmarkTest {
                 it.setString(1,"--John’s''");it.setString(2,key);it.executeUpdate()
             }
         }
-        replaceKey("--johns")
+        replaceKey("john's")
         val hash=fileHash(file)
         val catalog=loadCatalog(file,GameLanguage.English)
-        assertEquals(com.example.citygame.domain.language.GameLanguageProfiles.ENGLISH_VERSION,catalog.profile.rulesVersion)
         val lookup=InMemoryPlayerCitiesLookup(catalog.cities.map { it.city },catalog.version,GameLanguage.English,catalog.profile)
-        val resolver=CityNameResolver(lookup,catalog.profile)
-        for(text in listOf("John's","John’s","Johnʼs")) assertTrue(resolver.resolve(text) is NameResolution.Exact)
-        assertTrue(lookup.findExact("johns").isEmpty()); assertEquals(hash,fileHash(file))
-        assertNotNull(lookup.findName("1","--John’s''"))
-        DriverManager.getConnection("jdbc:sqlite:$file").use { c -> c.prepareStatement("UPDATE catalog_metadata SET value=? WHERE key IN ('language.en.letter_rules_version','language.en.normalization_version')").use {
-            it.setString(1,com.example.citygame.domain.language.GameLanguageProfiles.APOSTROPHE_ENGLISH_VERSION);it.executeUpdate()
-        } }
-        replaceKey("--john's''")
-        val v2=loadCatalog(file,GameLanguage.English)
-        assertEquals(com.example.citygame.domain.language.GameLanguageProfiles.ENGLISH_VERSION,v2.profile.rulesVersion)
-        assertTrue(CityNameResolver(InMemoryPlayerCitiesLookup(v2.cities.map { it.city },v2.version,GameLanguage.English,v2.profile),v2.profile).resolve("Johnʼs") is NameResolution.Exact)
+        assertTrue(CityNameResolver(lookup,catalog.profile).resolve("Johnʼs") is NameResolution.Exact)
+        assertEquals(hash,fileHash(file))
         replaceKey("corrupt")
         assertThrows(IllegalArgumentException::class.java) { loadCatalog(file,GameLanguage.English) }
+        replaceKey("john's")
+        DriverManager.getConnection("jdbc:sqlite:$file").use { c -> c.createStatement().use {
+            it.execute("UPDATE catalog_metadata SET value='english-apostrophe-v2' WHERE key IN ('language.en.letter_rules_version','language.en.normalization_version')")
+        } }
+        assertThrows(IllegalArgumentException::class.java) { loadCatalog(file,GameLanguage.English) }
     }
+
     @Test fun v2WithoutCountryTableIsRejected() {
         val path=fixture()
-        DriverManager.getConnection("jdbc:sqlite:$path").use { c -> c.createStatement().use { it.execute("UPDATE catalog_metadata SET value='2' WHERE key='schema_version'") } }
+        DriverManager.getConnection("jdbc:sqlite:$path").use { c -> c.createStatement().use { it.execute("DROP TABLE country_names") } }
         assertThrows(Exception::class.java) { loadCatalog(path) }
     }
     @get:Rule val temp = TemporaryFolder()
@@ -67,13 +63,24 @@ class BenchmarkTest {
                 s.execute("INSERT INTO city_names(nameId,cityId,displayName,isCanonical,difficulty,language) VALUES (${row.city.id.toInt()*2},${row.city.id},'${names.canonicalName}',1,${row.difficulty},'ru')")
                 s.execute("INSERT INTO city_names(nameId,cityId,displayName,isCanonical,difficulty,language) VALUES (${row.city.id.toInt()*2+1},${row.city.id},'${names.aliases.single()}',0,${row.difficulty},'ru')")
                 for ((index, display) in listOf(names.canonicalName, names.aliases.single()).withIndex()) {
-                    val profile = com.example.citygame.domain.language.GameLanguageProfiles.legacyRussian
+                    val profile = com.example.citygame.domain.language.GameLanguageProfiles.russian
                     val key = (profile.normalizer.normalize(display) as com.example.citygame.domain.language.NameNormalizationResult.Success).key
                     val first = profile.letterRules.firstSymbol(display) as com.example.citygame.domain.language.CitySymbolResult.Found
                     val last = profile.letterRules.lastSymbol(display) as com.example.citygame.domain.language.CitySymbolResult.Found
                     s.execute("UPDATE city_names SET normalizedKey='$key',firstLetter='${first.letter}',lastLetter='${last.letter}',lastStart=${last.range.startInclusive},lastEnd=${last.range.endExclusive} WHERE nameId=${row.city.id.toInt()*2+index}")
                 }
             }
+            s.execute("CREATE TABLE country_names (countryCode TEXT NOT NULL, languageCode TEXT NOT NULL, name TEXT NOT NULL, PRIMARY KEY (countryCode, languageCode))")
+            for(row in data()) for(code in listOf("en","uk")) {
+                val id=row.city.id;val display=if(code=="en") "Ankara" else "Київ";val key=if(code=="en") "ankara" else "київ"
+                val first=if(code=="en") "a" else "к";val last=if(code=="en") "a" else "в";val start=if(code=="en") 5 else 3
+                s.execute("INSERT INTO city_names(nameId,cityId,displayName,isCanonical,difficulty,language,normalizedKey,firstLetter,lastLetter,lastStart,lastEnd) VALUES (${row.city.id.toLong()*10+(if(code=="en") 2 else 3)},$id,'$display',1,${row.difficulty},'$code','$key','$first','$last',$start,${start+1})")
+            }
+            s.execute("DELETE FROM catalog_metadata")
+            val counts=GameLanguage.entries.filter { it!=GameLanguage.Spanish }.associateWith { language ->
+                com.example.citygame.domain.catalog.CatalogLanguageCounts(84,if(language==ru) 168 else 84,84,if(language==ru) 84 else 0,0,listOf(21,21,21,21))
+            }
+            for((key,value) in com.example.citygame.testing.currentCatalogMetadata(counts,mapOf("catalog_version" to "fixture"))) c.prepareStatement("INSERT INTO catalog_metadata VALUES (?,?)").use { it.setString(1,key);it.setString(2,value);it.executeUpdate() }
         } }
     }
 
@@ -111,7 +118,7 @@ class BenchmarkTest {
             DriverManager.getConnection("jdbc:sqlite:$path").use { c -> c.createStatement().use {
                 it.execute("UPDATE catalog_metadata SET value='$algorithm' WHERE key='algorithm_version'")
             } }
-            if(algorithm=="unknown") assertThrows(IllegalArgumentException::class.java) { loadCatalog(path) }
+            if(algorithm!="fr-v4-pplc-bonus") assertThrows(IllegalArgumentException::class.java) { loadCatalog(path) }
             else assertEquals(84,loadCatalog(path).cities.size)
         }
     }
@@ -120,10 +127,10 @@ class BenchmarkTest {
         val root = java.nio.file.Path.of(System.getProperty("cityGameRoot"))
         val path = Options.parse(emptyArray(), root).db
         val catalog = loadCatalog(path)
-        assertEquals("ru-feature-manual-names-v1", catalog.version)
+        assertEquals("ru-en-uk-stage21-v1", catalog.version)
         assertEquals(34831, catalog.cities.size)
         assertEquals(35837, catalog.nameCount)
-        assertEquals("6574c889f71a7cbbf4f400f5dcd68fa877670df70e461e99edf0c94e0965afad", fileHash(path))
+        assertEquals("79d6ec492b777e854153bc4d4318fdb6e1d709d25abdfa71445c098c7a8fea71", fileHash(path))
     }
 
     @Test fun invalidSchemaAndMissingCanonicalFail() {

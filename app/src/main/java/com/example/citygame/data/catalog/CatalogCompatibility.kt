@@ -58,15 +58,15 @@ internal data class CatalogManifest(
     val canonical: Int = cities,
 ) {
     val descriptors get() = CatalogLanguages.read(metadata)
-    val format2 get() = metadata["format_version"] == "2"
     init {
         require(sha256.matches(Regex("[0-9a-f]{64}")))
         require(sizeBytes > 0 && cities > 0 && names == canonical + aliases && aliases >= 0)
         require(difficultyCounts.size == 4 && difficultyCounts.all { it >= 0 } && difficultyCounts.sum() == canonical)
         require(countryCodes >= 0 && countryNames >= 0)
-        if (format2) validateCatalogCounts(cities.toLong(),names.toLong(),canonical.toLong(),aliases.toLong(),countryNames.toLong(),
-            descriptors.map { CatalogLanguages.counts(metadata,it.language) })
-        else require(canonical == cities && countryNames <= countryCodes)
+        val currentDescriptors = descriptors
+        require(currentDescriptors.map { it.language }.toSet() == PublishedCatalog.languages) { "Published catalog requires RU/EN/UK" }
+        validateCatalogCounts(cities.toLong(),names.toLong(),canonical.toLong(),aliases.toLong(),countryNames.toLong(),
+            currentDescriptors.map { CatalogLanguages.counts(metadata,it.language) })
     }
 
     fun checkFile(file: File, signal: CancellationSignal?) {
@@ -83,14 +83,13 @@ internal data class CatalogManifest(
 
         internal fun parse(json: JSONObject): CatalogManifest {
             require(json.getString("file") == "cities-ru.sqlite")
-            val format2 = json.has("format_version")
-            if (format2) require(json.getInt("format_version") == 2) else require(json.getString("language") == "ru")
+            require(json.getInt("format_version") == 2)
             val metadata = json.getJSONObject("metadata")
             val counts = json.getJSONObject("counts")
             val values = Collections.unmodifiableMap(metadata.keys().asSequence().associateWith { metadata.getString(it) })
-            require((values["format_version"] == "2") == format2)
+            require(values["format_version"] == "2")
             val descriptors = CatalogLanguages.read(values)
-            if (format2) {
+            run {
                 val languages = json.getJSONObject("languages")
                 require(languages.keys().asSequence().toSet() == descriptors.map { it.language.code }.toSet())
                 for (descriptor in descriptors) {
@@ -137,7 +136,8 @@ internal object CatalogCompatibility {
     fun query(db: SQLiteDatabase, sql: String, signal: CancellationSignal?, args: Array<String> = emptyArray()): Cursor =
         cancelling(signal) { db.rawQuery(sql, args, signal) }
 
-    fun validate(db: SQLiteDatabase, manifest: CatalogManifest, signal: CancellationSignal?) {
+    fun validate(db: SQLiteDatabase, manifest: CatalogManifest, signal: CancellationSignal?,
+        profiles: com.example.citygame.domain.language.GameLanguageRegistry = com.example.citygame.domain.language.GameLanguageProfiles.production) {
         checkWorker()
         check(db.isReadOnly) { "Catalog must be read-only" }
         cancelling(signal) {
@@ -150,10 +150,8 @@ internal object CatalogCompatibility {
                 buildMap { while (rows.moveToNext()) { checkCancellation(signal); put(rows.getString(0), rows.getString(1)) } }
             }
             require(metadata == manifest.metadata) { "Catalog metadata differs from manifest" }
-            val descriptors = CatalogLanguages.read(metadata)
-            require(metadata["algorithm_version"] in setOf("fr-v3", "fr-v4-pplc-bonus")) { "Unsupported global ranking version" }
+            val descriptors = PublishedCatalog.read(metadata, profiles)
             descriptors.forEach { descriptor ->
-                require(descriptor.metadata["algorithm_version"] in setOf("fr-v3", "fr-v4-pplc-bonus"))
                 for (name in listOf("model", "centers")) require(digest(descriptor.metadata.getValue("${name}_config")) == descriptor.metadata["${name}_sha256"])
             }
             val required = listOf("catalog_version", "generator_version", "license", "attribution", "source_snapshot_date",
@@ -194,7 +192,7 @@ internal object CatalogCompatibility {
             zero("""SELECT COUNT(*) FROM (SELECT cityId,language FROM city_names GROUP BY cityId,language
                 HAVING SUM(isCanonical)!=1 OR MIN(difficulty)!=MAX(difficulty) OR MIN(familiarityRank)!=MAX(familiarityRank))""")
             zero("""SELECT COUNT(*) FROM (SELECT cityId,language,normalizedKey FROM city_names GROUP BY cityId,language,normalizedKey HAVING COUNT(*)>1)""")
-            if (manifest.format2) for (descriptor in descriptors) {
+            for (descriptor in descriptors) {
                 val code = descriptor.language.code
                 val expected = CatalogLanguages.counts(metadata,descriptor.language)
                 fun count(where: String) = scalar("SELECT COUNT(*) FROM city_names WHERE language='$code' $where").toLong()

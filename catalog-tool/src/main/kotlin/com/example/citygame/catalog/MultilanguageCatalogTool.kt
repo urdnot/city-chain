@@ -1,5 +1,8 @@
 package com.example.citygame.catalog
 
+import com.example.citygame.catalog.compat.OfflineLanguageProfiles
+import com.example.citygame.catalog.compat.OfflineCatalogLanguages
+
 import com.example.citygame.domain.catalog.CatalogLanguages
 import com.example.citygame.domain.language.*
 import java.nio.file.Files
@@ -20,7 +23,7 @@ data class ImportLanguageProfile(val game: GameLanguageProfile, val snapshot: Mo
     }
 }
 
-class MultilanguageCatalogTool(private val profiles: GameLanguageRegistry = GameLanguageProfiles.production) {
+class MultilanguageCatalogTool(private val profiles: GameLanguageRegistry = OfflineLanguageProfiles.registry) {
     /** Rebuild the RU view while retaining every EN value and its provenance. */
     fun replaceRussian(input: Path, russianInput: Path, version: String, output: Path): Path {
         val source=input.toRealPath();val russian=russianInput.toRealPath()
@@ -28,8 +31,8 @@ class MultilanguageCatalogTool(private val profiles: GameLanguageRegistry = Game
         val previous=CatalogDatabase.connect(source,true).use { CatalogDatabase.validate(it,profiles) }
         val replacement=CatalogDatabase.connect(russian,true).use { CatalogDatabase.validate(it,profiles) }
         require(previous["format_version"]=="2" && replacement["format_version"]=="2")
-        val old=CatalogLanguages.read(previous).associateBy { it.language.code }
-        val fresh=CatalogLanguages.read(replacement)
+        val old=OfflineCatalogLanguages.read(previous).associateBy { it.language.code }
+        val fresh=OfflineCatalogLanguages.read(replacement)
         require(old.keys==setOf("ru","en") && fresh.size==1 && fresh.single().language.code=="ru")
         val descriptor=fresh.single()
         require(descriptor.rulesVersion==GameLanguageProfiles.RUSSIAN_VERSION && descriptor.normalizationVersion==GameLanguageProfiles.RUSSIAN_VERSION &&
@@ -82,8 +85,8 @@ class MultilanguageCatalogTool(private val profiles: GameLanguageRegistry = Game
         val previous = CatalogDatabase.connect(source, true).use { CatalogDatabase.validate(it, profiles) }
         val replacement = CatalogDatabase.connect(english, true).use { CatalogDatabase.validate(it, profiles) }
         require(previous["format_version"] == "2" && replacement["format_version"] == "2")
-        val oldLanguages = CatalogLanguages.read(previous).associateBy { it.language.code }
-        val newLanguages = CatalogLanguages.read(replacement)
+        val oldLanguages = OfflineCatalogLanguages.read(previous).associateBy { it.language.code }
+        val newLanguages = OfflineCatalogLanguages.read(replacement)
         require(oldLanguages.keys == setOf("ru", "en") && newLanguages.size == 1 && newLanguages.single().language.code == "en")
         val descriptor = newLanguages.single()
         require(descriptor.rulesVersion == GameLanguageProfiles.ENGLISH_VERSION && descriptor.normalizationVersion == GameLanguageProfiles.ENGLISH_VERSION)
@@ -144,7 +147,7 @@ class MultilanguageCatalogTool(private val profiles: GameLanguageRegistry = Game
         val source = input.toRealPath(); val hash = fileHash(source)
         return CatalogDatabase.connect(source,true).use { original ->
             val previous = CatalogDatabase.validate(original,profiles)
-            val languages = CatalogLanguages.read(previous).associate { it.language to it.metadata }
+            val languages = OfflineCatalogLanguages.read(previous).associate { it.language to it.metadata }
             require(version != previous["catalog_version"])
             publish(output,version) { directory ->
                 val target = directory.resolve(CatalogTool.DB_NAME)
@@ -250,7 +253,7 @@ class MultilanguageCatalogTool(private val profiles: GameLanguageRegistry = Game
         val source = input.toRealPath(); val before = fileHash(source)
         return CatalogDatabase.connect(source, true).use { original ->
             val previous = CatalogDatabase.validate(original, profiles)
-            val existing = CatalogLanguages.read(previous).associateBy { it.language }
+            val existing = OfflineCatalogLanguages.read(previous).associateBy { it.language }
             require(languages.all { it.game.language in existing }) { "Recalculation language missing from catalog" }
             if ((previous["language.en.min_population"]?.toLong() ?: 0L) > 0L) languages.filter { it.game.language.code == "en" }.forEach { p ->
                 val old = existing.getValue(p.game.language).metadata

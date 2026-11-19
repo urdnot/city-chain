@@ -8,7 +8,7 @@ private data class EnglishSegment(val value: Char, val range: LetterRange)
 private data class EnglishParse(val segments: List<EnglishSegment>, val issue: NameIssue? = null)
 
 /** Each expanded letter retains the range of its actual display glyph, including NFD marks. */
-private fun parseEnglish(source: String, preserveApostrophes: Boolean): EnglishParse {
+private fun parseEnglish(source: String): EnglishParse {
     val segments = mutableListOf<EnglishSegment>()
     var offset = 0
     fun invalid(end: Int) = EnglishParse(emptyList(), NameIssue.UnsupportedCharacter(LetterRange(offset, end)))
@@ -17,7 +17,7 @@ private fun parseEnglish(source: String, preserveApostrophes: Boolean): EnglishP
         var end = offset + Character.charCount(cp)
         val type = Character.getType(cp)
         when {
-            preserveApostrophes && isSupportedApostrophe(cp) -> segments.add(EnglishSegment('\'', LetterRange(offset, end)))
+            isSupportedApostrophe(cp) -> segments.add(EnglishSegment('\'', LetterRange(offset, end)))
             Character.isLetter(cp) && Character.UnicodeScript.of(cp) == Character.UnicodeScript.LATIN && cp != 0x02bc -> {
                 while (end < source.length && Character.getType(source.codePointAt(end)) in markTypes)
                     end += Character.charCount(source.codePointAt(end))
@@ -47,10 +47,9 @@ private val punctuationTypes = setOf(Character.CONNECTOR_PUNCTUATION.toInt(), Ch
     Character.END_PUNCTUATION.toInt(), Character.OTHER_PUNCTUATION.toInt(), Character.INITIAL_QUOTE_PUNCTUATION.toInt(), Character.FINAL_QUOTE_PUNCTUATION.toInt())
 private val specialLetters = mapOf('ł' to "l", 'ø' to "o", 'æ' to "ae", 'œ' to "oe", 'ß' to "ss", 'ð' to "d", 'þ' to "th")
 
-class EnglishCityNameNormalizer(private val preserveApostrophes: Boolean = true,
-    private val cleanupSeparators: Boolean = true) : CityNameNormalizer {
+class EnglishCityNameNormalizer : CityNameNormalizer {
     override fun normalize(input: String): NameNormalizationResult {
-        val parsed = parseEnglish(input, preserveApostrophes)
+        val parsed = parseEnglish(input)
         parsed.issue?.let { return NameNormalizationResult.InvalidName(it) }
         val key = buildString {
             var space = false
@@ -63,15 +62,15 @@ class EnglishCityNameNormalizer(private val preserveApostrophes: Boolean = true,
                 }
             }
         }
-        return NameNormalizationResult.Success(if (cleanupSeparators) cleanSeparators(key) else key)
+        return NameNormalizationResult.Success(cleanSeparators(key))
     }
 }
 
-class EnglishCityLetterRules(private val preserveApostrophes: Boolean = true) : CityLetterRules {
+class EnglishCityLetterRules : CityLetterRules {
     override fun firstSymbol(displayName: String) = symbol(displayName, false)
     override fun lastSymbol(displayName: String) = symbol(displayName, true)
     private fun symbol(source: String, last: Boolean): CitySymbolResult {
-        val parsed = parseEnglish(source, preserveApostrophes)
+        val parsed = parseEnglish(source)
         parsed.issue?.let { return CitySymbolResult.InvalidName(it) }
         val letter = if (last) parsed.segments.lastOrNull { it.value in 'a'..'z' && it.value != 'x' }
             else parsed.segments.firstOrNull { it.value in 'a'..'z' }

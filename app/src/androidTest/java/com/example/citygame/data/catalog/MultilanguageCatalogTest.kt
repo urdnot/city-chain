@@ -64,7 +64,10 @@ class MultilanguageCatalogTest {
                 assertEquals("1",reopened.playerLookup.findExact("москва").single().name.cityId)
             }
             assertEquals(0,provider.retainedViewCount)
-            assertThrows(IllegalArgumentException::class.java) { provider.getOrOpen(GameLanguage.Ukrainian) }
+            provider.getOrOpen(GameLanguage.Ukrainian).use { ukrainian ->
+                assertTrue(ukrainian.playerLookup.findExact("київ").isNotEmpty())
+            }
+            assertThrows(IllegalArgumentException::class.java) { provider.getOrOpen(GameLanguage.Spanish) }
         } finally { ru.close();other.close();directory.deleteRecursively() }
     }
 

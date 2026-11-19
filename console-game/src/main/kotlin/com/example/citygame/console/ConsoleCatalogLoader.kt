@@ -44,14 +44,13 @@ object ConsoleCatalogLoader {
                             require(put(key, rows.text("value")) == null) { "Duplicate metadata $key" }
                         } }
                     }
-                    require(metadata["schema_version"] in setOf("1","2"))
-                    val descriptors = CatalogLanguages.read(if(metadata["schema_version"] == "1") metadata + ("schema_version" to "2") else metadata)
-                    val descriptor = requireNotNull(descriptors.find { it.language == language }) { "Language not in catalog: ${language.code}" }
-                    val storageProfile = profiles.require(language,descriptor.rulesVersion,descriptor.normalizationVersion)
+                    val descriptors = PublishedCatalog.read(metadata,profiles)
+                    require(descriptors.any { it.language == language }) { "Language not in catalog: ${language.code}" }
+
                     val profile = profiles.require(language)
                     val languageCodes = descriptors.joinToString(",") { "'${it.language.code}'" }
                     val version = requireNotNull(metadata["catalog_version"]).also { require(it.isNotBlank()) }
-            if(metadata["schema_version"]=="2") {
+            run {
                 val expected="CREATE TABLE country_names (countryCode TEXT NOT NULL, languageCode TEXT NOT NULL, name TEXT NOT NULL, PRIMARY KEY (countryCode, languageCode))"
                 fun normalized(sql:String)=sql.lowercase(java.util.Locale.ROOT).replace(Regex("\\s+"),"")
                 db.createStatement().use { s ->
@@ -68,10 +67,10 @@ object ConsoleCatalogLoader {
                     data class Source(val country: String, val population: Long, val location: GeoPoint)
                     data class Name(val display: String, val key: String, val first: String, val last: String, val start: Int, val end: Int,
                         val canonical: Boolean, val difficulty: Int, val rank: Double)
-                    val selectedCities = if (metadata["format_version"] == "2") "WHERE id IN (SELECT cityId FROM city_names WHERE language='${language.code}')" else ""
-                    val countries = if(metadata["schema_version"] == "2") statement.executeQuery("SELECT countryCode,languageCode,name FROM country_names WHERE languageCode IN ('${language.code}','en')").use { rows ->
+                    val selectedCities = "WHERE id IN (SELECT cityId FROM city_names WHERE language='${language.code}')"
+                    val countries = statement.executeQuery("SELECT countryCode,languageCode,name FROM country_names WHERE languageCode IN ('${language.code}','en')").use { rows ->
                         buildMap<String,MutableMap<String,String>> { while(rows.next()) getOrPut(rows.getString(1)){linkedMapOf()}[rows.getString(2)] = rows.getString(3) }
-                    } else emptyMap()
+                    }
                     val sources = statement.executeQuery("SELECT id,countryCode,featureCode,latitude,longitude,population FROM cities $selectedCities ORDER BY id").use { rows ->
                         buildMap { while (rows.next()) {
                             val id = rows.integer("id").also { require(it > 0) }.toString()
@@ -98,7 +97,7 @@ object ConsoleCatalogLoader {
                             val rank = rows.number("familiarityRank").also { require(it.isFinite() && it in 0.0..1.0) }
                             val start = rows.integer("lastStart").also { require(it in 0L..Int.MAX_VALUE.toLong()) }.toInt()
                             val end = rows.integer("lastEnd").also { require(it in 1L..Int.MAX_VALUE.toLong()) }.toInt()
-                            validateStoredName(storageProfile, rows.text("displayName"), rows.text("normalizedKey"),
+                            validateStoredName(profile, rows.text("displayName"), rows.text("normalizedKey"),
                                 rows.text("firstLetter"), rows.text("lastLetter"), start, end)
                             names.getOrPut(id) { ArrayList() }.add(Name(rows.text("displayName"), rows.text("normalizedKey"), rows.text("firstLetter"),
                                 rows.text("lastLetter"), start, end, canonical == 1L, difficulty, rank))
@@ -116,7 +115,7 @@ object ConsoleCatalogLoader {
                             countryCode = source.country, population = source.population, location = source.location, countryNames = countries[source.country].orEmpty())
                     }
                     val catalog = ConsoleCatalog(cities, indicators, version, profile.rulesVersion, profile)
-                    if (metadata["format_version"] == "2") {
+                    run {
                         val counts = CatalogLanguages.counts(metadata,language)
                         require(cities.size.toLong() == counts.cities && names.values.sumOf { it.size }.toLong() == counts.names)
                     }

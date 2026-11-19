@@ -1,9 +1,11 @@
 package com.example.citygame.catalog
 
+import com.example.citygame.catalog.compat.OfflineLanguageProfiles
+import com.example.citygame.catalog.compat.OfflineCatalogLanguages
+
 import java.io.PrintStream
 import java.nio.file.Path
 import java.time.LocalDate
-import com.example.citygame.domain.language.GameLanguageProfiles
 import com.example.citygame.domain.model.GameLanguage
 import kotlin.system.exitProcess
 
@@ -62,14 +64,14 @@ fun runCli(args: Array<String>, out: PrintStream = System.out, err: PrintStream 
             fun configured(code: String,key: String): String = requireNotNull(config?.getProperty("$code.$key")) { "Missing $code.$key" }
             codes.map { code ->
                 val language = requireNotNull(GameLanguage.fromCode(code)) { "Unknown language: $code" }
-                val profile = GameLanguageProfiles.production.require(language)
+                val profile = OfflineLanguageProfiles.registry.require(language)
                 val modelPath = if (config != null) Path.of(configured(code,"model")) else path("model")
                 val centersPath = if (config != null) Path.of(configured(code,"centers")) else path("centers")
                 val overrides = if (config != null) config.getProperty("$code.overrides")?.let(Path::of) else options["name-overrides"]?.let(Path::of)
                 val asOf = if (config != null) LocalDate.parse(configured(code,"countryNamesAsOf"))
                     else options["country-names-as-of"]?.let(LocalDate::parse) ?: CatalogDatabase.connect(path("input"),true).use { c ->
                         val metadata=CatalogDatabase.metadata(c)
-                        val descriptor=com.example.citygame.domain.catalog.CatalogLanguages.read(metadata).single { it.language == language }
+                        val descriptor=OfflineCatalogLanguages.read(metadata).single { it.language == language }
                         LocalDate.parse(descriptor.metadata.getValue("country_names_as_of"))
                     }
                 val algorithm = config?.getProperty("$code.algorithmVersion") ?: ALGORITHM_VERSION

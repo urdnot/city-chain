@@ -32,8 +32,8 @@ private class Dialogue(cities: List<City> = listOf(city("1", "Москва"), ci
             ai.visitCandidates(query, consume)
         }
     }
-    val engine = GameEngine(lookup, ai, source, RandomSource { 0.999999 }, "russian-stage2-v1")
-    val config = SessionConfig(GameLanguage.Russian, difficulty, "russian-stage2-v1", "fixture", PlayerScoreCalculator.VERSION)
+    val engine = GameEngine(lookup, ai, source, RandomSource { 0.999999 }, com.example.citygame.domain.language.GameLanguageProfiles.RUSSIAN_VERSION)
+    val config = SessionConfig(GameLanguage.Russian, difficulty, com.example.citygame.domain.language.GameLanguageProfiles.RUSSIAN_VERSION, "fixture", PlayerScoreCalculator.VERSION)
     val snapshots = mutableListOf<GameSession>()
     val output = FlushedWriter()
     val error = StringWriter()
@@ -162,7 +162,7 @@ class ConsoleGameTest {
 
     @Test fun inputIoAndInitialEngineFailuresHaveExitOne() {
         val output = StringWriter(); val error = StringWriter()
-        val catalog = ConsoleCatalog(listOf(city("1", "Москва")), mapOf("1" to CityGameplayData("1", GameLanguage.Russian, 1, 0.5)), "v", "russian-stage2-v1")
+        val catalog = ConsoleCatalog(listOf(city("1", "Москва")), mapOf("1" to CityGameplayData("1", GameLanguage.Russian, 1, 0.5)), "v", com.example.citygame.domain.language.GameLanguageProfiles.RUSSIAN_VERSION)
         val brokenInput = object : Reader() {
             override fun read(cbuf: CharArray, off: Int, len: Int): Int = throw IOException("input failed")
             override fun close() = Unit
@@ -171,7 +171,7 @@ class ConsoleGameTest {
             ConsoleGame(catalog.newEngine(), catalog.playerLookup, catalog.config(Difficulty.Expert), brokenInput, output).run()
         })
         assertTrue(error.toString().contains("input failed"))
-        val empty = ConsoleCatalog(emptyList(), emptyMap(), "v", "russian-stage2-v1")
+        val empty = ConsoleCatalog(emptyList(), emptyMap(), "v", com.example.citygame.domain.language.GameLanguageProfiles.RUSSIAN_VERSION)
         val initial = StringWriter()
         assertEquals(1, runApplication(emptyArray(), StringWriter(), initial) {
             ConsoleGame(empty.newEngine(), empty.playerLookup, empty.config(Difficulty.Expert), StringReader(""), StringWriter()).run()

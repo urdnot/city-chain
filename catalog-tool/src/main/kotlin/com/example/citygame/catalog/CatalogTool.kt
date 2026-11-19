@@ -1,5 +1,8 @@
 package com.example.citygame.catalog
 
+import com.example.citygame.catalog.compat.OfflineLanguageProfiles
+import com.example.citygame.catalog.compat.OfflineCatalogLanguages
+
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption
@@ -19,7 +22,7 @@ class CatalogTool {
         return publish(output) { directory ->
             try {
                 val countryImport=CountryImport(countryInfo,countryAsOf)
-                val imported = Importer(report, GameLanguageProfiles.legacyRussian).load(cities, names, overrides,countryImport)
+                val imported = Importer(report, OfflineLanguageProfiles.legacyRussian).load(cities, names, overrides,countryImport)
                 val countries=countryImport.finish(imported.cities.map { it.country }.toSet(),imported.hashes.getValue("source_names_sha256"))
                 val metadata = baseMetadata(version, snapshot) + imported.hashes + countries.metadata + mapOf(
                     "import_policy_version" to IMPORT_POLICY_VERSION,
@@ -50,7 +53,7 @@ class CatalogTool {
         val snapshot = ModelSnapshot.load(model, centers)
         val envelope = CatalogDatabase.connect(input,true).use(CatalogDatabase::metadata)
         if (envelope["format_version"] != null) {
-            val descriptors=CatalogLanguages.read(envelope)
+            val descriptors=OfflineCatalogLanguages.read(envelope)
             require(descriptors.size == 1 && descriptors.single().language == GameLanguage.Russian) { "Mixed catalog requires explicit --languages and profiles" }
             return MultilanguageCatalogTool().recalculate(input,listOf(ImportLanguageProfile(GameLanguageProfiles.russian,snapshot,null,
                 LocalDate.parse(descriptors.single().metadata.getValue("country_names_as_of")))),version,output,afterUpdate)
@@ -106,7 +109,7 @@ class CatalogTool {
                     val rawMetadata=copied+countries.metadata+mapOf("schema_version" to SCHEMA_VERSION,"generator_version" to GENERATOR_VERSION,
                         "catalog_version" to version,"parent_catalog_version" to copied.getValue("catalog_version"),"source_catalog_sha256" to inputHash)
                     val metadata=if(copied["format_version"] == "2") {
-                        val descriptor=CatalogLanguages.read(copied).single()
+                        val descriptor=OfflineCatalogLanguages.read(copied).single()
                         require(descriptor.language == GameLanguage.Russian) { "Legacy country command requires RU-only input" }
                         CatalogLanguages.declare(rawMetadata+("generator_version" to "catalog-tool-5"),mapOf(GameLanguage.Russian to descriptor.metadata+countries.metadata))
                     } else rawMetadata

@@ -1,0 +1,8 @@
+{
+  "app/src/main/assets/catalog/cities-ru.sqlite": "79d6ec492b777e854153bc4d4318fdb6e1d709d25abdfa71445c098c7a8fea71",
+  "app/src/main/assets/catalog/catalog-manifest.json": "f5764e613690f4b76c22b4740404f9f8837eda529ecf65fdb5e6fc01a5e463a1",
+  "geo-names/cities5000.txt": "f2f686ab023a9424073644fe2dd5ccdcbb1073cd290c5ffeb955819080fb98b4",
+  "geo-names/alternateNamesV2.txt": "44ac5d6dd00dacefa71406af51a1d59d3c1c557c337852a149f074f86dfaa423",
+  "geo-names/countryInfo.txt": "ad4766012f421aae72f8f58823caf21bbf974ec6c1923407bf31a7a7694f1a92",
+  "codex-artifacts/uk-catalog-correction-missed-populated-cities.tsv": "50a8871cb309bc7d70131a3db3ff37c366e226b74520eff97fb9d8be78d0c1fc"
+}

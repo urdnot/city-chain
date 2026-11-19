@@ -16,12 +16,6 @@ object CatalogLanguages {
 
     fun read(metadata: Map<String, String>): List<CatalogLanguageDescriptor> {
         require(metadata["schema_version"] == "2") { "Unsupported catalog schema" }
-        if (metadata["format_version"] == null) {
-            require(metadata["normalization_version"] == "russian-stage2-v1" &&
-                metadata["letter_rules_version"] == "russian-stage2-v1" &&
-                metadata["algorithm_version"] in setOf("fr-v3", "fr-v4-pplc-bonus")) { "Unsupported legacy RU metadata" }
-            return listOf(CatalogLanguageDescriptor(GameLanguage.Russian, immutable(metadata)))
-        }
         require(metadata["format_version"] == "2") { "Unsupported catalog format" }
         val codes = metadata.getValue("languages").split(',')
         require(codes.isNotEmpty() && codes.distinct().size == codes.size) { "Duplicate/empty catalog languages" }
@@ -40,7 +34,6 @@ object CatalogLanguages {
             }
             for (key in listOf("model_sha256", "centers_sha256"))
                 require(values.getValue(key).matches(Regex("[0-9a-f]{64}"))) { "Invalid $code config hash" }
-            require(values["algorithm_version"] in setOf("fr-v3", "fr-v4-pplc-bonus")) { "Unsupported ranking version: $code" }
             for (name in listOf("model","centers")) {
                 val hash = java.security.MessageDigest.getInstance("SHA-256").digest(values.getValue("${name}_config").toByteArray(Charsets.UTF_8))
                     .joinToString("") { "%02x".format(it.toInt() and 255) }

@@ -1,5 +1,7 @@
 package com.example.citygame.catalog
 
+import com.example.citygame.catalog.compat.OfflineLanguageProfiles
+
 import com.example.citygame.domain.language.GameLanguageProfiles
 import org.junit.Assert.*
 import org.junit.Rule
@@ -24,11 +26,11 @@ class EnglishReplacementTest {
         fun n(id: Int, city: Int, lang: String, text: String) = listOf("$id","$city",lang,text,"","","","","","").joinToString("\t")
         val names = Files.writeString(root.resolve("names.tsv"), listOf(n(100,1,"en","John’s"),
             n(101,1,"ru","Москва"),n(102,3,"ru","Тверь"), n(200,8000000,"ru","Россия"),n(201,8000000,"en","Russia")).joinToString("\n"))
-        val ru = ImportLanguageProfile(GameLanguageProfiles.legacyRussian,
+        val ru = ImportLanguageProfile(OfflineLanguageProfiles.legacyRussian,
             ModelSnapshot.load(Path.of("catalog-tool/model.properties"),Path.of("catalog-tool/cultural-centers.tsv")),null,COUNTRY_TEST_DATE)
         val model = ModelSnapshot.load(Path.of("catalog-tool/model-en.properties"),Path.of("catalog-tool/cultural-centers-en.tsv"))
         val en = ImportLanguageProfile(GameLanguageProfiles.english,model,null,COUNTRY_TEST_DATE,minPopulation=15000)
-        val oldEn = en.copy(game=GameLanguageProfiles.legacyEnglish)
+        val oldEn = en.copy(game=OfflineLanguageProfiles.legacyEnglish)
         val tool = MultilanguageCatalogTool()
         val info = countryFixture(root)
         val baseline = tool.build(cities,names,info,listOf(ru,oldEn),"baseline",root.resolve("baseline"))
@@ -40,7 +42,7 @@ class EnglishReplacementTest {
         val result = root.resolve("replaced").resolve(CatalogTool.DB_NAME)
         CatalogDatabase.connect(result,true).use { c ->
             val meta = CatalogDatabase.validate(c)
-            assertEquals(GameLanguageProfiles.LEGACY_RUSSIAN_VERSION,meta["language.ru.normalization_version"])
+            assertEquals(OfflineLanguageProfiles.LEGACY_RUSSIAN_VERSION,meta["language.ru.normalization_version"])
             assertEquals(GameLanguageProfiles.ENGLISH_VERSION,meta["language.en.normalization_version"])
             assertEquals(3L,CatalogDatabase.count(c,"SELECT COUNT(*) FROM cities"))
             assertEquals(2L,CatalogDatabase.count(c,"SELECT COUNT(*) FROM city_names WHERE language='ru'"))

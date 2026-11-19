@@ -25,6 +25,19 @@ internal fun catalogFixture(action: (Path) -> Unit) {
             }
             s.execute("INSERT INTO cities VALUES (1,'RU','PPLC',55.75,37.61,10000000),(2,'RU','PPL',44.89,37.32,90000),(9000000000,'RU','PPL',56.0,38.0,5001)")
             s.execute("INSERT INTO city_names VALUES (1,1,'ru','Москва','москва','м','а',5,6,1,1,0.8),(2,1,'ru','Столица','столица','с','а',6,7,0,1,0.8),(3,2,'ru','Анапа','анапа','а','а',4,5,1,1,0.6),(4,9000000000,'ru','Москва','москва','м','а',5,6,1,1,0.7)")
+            s.execute("CREATE TABLE country_names (countryCode TEXT NOT NULL, languageCode TEXT NOT NULL, name TEXT NOT NULL, PRIMARY KEY (countryCode, languageCode))")
+            for(entry in listOf(listOf("en","Ankara","ankara","a","a","5","6"),listOf("uk","Київ","київ","к","в","3","4"))) {
+                val code=entry[0];val display=entry[1];val key=entry[2];val first=entry[3];val last=entry[4];val start=entry[5];val end=entry[6]
+                for((i,id) in listOf(1L,2L,9000000000L).withIndex()) {
+                    val nameId=(if(code=="en") 100 else 200)+i
+                    s.execute("INSERT INTO city_names VALUES ($nameId,$id,'$code','$display','$key','$first','$last',$start,$end,1,1,0.8)")
+                }
+            }
+            s.execute("DELETE FROM catalog_metadata")
+            val counts=GameLanguage.entries.filter { it!=GameLanguage.Spanish }.associateWith { language ->
+                com.example.citygame.domain.catalog.CatalogLanguageCounts(3,if(language==GameLanguage.Russian) 4 else 3,3,if(language==GameLanguage.Russian) 1 else 0,0,listOf(3,0,0,0))
+            }
+            for((key,value) in com.example.citygame.testing.currentCatalogMetadata(counts, mapOf("catalog_version" to "fixture"))) db.prepareStatement("INSERT INTO catalog_metadata VALUES (?,?)").use { it.setString(1,key);it.setString(2,value);it.executeUpdate() }
         } }
         action(file)
     } finally {
@@ -48,11 +61,12 @@ class ConsoleCatalogTest {
     @Test fun recognizedRankingAlgorithmsKeepPreparedIndicators() = catalogFixture { file ->
         for (algorithm in listOf("fr-v3", "fr-v4-pplc-bonus")) {
             executeSql(file,"UPDATE catalog_metadata SET value='$algorithm' WHERE key='algorithm_version'")
-            assertEquals(.8,ConsoleCatalogLoader.load(file).indicators.getValue("1").familiarityRank,0.0)
+            if(algorithm=="fr-v3") assertThrows(IllegalArgumentException::class.java) { ConsoleCatalogLoader.load(file) }
+            else assertEquals(.8,ConsoleCatalogLoader.load(file).indicators.getValue("1").familiarityRank,0.0)
         }
     }
     @Test fun v2RequiresCountryTableAndProvenance() = catalogFixture { file ->
-        DriverManager.getConnection("jdbc:sqlite:$file").use { db -> db.createStatement().use { it.execute("UPDATE catalog_metadata SET value='2' WHERE key='schema_version'") } }
+        DriverManager.getConnection("jdbc:sqlite:$file").use { db -> db.createStatement().use { it.execute("DROP TABLE country_names") } }
         assertThrows(Exception::class.java) { ConsoleCatalogLoader.load(file) }
     }
     @Test fun mappingAndResourceClosure() = catalogFixture { file ->
@@ -77,8 +91,8 @@ class ConsoleCatalogTest {
     @Test fun malformedCatalogsFailAndCloseResources() {
         val mutations = listOf(
             "UPDATE catalog_metadata SET value='99' WHERE key='schema_version'",
-            "UPDATE catalog_metadata SET value='wrong' WHERE key='normalization_version'",
-            "UPDATE catalog_metadata SET value='wrong' WHERE key='letter_rules_version'",
+            "UPDATE catalog_metadata SET value='wrong' WHERE key='language.ru.normalization_version'",
+            "UPDATE catalog_metadata SET value='wrong' WHERE key='language.ru.letter_rules_version'",
             "UPDATE catalog_metadata SET value='wrong' WHERE key='algorithm_version'",
             "DELETE FROM catalog_metadata WHERE key='catalog_version'",
             "UPDATE city_names SET cityId=99 WHERE nameId=2",
@@ -126,7 +140,7 @@ class ConsoleCatalogTest {
         val file = Path.of(DEFAULT_DATABASE)
         val before = sha(file)
         val catalog = ConsoleCatalogLoader.load(file)
-        assertEquals("ru-feature-manual-names-v1", catalog.version)
+        assertEquals("ru-en-uk-stage21-v1", catalog.version)
         assertEquals(34831, catalog.cities.size)
         assertEquals(1006, catalog.cities.sumOf { it.names.getValue(GameLanguage.Russian).aliases.size })
         assertEquals(listOf(375,2645,10835,20976), (1..4).map { level -> catalog.indicators.values.count { it.difficulty == level } })

@@ -20,12 +20,11 @@ internal class CatalogSnapshot private constructor(
         fun prepare(db: SQLiteDatabase, manifest: CatalogManifest, signal: CancellationSignal?,
             profile: GameLanguageProfile = manifest.descriptors.single { it.language == GameLanguage.Russian }.let {
                 GameLanguageProfiles.production.require(it.language, it.rulesVersion, it.normalizationVersion)
-            }, runtimeProfile: GameLanguageProfile = GameLanguageProfiles.production.require(profile.language)): CatalogSnapshot {
+            }): CatalogSnapshot {
             checkWorker()
             val language = profile.language
             val descriptor = requireNotNull(manifest.descriptors.find { it.language == language }) { "Language not in catalog" }
             require(profile.rulesVersion == descriptor.rulesVersion && profile.normalizationVersion == descriptor.normalizationVersion)
-            require(runtimeProfile.language == language)
             return cancelling(signal) {
                 // Prepare once, not once per city/name or during history rendering.
                 val countries = LinkedHashMap<String, MutableMap<String, String>>()
@@ -78,10 +77,10 @@ internal class CatalogSnapshot private constructor(
                         data[id] = CityGameplayData(id, language, canonical.difficulty, canonical.rank)
                     }
                 }
-                val expectedCities = if (manifest.format2) CatalogLanguages.counts(manifest.metadata,language).cities else manifest.cities.toLong()
+                val expectedCities = CatalogLanguages.counts(manifest.metadata,language).cities
                 require(cities.size.toLong() == expectedCities && names.keys == cities.keys)
                 checkCancellation(signal)
-                val lookup = InMemoryPlayerCitiesLookup(cities.values.toList(), manifest.metadata.getValue("catalog_version"), language, runtimeProfile)
+                val lookup = InMemoryPlayerCitiesLookup(cities.values.toList(), manifest.metadata.getValue("catalog_version"), language, profile)
                 checkCancellation(signal)
                 CatalogSnapshot(Collections.unmodifiableMap(cities), Collections.unmodifiableMap(data), lookup,
                     Collections.unmodifiableMap(LinkedHashMap(manifest.metadata)))

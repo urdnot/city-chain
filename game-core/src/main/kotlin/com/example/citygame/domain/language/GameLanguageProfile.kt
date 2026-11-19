@@ -54,31 +54,17 @@ class GameLanguageRegistry(profiles: List<GameLanguageProfile>, storageProfiles:
 }
 
 object GameLanguageProfiles {
-    const val LEGACY_RUSSIAN_VERSION = "russian-stage2-v1"
-    const val APOSTROPHE_RUSSIAN_VERSION = "russian-apostrophe-v2"
     const val RUSSIAN_VERSION = "russian-separators-v3"
     val russian = GameLanguageProfile(GameLanguage.Russian, RUSSIAN_VERSION, RUSSIAN_VERSION,
         RussianCityNameNormalizer(), RussianCityLetterRules())
-    const val LEGACY_ENGLISH_VERSION = "english-stage22-v1"
-    const val APOSTROPHE_ENGLISH_VERSION = "english-apostrophe-v2"
     const val ENGLISH_VERSION = "english-separators-v3"
     val english = GameLanguageProfile(GameLanguage.English, ENGLISH_VERSION, ENGLISH_VERSION,
         EnglishCityNameNormalizer(), EnglishCityLetterRules())
-    val legacyRussian = GameLanguageProfile(GameLanguage.Russian, LEGACY_RUSSIAN_VERSION, LEGACY_RUSSIAN_VERSION,
-        RussianCityNameNormalizer(false, false), RussianCityLetterRules(false))
-    val legacyEnglish = GameLanguageProfile(GameLanguage.English, LEGACY_ENGLISH_VERSION, LEGACY_ENGLISH_VERSION,
-        EnglishCityNameNormalizer(false, false), EnglishCityLetterRules(false))
-    val apostropheRussian = GameLanguageProfile(GameLanguage.Russian, APOSTROPHE_RUSSIAN_VERSION, APOSTROPHE_RUSSIAN_VERSION,
-        RussianCityNameNormalizer(cleanupSeparators = false), RussianCityLetterRules())
-    val apostropheEnglish = GameLanguageProfile(GameLanguage.English, APOSTROPHE_ENGLISH_VERSION, APOSTROPHE_ENGLISH_VERSION,
-        EnglishCityNameNormalizer(cleanupSeparators = false), EnglishCityLetterRules())
-    fun isProductionEnglish(profile: GameLanguageProfile) = profile.language == GameLanguage.English &&
-        profile.rulesVersion == profile.normalizationVersion && profile.rulesVersion in setOf(ENGLISH_VERSION, APOSTROPHE_ENGLISH_VERSION, LEGACY_ENGLISH_VERSION)
     const val UKRAINIAN_RULES_VERSION = "ukrainian-stage21-v1"
     const val UKRAINIAN_NORMALIZATION_VERSION = "ukrainian-separators-v1"
     val ukrainian = GameLanguageProfile(GameLanguage.Ukrainian, UKRAINIAN_RULES_VERSION, UKRAINIAN_NORMALIZATION_VERSION,
         UkrainianCityNameNormalizer(), UkrainianCityLetterRules())
-    val production = GameLanguageRegistry(listOf(russian, english, ukrainian), listOf(legacyRussian, legacyEnglish, apostropheRussian, apostropheEnglish))
+    val production = GameLanguageRegistry(listOf(russian, english, ukrainian))
 }
 
 internal fun isSupportedApostrophe(codePoint: Int) = codePoint == 0x0027 || codePoint == 0x2019 || codePoint == 0x02BC

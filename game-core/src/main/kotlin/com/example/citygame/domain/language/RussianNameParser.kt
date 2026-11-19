@@ -18,7 +18,7 @@ internal sealed interface RussianNameParseResult {
 }
 
 /** Validates the whole source before any consumer can select a letter. */
-internal fun parseRussianName(source: String, preserveApostrophes: Boolean = true): RussianNameParseResult {
+internal fun parseRussianName(source: String): RussianNameParseResult {
     val segments = ArrayList<RussianNameSegment>()
     var hasLetter = false
     var hasHyphen = false
@@ -27,7 +27,7 @@ internal fun parseRussianName(source: String, preserveApostrophes: Boolean = tru
         val codePoint = source.codePointAt(offset)
         var end = offset + Character.charCount(codePoint)
         when {
-            preserveApostrophes && isSupportedApostrophe(codePoint) -> {
+            isSupportedApostrophe(codePoint) -> {
                 segments.add(RussianNameSegment(SegmentKind.Apostrophe, '\'', LetterRange(offset, end)))
                 hasHyphen = true
             }

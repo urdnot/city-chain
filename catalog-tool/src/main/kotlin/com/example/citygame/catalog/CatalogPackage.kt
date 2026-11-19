@@ -1,6 +1,7 @@
 package com.example.citygame.catalog
 
-import com.example.citygame.domain.catalog.CatalogLanguages
+import com.example.citygame.catalog.compat.OfflineCatalogLanguages
+
 import java.nio.file.Files
 import java.nio.file.Path
 import java.sql.Connection
@@ -18,7 +19,7 @@ object CatalogPackage {
 
     fun finish(c: Connection, directory: Path) {
         val metadata = CatalogDatabase.metadata(c)
-        val descriptors = CatalogLanguages.read(metadata)
+        val descriptors = OfflineCatalogLanguages.read(metadata)
         val countsMetadata = buildMap {
             descriptors.forEach { descriptor ->
                 val code = descriptor.language.code
@@ -34,7 +35,7 @@ object CatalogPackage {
     fun writeManifest(c: Connection, directory: Path) {
         val metadata = CatalogDatabase.metadata(c)
         val file = directory.resolve(CatalogTool.DB_NAME)
-        val languageData = CatalogLanguages.read(metadata).associate { descriptor ->
+        val languageData = OfflineCatalogLanguages.read(metadata).associate { descriptor ->
             val code = descriptor.language.code
             code to mapOf("metadata" to descriptor.metadata, "counts" to languageCounts(c, code),
                 "difficulty_canonical" to (1..4).associate { it.toString() to CatalogDatabase.count(c,

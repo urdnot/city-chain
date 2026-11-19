@@ -6,6 +6,7 @@ import java.nio.file.Path
 import java.security.DigestInputStream
 import java.security.MessageDigest
 import java.sql.DriverManager
+import com.example.citygame.domain.catalog.PublishedCatalog
 import com.example.citygame.domain.catalog.CatalogLanguages
 import com.example.citygame.domain.catalog.validateStoredName
 import com.example.citygame.domain.language.*
@@ -30,14 +31,14 @@ fun loadCatalog(path: Path, language: GameLanguage = GameLanguage.Russian,
             val metadata = connection.createStatement().use { s -> s.executeQuery("SELECT key,value FROM catalog_metadata").use { r ->
                 buildMap { while (r.next()) put(r.getString(1), r.getString(2)) }
             } }
-            require(metadata["schema_version"] in setOf("1","2") && !metadata["catalog_version"].isNullOrBlank()) { "Incompatible catalog metadata" }
-            val descriptors = CatalogLanguages.read(if (metadata["schema_version"] == "1") metadata + ("schema_version" to "2") else metadata)
-            val descriptor = requireNotNull(descriptors.find { it.language == language }) { "Language not in catalog: ${language.code}" }
-            val storageProfile = profiles.require(language,descriptor.rulesVersion,descriptor.normalizationVersion)
+            require(!metadata["catalog_version"].isNullOrBlank()) { "Missing catalog version" }
+            val descriptors = PublishedCatalog.read(metadata,profiles)
+            require(descriptors.any { it.language == language }) { "Language not in catalog: ${language.code}" }
+
             val profile = profiles.require(language)
             val languageCodes = descriptors.joinToString(",") { "'${it.language.code}'" }
             data class Source(val id: Long, val country: String, val latitude: Double, val longitude: Double, val population: Long)
-            if(metadata["schema_version"]=="2") {
+            run {
                 val expected="CREATE TABLE country_names (countryCode TEXT NOT NULL, languageCode TEXT NOT NULL, name TEXT NOT NULL, PRIMARY KEY (countryCode, languageCode))"
                 fun normalized(sql:String)=sql.lowercase(java.util.Locale.ROOT).replace(Regex("\\s+"),"")
                 connection.createStatement().use { s ->
@@ -52,9 +53,9 @@ fun loadCatalog(path: Path, language: GameLanguage = GameLanguage.Russian,
                     listOf("source_country_info_sha256","country_names_source_sha256").all { metadata[it]?.matches(Regex("[0-9a-f]{64}"))==true }) { "Invalid country provenance" }
             }
             data class Name(val display: String, val key: String, val canonical: Boolean, val difficulty: Int, val rank: Double)
-            val countries = if(metadata["schema_version"] == "2") connection.createStatement().use { s -> s.executeQuery("SELECT countryCode,languageCode,name FROM country_names WHERE languageCode IN ('${language.code}','en')").use { r ->
+            val countries = connection.createStatement().use { s -> s.executeQuery("SELECT countryCode,languageCode,name FROM country_names WHERE languageCode IN ('${language.code}','en')").use { r ->
                 buildMap<String,MutableMap<String,String>> { while(r.next()) getOrPut(r.getString(1)){linkedMapOf()}[r.getString(2)] = r.getString(3) }
-            } } else emptyMap()
+            } }
             val sources = connection.createStatement().use { s -> s.executeQuery("SELECT * FROM cities ORDER BY id").use { r ->
                 buildMap { while (r.next()) {
                     val id = r.getLong("id")
@@ -74,7 +75,7 @@ fun loadCatalog(path: Path, language: GameLanguage = GameLanguage.Russian,
                     require(!r.wasNull() && rank.isFinite() && rank in 0.0..1.0)
                     val display = requireNotNull(r.getString("displayName"))
                     val key = requireNotNull(r.getString("normalizedKey"))
-                    validateStoredName(storageProfile, display, key, r.getString("firstLetter"), r.getString("lastLetter"), r.getInt("lastStart"), r.getInt("lastEnd"))
+                    validateStoredName(profile, display, key, r.getString("firstLetter"), r.getString("lastLetter"), r.getInt("lastStart"), r.getInt("lastEnd"))
                     names.getOrPut(id) { mutableListOf() }.add(Name(display, key, canonical == 1, difficulty, rank))
                 }
             } }
@@ -89,7 +90,7 @@ fun loadCatalog(path: Path, language: GameLanguage = GameLanguage.Russian,
             }
             require(cities.isNotEmpty()) { "Empty Russian catalog" }
             connection.commit()
-            if (metadata["format_version"] == "2") {
+            run {
                 val counts = CatalogLanguages.counts(metadata,language)
                 require(cities.size.toLong() == counts.cities && names.values.sumOf { it.size }.toLong() == counts.names)
             }

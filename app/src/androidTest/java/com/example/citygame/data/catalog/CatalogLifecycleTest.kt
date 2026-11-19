@@ -61,10 +61,7 @@ class CatalogLifecycleTest {
     @Test fun reviewedAssetRetainsLivePreviousFixture() = withProvider { provider, source, dir ->
         // Give the small fixture a distinct, internally consistent previous release identity.
         SmallCatalog.withFile { previousFile, previousManifest ->
-            val legacyModel = previousManifest.metadata.getValue("model_config").lineSequence()
-                .filterNot { it.startsWith("bonus.pplc=") }.joinToString("\n").replace("difficulty.easy=0.675","difficulty.easy=0.6")
-            val legacyMetadata = previousManifest.metadata + mapOf("catalog_version" to "previous-fixture",
-                "algorithm_version" to "fr-v3", "model_config" to legacyModel, "model_sha256" to digest(legacyModel))
+            val legacyMetadata = previousManifest.metadata + ("catalog_version" to "previous-fixture")
             SQLiteDatabase.openDatabase(previousFile.path, null, SQLiteDatabase.NO_LOCALIZED_COLLATORS).use {
                 legacyMetadata.forEach { (key,value) -> it.execSQL("UPDATE catalog_metadata SET value=? WHERE key=?",arrayOf(value,key)) }
             }

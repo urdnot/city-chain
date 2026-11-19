@@ -1,6 +1,5 @@
 package com.example.citygame.domain.catalog
 
-import com.example.citygame.domain.model.GameLanguage
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -16,7 +15,7 @@ class CatalogLanguagesTest {
     @Test fun explicitLegacyAdapterRejectsUnknownVersionsInsteadOfGuessing() {
         val legacy=mapOf("schema_version" to "2","normalization_version" to "russian-stage2-v1",
             "letter_rules_version" to "russian-stage2-v1","algorithm_version" to "fr-v4-pplc-bonus")
-        assertEquals(GameLanguage.Russian,CatalogLanguages.read(legacy).single().language)
+        assertThrows(IllegalArgumentException::class.java) { CatalogLanguages.read(legacy) }
         for (change in listOf("schema_version" to "3","format_version" to "3","letter_rules_version" to "future"))
             assertThrows(IllegalArgumentException::class.java) { CatalogLanguages.read(legacy+change) }
         assertThrows(IllegalArgumentException::class.java) { CatalogLanguages.read(legacy+mapOf("format_version" to "2","languages" to "ru,ru")) }

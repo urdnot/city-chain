@@ -23,4 +23,4 @@ fun syntheticCatalogProfile(): GameLanguageProfile {
     return GameLanguageProfile(GameLanguage.English,"catalog-synthetic-qxz-1","catalog-synthetic-key-1",normalize,rules)
 }
 
-fun syntheticCatalogProfiles()=GameLanguageRegistry(listOf(GameLanguageProfiles.russian,syntheticCatalogProfile()),listOf(GameLanguageProfiles.legacyRussian))
+fun syntheticCatalogProfiles()=GameLanguageRegistry(listOf(GameLanguageProfiles.russian,syntheticCatalogProfile(),GameLanguageProfiles.ukrainian))

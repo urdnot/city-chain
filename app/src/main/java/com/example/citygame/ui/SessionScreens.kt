@@ -1,7 +1,6 @@
 package com.example.citygame.ui
 
 import com.example.citygame.R
-import com.example.citygame.ui.localization.GameStrings
 import com.example.citygame.ui.localization.gameStrings
 
 import android.content.res.Configuration
@@ -36,16 +35,6 @@ import com.example.citygame.ui.scores.HighScoresUiState
 
 @Composable
 fun Difficulty.label(): String = gameStrings().difficulty(this)
-
-@Composable
-internal fun ScreenBar(title: String, onClose: () -> Unit, onBack: (() -> Unit)? = null) {
-    val strings = gameStrings()
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        if (onBack != null) TextButton(onClick = onBack, modifier = Modifier.semantics { contentDescription = strings.text(R.string.back_menu) }) { Text("←") }
-        Text(title, modifier = Modifier.weight(1f).padding(16.dp))
-        TextButton(onClick = onClose, modifier = Modifier.semantics { contentDescription = strings.text(R.string.close_app) }) { Text("×") }
-    }
-}
 
 @Composable
 fun MenuScreen(

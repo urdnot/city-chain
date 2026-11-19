@@ -1,5 +1,7 @@
 package com.example.citygame.catalog
 
+import com.example.citygame.catalog.compat.OfflineLanguageProfiles
+
 import com.example.citygame.domain.language.GameLanguageProfiles
 import org.junit.Assert.*
 import org.junit.Rule
@@ -44,7 +46,7 @@ class ApostropheCatalogTest {
             "apostrophe-legacy",root.resolve("legacy"),info,COUNTRY_TEST_DATE)
         CatalogDatabase.connect(legacy,true).use { c ->
             val meta=CatalogDatabase.validate(c)
-            assertEquals(GameLanguageProfiles.LEGACY_RUSSIAN_VERSION,meta["normalization_version"])
+            assertEquals(OfflineLanguageProfiles.LEGACY_RUSSIAN_VERSION,meta["normalization_version"])
             assertNull(meta["format_version"])
             assertEquals(0,CatalogDatabase.count(c,"SELECT COUNT(*) FROM city_names WHERE cityId=1").toInt())
             assertEquals(1,CatalogDatabase.count(c,"SELECT COUNT(*) FROM city_names").toInt())

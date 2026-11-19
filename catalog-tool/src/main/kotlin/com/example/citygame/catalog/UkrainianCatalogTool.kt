@@ -1,5 +1,7 @@
 package com.example.citygame.catalog
 
+import com.example.citygame.catalog.compat.OfflineCatalogLanguages
+
 import com.example.citygame.domain.catalog.CatalogLanguages
 import com.example.citygame.domain.language.GameLanguageProfiles
 import com.example.citygame.domain.model.GameLanguage
@@ -21,7 +23,7 @@ class UkrainianCatalogTool {
         val work = Files.createTempDirectory(destination.parent,".${destination.fileName}.incomplete-")
         CatalogDatabase.connect(source,true).use { baseline ->
             val previous = CatalogDatabase.validate(baseline)
-            val descriptors = CatalogLanguages.read(previous)
+            val descriptors = OfflineCatalogLanguages.read(previous)
             require(descriptors.any { it.language==GameLanguage.Russian } && descriptors.none { it.language==GameLanguage.Ukrainian })
             require(version!=previous["catalog_version"])
             val imported = UkrainianImporter(asOf).load(baseline,cities,names,countries,translations,overrides)

@@ -1,5 +1,7 @@
 package com.example.citygame.catalog
 
+import com.example.citygame.catalog.compat.OfflineLanguageProfiles
+
 import com.example.citygame.domain.language.*
 import com.example.citygame.domain.model.GameLanguage
 import java.nio.file.Files
@@ -15,7 +17,7 @@ internal fun currentRussian(profile: GameLanguageProfile) = profile.language == 
     profile.rulesVersion == GameLanguageProfiles.RUSSIAN_VERSION && profile.normalizationVersion == GameLanguageProfiles.RUSSIAN_VERSION
 internal fun importPolicy(profile: GameLanguageProfile) = when {
     profile == GameLanguageProfiles.ukrainian -> UK_IMPORT_POLICY_VERSION
-    GameLanguageProfiles.isProductionEnglish(profile) -> EN_IMPORT_POLICY_VERSION
+    OfflineLanguageProfiles.isEnglish(profile) -> EN_IMPORT_POLICY_VERSION
     currentRussian(profile) -> RU_IMPORT_POLICY_VERSION
     else -> IMPORT_POLICY_VERSION
 }

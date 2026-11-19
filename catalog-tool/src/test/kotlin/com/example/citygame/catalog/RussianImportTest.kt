@@ -1,5 +1,7 @@
 package com.example.citygame.catalog
 
+import com.example.citygame.catalog.compat.OfflineLanguageProfiles
+
 import com.example.citygame.domain.language.GameLanguageProfiles
 import org.junit.Assert.*
 import org.junit.Rule
@@ -71,7 +73,7 @@ class RussianImportTest {
             assertEquals(rows(db,"SELECT * FROM city_names ORDER BY nameId"),rows(copy,"SELECT * FROM city_names ORDER BY nameId"))
         }
         // Same source city must remain accepted by the explicit legacy policy even though PPLX is no longer allowed in new RU builds.
-        val legacy=build(f,f.profile.copy(game=GameLanguageProfiles.legacyRussian,importPolicyVersion=IMPORT_POLICY_VERSION,supplementalNames=null))
+        val legacy=build(f,f.profile.copy(game=OfflineLanguageProfiles.legacyRussian,importPolicyVersion=IMPORT_POLICY_VERSION,supplementalNames=null))
         assertEquals(listOf(listOf("9")),rows(legacy,"SELECT cityId FROM city_names WHERE cityId=9"))
         val original=Files.readAllLines(f.manual)
         Files.write(f.manual,listOf(original.first())+original.drop(1).reversed())

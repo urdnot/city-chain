@@ -14,21 +14,23 @@ internal object SmallCatalog {
         val file = File.createTempFile("catalog-small-", ".sqlite", context.cacheDir)
         try {
             val baseline = CatalogManifest.read(context)
-            // This deliberately small legacy fixture must not inherit format2 release counts.
-            val legacyMetadata = baseline.metadata.filterKeys { it != "format_version" && it != "languages" && !it.startsWith("language.") } + mapOf(
-                "normalization_version" to "russian-stage2-v1", "letter_rules_version" to "russian-stage2-v1",
-                "import_policy_version" to "pplc-ppla-current-v1")
+            val fixtureMetadata = com.example.citygame.testing.currentCatalogMetadata(mapOf(
+                GameLanguage.Russian to com.example.citygame.domain.catalog.CatalogLanguageCounts(2,3,2,1,0,listOf(2,0,0,0)),
+                GameLanguage.English to com.example.citygame.domain.catalog.CatalogLanguageCounts(2,2,2,0,0,listOf(2,0,0,0)),
+                GameLanguage.Ukrainian to com.example.citygame.domain.catalog.CatalogLanguageCounts(2,2,2,0,0,listOf(2,0,0,0))), baseline.metadata)
             SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.CREATE_IF_NECESSARY or SQLiteDatabase.NO_LOCALIZED_COLLATORS).use { db ->
                 CatalogCompatibility.ddl.forEach { db.execSQL(it) }
-                legacyMetadata.forEach { (key, value) -> db.execSQL("INSERT INTO catalog_metadata VALUES (?,?)", arrayOf(key, value)) }
+                fixtureMetadata.forEach { (key, value) -> db.execSQL("INSERT INTO catalog_metadata VALUES (?,?)", arrayOf(key, value)) }
                 db.execSQL("INSERT INTO cities VALUES (1,'RU','PPLC',55.75,37.61,10000000)")
                 db.execSQL("INSERT INTO cities VALUES (9000000000,'RU','PPL',56.0,38.0,5001)")
                 db.execSQL("INSERT INTO city_names VALUES (1,1,'ru','Москва','москва','м','а',5,6,1,1,0.8)")
                 db.execSQL("INSERT INTO city_names VALUES (2,1,'ru','Столица','столица','с','а',6,7,0,1,0.8)")
                 db.execSQL("INSERT INTO city_names VALUES (3,9000000000,'ru','Москва','москва','м','а',5,6,1,1,0.7)")
+                db.execSQL("INSERT INTO city_names VALUES (20,1,'en','Ankara','ankara','a','a',5,6,1,1,0.8),(21,9000000000,'en','London','london','l','n',5,6,1,1,0.7)")
+                db.execSQL("INSERT INTO city_names VALUES (30,1,'uk','Київ','київ','к','в',3,4,1,1,0.8),(31,9000000000,'uk','Львів','львів','л','в',4,5,1,1,0.7)")
             }
-            action(file, baseline.copy(metadata=legacyMetadata, canonical=2, sha256 = fileHash(file, null), sizeBytes = file.length(), cities = 2, names = 3, aliases = 1,countryCodes=1,countryNames=0,
-                difficultyCounts = listOf(2, 0, 0, 0)))
+            action(file, baseline.copy(metadata=fixtureMetadata, canonical=6, sha256 = fileHash(file, null), sizeBytes = file.length(), cities = 2, names = 7, aliases = 1,countryCodes=1,countryNames=0,
+                difficultyCounts = listOf(6, 0, 0, 0)))
         } finally { file.delete() }
     }
 }
@@ -37,8 +39,9 @@ class CatalogSnapshotTest {
     @Test fun countryTranslationsReachExactAliasAndAiWithoutPerCityQueries() = SmallCatalog.withFile { file, original ->
         SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.NO_LOCALIZED_COLLATORS).use {
             it.execSQL("INSERT INTO country_names VALUES ('RU','ru','Россия')")
+            it.execSQL("UPDATE catalog_metadata SET value='1' WHERE key='language.ru.count.country_names'")
         }
-        val manifest = original.copy(countryNames = 1)
+        val manifest = original.copy(countryNames = 1, metadata=original.metadata+("language.ru.count.country_names" to "1"))
         val db = CatalogCompatibility.open(file)
         try {
             CatalogCompatibility.validate(db, manifest, null)
@@ -108,21 +111,22 @@ class CatalogSnapshotTest {
         try {
             context.assets.open("catalog/cities-ru.sqlite").use { input -> file.outputStream().use { input.copyTo(it) } }
             val manifest = CatalogManifest.read(context)
-            assertEquals("multilanguage-foundation-ru-v1", manifest.metadata.getValue("catalog_version"))
-            assertEquals("533ec948352a0bfe4b1e090341a556bfdbe5bbd104102123d75f10276469d9f0", fileHash(file, null))
+            assertEquals("ru-en-uk-stage21-v1", manifest.metadata.getValue("catalog_version"))
+            assertEquals("79d6ec492b777e854153bc4d4318fdb6e1d709d25abdfa71445c098c7a8fea71", fileHash(file, null))
             CatalogCompatibility.open(file).use { db ->
                 CatalogCompatibility.validate(db, manifest, null)
                 val snapshot = CatalogSnapshot.prepare(db, manifest, null)
-                assertEquals(33401, snapshot.cities.size)
-                db.rawQuery("SELECT countryCode,languageCode,name FROM country_names", null).use { countries ->
+                assertEquals(34831, snapshot.cities.size)
+                db.rawQuery("""SELECT countryCode,languageCode,name FROM country_names WHERE languageCode IN ('ru','en')
+                    AND countryCode IN (SELECT countryCode FROM cities WHERE id IN (SELECT cityId FROM city_names WHERE language='ru'))""", null).use { countries ->
                     while (countries.moveToNext()) {
                         val matching = snapshot.cities.values.filter { it.countryCode == countries.getString(0) }
                         assertTrue(matching.isNotEmpty())
                         assertTrue(matching.all { it.countryNames[countries.getString(1)] == countries.getString(2) })
                     }
                 }
-                assertEquals(1027, snapshot.cities.values.sumOf { it.names.getValue(GameLanguage.Russian).aliases.size })
-                assertEquals(listOf(375,2674,9956,20396), (1..4).map { level -> snapshot.gameplay.values.count { it.difficulty == level } })
+                assertEquals(1006, snapshot.cities.values.sumOf { it.names.getValue(GameLanguage.Russian).aliases.size })
+                assertEquals(listOf(375,2645,10835,20976), (1..4).map { level -> snapshot.gameplay.values.count { it.difficulty == level } })
                 for ((key, id) in mapOf("ереван" to "616052", "астана" to "1526273", "мурманск" to "524305",
                     "питер" to "498817", "хельсинки" to "658225", "вена" to "2761369")) {
                     assertEquals(setOf(id), snapshot.lookup.findExact(key).map { it.name.cityId }.toSet())

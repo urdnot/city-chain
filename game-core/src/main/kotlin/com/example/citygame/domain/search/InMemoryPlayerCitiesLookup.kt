@@ -30,7 +30,7 @@ class InMemoryPlayerCitiesLookup @JvmOverloads constructor(
                 val first = rules.firstSymbol(display) as? CitySymbolResult.Found
                 val last = rules.lastSymbol(display) as? CitySymbolResult.Found
                 require(first != null && last != null) { "Unplayable catalog name: $display" }
-                CatalogName(city, language, display, key(display), canonicalKey,
+                CatalogName(city, language, display, if (display == names.canonicalName) canonicalKey else key(display), canonicalKey,
                     if (display == names.canonicalName) CityNameKind.Canonical else CityNameKind.Alias, first, last)
             }
         })

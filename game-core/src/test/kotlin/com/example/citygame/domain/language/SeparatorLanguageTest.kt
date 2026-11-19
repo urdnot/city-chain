@@ -35,21 +35,9 @@ class SeparatorLanguageTest {
         assertEquals(NameNormalizationResult.Success("e-b"),GameLanguageProfiles.english.normalizer.normalize("--E\u0301--B''"))
     }
 
-    @Test fun legacyProfilesKeepTheirStoredSemanticsAndOnlyCurrentCleans() {
-        for ((storage,working,letters) in listOf(
-            Triple(GameLanguageProfiles.apostropheRussian,GameLanguageProfiles.russian,"А" to "Б"),
-            Triple(GameLanguageProfiles.apostropheEnglish,GameLanguageProfiles.english,"A" to "B"))) {
-            val (a,b)=letters
-            val source="--${a}’’${b}--";val x=a.lowercase();val y=b.lowercase()
-            assertEquals(NameNormalizationResult.Success("--$x''$y--"),storage.normalizer.normalize(source))
-            assertEquals(NameNormalizationResult.Success("$x'$y"),working.normalizer.normalize(source))
-            assertSame(storage,GameLanguageProfiles.production.require(storage.language,storage.rulesVersion,storage.normalizationVersion))
-            validateStoredName(storage,source,"--$x''$y--",x,y,5,6)
-            assertThrows(IllegalArgumentException::class.java) { validateStoredName(storage,source,"$x'$y",x,y,5,6) }
-            assertThrows(IllegalArgumentException::class.java) { GameLanguageProfiles.production.require(storage.language,storage.rulesVersion,working.normalizationVersion) }
-        }
-        assertEquals(NameNormalizationResult.Success("--a--b--"),GameLanguageProfiles.legacyEnglish.normalizer.normalize("--A--B--"))
-        assertEquals(NameNormalizationResult.Success("--а--б--"),GameLanguageProfiles.legacyRussian.normalizer.normalize("--А--Б--"))
+    @Test fun obsoleteSeparatorProfilesAreNotRegistered() {
+        for ((language,version) in listOf(GameLanguage.Russian to "russian-apostrophe-v2",GameLanguage.English to "english-apostrophe-v2"))
+            assertThrows(IllegalArgumentException::class.java) { GameLanguageProfiles.production.require(language,version,version) }
     }
 
     @Test fun acceptedMoveRetainsUntrimmedDisplayAndOriginalRange() {

@@ -43,15 +43,14 @@ class ApostropheLanguageTest {
     @Test fun versionsStoredKeysAndUnknownPairsAreExplicit() {
         val profiles = GameLanguageProfiles.production
         assertEquals(listOf(GameLanguage.Russian, GameLanguage.English, GameLanguage.Ukrainian), profiles.languages)
-        assertEquals(NameNormalizationResult.Success("johns"), GameLanguageProfiles.legacyEnglish.normalizer.normalize("John’s"))
         assertEquals(NameNormalizationResult.Success("john's"), profiles.require(GameLanguage.English).normalizer.normalize("John’s"))
-        assertTrue(GameLanguageProfiles.legacyRussian.normalizer.normalize("А'Б") is NameNormalizationResult.InvalidName)
-        assertSame(GameLanguageProfiles.legacyEnglish, profiles.require(GameLanguage.English, GameLanguageProfiles.LEGACY_ENGLISH_VERSION, GameLanguageProfiles.LEGACY_ENGLISH_VERSION))
-        assertThrows(IllegalArgumentException::class.java) { profiles.require(GameLanguage.English, GameLanguageProfiles.LEGACY_ENGLISH_VERSION, GameLanguageProfiles.ENGLISH_VERSION) }
-        assertThrows(IllegalArgumentException::class.java) { profiles.require(GameLanguage.Russian, "unknown", "unknown") }
-        validateStoredName(GameLanguageProfiles.legacyEnglish, "John’s", "johns", "j", "s", 5, 6)
+        for (version in listOf("english-stage22-v1", "english-apostrophe-v2"))
+            assertThrows(IllegalArgumentException::class.java) { profiles.require(GameLanguage.English,version,version) }
+        for (version in listOf("russian-stage2-v1", "russian-apostrophe-v2"))
+            assertThrows(IllegalArgumentException::class.java) { profiles.require(GameLanguage.Russian,version,version) }
+        assertThrows(IllegalArgumentException::class.java) { profiles.require(GameLanguage.Russian,"unknown","unknown") }
         validateStoredName(GameLanguageProfiles.english, "John’s", "john's", "j", "s", 5, 6)
-        assertThrows(IllegalArgumentException::class.java) { validateStoredName(GameLanguageProfiles.legacyEnglish, "John’s", "corrupt", "j", "s", 5, 6) }
+        assertThrows(IllegalArgumentException::class.java) { validateStoredName(GameLanguageProfiles.english, "John’s", "corrupt", "j", "s", 5, 6) }
     }
 
     @Test fun exactFuzzyAndEngineUseOneProfileAndPreservePlayedDisplay() {

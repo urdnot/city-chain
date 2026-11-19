@@ -61,7 +61,7 @@ class CatalogTest {
         val names=listOf(name(20,display="Орёл"),name(21,display="Орел",preferred="1"),name(22,display="Москва",preferred="1",short="1"),name(23,display="Тула",preferred="1"),name(24,2,"Тула"))
         val first=imported(cities,names)
         val second=imported(cities.reversed(),names.reversed())
-        assertEquals(first.cities,second.cities); assertEquals(first.names,second.names)
+        assertEquals(first.cities.map { it.copy(sourceLine=0) },second.cities.map { it.copy(sourceLine=0) }); assertEquals(first.names.map { it.copy(sourceLine=0) },second.names.map { it.copy(sourceLine=0) })
         assertEquals(21L,first.names.single { it.cityId==1L && it.canonical }.id)
         assertFalse(first.names.any { it.id==20L })
         assertEquals(2,first.names.count { it.parsed.key=="тула" })

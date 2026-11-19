@@ -1,5 +1,7 @@
 package com.example.citygame.catalog
 
+import com.example.citygame.catalog.compat.OfflineLanguageProfiles
+
 import com.example.citygame.domain.language.GameLanguageProfiles
 import org.junit.Assert.*
 import org.junit.Rule
@@ -25,7 +27,7 @@ class RussianReplacementTest {
         val ru=ImportLanguageProfile(GameLanguageProfiles.russian,ModelSnapshot.load(Path.of("catalog-tool/model.properties"),Path.of("catalog-tool/cultural-centers.tsv")),null,COUNTRY_TEST_DATE,supplementalNames=supplemental)
         val en=ImportLanguageProfile(GameLanguageProfiles.english,ModelSnapshot.load(Path.of("catalog-tool/model-en.properties"),Path.of("catalog-tool/cultural-centers-en.tsv")),null,COUNTRY_TEST_DATE,minPopulation=15000)
         val tool=MultilanguageCatalogTool();val info=countryFixture(root)
-        val baseline=tool.build(cities,names,info,listOf(ru.copy(game=GameLanguageProfiles.legacyRussian,importPolicyVersion=IMPORT_POLICY_VERSION,supplementalNames=null),en),"old",root.resolve("old"))
+        val baseline=tool.build(cities,names,info,listOf(ru.copy(game=OfflineLanguageProfiles.legacyRussian,importPolicyVersion=IMPORT_POLICY_VERSION,supplementalNames=null),en),"old",root.resolve("old"))
         val incoming=tool.build(cities,names,info,listOf(ru),"ru-source",root.resolve("ru-source"))
         val hash=fileHash(baseline);val ruHash=fileHash(incoming)
         val output=ByteArrayOutputStream()

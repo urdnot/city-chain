@@ -1,5 +1,8 @@
 package com.example.citygame.catalog
 
+import com.example.citygame.catalog.compat.OfflineLanguageProfiles
+import com.example.citygame.catalog.compat.OfflineCatalogLanguages
+
 import java.nio.file.Path
 import java.sql.Connection
 import java.sql.DriverManager
@@ -109,11 +112,11 @@ object CatalogDatabase {
         }
     }
 
-    fun validate(connection: Connection, profiles: GameLanguageRegistry = GameLanguageProfiles.production): Map<String, String> {
+    fun validate(connection: Connection, profiles: GameLanguageRegistry = OfflineLanguageProfiles.registry): Map<String, String> {
         val meta = metadata(connection)
         val version=meta["schema_version"]
         require(version in setOf("1","2")) { "Incompatible schema_version" }
-        val descriptors = if (meta["format_version"] != null) CatalogLanguages.read(meta) else emptyList()
+        val descriptors = if (meta["format_version"] != null) OfflineCatalogLanguages.read(meta) else emptyList()
         if (descriptors.isEmpty()) require(meta["normalization_version"] == LANGUAGE_VERSION && meta["letter_rules_version"] == LANGUAGE_VERSION) { "Incompatible language rules" }
         val languageProfiles = if (descriptors.isEmpty()) mapOf("ru" to profiles.require(GameLanguage.Russian,meta.getValue("letter_rules_version"),meta.getValue("normalization_version")))
             else descriptors.associate { it.language.code to profiles.require(it.language, it.rulesVersion, it.normalizationVersion) }
@@ -184,7 +187,7 @@ object CatalogDatabase {
                 WHERE n.language='en' AND c.population<$minimum AND c.featureCode!='PPLC' AND n.difficulty!=1""") == 0L) { "EN city violates population eligibility" }
         }
         configs.forEach { (language, config) ->
-            if (GameLanguageProfiles.isProductionEnglish(languageProfiles.getValue(language)))
+            if (OfflineLanguageProfiles.isEnglish(languageProfiles.getValue(language)))
                 require(config["import_policy_version"] == EN_IMPORT_POLICY_VERSION) { "Unsupported English import policy" }
             val snapshot = ModelSnapshot.fromBytes(config.getValue("model_config").toByteArray(Charsets.UTF_8),
                 config.getValue("centers_config").toByteArray(Charsets.UTF_8), config.getValue("algorithm_version"))
