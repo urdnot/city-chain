@@ -1,0 +1,13 @@
+# Agent C proposal report
+
+Completed selection indices **17401–23064 inclusive**, Python slice `[17400:23064]`: **5664 proposals**, all `draft`.
+
+Outputs: `work/batches/agent-c-01.tsv` through `agent-c-12.tsv`. First batch 400 records; next ten 500 each; final batch 264. Each file has the required exact five-column TAB header, UTF-8 text, literal RU source values and numeric source order. No changes to runtime, catalog, selection, shared task files or another agent's batches.
+
+Proposals were generated directly by the language model after reading bounded source chunks and country/local-name context. Python only read, associated and serialized supplied proposals and performed technical checks; it did not translate, perform bulk letter substitutions or call external MT. No external dictionary or reference lookup was performed. The initial Mexico-heavy chunk was primarily assessed from RU spellings, then Pacific/context exceptions were inspected explicitly; subsequent chunks included country/asciiname in the working view.
+
+Validation: `translation_tool.validate_rows(rows, selection, partial=True)` passed for every final batch and combined assigned range. Exact count and source ID sequence match the selection slice. Combined result: `{'rows': 5664, 'missing': 17400, 'same_city_uk_key_collisions': 9, 'statuses': {'draft': 5664}}`. The reported missing count belongs to the full selection outside this exclusive assignment and is expected. Per-file SHA-256 hashes and validation results are in `agent-c-notes.json`.
+
+Linguistic checks included Spanish multipart names, correction of US phonetic approximations with English context, French Canadian names, aliases, and suspicious source mismatches. Examples explicitly reviewed: Paducah → Падука; Bossier City → Боужер-Сіті; Goleta with erroneous RU Шхуна → Голета; Sado with RU Япония → Садо; Yidu with RU Цзиду → Їду; Yintai with RU Цзинтаи → Їньтай. These last mismatches remain flagged for editorial review. Descriptive qualifiers already present in RU names were generally translated and retained; alias records were never dropped even if UK proposals coincide.
+
+This is a complete draft, not an approved Ukrainian gazetteer. No language specialist verified the whole range. Japanese, Chinese, Vietnamese and Pacific transcriptions particularly need specialist review; Russian source aliases can be inaccurate or truncated. `384` uncertain/special-review proposals are listed individually in `agent-c-notes.json` with both IDs, RU/UK strings and reasons. All other proposals also remain draft. Technical acceptance does not establish linguistic correctness.

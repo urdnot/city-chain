@@ -1,0 +1,3248 @@
+{
+  "range": [
+    17401,
+    23064
+  ],
+  "rows": 5664,
+  "review_status": "draft",
+  "uncertain_proposals": [
+    {
+      "selection_index": 17717,
+      "geonameid": 4031110,
+      "ru_name_id": 20543098,
+      "ru_display_name": "Старое поселение Фале",
+      "uk_display_name": "Старе поселення Фале",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 17718,
+      "geonameid": 4032369,
+      "ru_name_id": 20544093,
+      "ru_display_name": "Панга'и",
+      "uk_display_name": "Панга'ї",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 17719,
+      "geonameid": 4032384,
+      "ru_name_id": 20544122,
+      "ru_display_name": "'Охонуа",
+      "uk_display_name": "'Охонуа",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 17720,
+      "geonameid": 4032420,
+      "ru_name_id": 20544150,
+      "ru_display_name": "Нейафу",
+      "uk_display_name": "Неяфу",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 17721,
+      "geonameid": 4032619,
+      "ru_name_id": 20544177,
+      "ru_display_name": "Хихифо",
+      "uk_display_name": "Хіхіфо",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 17726,
+      "geonameid": 4034938,
+      "ru_name_id": 20550489,
+      "ru_display_name": "Вайлоа",
+      "uk_display_name": "Вайлоа",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 17727,
+      "geonameid": 4035045,
+      "ru_name_id": 20550518,
+      "ru_display_name": "Сатупаитеа",
+      "uk_display_name": "Сатупаїтеа",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 17728,
+      "geonameid": 4035078,
+      "ru_name_id": 20550547,
+      "ru_display_name": "Саматеа",
+      "uk_display_name": "Самамеа",
+      "reason": "RU spelling Samatea differs from source Samamea; proposal follows contextual name."
+    },
+    {
+      "selection_index": 17729,
+      "geonameid": 4035117,
+      "ru_name_id": 20550576,
+      "ru_display_name": "Сафотулафаи",
+      "uk_display_name": "Сафотулафаї",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 17730,
+      "geonameid": 4035118,
+      "ru_name_id": 20550605,
+      "ru_display_name": "Сафоту",
+      "uk_display_name": "Сафоту",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 17731,
+      "geonameid": 4035196,
+      "ru_name_id": 20550634,
+      "ru_display_name": "Мулифануа",
+      "uk_display_name": "Муліфануа",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 17732,
+      "geonameid": 4035249,
+      "ru_name_id": 20550663,
+      "ru_display_name": "Лифилифи",
+      "uk_display_name": "Ліфіліфі",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 17733,
+      "geonameid": 4035260,
+      "ru_name_id": 20550692,
+      "ru_display_name": "Леулумоега",
+      "uk_display_name": "Леулумоега",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 17734,
+      "geonameid": 4035432,
+      "ru_name_id": 20550721,
+      "ru_display_name": "Афега",
+      "uk_display_name": "Афега",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 17735,
+      "geonameid": 4036778,
+      "ru_name_id": 20527850,
+      "ru_display_name": "Деревушка Нгчесар",
+      "uk_display_name": "Селище Нгчесар",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 17736,
+      "geonameid": 4038014,
+      "ru_name_id": 20527879,
+      "ru_display_name": "Нгеркеаи",
+      "uk_display_name": "Нгеркеаї",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 17737,
+      "geonameid": 4038170,
+      "ru_name_id": 20527908,
+      "ru_display_name": "Менгеллан",
+      "uk_display_name": "Менгелланг",
+      "reason": "Final ng in Mengellang restored from source; local pronunciation needs review."
+    },
+    {
+      "selection_index": 17738,
+      "geonameid": 4038282,
+      "ru_name_id": 20527937,
+      "ru_display_name": "Штат Ангаур",
+      "uk_display_name": "Штат Ангаур",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 17739,
+      "geonameid": 4039539,
+      "ru_name_id": 20512058,
+      "ru_display_name": "Тароа",
+      "uk_display_name": "Тароа",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 17742,
+      "geonameid": 4048662,
+      "ru_name_id": 13522963,
+      "ru_display_name": "Падака",
+      "uk_display_name": "Падука",
+      "reason": "Paducah contextual reading used instead of literal RU approximation."
+    },
+    {
+      "selection_index": 17798,
+      "geonameid": 4139989,
+      "ru_name_id": 20932217,
+      "ru_display_name": "Пеннсийлваниа Авенуе С",
+      "uk_display_name": "Пенсильванія-авеню-С",
+      "reason": "RU direction suffix is truncated; retained as Ukrainian letter name rendering without inventing full direction."
+    },
+    {
+      "selection_index": 18330,
+      "geonameid": 4317639,
+      "ru_name_id": 20928940,
+      "ru_display_name": "Боссиер Сити",
+      "uk_display_name": "Боужер-Сіті",
+      "reason": "Bossier has local English pronunciation; proposed Боужер needs editorial confirmation."
+    },
+    {
+      "selection_index": 18592,
+      "geonameid": 4432542,
+      "ru_name_id": 20846497,
+      "ru_display_name": "Коскьюско",
+      "uk_display_name": "Косіаско",
+      "reason": "Kosciusko has local English pronunciation different from Polish origin; proposal needs local-pronunciation review."
+    },
+    {
+      "selection_index": 19236,
+      "geonameid": 4733624,
+      "ru_name_id": 20845544,
+      "ru_display_name": "Спрингтаун",
+      "uk_display_name": "Спрінг",
+      "reason": "RU Springtown differs from contextual Spring; proposal follows place identity Spring."
+    },
+    {
+      "selection_index": 20988,
+      "geonameid": 5352963,
+      "ru_name_id": 1990020,
+      "ru_display_name": "Шхуна",
+      "uk_display_name": "Голета",
+      "reason": "RU Шхуна appears to translate common noun rather than place name Goleta; proposal Голета follows geographic identity, requires review."
+    },
+    {
+      "selection_index": 21456,
+      "geonameid": 5881150,
+      "ru_name_id": 20489256,
+      "ru_display_name": "Таулага",
+      "uk_display_name": "Таулага",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 21457,
+      "geonameid": 5881165,
+      "ru_name_id": 20489285,
+      "ru_display_name": "Та'у",
+      "uk_display_name": "Та'у",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 21458,
+      "geonameid": 5881192,
+      "ru_name_id": 3046918,
+      "ru_display_name": "Тафуна",
+      "uk_display_name": "Тафуна",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 21661,
+      "geonameid": 6324583,
+      "ru_name_id": 8493310,
+      "ru_display_name": "Асо",
+      "uk_display_name": "Асо",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 21720,
+      "geonameid": 6559683,
+      "ru_name_id": 20906261,
+      "ru_display_name": "Доилунгдецен",
+      "uk_display_name": "Дойлунгдецен",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 21721,
+      "geonameid": 6573901,
+      "ru_name_id": 3000006573901,
+      "ru_display_name": "Уиван",
+      "uk_display_name": "Ийван",
+      "reason": "Korean Uiwang vowel transcription needs specialist review."
+    },
+    {
+      "selection_index": 21731,
+      "geonameid": 6642286,
+      "ru_name_id": 20905493,
+      "ru_display_name": "Ежоу",
+      "uk_display_name": "Ечжоу",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 21732,
+      "geonameid": 6644097,
+      "ru_name_id": 3000006644097,
+      "ru_display_name": "Цзиньню",
+      "uk_display_name": "Цзіньню",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 21733,
+      "geonameid": 6648023,
+      "ru_name_id": 20905390,
+      "ru_display_name": "Сянцзяба",
+      "uk_display_name": "Сянцзяба",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 21765,
+      "geonameid": 6697563,
+      "ru_name_id": 20905792,
+      "ru_display_name": "Неягава",
+      "uk_display_name": "Неягава",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 21766,
+      "geonameid": 6698269,
+      "ru_name_id": 3000006698269,
+      "ru_display_name": "Овариасахи",
+      "uk_display_name": "Оваріасахі",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 21773,
+      "geonameid": 6822096,
+      "ru_name_id": 13498048,
+      "ru_display_name": "Хитатинака",
+      "uk_display_name": "Хітатінака",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 21774,
+      "geonameid": 6822099,
+      "ru_name_id": 20906195,
+      "ru_display_name": "Цучиура",
+      "uk_display_name": "Цутіура",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 21775,
+      "geonameid": 6822106,
+      "ru_name_id": 3000006822106,
+      "ru_display_name": "Бандо",
+      "uk_display_name": "Бандо",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 21776,
+      "geonameid": 6822111,
+      "ru_name_id": 3000006822111,
+      "ru_display_name": "Азумино",
+      "uk_display_name": "Адзуміно",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 21777,
+      "geonameid": 6822115,
+      "ru_name_id": 3000006822115,
+      "ru_display_name": "Ритто",
+      "uk_display_name": "Рітто",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 21778,
+      "geonameid": 6822125,
+      "ru_name_id": 3000006822125,
+      "ru_display_name": "Имизу",
+      "uk_display_name": "Імідзу",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 21779,
+      "geonameid": 6822141,
+      "ru_name_id": 3000006822141,
+      "ru_display_name": "Кага",
+      "uk_display_name": "Кага",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 21780,
+      "geonameid": 6822148,
+      "ru_name_id": 20905252,
+      "ru_display_name": "Аидзувакамацу",
+      "uk_display_name": "Айдзу-Вакамацу",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 21781,
+      "geonameid": 6822149,
+      "ru_name_id": 3000006822149,
+      "ru_display_name": "Минами-Сома",
+      "uk_display_name": "Мінамі-Сома",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 21782,
+      "geonameid": 6822152,
+      "ru_name_id": 20905278,
+      "ru_display_name": "Урасоэ",
+      "uk_display_name": "Урасое",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 21783,
+      "geonameid": 6822154,
+      "ru_name_id": 3000006822154,
+      "ru_display_name": "Дзёсо",
+      "uk_display_name": "Дзьосо",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 21784,
+      "geonameid": 6822159,
+      "ru_name_id": 20905291,
+      "ru_display_name": "Фудзимино",
+      "uk_display_name": "Фудзіміно",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 21785,
+      "geonameid": 6822162,
+      "ru_name_id": 3000006822162,
+      "ru_display_name": "Хигаси-Мацуяма",
+      "uk_display_name": "Хігасі-Мацуяма",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 21786,
+      "geonameid": 6822164,
+      "ru_name_id": 3000006822164,
+      "ru_display_name": "Китамото",
+      "uk_display_name": "Кітамото",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 21787,
+      "geonameid": 6822165,
+      "ru_name_id": 3000006822165,
+      "ru_display_name": "Цуругасима",
+      "uk_display_name": "Цуруґасіма",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 21788,
+      "geonameid": 6822190,
+      "ru_name_id": 3000006822190,
+      "ru_display_name": "Курихара",
+      "uk_display_name": "Куріхара",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 21789,
+      "geonameid": 6822194,
+      "ru_name_id": 3000006822194,
+      "ru_display_name": "Косаи",
+      "uk_display_name": "Косай",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 21790,
+      "geonameid": 6822208,
+      "ru_name_id": 3000006822208,
+      "ru_display_name": "Китанагоя",
+      "uk_display_name": "Кітанагоя",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 21791,
+      "geonameid": 6822210,
+      "ru_name_id": 3000006822210,
+      "ru_display_name": "Тоёаке",
+      "uk_display_name": "Тойоаке",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 21792,
+      "geonameid": 6822213,
+      "ru_name_id": 3046997,
+      "ru_display_name": "Ямагата Япония",
+      "uk_display_name": "Ямагата Японія",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 21793,
+      "geonameid": 6825277,
+      "ru_name_id": 8489265,
+      "ru_display_name": "Шилин",
+      "uk_display_name": "Шилінь",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 21794,
+      "geonameid": 6825490,
+      "ru_name_id": 3000006825490,
+      "ru_display_name": "Минамиуонума",
+      "uk_display_name": "Мінаміуонума",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 21795,
+      "geonameid": 6825492,
+      "ru_name_id": 3047008,
+      "ru_display_name": "Япония",
+      "uk_display_name": "Садо",
+      "reason": "RU Япония conflicts with city Sado; proposal follows geographic identity Садо, requires review of erroneous alias."
+    },
+    {
+      "selection_index": 21796,
+      "geonameid": 6825495,
+      "ru_name_id": 3000006825495,
+      "ru_display_name": "Фудзиидера",
+      "uk_display_name": "Фудзіїдера",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 21797,
+      "geonameid": 6825497,
+      "ru_name_id": 3000006825497,
+      "ru_display_name": "Ханнан",
+      "uk_display_name": "Ханнан",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 21798,
+      "geonameid": 6825498,
+      "ru_name_id": 20906758,
+      "ru_display_name": "Кавачи-Нагано",
+      "uk_display_name": "Каваті-Нагано",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 21799,
+      "geonameid": 6825499,
+      "ru_name_id": 3000006825499,
+      "ru_display_name": "Саяма",
+      "uk_display_name": "Саяма",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 21800,
+      "geonameid": 6825500,
+      "ru_name_id": 3000006825500,
+      "ru_display_name": "Сеннан",
+      "uk_display_name": "Сеннан",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 21801,
+      "geonameid": 6825501,
+      "ru_name_id": 3000006825501,
+      "ru_display_name": "Сидзёнавате",
+      "uk_display_name": "Сідзьонавате",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 21812,
+      "geonameid": 6929460,
+      "ru_name_id": 20904621,
+      "ru_display_name": "Паньчжихуа",
+      "uk_display_name": "Паньчжихуа",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 21816,
+      "geonameid": 6940394,
+      "ru_name_id": 2728552,
+      "ru_display_name": "Саитама",
+      "uk_display_name": "Сайтама",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 21834,
+      "geonameid": 6958502,
+      "ru_name_id": 3000006958502,
+      "ru_display_name": "Маочжоу",
+      "uk_display_name": "Маочжоу",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 21835,
+      "geonameid": 6958503,
+      "ru_name_id": 20905884,
+      "ru_display_name": "Гунхеёнг",
+      "uk_display_name": "Гунхейонг",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 21836,
+      "geonameid": 6958518,
+      "ru_name_id": 20905654,
+      "ru_display_name": "Тантоу",
+      "uk_display_name": "Таньтоу",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 21838,
+      "geonameid": 6963006,
+      "ru_name_id": 3000006963006,
+      "ru_display_name": "Тайфу",
+      "uk_display_name": "Тайфу",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 21840,
+      "geonameid": 6986104,
+      "ru_name_id": 8233310,
+      "ru_display_name": "Чжуншань",
+      "uk_display_name": "Чжуншань",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 21865,
+      "geonameid": 7064006,
+      "ru_name_id": 20905577,
+      "ru_display_name": "Тунчуань",
+      "uk_display_name": "Тунчуань",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 21872,
+      "geonameid": 7106456,
+      "ru_name_id": 20550750,
+      "ru_display_name": "Асау",
+      "uk_display_name": "Асау",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 21959,
+      "geonameid": 7279570,
+      "ru_name_id": 20905068,
+      "ru_display_name": "Хигасимураяма",
+      "uk_display_name": "Хігасімураяма",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 21974,
+      "geonameid": 7283386,
+      "ru_name_id": 20905435,
+      "ru_display_name": "Чаншу",
+      "uk_display_name": "Чаншу",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 21980,
+      "geonameid": 7289846,
+      "ru_name_id": 20905833,
+      "ru_display_name": "Ба Динх",
+      "uk_display_name": "Бадінь",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 21981,
+      "geonameid": 7290013,
+      "ru_name_id": 3000007290013,
+      "ru_display_name": "Шисин",
+      "uk_display_name": "Шисін",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22005,
+      "geonameid": 7303138,
+      "ru_name_id": 20906428,
+      "ru_display_name": "Киришима",
+      "uk_display_name": "Кірісіма",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22006,
+      "geonameid": 7303471,
+      "ru_name_id": 11744309,
+      "ru_display_name": "Арашияма",
+      "uk_display_name": "Арасіяма",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22007,
+      "geonameid": 7304020,
+      "ru_name_id": 3075970,
+      "ru_display_name": "Фенхуань",
+      "uk_display_name": "Фенхуан",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22008,
+      "geonameid": 7304197,
+      "ru_name_id": 3076111,
+      "ru_display_name": "Муи-Не",
+      "uk_display_name": "Муй-Не",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22009,
+      "geonameid": 7304197,
+      "ru_name_id": 9410778,
+      "ru_display_name": "Муйне",
+      "uk_display_name": "Муйне",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22010,
+      "geonameid": 7304467,
+      "ru_name_id": 20512087,
+      "ru_display_name": "Эбайе",
+      "uk_display_name": "Ебає",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22012,
+      "geonameid": 7306511,
+      "ru_name_id": 20512116,
+      "ru_display_name": "Эневетак",
+      "uk_display_name": "Еневетак",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22013,
+      "geonameid": 7306512,
+      "ru_name_id": 20512145,
+      "ru_display_name": "Эбон",
+      "uk_display_name": "Ебон",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22014,
+      "geonameid": 7306513,
+      "ru_name_id": 20512174,
+      "ru_display_name": "Аур",
+      "uk_display_name": "Аур",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22015,
+      "geonameid": 7306514,
+      "ru_name_id": 20512203,
+      "ru_display_name": "Арно",
+      "uk_display_name": "Арно",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22016,
+      "geonameid": 7306515,
+      "ru_name_id": 20512231,
+      "ru_display_name": "Айрук",
+      "uk_display_name": "Айрук",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22017,
+      "geonameid": 7306516,
+      "ru_name_id": 20512260,
+      "ru_display_name": "Мили",
+      "uk_display_name": "Мілі",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22018,
+      "geonameid": 7306517,
+      "ru_name_id": 20512289,
+      "ru_display_name": "Лае",
+      "uk_display_name": "Лае",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22019,
+      "geonameid": 7306518,
+      "ru_name_id": 20512318,
+      "ru_display_name": "Утрик",
+      "uk_display_name": "Утрік",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22020,
+      "geonameid": 7306519,
+      "ru_name_id": 20512347,
+      "ru_display_name": "Удже",
+      "uk_display_name": "Удже",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22021,
+      "geonameid": 7306520,
+      "ru_name_id": 20512376,
+      "ru_display_name": "Ронгелап",
+      "uk_display_name": "Ронгелап",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22022,
+      "geonameid": 7306521,
+      "ru_name_id": 20512405,
+      "ru_display_name": "Лоэн",
+      "uk_display_name": "Лоен",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22023,
+      "geonameid": 7306522,
+      "ru_name_id": 20512434,
+      "ru_display_name": "Намдрик",
+      "uk_display_name": "Намдрік",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22024,
+      "geonameid": 7306523,
+      "ru_name_id": 20512463,
+      "ru_display_name": "Мейит",
+      "uk_display_name": "Меджіт",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22025,
+      "geonameid": 7306524,
+      "ru_name_id": 20512492,
+      "ru_display_name": "Либ",
+      "uk_display_name": "Ліб",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22026,
+      "geonameid": 7306525,
+      "ru_name_id": 20512521,
+      "ru_display_name": "Кили",
+      "uk_display_name": "Кілі",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22027,
+      "geonameid": 7306526,
+      "ru_name_id": 20512550,
+      "ru_display_name": "Джабат",
+      "uk_display_name": "Джабат",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22028,
+      "geonameid": 7306528,
+      "ru_name_id": 20512579,
+      "ru_display_name": "Вотье",
+      "uk_display_name": "Вотьє",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22029,
+      "geonameid": 7306529,
+      "ru_name_id": 20512608,
+      "ru_display_name": "Вотхо",
+      "uk_display_name": "Вотхо",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22040,
+      "geonameid": 7328899,
+      "ru_name_id": 3000007328899,
+      "ru_display_name": "Дэнбу",
+      "uk_display_name": "Денбу",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22044,
+      "geonameid": 7424125,
+      "ru_name_id": 3000007424125,
+      "ru_display_name": "Амакуса",
+      "uk_display_name": "Амакуса",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22053,
+      "geonameid": 7521638,
+      "ru_name_id": 20857052,
+      "ru_display_name": "Похйис",
+      "uk_display_name": "Погйойс-Тапіола",
+      "reason": "RU name truncated; proposal follows full contextual Pohjois-Tapiola."
+    },
+    {
+      "selection_index": 22054,
+      "geonameid": 7522181,
+      "ru_name_id": 20543127,
+      "ru_display_name": "Нукуному",
+      "uk_display_name": "Нукунону",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22055,
+      "geonameid": 7522183,
+      "ru_name_id": 20543155,
+      "ru_display_name": "Деревня Атафу",
+      "uk_display_name": "Село Атафу",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22060,
+      "geonameid": 7576887,
+      "ru_name_id": 11519716,
+      "ru_display_name": "Хэчжоу",
+      "uk_display_name": "Хечжоу",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22061,
+      "geonameid": 7601828,
+      "ru_name_id": 5645040,
+      "ru_display_name": "Дуброво",
+      "uk_display_name": "Дуброво",
+      "reason": "RU alias Dubrovo and context Noginsk-9 require alias identity review; no digits added."
+    },
+    {
+      "selection_index": 22062,
+      "geonameid": 7601828,
+      "ru_name_id": 5645041,
+      "ru_display_name": "Стромынь",
+      "uk_display_name": "Строминь",
+      "reason": "RU alias Stromyn and context Noginsk-9 require alias identity review; no digits added."
+    },
+    {
+      "selection_index": 22064,
+      "geonameid": 7602373,
+      "ru_name_id": 20545995,
+      "ru_display_name": "Деревня Сававе",
+      "uk_display_name": "Село Сававе",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22066,
+      "geonameid": 7602670,
+      "ru_name_id": 20905454,
+      "ru_display_name": "Чжучэн",
+      "uk_display_name": "Чжучен",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22081,
+      "geonameid": 7670730,
+      "ru_name_id": 20527966,
+      "ru_display_name": "Деревня Тоби",
+      "uk_display_name": "Село Тобі",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22082,
+      "geonameid": 7670816,
+      "ru_name_id": 20527995,
+      "ru_display_name": "Деревня Сонсорол",
+      "uk_display_name": "Село Сонсорол",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22083,
+      "geonameid": 7670994,
+      "ru_name_id": 20528024,
+      "ru_display_name": "Каянгел",
+      "uk_display_name": "Каянгел",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22084,
+      "geonameid": 7671223,
+      "ru_name_id": 20528053,
+      "ru_display_name": "Клоулклубед",
+      "uk_display_name": "Клоулклубед",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22088,
+      "geonameid": 7701549,
+      "ru_name_id": 20528082,
+      "ru_display_name": "Нгеткиб",
+      "uk_display_name": "Нгеткіб",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22092,
+      "geonameid": 7732276,
+      "ru_name_id": 20528111,
+      "ru_display_name": "Нгчемиангел",
+      "uk_display_name": "Нгчеміангел",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22093,
+      "geonameid": 7732297,
+      "ru_name_id": 20528140,
+      "ru_display_name": "Нгардмау",
+      "uk_display_name": "Нгардмау",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22095,
+      "geonameid": 7735165,
+      "ru_name_id": 3000007735165,
+      "ru_display_name": "Синцяо",
+      "uk_display_name": "Сінцяо",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22109,
+      "geonameid": 7843633,
+      "ru_name_id": 20906369,
+      "ru_display_name": "Гаоцзин",
+      "uk_display_name": "Гаоцзін",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22110,
+      "geonameid": 7843638,
+      "ru_name_id": 20905813,
+      "ru_display_name": "Чанжэн",
+      "uk_display_name": "Чанчжен",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22111,
+      "geonameid": 7845495,
+      "ru_name_id": 20906265,
+      "ru_display_name": "Сиаянг",
+      "uk_display_name": "Сяян",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22123,
+      "geonameid": 7910088,
+      "ru_name_id": 3000007910088,
+      "ru_display_name": "Тан Уен",
+      "uk_display_name": "Тан-Уєн",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22124,
+      "geonameid": 7910932,
+      "ru_name_id": 8489264,
+      "ru_display_name": "Шангри-Ла",
+      "uk_display_name": "Шангрі-Ла",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22126,
+      "geonameid": 7931312,
+      "ru_name_id": 3000007931312,
+      "ru_display_name": "Мацинь Коунтй",
+      "uk_display_name": "Мацінь-Каунті",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22134,
+      "geonameid": 8054802,
+      "ru_name_id": 20905631,
+      "ru_display_name": "Силинхот",
+      "uk_display_name": "Сілінхот",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22140,
+      "geonameid": 8063361,
+      "ru_name_id": 13503056,
+      "ru_display_name": "Нгерулмуд",
+      "uk_display_name": "Нгерулмуд",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22141,
+      "geonameid": 8067345,
+      "ru_name_id": 20905626,
+      "ru_display_name": "Лхока",
+      "uk_display_name": "Лхока",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22147,
+      "geonameid": 8125829,
+      "ru_name_id": 3000008125829,
+      "ru_display_name": "Камигё-ку",
+      "uk_display_name": "Каміґьо-ку",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22154,
+      "geonameid": 8223932,
+      "ru_name_id": 11367805,
+      "ru_display_name": "Центральный",
+      "uk_display_name": "Центральний",
+      "reason": "Central is both proper district name and descriptive adjective; retained translated RU form."
+    },
+    {
+      "selection_index": 22172,
+      "geonameid": 8307082,
+      "ru_name_id": 3000008307082,
+      "ru_display_name": "Хуацзин",
+      "uk_display_name": "Хуацзін",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22173,
+      "geonameid": 8307452,
+      "ru_name_id": 20905495,
+      "ru_display_name": "Хванпу",
+      "uk_display_name": "Хуанпу",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22179,
+      "geonameid": 8335361,
+      "ru_name_id": 20904651,
+      "ru_display_name": "Уланчаб",
+      "uk_display_name": "Уланчаб",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22183,
+      "geonameid": 8340760,
+      "ru_name_id": 3000008340760,
+      "ru_display_name": "Кунг Кием",
+      "uk_display_name": "Кунг-Кієм",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22187,
+      "geonameid": 8347664,
+      "ru_name_id": 8151021,
+      "ru_display_name": "Ордос",
+      "uk_display_name": "Ордос",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22200,
+      "geonameid": 8397870,
+      "ru_name_id": 3000008397870,
+      "ru_display_name": "Чэнсян",
+      "uk_display_name": "Ченсян",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22201,
+      "geonameid": 8399042,
+      "ru_name_id": 3000008399042,
+      "ru_display_name": "Байди",
+      "uk_display_name": "Байді",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22202,
+      "geonameid": 8400694,
+      "ru_name_id": 8727105,
+      "ru_display_name": "Тайчжоу",
+      "uk_display_name": "Тайчжоу",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22203,
+      "geonameid": 8403611,
+      "ru_name_id": 3000008403611,
+      "ru_display_name": "Чжоуцзяба",
+      "uk_display_name": "Чжоуцзяба",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22204,
+      "geonameid": 8403612,
+      "ru_name_id": 20906649,
+      "ru_display_name": "Таибаи",
+      "uk_display_name": "Тайбай",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22205,
+      "geonameid": 8403614,
+      "ru_name_id": 3000008403614,
+      "ru_display_name": "Чжунгулоу",
+      "uk_display_name": "Чжунгулоу",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22206,
+      "geonameid": 8403616,
+      "ru_name_id": 20906708,
+      "ru_display_name": "Паилоу",
+      "uk_display_name": "Пайлоу",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22207,
+      "geonameid": 8403618,
+      "ru_name_id": 3000008403618,
+      "ru_display_name": "Бай'аньба",
+      "uk_display_name": "Бай'аньба",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22208,
+      "geonameid": 8406214,
+      "ru_name_id": 20906224,
+      "ru_display_name": "Санхе",
+      "uk_display_name": "Саньхе",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22209,
+      "geonameid": 8406649,
+      "ru_name_id": 3000008406649,
+      "ru_display_name": "Цинсичан",
+      "uk_display_name": "Цінсічан",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22210,
+      "geonameid": 8408334,
+      "ru_name_id": 20905094,
+      "ru_display_name": "Цяньцзян",
+      "uk_display_name": "Цяньцзян",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22212,
+      "geonameid": 8416218,
+      "ru_name_id": 20906109,
+      "ru_display_name": "Лижи",
+      "uk_display_name": "Лічжи",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22213,
+      "geonameid": 8416626,
+      "ru_name_id": 20906021,
+      "ru_display_name": "Фэнчэн",
+      "uk_display_name": "Фенчен",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22215,
+      "geonameid": 8416931,
+      "ru_name_id": 3000008416931,
+      "ru_display_name": "Шуанфэнцяо",
+      "uk_display_name": "Шуанфенцяо",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22216,
+      "geonameid": 8416933,
+      "ru_name_id": 20905973,
+      "ru_display_name": "Хуйсин",
+      "uk_display_name": "Хуейсін",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22217,
+      "geonameid": 8417598,
+      "ru_name_id": 3000008417598,
+      "ru_display_name": "Цяньтан",
+      "uk_display_name": "Цяньтан",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22218,
+      "geonameid": 8417599,
+      "ru_name_id": 3000008417599,
+      "ru_display_name": "Даши",
+      "uk_display_name": "Даши",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22219,
+      "geonameid": 8417605,
+      "ru_name_id": 20905975,
+      "ru_display_name": "Янгчэн",
+      "uk_display_name": "Янчен",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22220,
+      "geonameid": 8417607,
+      "ru_name_id": 20906201,
+      "ru_display_name": "Нанцзин",
+      "uk_display_name": "Наньцзінь",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22221,
+      "geonameid": 8418585,
+      "ru_name_id": 3000008418585,
+      "ru_display_name": "Тансян",
+      "uk_display_name": "Тансян",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22222,
+      "geonameid": 8419424,
+      "ru_name_id": 20906298,
+      "ru_display_name": "Шэнлилу",
+      "uk_display_name": "Шенлілу",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22223,
+      "geonameid": 8419425,
+      "ru_name_id": 3000008419425,
+      "ru_display_name": "Наньдацзе",
+      "uk_display_name": "Наньдацзе",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22224,
+      "geonameid": 8420195,
+      "ru_name_id": 3000008420195,
+      "ru_display_name": "Цинган",
+      "uk_display_name": "Цінган",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22236,
+      "geonameid": 8456741,
+      "ru_name_id": 20550212,
+      "ru_display_name": "Лай Чау",
+      "uk_display_name": "Лайтяу",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22238,
+      "geonameid": 8469284,
+      "ru_name_id": 20905560,
+      "ru_display_name": "Кацушика",
+      "uk_display_name": "Кацусіка",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22239,
+      "geonameid": 8469285,
+      "ru_name_id": 20905646,
+      "ru_display_name": "Кита",
+      "uk_display_name": "Кіта",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22240,
+      "geonameid": 8469289,
+      "ru_name_id": 20905475,
+      "ru_display_name": "Ота",
+      "uk_display_name": "Ота",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22259,
+      "geonameid": 8505006,
+      "ru_name_id": 20905561,
+      "ru_display_name": "Веншан",
+      "uk_display_name": "Веньшань",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22261,
+      "geonameid": 8516975,
+      "ru_name_id": 3000008516975,
+      "ru_display_name": "Туаньбао",
+      "uk_display_name": "Туаньбао",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22265,
+      "geonameid": 8521718,
+      "ru_name_id": 20904860,
+      "ru_display_name": "Боро-Тала",
+      "uk_display_name": "Боро-Тала",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22266,
+      "geonameid": 8531735,
+      "ru_name_id": 8181536,
+      "ru_display_name": "Фукуок",
+      "uk_display_name": "Фукуок",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22269,
+      "geonameid": 8533133,
+      "ru_name_id": 11406821,
+      "ru_display_name": "Люпаньшуй",
+      "uk_display_name": "Люпаньшуй",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22273,
+      "geonameid": 8537264,
+      "ru_name_id": 11382511,
+      "ru_display_name": "Хуанган",
+      "uk_display_name": "Хуанган",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22274,
+      "geonameid": 8539621,
+      "ru_name_id": 3000008539621,
+      "ru_display_name": "Бинь Минь",
+      "uk_display_name": "Біньмінь",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22276,
+      "geonameid": 8544703,
+      "ru_name_id": 20905885,
+      "ru_display_name": "Нанчуань",
+      "uk_display_name": "Наньчуань",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22277,
+      "geonameid": 8549394,
+      "ru_name_id": 3000008549394,
+      "ru_display_name": "Датун",
+      "uk_display_name": "Датун",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22285,
+      "geonameid": 8594670,
+      "ru_name_id": 20904808,
+      "ru_display_name": "Синнин",
+      "uk_display_name": "Сіннін",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22286,
+      "geonameid": 8594709,
+      "ru_name_id": 20550240,
+      "ru_display_name": "Тхань Фо Ба Риа",
+      "uk_display_name": "Тхань-Фо-Баріа",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22292,
+      "geonameid": 8616016,
+      "ru_name_id": 3000008616016,
+      "ru_display_name": "Сок Сон",
+      "uk_display_name": "Шокшон",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22293,
+      "geonameid": 8616113,
+      "ru_name_id": 20905687,
+      "ru_display_name": "Кау Гиай",
+      "uk_display_name": "Каузяй",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22294,
+      "geonameid": 8616118,
+      "ru_name_id": 20905686,
+      "ru_display_name": "Танх Ксуан",
+      "uk_display_name": "Тханьсуан",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22295,
+      "geonameid": 8616121,
+      "ru_name_id": 20785251,
+      "ru_display_name": "Донгда",
+      "uk_display_name": "Донгда",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22296,
+      "geonameid": 8616124,
+      "ru_name_id": 20906285,
+      "ru_display_name": "Хоан Кием",
+      "uk_display_name": "Хоанкієм",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22297,
+      "geonameid": 8616127,
+      "ru_name_id": 20905672,
+      "ru_display_name": "Хаи Ба Трунг",
+      "uk_display_name": "Хайбачинг",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22300,
+      "geonameid": 8628059,
+      "ru_name_id": 3000008628059,
+      "ru_display_name": "Таи Хоа",
+      "uk_display_name": "Тхайхоа",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22306,
+      "geonameid": 8656376,
+      "ru_name_id": 20905899,
+      "ru_display_name": "Танх Хе",
+      "uk_display_name": "Тханькхе",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22307,
+      "geonameid": 8656396,
+      "ru_name_id": 3000008656396,
+      "ru_display_name": "Сон Ча",
+      "uk_display_name": "Шонча",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22308,
+      "geonameid": 8657105,
+      "ru_name_id": 20906476,
+      "ru_display_name": "Хоа Куонг",
+      "uk_display_name": "Хоакуонг",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22309,
+      "geonameid": 8668557,
+      "ru_name_id": 3000008668557,
+      "ru_display_name": "Нуи Тань",
+      "uk_display_name": "Нуйтхань",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22473,
+      "geonameid": 8991407,
+      "ru_name_id": 9409841,
+      "ru_display_name": "Динь Ван",
+      "uk_display_name": "Діньван",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22474,
+      "geonameid": 8992399,
+      "ru_name_id": 3000008992399,
+      "ru_display_name": "Багэци",
+      "uk_display_name": "Багеці",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22482,
+      "geonameid": 9072919,
+      "ru_name_id": 11413374,
+      "ru_display_name": "Жичжао",
+      "uk_display_name": "Жичжао",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22484,
+      "geonameid": 9075789,
+      "ru_name_id": 20906038,
+      "ru_display_name": "Лонг Ханх",
+      "uk_display_name": "Лонгкхань",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22485,
+      "geonameid": 9081327,
+      "ru_name_id": 20906171,
+      "ru_display_name": "Хоа Танх",
+      "uk_display_name": "Хоатхань",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22489,
+      "geonameid": 9123882,
+      "ru_name_id": 3000009123882,
+      "ru_display_name": "Шаньван",
+      "uk_display_name": "Шаньван",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22492,
+      "geonameid": 9181182,
+      "ru_name_id": 11485367,
+      "ru_display_name": "Пуян",
+      "uk_display_name": "Пуян",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22493,
+      "geonameid": 9191703,
+      "ru_name_id": 16472980,
+      "ru_display_name": "Нагаторо",
+      "uk_display_name": "Нагаторо",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22496,
+      "geonameid": 9292220,
+      "ru_name_id": 3000009292220,
+      "ru_display_name": "Дуен Хаи",
+      "uk_display_name": "Зуєнхай",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22508,
+      "geonameid": 9533392,
+      "ru_name_id": 3000009533392,
+      "ru_display_name": "Винь Тань",
+      "uk_display_name": "Віньтхань",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22510,
+      "geonameid": 9534547,
+      "ru_name_id": 20906771,
+      "ru_display_name": "Нга Бай",
+      "uk_display_name": "Нгабай",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22512,
+      "geonameid": 9643221,
+      "ru_name_id": 3000009643221,
+      "ru_display_name": "Чан Ван Тои",
+      "uk_display_name": "Чанвантхой",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22513,
+      "geonameid": 9645071,
+      "ru_name_id": 20905919,
+      "ru_display_name": "Куан Бон",
+      "uk_display_name": "Куан-Бон",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22514,
+      "geonameid": 9645072,
+      "ru_name_id": 20905715,
+      "ru_display_name": "Куан Сау",
+      "uk_display_name": "Куан-Сау",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22515,
+      "geonameid": 9645073,
+      "ru_name_id": 20905970,
+      "ru_display_name": "Куан Нам",
+      "uk_display_name": "Куан-Нам",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22516,
+      "geonameid": 9645084,
+      "ru_name_id": 20905645,
+      "ru_display_name": "Куан Муои Мот",
+      "uk_display_name": "Куан-Муой-Мот",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22517,
+      "geonameid": 9645085,
+      "ru_name_id": 20905589,
+      "ru_display_name": "Куан Муои",
+      "uk_display_name": "Куан-Муой",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22518,
+      "geonameid": 9645086,
+      "ru_name_id": 20905838,
+      "ru_display_name": "Куан Ба",
+      "uk_display_name": "Куан-Ба",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22524,
+      "geonameid": 9871722,
+      "ru_name_id": 20905663,
+      "ru_display_name": "Гиа Лам",
+      "uk_display_name": "Зялам",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22525,
+      "geonameid": 9888360,
+      "ru_name_id": 3000009888360,
+      "ru_display_name": "Катанава",
+      "uk_display_name": "Катанава",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22526,
+      "geonameid": 9931406,
+      "ru_name_id": 20905548,
+      "ru_display_name": "Цзяньшуй",
+      "uk_display_name": "Цзяньшуй",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22530,
+      "geonameid": 10020191,
+      "ru_name_id": 20906251,
+      "ru_display_name": "Лиужи",
+      "uk_display_name": "Лючжи",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22536,
+      "geonameid": 10182229,
+      "ru_name_id": 3000010182229,
+      "ru_display_name": "Куа Нам",
+      "uk_display_name": "Куанам",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22573,
+      "geonameid": 10629856,
+      "ru_name_id": 13498211,
+      "ru_display_name": "Фудзиёсида",
+      "uk_display_name": "Фудзійосіда",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22574,
+      "geonameid": 10630003,
+      "ru_name_id": 11016467,
+      "ru_display_name": "Сюйчжоу",
+      "uk_display_name": "Сюйчжоу",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22575,
+      "geonameid": 10630007,
+      "ru_name_id": 11016605,
+      "ru_display_name": "Цусима",
+      "uk_display_name": "Цусіма",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22576,
+      "geonameid": 10630441,
+      "ru_name_id": 11017284,
+      "ru_display_name": "Одзора",
+      "uk_display_name": "Одзора",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22582,
+      "geonameid": 10794003,
+      "ru_name_id": 20905449,
+      "ru_display_name": "Паньцзинь",
+      "uk_display_name": "Паньцзінь",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22586,
+      "geonameid": 10859300,
+      "ru_name_id": 11106852,
+      "ru_display_name": "Ляньюньган",
+      "uk_display_name": "Ляньюньган",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22592,
+      "geonameid": 10942183,
+      "ru_name_id": 20905750,
+      "ru_display_name": "Ругао",
+      "uk_display_name": "Жугао",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22593,
+      "geonameid": 10942283,
+      "ru_name_id": 20905443,
+      "ru_display_name": "Цзиньчжун",
+      "uk_display_name": "Цзіньчжун",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22594,
+      "geonameid": 10942359,
+      "ru_name_id": 11839973,
+      "ru_display_name": "Баоцзи",
+      "uk_display_name": "Баоцзі",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22610,
+      "geonameid": 11127679,
+      "ru_name_id": 3000011127679,
+      "ru_display_name": "Енива",
+      "uk_display_name": "Еніва",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22612,
+      "geonameid": 11152665,
+      "ru_name_id": 11760776,
+      "ru_display_name": "ЛМС",
+      "uk_display_name": "ЛМС",
+      "reason": "Cyrillic abbreviation retained; expansion/local usage needs review."
+    },
+    {
+      "selection_index": 22613,
+      "geonameid": 11152665,
+      "ru_name_id": 11760779,
+      "ru_display_name": "Поселок ЛугоМелиоративной станции",
+      "uk_display_name": "Селище лукомеліоративної станції",
+      "reason": "Descriptive station settlement name translated; verify preferred official display."
+    },
+    {
+      "selection_index": 22626,
+      "geonameid": 11205269,
+      "ru_name_id": 3000011205269,
+      "ru_display_name": "Минами-Алпс",
+      "uk_display_name": "Мінамі-Альпс",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22630,
+      "geonameid": 11209896,
+      "ru_name_id": 20905524,
+      "ru_display_name": "Кото",
+      "uk_display_name": "Кото",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22635,
+      "geonameid": 11274040,
+      "ru_name_id": 3000011274040,
+      "ru_display_name": "Арао",
+      "uk_display_name": "Арао",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22642,
+      "geonameid": 11468270,
+      "ru_name_id": 3000011468270,
+      "ru_display_name": "Ига",
+      "uk_display_name": "Іга",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22643,
+      "geonameid": 11468429,
+      "ru_name_id": 20906234,
+      "ru_display_name": "Кувана",
+      "uk_display_name": "Кувана",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22644,
+      "geonameid": 11468431,
+      "ru_name_id": 20906094,
+      "ru_display_name": "Мацусака",
+      "uk_display_name": "Мацусака",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22658,
+      "geonameid": 11530931,
+      "ru_name_id": 3000011530931,
+      "ru_display_name": "Ципань",
+      "uk_display_name": "Ціпань",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22664,
+      "geonameid": 11611224,
+      "ru_name_id": 3000011611224,
+      "ru_display_name": "Такизава",
+      "uk_display_name": "Такідзава",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22665,
+      "geonameid": 11611475,
+      "ru_name_id": 3000011611475,
+      "ru_display_name": "Ясу",
+      "uk_display_name": "Ясу",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22666,
+      "geonameid": 11611476,
+      "ru_name_id": 3000011611476,
+      "ru_display_name": "Яме",
+      "uk_display_name": "Яме",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22667,
+      "geonameid": 11611477,
+      "ru_name_id": 3000011611477,
+      "ru_display_name": "Яматокорияма",
+      "uk_display_name": "Яматокоріяма",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22668,
+      "geonameid": 11611478,
+      "ru_name_id": 20905783,
+      "ru_display_name": "Ямато",
+      "uk_display_name": "Ямато",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22669,
+      "geonameid": 11611486,
+      "ru_name_id": 3000011611486,
+      "ru_display_name": "Такасаго",
+      "uk_display_name": "Такасаго",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22670,
+      "geonameid": 11611487,
+      "ru_name_id": 20905986,
+      "ru_display_name": "Тачикава",
+      "uk_display_name": "Татікава",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22671,
+      "geonameid": 11611609,
+      "ru_name_id": 20905482,
+      "ru_display_name": "Сагамихара",
+      "uk_display_name": "Сагаміхара",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22672,
+      "geonameid": 11611610,
+      "ru_name_id": 3000011611610,
+      "ru_display_name": "Огори",
+      "uk_display_name": "Огорі",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22673,
+      "geonameid": 11611613,
+      "ru_name_id": 3000011611613,
+      "ru_display_name": "Нагакуте",
+      "uk_display_name": "Нагакуте",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22674,
+      "geonameid": 11611614,
+      "ru_name_id": 3000011611614,
+      "ru_display_name": "Мунаката",
+      "uk_display_name": "Мунаката",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22675,
+      "geonameid": 11611615,
+      "ru_name_id": 3000011611615,
+      "ru_display_name": "Митоё",
+      "uk_display_name": "Мітойо",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22676,
+      "geonameid": 11611617,
+      "ru_name_id": 3000011611617,
+      "ru_display_name": "Кунитати",
+      "uk_display_name": "Кунітаті",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22677,
+      "geonameid": 11611622,
+      "ru_name_id": 3000011611622,
+      "ru_display_name": "Кизугава",
+      "uk_display_name": "Кідзугава",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22678,
+      "geonameid": 11611624,
+      "ru_name_id": 3000011611624,
+      "ru_display_name": "Катано",
+      "uk_display_name": "Катано",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22679,
+      "geonameid": 11611625,
+      "ru_name_id": 3000011611625,
+      "ru_display_name": "Хюга",
+      "uk_display_name": "Хюга",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22680,
+      "geonameid": 11611626,
+      "ru_name_id": 3000011611626,
+      "ru_display_name": "Сакаи",
+      "uk_display_name": "Сакай",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22681,
+      "geonameid": 11611627,
+      "ru_name_id": 20905932,
+      "ru_display_name": "Хигашихирошима",
+      "uk_display_name": "Хігасіхіросіма",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22682,
+      "geonameid": 11611628,
+      "ru_name_id": 20906506,
+      "ru_display_name": "Хигашикуруме",
+      "uk_display_name": "Хігасікуруме",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22683,
+      "geonameid": 11611629,
+      "ru_name_id": 3000011611629,
+      "ru_display_name": "Хамура",
+      "uk_display_name": "Хамура",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22684,
+      "geonameid": 11611632,
+      "ru_name_id": 20905737,
+      "ru_display_name": "Фучу",
+      "uk_display_name": "Футю",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22685,
+      "geonameid": 11611642,
+      "ru_name_id": 3000011611642,
+      "ru_display_name": "Аясе",
+      "uk_display_name": "Аясе",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22686,
+      "geonameid": 11611646,
+      "ru_name_id": 3000011611646,
+      "ru_display_name": "Аира",
+      "uk_display_name": "Айра",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22687,
+      "geonameid": 11611659,
+      "ru_name_id": 3000011611659,
+      "ru_display_name": "Ама",
+      "uk_display_name": "Ама",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22688,
+      "geonameid": 11611930,
+      "ru_name_id": 20905922,
+      "ru_display_name": "Кодаира",
+      "uk_display_name": "Кодайра",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22689,
+      "geonameid": 11611938,
+      "ru_name_id": 3000011611938,
+      "ru_display_name": "Киёсе",
+      "uk_display_name": "Кійосе",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22690,
+      "geonameid": 11611939,
+      "ru_name_id": 3000011611939,
+      "ru_display_name": "Дзёё",
+      "uk_display_name": "Дзьойо",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22691,
+      "geonameid": 11611941,
+      "ru_name_id": 3000011611941,
+      "ru_display_name": "Томе",
+      "uk_display_name": "Томе",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22692,
+      "geonameid": 11611942,
+      "ru_name_id": 20906625,
+      "ru_display_name": "Камагая",
+      "uk_display_name": "Камагая",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22693,
+      "geonameid": 11612326,
+      "ru_name_id": 3000011612326,
+      "ru_display_name": "Тацуно",
+      "uk_display_name": "Тацуно",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22694,
+      "geonameid": 11612336,
+      "ru_name_id": 3000011612336,
+      "ru_display_name": "Каи",
+      "uk_display_name": "Кай",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22695,
+      "geonameid": 11612339,
+      "ru_name_id": 3000011612339,
+      "ru_display_name": "Вараби",
+      "uk_display_name": "Варабі",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22696,
+      "geonameid": 11612340,
+      "ru_name_id": 3000011612340,
+      "ru_display_name": "Миёси",
+      "uk_display_name": "Мійосі",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22697,
+      "geonameid": 11612341,
+      "ru_name_id": 3000011612341,
+      "ru_display_name": "Итосима",
+      "uk_display_name": "Ітосіма",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22698,
+      "geonameid": 11612343,
+      "ru_name_id": 3000011612343,
+      "ru_display_name": "Акируно",
+      "uk_display_name": "Акіруно",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22699,
+      "geonameid": 11612345,
+      "ru_name_id": 3000011612345,
+      "ru_display_name": "Сикокутюо",
+      "uk_display_name": "Сікокутюо",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22700,
+      "geonameid": 11612347,
+      "ru_name_id": 20906017,
+      "ru_display_name": "Нарашино",
+      "uk_display_name": "Нарасіно",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22701,
+      "geonameid": 11612456,
+      "ru_name_id": 3000011612456,
+      "ru_display_name": "Содегаура",
+      "uk_display_name": "Содегаура",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22702,
+      "geonameid": 11612457,
+      "ru_name_id": 3000011612457,
+      "ru_display_name": "Етизен",
+      "uk_display_name": "Етідзен",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22703,
+      "geonameid": 11612472,
+      "ru_name_id": 3000011612472,
+      "ru_display_name": "Сиракава",
+      "uk_display_name": "Сіракава",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22704,
+      "geonameid": 11612473,
+      "ru_name_id": 3000011612473,
+      "ru_display_name": "Мизухо",
+      "uk_display_name": "Мідзухо",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22705,
+      "geonameid": 11612482,
+      "ru_name_id": 3000011612482,
+      "ru_display_name": "Танба",
+      "uk_display_name": "Тамба",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22706,
+      "geonameid": 11612537,
+      "ru_name_id": 20906567,
+      "ru_display_name": "Токаи",
+      "uk_display_name": "Токай",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22707,
+      "geonameid": 11612553,
+      "ru_name_id": 3000011612553,
+      "ru_display_name": "Коси",
+      "uk_display_name": "Косі",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22708,
+      "geonameid": 11612554,
+      "ru_name_id": 3000011612554,
+      "ru_display_name": "Уки",
+      "uk_display_name": "Укі",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22709,
+      "geonameid": 11612555,
+      "ru_name_id": 3000011612555,
+      "ru_display_name": "Кётанабе",
+      "uk_display_name": "Кьотанабе",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22710,
+      "geonameid": 11612557,
+      "ru_name_id": 3000011612557,
+      "ru_display_name": "Кётанго",
+      "uk_display_name": "Кьотанго",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22711,
+      "geonameid": 11612571,
+      "ru_name_id": 3000011612571,
+      "ru_display_name": "Конан",
+      "uk_display_name": "Конан",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22712,
+      "geonameid": 11612578,
+      "ru_name_id": 3000011612578,
+      "ru_display_name": "Инаги",
+      "uk_display_name": "Інагі",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22713,
+      "geonameid": 11612579,
+      "ru_name_id": 20906392,
+      "ru_display_name": "Коганеи",
+      "uk_display_name": "Коганей",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22714,
+      "geonameid": 11612580,
+      "ru_name_id": 3000011612580,
+      "ru_display_name": "Комае",
+      "uk_display_name": "Комае",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22715,
+      "geonameid": 11612582,
+      "ru_name_id": 3000011612582,
+      "ru_display_name": "Санёонода",
+      "uk_display_name": "Саньйо-Онода",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22716,
+      "geonameid": 11612583,
+      "ru_name_id": 20906156,
+      "ru_display_name": "Шунан",
+      "uk_display_name": "Сюнан",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22717,
+      "geonameid": 11612588,
+      "ru_name_id": 3000011612588,
+      "ru_display_name": "Фуефуки",
+      "uk_display_name": "Фуефукі",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22718,
+      "geonameid": 11612700,
+      "ru_name_id": 3000011612700,
+      "ru_display_name": "Фукуцу",
+      "uk_display_name": "Фукуцу",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22719,
+      "geonameid": 11612701,
+      "ru_name_id": 3000011612701,
+      "ru_display_name": "Асакура",
+      "uk_display_name": "Асакура",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22726,
+      "geonameid": 11694038,
+      "ru_name_id": 20905619,
+      "ru_display_name": "Хуочэн",
+      "uk_display_name": "Хуочен",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22727,
+      "geonameid": 11694589,
+      "ru_name_id": 13359120,
+      "ru_display_name": "Тадзири",
+      "uk_display_name": "Тадзірі",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22734,
+      "geonameid": 11778484,
+      "ru_name_id": 13509812,
+      "ru_display_name": "Луннань",
+      "uk_display_name": "Луннань",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22737,
+      "geonameid": 11838258,
+      "ru_name_id": 20905432,
+      "ru_display_name": "Баян Нур",
+      "uk_display_name": "Баян-Нур",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22743,
+      "geonameid": 11888170,
+      "ru_name_id": 13830211,
+      "ru_display_name": "ВНИИССОК",
+      "uk_display_name": "ВНДІССОК",
+      "reason": "Translated institutional abbreviation in settlement name needs editorial confirmation."
+    },
+    {
+      "selection_index": 22752,
+      "geonameid": 11995100,
+      "ru_name_id": 16078742,
+      "ru_display_name": "Бачжун",
+      "uk_display_name": "Бачжун",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22753,
+      "geonameid": 12022102,
+      "ru_name_id": 20906283,
+      "ru_display_name": "Тумсук",
+      "uk_display_name": "Тумшук",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22762,
+      "geonameid": 12110889,
+      "ru_name_id": 3000012110889,
+      "ru_display_name": "Улун",
+      "uk_display_name": "Улун",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22777,
+      "geonameid": 12159964,
+      "ru_name_id": 20905596,
+      "ru_display_name": "Чунзуо",
+      "uk_display_name": "Чунцзо",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22781,
+      "geonameid": 12166273,
+      "ru_name_id": 20906319,
+      "ru_display_name": "Куан Зук Тинх",
+      "uk_display_name": "Куан-Дик-Тхінь",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22784,
+      "geonameid": 12217184,
+      "ru_name_id": 20906192,
+      "ru_display_name": "Хуен Лам Ха",
+      "uk_display_name": "Хуєн-Ламга",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22786,
+      "geonameid": 12253704,
+      "ru_name_id": 20906006,
+      "ru_display_name": "Фу Куок",
+      "uk_display_name": "Фукуок",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22787,
+      "geonameid": 12258245,
+      "ru_name_id": 3000012258245,
+      "ru_display_name": "Кагэлэкэ",
+      "uk_display_name": "Кагелеке",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22789,
+      "geonameid": 12269572,
+      "ru_name_id": 20905708,
+      "ru_display_name": "Фанчэнган",
+      "uk_display_name": "Фанченган",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22790,
+      "geonameid": 12277235,
+      "ru_name_id": 3000012277235,
+      "ru_display_name": "Дали Олд Товн",
+      "uk_display_name": "Далі-Олд-Таун",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22791,
+      "geonameid": 12277239,
+      "ru_name_id": 20905637,
+      "ru_display_name": "Юнлун",
+      "uk_display_name": "Юньлун",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22792,
+      "geonameid": 12277245,
+      "ru_name_id": 3000012277245,
+      "ru_display_name": "Дапэн",
+      "uk_display_name": "Дапен",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22793,
+      "geonameid": 12277246,
+      "ru_name_id": 3000012277246,
+      "ru_display_name": "Дасюй",
+      "uk_display_name": "Дасюй",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22794,
+      "geonameid": 12277994,
+      "ru_name_id": 3000012277994,
+      "ru_display_name": "Лиго",
+      "uk_display_name": "Ліго",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22796,
+      "geonameid": 12279163,
+      "ru_name_id": 3000012279163,
+      "ru_display_name": "Дашахэ",
+      "uk_display_name": "Дашахе",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22797,
+      "geonameid": 12279164,
+      "ru_name_id": 3000012279164,
+      "ru_display_name": "Вангоу",
+      "uk_display_name": "Вангоу",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22798,
+      "geonameid": 12324233,
+      "ru_name_id": 3000012324233,
+      "ru_display_name": "Цзин'ань",
+      "uk_display_name": "Цзін'ань",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22799,
+      "geonameid": 12324243,
+      "ru_name_id": 3000012324243,
+      "ru_display_name": "Инцю",
+      "uk_display_name": "Інцю",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22800,
+      "geonameid": 12324246,
+      "ru_name_id": 3000012324246,
+      "ru_display_name": "Ишань",
+      "uk_display_name": "Ішань",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22801,
+      "geonameid": 12324248,
+      "ru_name_id": 3000012324248,
+      "ru_display_name": "Хуйцюй",
+      "uk_display_name": "Хуейцюй",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22802,
+      "geonameid": 12324261,
+      "ru_name_id": 3000012324261,
+      "ru_display_name": "Бучжуан",
+      "uk_display_name": "Бучжуан",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22803,
+      "geonameid": 12324287,
+      "ru_name_id": 3000012324287,
+      "ru_display_name": "Байчэн",
+      "uk_display_name": "Байчен",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22804,
+      "geonameid": 12324298,
+      "ru_name_id": 3000012324298,
+      "ru_display_name": "Цзингоу",
+      "uk_display_name": "Цзінгоу",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22805,
+      "geonameid": 12324299,
+      "ru_name_id": 3000012324299,
+      "ru_display_name": "Каньцзя",
+      "uk_display_name": "Каньцзя",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22806,
+      "geonameid": 12324301,
+      "ru_name_id": 3000012324301,
+      "ru_display_name": "Хуанлоу",
+      "uk_display_name": "Хуанлоу",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22807,
+      "geonameid": 12324302,
+      "ru_name_id": 20906695,
+      "ru_display_name": "Цзиду",
+      "uk_display_name": "Їду",
+      "reason": "RU Tszydu conflicts with source Yidu; proposal Їду follows contextual name."
+    },
+    {
+      "selection_index": 22808,
+      "geonameid": 12324303,
+      "ru_name_id": 3000012324303,
+      "ru_display_name": "Дунся",
+      "uk_display_name": "Дунся",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22809,
+      "geonameid": 12324304,
+      "ru_name_id": 3000012324304,
+      "ru_display_name": "Хэгуань",
+      "uk_display_name": "Хегуань",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22810,
+      "geonameid": 12324473,
+      "ru_name_id": 3000012324473,
+      "ru_display_name": "Шаочжуан",
+      "uk_display_name": "Шаочжуан",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22811,
+      "geonameid": 12324474,
+      "ru_name_id": 3000012324474,
+      "ru_display_name": "Таньфан",
+      "uk_display_name": "Таньфан",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22812,
+      "geonameid": 12324486,
+      "ru_name_id": 3000012324486,
+      "ru_display_name": "Гучэн",
+      "uk_display_name": "Гучен",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22813,
+      "geonameid": 12324487,
+      "ru_name_id": 3000012324487,
+      "ru_display_name": "Хуалун",
+      "uk_display_name": "Хуалун",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22814,
+      "geonameid": 12324507,
+      "ru_name_id": 3000012324507,
+      "ru_display_name": "Цзитай",
+      "uk_display_name": "Цзітай",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22815,
+      "geonameid": 12324508,
+      "ru_name_id": 3000012324508,
+      "ru_display_name": "Тайтоу",
+      "uk_display_name": "Тайтоу",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22816,
+      "geonameid": 12324512,
+      "ru_name_id": 3000012324512,
+      "ru_display_name": "Инли",
+      "uk_display_name": "Інлі",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22817,
+      "geonameid": 12324550,
+      "ru_name_id": 3000012324550,
+      "ru_display_name": "Лину",
+      "uk_display_name": "Лін'у",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22818,
+      "geonameid": 12324556,
+      "ru_name_id": 20905476,
+      "ru_display_name": "Шизуйшан",
+      "uk_display_name": "Шицзуйшань",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22820,
+      "geonameid": 12358476,
+      "ru_name_id": 20905649,
+      "ru_display_name": "Хечи",
+      "uk_display_name": "Хечі",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22821,
+      "geonameid": 12358512,
+      "ru_name_id": 3000012358512,
+      "ru_display_name": "Мэнхуань",
+      "uk_display_name": "Менхуань",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22822,
+      "geonameid": 12358513,
+      "ru_name_id": 3000012358513,
+      "ru_display_name": "Фэнпин",
+      "uk_display_name": "Фенпін",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22823,
+      "geonameid": 12358566,
+      "ru_name_id": 3000012358566,
+      "ru_display_name": "Мяоцзе",
+      "uk_display_name": "Мяоцзе",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22824,
+      "geonameid": 12358567,
+      "ru_name_id": 3000012358567,
+      "ru_display_name": "Юнцзянь",
+      "uk_display_name": "Юнцзянь",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22825,
+      "geonameid": 12358568,
+      "ru_name_id": 3000012358568,
+      "ru_display_name": "Юсо",
+      "uk_display_name": "Юсо",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22826,
+      "geonameid": 12358569,
+      "ru_name_id": 3000012358569,
+      "ru_display_name": "Саньчуань",
+      "uk_display_name": "Саньчуань",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22827,
+      "geonameid": 12358576,
+      "ru_name_id": 20905436,
+      "ru_display_name": "Ванжоу",
+      "uk_display_name": "Ваньчжоу",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22828,
+      "geonameid": 12358614,
+      "ru_name_id": 3000012358614,
+      "ru_display_name": "Чжуи",
+      "uk_display_name": "Чжуї",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22829,
+      "geonameid": 12358616,
+      "ru_name_id": 20905847,
+      "ru_display_name": "Цзинтаи",
+      "uk_display_name": "Їньтай",
+      "reason": "RU Tszyntai conflicts with Yintai; proposal Їньтай follows contextual name."
+    },
+    {
+      "selection_index": 22830,
+      "geonameid": 12359313,
+      "ru_name_id": 20905426,
+      "ru_display_name": "Цинъян",
+      "uk_display_name": "Цін'ян",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22832,
+      "geonameid": 12382296,
+      "ru_name_id": 20905511,
+      "ru_display_name": "Туан Ан",
+      "uk_display_name": "Тхуанан",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22838,
+      "geonameid": 12446699,
+      "ru_name_id": 20905529,
+      "ru_display_name": "Дасинанлин",
+      "uk_display_name": "Дасінаньлін",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22839,
+      "geonameid": 12450873,
+      "ru_name_id": 3000012450873,
+      "ru_display_name": "Чжава",
+      "uk_display_name": "Чжава",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22840,
+      "geonameid": 12450879,
+      "ru_name_id": 3000012450879,
+      "ru_display_name": "Дацзэшань",
+      "uk_display_name": "Дацзешань",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22841,
+      "geonameid": 12450880,
+      "ru_name_id": 3000012450880,
+      "ru_display_name": "Дяньцзы",
+      "uk_display_name": "Дяньцзи",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22842,
+      "geonameid": 12450881,
+      "ru_name_id": 3000012450881,
+      "ru_display_name": "Янхэ",
+      "uk_display_name": "Янхе",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22843,
+      "geonameid": 12450887,
+      "ru_name_id": 20906352,
+      "ru_display_name": "Шванлунху",
+      "uk_display_name": "Шуанлунху",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22845,
+      "geonameid": 12489673,
+      "ru_name_id": 20906260,
+      "ru_display_name": "Лянпин",
+      "uk_display_name": "Лянпін",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22846,
+      "geonameid": 12492660,
+      "ru_name_id": 20905718,
+      "ru_display_name": "Лунлин Коунтий",
+      "uk_display_name": "Лунлін-Каунті",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22861,
+      "geonameid": 12548253,
+      "ru_name_id": 20905632,
+      "ru_display_name": "Хулунбуйр",
+      "uk_display_name": "Хулунбуїр",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22922,
+      "geonameid": 13132765,
+      "ru_name_id": 3000013132765,
+      "ru_display_name": "Футю",
+      "uk_display_name": "Футю",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22923,
+      "geonameid": 13132799,
+      "ru_name_id": 3000013132799,
+      "ru_display_name": "Тамба",
+      "uk_display_name": "Тамба",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22926,
+      "geonameid": 13156739,
+      "ru_name_id": 3000013156739,
+      "ru_display_name": "Минамиарупусу",
+      "uk_display_name": "Мінаміарупусу",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22952,
+      "geonameid": 13308594,
+      "ru_name_id": 3000013308594,
+      "ru_display_name": "Шацзин Товн",
+      "uk_display_name": "Шацзін-Таун",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22953,
+      "geonameid": 13308620,
+      "ru_name_id": 20905418,
+      "ru_display_name": "Баоань",
+      "uk_display_name": "Баоань",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22954,
+      "geonameid": 13308625,
+      "ru_name_id": 3000013308625,
+      "ru_display_name": "Шэньчжэнь Китй Кентре",
+      "uk_display_name": "Шеньчжень-Сіті-Сентер",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22955,
+      "geonameid": 13308659,
+      "ru_name_id": 20906460,
+      "ru_display_name": "Баоан Центре",
+      "uk_display_name": "Баоань-Сентер",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22963,
+      "geonameid": 13353695,
+      "ru_name_id": 20906044,
+      "ru_display_name": "Чуо",
+      "uk_display_name": "Тюо",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22964,
+      "geonameid": 13353696,
+      "ru_name_id": 20905743,
+      "ru_display_name": "Минато",
+      "uk_display_name": "Мінато",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22969,
+      "geonameid": 13405933,
+      "ru_name_id": 20905641,
+      "ru_display_name": "Бак Ту Лием",
+      "uk_display_name": "Бактилиєм",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22978,
+      "geonameid": 13512502,
+      "ru_name_id": 20905510,
+      "ru_display_name": "Мэнзи",
+      "uk_display_name": "Менцзи",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22979,
+      "geonameid": 13512503,
+      "ru_name_id": 20905931,
+      "ru_display_name": "Лушуй",
+      "uk_display_name": "Лушуй",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22980,
+      "geonameid": 13512505,
+      "ru_name_id": 20905422,
+      "ru_display_name": "Люйлян",
+      "uk_display_name": "Люйлян",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22983,
+      "geonameid": 13513037,
+      "ru_name_id": 20906357,
+      "ru_display_name": "Танх Фо Сонг Конг",
+      "uk_display_name": "Тхань-Фо-Шонгконг",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 22991,
+      "geonameid": 13526894,
+      "ru_name_id": 20929599,
+      "ru_display_name": "Х Стрит Н",
+      "uk_display_name": "Ейч-Стріт-Ен",
+      "reason": "RU street direction suffix truncated; no Latin letters introduced."
+    },
+    {
+      "selection_index": 23001,
+      "geonameid": 13527051,
+      "ru_name_id": 3000013527051,
+      "ru_display_name": "Лхуенжуб",
+      "uk_display_name": "Лхунчжуб",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 23002,
+      "geonameid": 13527052,
+      "ru_name_id": 20905554,
+      "ru_display_name": "Чэнгуань Ку",
+      "uk_display_name": "Ченгуань-Цюй",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 23003,
+      "geonameid": 13527308,
+      "ru_name_id": 20906393,
+      "ru_display_name": "Носса Сенхора Де Фатима",
+      "uk_display_name": "Носса-Сеньйора-де-Фатіма",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 23004,
+      "geonameid": 13527315,
+      "ru_name_id": 20906342,
+      "ru_display_name": "Санто Антонио",
+      "uk_display_name": "Санту-Антоніу",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 23006,
+      "geonameid": 13527318,
+      "ru_name_id": 3000013527318,
+      "ru_display_name": "Сао Лоуренко",
+      "uk_display_name": "Сан-Лоренсу",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 23007,
+      "geonameid": 13535606,
+      "ru_name_id": 20550268,
+      "ru_display_name": "Нга Нам",
+      "uk_display_name": "Нганам",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 23008,
+      "geonameid": 13535707,
+      "ru_name_id": 3000013535707,
+      "ru_display_name": "Ен Хоа",
+      "uk_display_name": "Єнхоа",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 23026,
+      "geonameid": 13562438,
+      "ru_name_id": 20906576,
+      "ru_display_name": "Хоанг Маи",
+      "uk_display_name": "Хоангмай",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 23027,
+      "geonameid": 13589354,
+      "ru_name_id": 20905808,
+      "ru_display_name": "Фо Ен",
+      "uk_display_name": "Фоєн",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 23034,
+      "geonameid": 13608000,
+      "ru_name_id": 20905471,
+      "ru_display_name": "Цзиншан",
+      "uk_display_name": "Цзіньшань",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 23035,
+      "geonameid": 13608002,
+      "ru_name_id": 20905451,
+      "ru_display_name": "Фэнсян",
+      "uk_display_name": "Фенсян",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 23036,
+      "geonameid": 13608003,
+      "ru_name_id": 20905501,
+      "ru_display_name": "Чунмин",
+      "uk_display_name": "Чунмін",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 23038,
+      "geonameid": 13609088,
+      "ru_name_id": 3000013609088,
+      "ru_display_name": "Паньлунчэн Цзинцзи Кайфацюй",
+      "uk_display_name": "Паньлунчен-Цзінцзі-Кайфацюй",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 23044,
+      "geonameid": 13631665,
+      "ru_name_id": 3000013631665,
+      "ru_display_name": "город Солнетчногорск",
+      "uk_display_name": "Місто Солнєчногорськ",
+      "reason": "Misspelled RU source corresponds to Solnechnogorsk; normalized established Ukrainian stem retained with city qualifier."
+    },
+    {
+      "selection_index": 23051,
+      "geonameid": 13680013,
+      "ru_name_id": 3000013680013,
+      "ru_display_name": "Дуонг Нои",
+      "uk_display_name": "Зионгной",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 23052,
+      "geonameid": 13680014,
+      "ru_name_id": 3000013680014,
+      "ru_display_name": "Динь Конг",
+      "uk_display_name": "Діньконг",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 23053,
+      "geonameid": 13680015,
+      "ru_name_id": 3000013680015,
+      "ru_display_name": "Донг Нгак",
+      "uk_display_name": "Донгнгак",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 23054,
+      "geonameid": 13680016,
+      "ru_name_id": 3000013680016,
+      "ru_display_name": "Гианг Во",
+      "uk_display_name": "Зянгво",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 23055,
+      "geonameid": 13680017,
+      "ru_name_id": 3000013680017,
+      "ru_display_name": "Хоанг Лиет",
+      "uk_display_name": "Хоанглієт",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 23056,
+      "geonameid": 13680018,
+      "ru_name_id": 3000013680018,
+      "ru_display_name": "Кхуонг Динь",
+      "uk_display_name": "Кхионгдінь",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 23057,
+      "geonameid": 13680019,
+      "ru_name_id": 3000013680019,
+      "ru_display_name": "Киен Хунг",
+      "uk_display_name": "Кієнхинг",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 23058,
+      "geonameid": 13680021,
+      "ru_name_id": 3000013680021,
+      "ru_display_name": "Фук Лои",
+      "uk_display_name": "Фуклой",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    },
+    {
+      "selection_index": 23059,
+      "geonameid": 13680023,
+      "ru_name_id": 20906277,
+      "ru_display_name": "Туонг Маи",
+      "uk_display_name": "Тионгмай",
+      "reason": "Draft phonetic/toponym rendering from RU and local source context; specialist Ukrainian exonym/transcription review pending, no authoritative reference consulted."
+    }
+  ],
+  "batches": [
+    {
+      "file": "agent-c-01.tsv",
+      "rows": 400,
+      "sha256": "bee74dfda5ec21b712c5df51f1e920a1580941484370d65b8eb80ccb2a6c7140",
+      "validation": {
+        "rows": 400,
+        "missing": 22664,
+        "same_city_uk_key_collisions": 0,
+        "statuses": {
+          "draft": 400
+        }
+      }
+    },
+    {
+      "file": "agent-c-02.tsv",
+      "rows": 500,
+      "sha256": "b8ae5c53ee77b111fbbf6eda91dbeb0606282b59997b7bf559c672cc4f300c7a",
+      "validation": {
+        "rows": 500,
+        "missing": 22564,
+        "same_city_uk_key_collisions": 1,
+        "statuses": {
+          "draft": 500
+        }
+      }
+    },
+    {
+      "file": "agent-c-03.tsv",
+      "rows": 500,
+      "sha256": "6b519e3f17a273e8de353d031ace7fde1ec6aa7fb656b1f144e662dcf9467327",
+      "validation": {
+        "rows": 500,
+        "missing": 22564,
+        "same_city_uk_key_collisions": 2,
+        "statuses": {
+          "draft": 500
+        }
+      }
+    },
+    {
+      "file": "agent-c-04.tsv",
+      "rows": 500,
+      "sha256": "7bf6a8bcc7dfff3cc1a6b286cfdd19078ee71952e2a68d8b836c3d793fa149ad",
+      "validation": {
+        "rows": 500,
+        "missing": 22564,
+        "same_city_uk_key_collisions": 2,
+        "statuses": {
+          "draft": 500
+        }
+      }
+    },
+    {
+      "file": "agent-c-05.tsv",
+      "rows": 500,
+      "sha256": "2be4d5b65b4dac5dcda8b9b6406182651a5331e01be052c7e658f6f1e6a9b04d",
+      "validation": {
+        "rows": 500,
+        "missing": 22564,
+        "same_city_uk_key_collisions": 2,
+        "statuses": {
+          "draft": 500
+        }
+      }
+    },
+    {
+      "file": "agent-c-06.tsv",
+      "rows": 500,
+      "sha256": "c1612795e186b0b5e6d5774a16cb2815a21793371983d5335e7aa02f4d6ccaf2",
+      "validation": {
+        "rows": 500,
+        "missing": 22564,
+        "same_city_uk_key_collisions": 1,
+        "statuses": {
+          "draft": 500
+        }
+      }
+    },
+    {
+      "file": "agent-c-07.tsv",
+      "rows": 500,
+      "sha256": "5be0ea4449f8c4ea8c479a0b83ea6c31c6f267c2c4b252099afc666461b524e8",
+      "validation": {
+        "rows": 500,
+        "missing": 22564,
+        "same_city_uk_key_collisions": 0,
+        "statuses": {
+          "draft": 500
+        }
+      }
+    },
+    {
+      "file": "agent-c-08.tsv",
+      "rows": 500,
+      "sha256": "d6d289ce2f4b359cf4ab018c7930697a09a40951e212fa18d9be9c2c287893b0",
+      "validation": {
+        "rows": 500,
+        "missing": 22564,
+        "same_city_uk_key_collisions": 1,
+        "statuses": {
+          "draft": 500
+        }
+      }
+    },
+    {
+      "file": "agent-c-09.tsv",
+      "rows": 500,
+      "sha256": "214923eeffe716c859ec1aeab34d9f6c5887a83d18fc4ac7d5b5fb7bdc1e06d1",
+      "validation": {
+        "rows": 500,
+        "missing": 22564,
+        "same_city_uk_key_collisions": 0,
+        "statuses": {
+          "draft": 500
+        }
+      }
+    },
+    {
+      "file": "agent-c-10.tsv",
+      "rows": 500,
+      "sha256": "99ead99019e74492f74a5ba06bc6f000a0aebf1af990a53e73cc7b167727d09b",
+      "validation": {
+        "rows": 500,
+        "missing": 22564,
+        "same_city_uk_key_collisions": 0,
+        "statuses": {
+          "draft": 500
+        }
+      }
+    },
+    {
+      "file": "agent-c-11.tsv",
+      "rows": 500,
+      "sha256": "45fbfca145dcce9001acdbff592e240848a5224e0d5e9bb6d1a20f5aa93db962",
+      "validation": {
+        "rows": 500,
+        "missing": 22564,
+        "same_city_uk_key_collisions": 0,
+        "statuses": {
+          "draft": 500
+        }
+      }
+    },
+    {
+      "file": "agent-c-12.tsv",
+      "rows": 264,
+      "sha256": "d333d38129b8416aa96a13ba23e681500e2a552e93941aaa6275544762620d9e",
+      "validation": {
+        "rows": 264,
+        "missing": 22800,
+        "same_city_uk_key_collisions": 0,
+        "statuses": {
+          "draft": 264
+        }
+      }
+    }
+  ],
+  "combined_validation": {
+    "rows": 5664,
+    "missing": 17400,
+    "same_city_uk_key_collisions": 9,
+    "statuses": {
+      "draft": 5664
+    }
+  }
+}

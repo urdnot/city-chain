@@ -1,0 +1,295 @@
+{
+  "assigned_range": [
+    11701,
+    17400
+  ],
+  "total_drafts": 5700,
+  "method": "Manually model-proposed Ukrainian names from RU and supplied geographic context. No automatic letter substitution or external MT. No external reference verification.",
+  "general_uncertainties": [
+    "Regional Dutch/French variants and Ukrainian conventional spellings",
+    "Portuguese Brazilian vowel adaptation and competing Ukrainian spellings",
+    "Mexican indigenous X/TZ and local pronunciation",
+    "Source aliases with incomplete or machine-translated modifiers"
+  ],
+  "specific_notes": [
+    {
+      "selection_row": 11718,
+      "geonameid": 2785593,
+      "ru_name_id": 9333249,
+      "ru_display_name": "Тё",
+      "uk_display_name": "Те",
+      "reason": "Very short French place name; vowel rendering remains draft.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 11759,
+      "geonameid": 2789162,
+      "ru_name_id": 9340457,
+      "ru_display_name": "Перювельз",
+      "uk_display_name": "Перювельз",
+      "reason": "French and regional pronunciation of Peruwelz merits reference review.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 11808,
+      "geonameid": 2794117,
+      "ru_name_id": 3041963,
+      "ru_display_name": "Контич",
+      "uk_display_name": "Контіх",
+      "reason": "Dutch final ch rendered х; Ukrainian conventional form not reference-verified.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 12868,
+      "geonameid": 3040051,
+      "ru_name_id": 1904158,
+      "ru_display_name": "Эскальдес-Энджордани",
+      "uk_display_name": "Ескальдес-Енгордань",
+      "reason": "Andorran Catalan composite name; convention requires review.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 13742,
+      "geonameid": 3183364,
+      "ru_name_id": 3042737,
+      "ru_display_name": "Альбом",
+      "uk_display_name": "Альба",
+      "reason": "RU source Альбом is malformed for contextual Alba; candidate uses geographic identity.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 13754,
+      "geonameid": 3183625,
+      "ru_name_id": 20842436,
+      "ru_display_name": "Зареза",
+      "uk_display_name": "Жаррез",
+      "reason": "Albanian Zharrëz pronunciation and Ukrainian spelling need reference review.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 14404,
+      "geonameid": 3435234,
+      "ru_name_id": 20612183,
+      "ru_display_name": "Полковник Видаль",
+      "uk_display_name": "Коронель-Відаль",
+      "reason": "RU translated military rank replaced with place-name transcription using Coronel Vidal context.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 14713,
+      "geonameid": 3456826,
+      "ru_name_id": 3043145,
+      "ru_display_name": "Черногория",
+      "uk_display_name": "Монтенегру",
+      "reason": "RU semantic calque Черногория replaced with Montenegro place-name transcription; BR context.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 15157,
+      "geonameid": 3514433,
+      "ru_name_id": 20939879,
+      "ru_display_name": "Ксочитлан Тодос Сантос",
+      "uk_display_name": "Хочітлан-Тодос-Сантос",
+      "reason": "Indigenous Mexican Xochitlan initial X pronunciation needs local reference review.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 15549,
+      "geonameid": 3522732,
+      "ru_name_id": 20844948,
+      "ru_display_name": "Сиудад Николас Ромеро",
+      "uk_display_name": "Сьюдад-Ніколас-Ромеро",
+      "reason": "RU says Ciudad while context says Villa; preserved RU modifier in proposed rendering.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 15709,
+      "geonameid": 3529510,
+      "ru_name_id": 20939126,
+      "ru_display_name": "Героика де Эхутла де Креспо",
+      "uk_display_name": "Ероїка-де-Ехутла-де-Креспо",
+      "reason": "Malformed RU administrative prefix rendered conservatively; full local form includes Ciudad.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 15845,
+      "geonameid": 3532446,
+      "ru_name_id": 20939595,
+      "ru_display_name": "Бахос дель община",
+      "uk_display_name": "Бахос-дель-Ехідо",
+      "reason": "RU literal община replaced with Ejido place-name component from context.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 15975,
+      "geonameid": 3571375,
+      "ru_name_id": 20493791,
+      "ru_display_name": "Испанские колодцы",
+      "uk_display_name": "Спеніш-Веллс",
+      "reason": "English name transcription used instead of literal RU calque; conventional UK spelling unverified.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 15983,
+      "geonameid": 3572313,
+      "ru_name_id": 20494019,
+      "ru_display_name": "Гавань Губернатора",
+      "uk_display_name": "Гавернорс-Гарбор",
+      "reason": "English name transcription used instead of literal RU calque.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 15987,
+      "geonameid": 3572620,
+      "ru_name_id": 20494130,
+      "ru_display_name": "Полковник-Хилл",
+      "uk_display_name": "Колонел-Гілл",
+      "reason": "English name transcription used instead of literal RU calque.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 15990,
+      "geonameid": 3572796,
+      "ru_name_id": 20494217,
+      "ru_display_name": "Черная точка",
+      "uk_display_name": "Блек-Пойнт",
+      "reason": "English name transcription used instead of literal RU calque.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 15993,
+      "geonameid": 3572940,
+      "ru_name_id": 20494303,
+      "ru_display_name": "Авраамова бухта",
+      "uk_display_name": "Ейбрагамс-Бей",
+      "reason": "English name transcription used instead of literal RU calque.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 16064,
+      "geonameid": 3578038,
+      "ru_name_id": 20515985,
+      "ru_display_name": "Санкт-Петербург",
+      "uk_display_name": "Сент-Пітерс",
+      "reason": "RU Санкт-Петербург is geographically misleading; Saint Peters in Montserrat used from context.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 16067,
+      "geonameid": 3580477,
+      "ru_name_id": 20506003,
+      "ru_display_name": "Западный залив",
+      "uk_display_name": "Вест-Бей",
+      "reason": "English name transcription used instead of literal RU calque.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 16068,
+      "geonameid": 3580575,
+      "ru_name_id": 20506032,
+      "ru_display_name": "Северная сторона",
+      "uk_display_name": "Норт-Сайд",
+      "reason": "English name transcription used instead of literal RU calque.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 16069,
+      "geonameid": 3580678,
+      "ru_name_id": 20506061,
+      "ru_display_name": "Восточный конец",
+      "uk_display_name": "Іст-Енд",
+      "reason": "English name transcription used instead of literal RU calque.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 16504,
+      "geonameid": 3687025,
+      "ru_name_id": 3043536,
+      "ru_display_name": "Кавказ",
+      "uk_display_name": "Каукасія",
+      "reason": "RU Кавказ is a semantic calque; contextual Colombian Caucasia used.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 16802,
+      "geonameid": 3833062,
+      "ru_name_id": 3043595,
+      "ru_display_name": "Неукен",
+      "uk_display_name": "Венадо-Туерто",
+      "reason": "RU Неукен conflicts with Venado Tuerto and its coordinates; candidate follows contextual identity, requires source review.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 16862,
+      "geonameid": 3838879,
+      "ru_name_id": 11633400,
+      "ru_display_name": "Пичи-Мауида",
+      "uk_display_name": "Пічі-Мауїда",
+      "reason": "RU Pichi-Mahuida differs from contextual Rio Colorado; retained the distinct source alias, requires review.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 16928,
+      "geonameid": 3855065,
+      "ru_name_id": 3043618,
+      "ru_display_name": "Хенераль",
+      "uk_display_name": "Хенераль",
+      "reason": "Truncated source alias General retained without inventing omitted Roca.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 16953,
+      "geonameid": 3860174,
+      "ru_name_id": 20620342,
+      "ru_display_name": "Полковник Принглес",
+      "uk_display_name": "Коронель-Прінглес",
+      "reason": "RU translated military rank replaced with Coronel place-name transcription.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 16954,
+      "geonameid": 3860199,
+      "ru_name_id": 20620375,
+      "ru_display_name": "Полковник Доррего",
+      "uk_display_name": "Коронель-Доррего",
+      "reason": "RU translated military rank replaced with Coronel place-name transcription.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 17039,
+      "geonameid": 3880312,
+      "ru_name_id": 3043640,
+      "ru_display_name": "Мауле - Чили",
+      "uk_display_name": "Мауле-Чилі",
+      "reason": "Source geographic qualifier Chile preserved.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 17043,
+      "geonameid": 3881976,
+      "ru_name_id": 3043642,
+      "ru_display_name": "Лос-Лагос - Чили",
+      "uk_display_name": "Лос-Лагос-Чилі",
+      "reason": "Source geographic qualifier Chile preserved.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 17044,
+      "geonameid": 3882434,
+      "ru_name_id": 3043644,
+      "ru_display_name": "Лос-Анд",
+      "uk_display_name": "Лос-Андес",
+      "reason": "Truncated RU Andes component restored from contextual Los Andes; alias collision intentional.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 17146,
+      "geonameid": 3976059,
+      "ru_name_id": 20939681,
+      "ru_display_name": "Община Бенито Хуарес",
+      "uk_display_name": "Ехідо-Беніто-Хуарес",
+      "reason": "Ejido local component transcribed from context instead of RU literal Община.",
+      "review_status": "draft"
+    }
+  ]
+}

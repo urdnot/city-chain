@@ -1,0 +1,982 @@
+[
+  {
+    "selection_index": 13,
+    "geonameid": "52867",
+    "ru_name_id": "3000000052867",
+    "ru_display_name": "Корёолей",
+    "uk_display_name": "Корйолей",
+    "review_status": "draft",
+    "country": "SO",
+    "asciiname": "Qoryooley"
+  },
+  {
+    "selection_index": 23,
+    "geonameid": "57289",
+    "ru_name_id": "3037515",
+    "ru_display_name": "Харгейсе",
+    "uk_display_name": "Харгейса",
+    "review_status": "draft",
+    "country": "SO",
+    "asciiname": "Hargeysa"
+  },
+  {
+    "selection_index": 118,
+    "geonameid": "104828",
+    "ru_name_id": "3000000104828",
+    "ru_display_name": "Кинг Фаисал Милитарй Китй",
+    "uk_display_name": "Військове місто короля Фейсала",
+    "review_status": "draft",
+    "country": "SA",
+    "asciiname": "King Faisal Military City"
+  },
+  {
+    "selection_index": 142,
+    "geonameid": "111613",
+    "ru_name_id": "3037562",
+    "ru_display_name": "Захедан",
+    "uk_display_name": "Захедшахр",
+    "review_status": "draft",
+    "country": "IR",
+    "asciiname": "Zahed Shahr"
+  },
+  {
+    "selection_index": 162,
+    "geonameid": "116102",
+    "ru_name_id": "3037573",
+    "ru_display_name": "Шадеганские",
+    "uk_display_name": "Шадеган",
+    "review_status": "draft",
+    "country": "IR",
+    "asciiname": "Shadegan"
+  },
+  {
+    "selection_index": 220,
+    "geonameid": "128905",
+    "ru_name_id": "3000000128905",
+    "ru_display_name": "Камяран",
+    "uk_display_name": "Кам'яран",
+    "review_status": "draft",
+    "country": "IR",
+    "asciiname": "Kamyaran"
+  },
+  {
+    "selection_index": 316,
+    "geonameid": "147774",
+    "ru_name_id": "11369322",
+    "ru_display_name": "Ходжалинский район",
+    "uk_display_name": "Ходжалинський район",
+    "review_status": "draft",
+    "country": "AZ",
+    "asciiname": "Khojaly"
+  },
+  {
+    "selection_index": 380,
+    "geonameid": "161707",
+    "ru_name_id": "20947678",
+    "ru_display_name": "Туркменистан",
+    "uk_display_name": "Туркменістан",
+    "review_status": "draft",
+    "country": "TM",
+    "asciiname": "Tuerkmenistan"
+  },
+  {
+    "selection_index": 393,
+    "geonameid": "162099",
+    "ru_name_id": "17476206",
+    "ru_display_name": "Абаданский этрап",
+    "uk_display_name": "Абаданський етрап",
+    "review_status": "draft",
+    "country": "TM",
+    "asciiname": "Abadan"
+  },
+  {
+    "selection_index": 433,
+    "geonameid": "174714",
+    "ru_name_id": "20786030",
+    "ru_display_name": "Вскетап",
+    "uk_display_name": "Воскетап",
+    "review_status": "draft",
+    "country": "AM",
+    "asciiname": "Vosketap"
+  },
+  {
+    "selection_index": 461,
+    "geonameid": "188492",
+    "ru_name_id": "3037743",
+    "ru_display_name": "Мачакосский",
+    "uk_display_name": "Мачакоський",
+    "review_status": "draft",
+    "country": "KE",
+    "asciiname": "Machakos"
+  },
+  {
+    "selection_index": 487,
+    "geonameid": "197335",
+    "ru_name_id": "3000000197335",
+    "ru_display_name": "Уппер Гилгил",
+    "uk_display_name": "Верхній Гілгіл",
+    "review_status": "draft",
+    "country": "KE",
+    "asciiname": "Upper Gilgil"
+  },
+  {
+    "selection_index": 516,
+    "geonameid": "209000",
+    "ru_name_id": "3000000209000",
+    "ru_display_name": "Бодхуинвилле",
+    "uk_display_name": "Бодуенвіль",
+    "review_status": "draft",
+    "country": "CD",
+    "asciiname": "Baudhuinville"
+  },
+  {
+    "selection_index": 577,
+    "geonameid": "232713",
+    "ru_name_id": "20906286",
+    "ru_display_name": "Каянси",
+    "uk_display_name": "Каджансі",
+    "review_status": "draft",
+    "country": "UG",
+    "asciiname": "Kajansi"
+  },
+  {
+    "selection_index": 636,
+    "geonameid": "252685",
+    "ru_name_id": "2428766",
+    "ru_display_name": "Лалисос",
+    "uk_display_name": "Ялісос",
+    "review_status": "draft",
+    "country": "GR",
+    "asciiname": "Ialysos"
+  },
+  {
+    "selection_index": 706,
+    "geonameid": "282926",
+    "ru_name_id": "3000000282926",
+    "ru_display_name": "Моди'ин Маккаббим Ре'ут",
+    "uk_display_name": "Модіїн-Маккабім-Реут",
+    "review_status": "draft",
+    "country": "IL",
+    "asciiname": "Modi'in Makkabbim Re'ut"
+  },
+  {
+    "selection_index": 750,
+    "geonameid": "291580",
+    "ru_name_id": "3000000291580",
+    "ru_display_name": "Заед Китй",
+    "uk_display_name": "Місто Заїда",
+    "review_status": "draft",
+    "country": "AE",
+    "asciiname": "Zayed City"
+  },
+  {
+    "selection_index": 941,
+    "geonameid": "320552",
+    "ru_name_id": "9467538",
+    "ru_display_name": "Бозязы",
+    "uk_display_name": "Боз'язи",
+    "review_status": "draft",
+    "country": "TR",
+    "asciiname": "Bozyazi"
+  },
+  {
+    "selection_index": 1013,
+    "geonameid": "336931",
+    "ru_name_id": "3038014",
+    "ru_display_name": "Женя",
+    "uk_display_name": "Генет",
+    "review_status": "draft",
+    "country": "ET",
+    "asciiname": "Genet"
+  },
+  {
+    "selection_index": 1184,
+    "geonameid": "363383",
+    "ru_name_id": "3038053",
+    "ru_display_name": "Дельвина",
+    "uk_display_name": "Дельвіна",
+    "review_status": "draft",
+    "country": "AL",
+    "asciiname": "Delvine"
+  },
+  {
+    "selection_index": 1239,
+    "geonameid": "421251",
+    "ru_name_id": "3000000421251",
+    "ru_display_name": "Думят ал Джадидах",
+    "uk_display_name": "Новий Дум'ят",
+    "review_status": "draft",
+    "country": "EG",
+    "asciiname": "Dumyat al Jadidah"
+  },
+  {
+    "selection_index": 1256,
+    "geonameid": "433774",
+    "ru_name_id": "3000000433774",
+    "ru_display_name": "Ас Салихиях ал Джадидах",
+    "uk_display_name": "Нова Саліхія",
+    "review_status": "draft",
+    "country": "EG",
+    "asciiname": "As Salihiyah al Jadidah"
+  },
+  {
+    "selection_index": 1318,
+    "geonameid": "464176",
+    "ru_name_id": "16866880",
+    "ru_display_name": "Заветы Ильича",
+    "uk_display_name": "Завіти Ілліча",
+    "review_status": "draft",
+    "country": "RU",
+    "asciiname": "Zavety Il'icha"
+  },
+  {
+    "selection_index": 1399,
+    "geonameid": "472045",
+    "ru_name_id": "2181371",
+    "ru_display_name": "Воронежская область",
+    "uk_display_name": "Воронезька область",
+    "review_status": "draft",
+    "country": "RU",
+    "asciiname": "Voronezh"
+  },
+  {
+    "selection_index": 1722,
+    "geonameid": "496638",
+    "ru_name_id": "5971980",
+    "ru_display_name": "Сергиев Посад",
+    "uk_display_name": "Сергієв Посад",
+    "review_status": "draft",
+    "country": "RU",
+    "asciiname": "Sergiyev Posad"
+  },
+  {
+    "selection_index": 1819,
+    "geonameid": "504341",
+    "ru_name_id": "5980610",
+    "ru_display_name": "Псков",
+    "uk_display_name": "Псков",
+    "review_status": "draft",
+    "country": "RU",
+    "asciiname": "Pskov"
+  },
+  {
+    "selection_index": 2068,
+    "geonameid": "523750",
+    "ru_name_id": "6003488",
+    "ru_display_name": "Набережные Челны",
+    "uk_display_name": "Набережні Челни",
+    "review_status": "draft",
+    "country": "RU",
+    "asciiname": "Naberezhnyye Chelny"
+  },
+  {
+    "selection_index": 2257,
+    "geonameid": "541549",
+    "ru_name_id": "6023529",
+    "ru_display_name": "Красный Октябрь",
+    "uk_display_name": "Красний Октябрь",
+    "review_status": "draft",
+    "country": "RU",
+    "asciiname": "Krasnyy Oktyabr'"
+  },
+  {
+    "selection_index": 2573,
+    "geonameid": "565908",
+    "ru_name_id": "1733327",
+    "ru_display_name": "Дмитровск-Орловский",
+    "uk_display_name": "Дмитровськ-Орловський",
+    "review_status": "draft",
+    "country": "RU",
+    "asciiname": "Dmitrovsk"
+  },
+  {
+    "selection_index": 2905,
+    "geonameid": "601323",
+    "ru_name_id": "3000000601323",
+    "ru_display_name": "Квнгхирот",
+    "uk_display_name": "Кунград",
+    "review_status": "draft",
+    "country": "UZ",
+    "asciiname": "Qunghirot"
+  },
+  {
+    "selection_index": 3052,
+    "geonameid": "618426",
+    "ru_name_id": "1981545",
+    "ru_display_name": "Кишинёв",
+    "uk_display_name": "Кишинів",
+    "review_status": "draft",
+    "country": "MD",
+    "asciiname": "Chisinau"
+  },
+  {
+    "selection_index": 3277,
+    "geonameid": "665087",
+    "ru_name_id": "1898014",
+    "ru_display_name": "Тимишоара",
+    "uk_display_name": "Тімішоара",
+    "review_status": "draft",
+    "country": "RO",
+    "asciiname": "Timisoara"
+  },
+  {
+    "selection_index": 3358,
+    "geonameid": "692975",
+    "ru_name_id": "410631",
+    "ru_display_name": "Кадиевка",
+    "uk_display_name": "Кадіївка",
+    "review_status": "draft",
+    "country": "UA",
+    "asciiname": "Kadiyivka"
+  },
+  {
+    "selection_index": 3505,
+    "geonameid": "738329",
+    "ru_name_id": "7909524",
+    "ru_display_name": "Ускюдар",
+    "uk_display_name": "Ускюдар",
+    "review_status": "draft",
+    "country": "TR",
+    "asciiname": "UEskuedar"
+  },
+  {
+    "selection_index": 3633,
+    "geonameid": "775183",
+    "ru_name_id": "13444083",
+    "ru_display_name": "Бжеско",
+    "uk_display_name": "Бжесько",
+    "review_status": "draft",
+    "country": "PL",
+    "asciiname": "Brzesko"
+  },
+  {
+    "selection_index": 3699,
+    "geonameid": "787157",
+    "ru_name_id": "5763350",
+    "ru_display_name": "Печ",
+    "uk_display_name": "Печ",
+    "review_status": "draft",
+    "country": "XK",
+    "asciiname": "Peje"
+  },
+  {
+    "selection_index": 3761,
+    "geonameid": "792680",
+    "ru_name_id": "1596790",
+    "ru_display_name": "Белград",
+    "uk_display_name": "Белград",
+    "review_status": "draft",
+    "country": "RS",
+    "asciiname": "Belgrade"
+  },
+  {
+    "selection_index": 3999,
+    "geonameid": "965401",
+    "ru_name_id": "3000000965401",
+    "ru_display_name": "Футадитджхаба",
+    "uk_display_name": "Футадітджхаба",
+    "review_status": "draft",
+    "country": "ZA",
+    "asciiname": "Phuthaditjhaba"
+  },
+  {
+    "selection_index": 4004,
+    "geonameid": "967476",
+    "ru_name_id": "3038742",
+    "ru_display_name": "Оркнейские",
+    "uk_display_name": "Оркней",
+    "review_status": "draft",
+    "country": "ZA",
+    "asciiname": "Orkney"
+  },
+  {
+    "selection_index": 4044,
+    "geonameid": "1015621",
+    "ru_name_id": "3038755",
+    "ru_display_name": "Британцы",
+    "uk_display_name": "Бритс",
+    "review_status": "draft",
+    "country": "ZA",
+    "asciiname": "Brits"
+  },
+  {
+    "selection_index": 4135,
+    "geonameid": "1090161",
+    "ru_name_id": "20551602",
+    "ru_display_name": "М'Цангамудджи",
+    "uk_display_name": "М'Цангамуджі",
+    "review_status": "draft",
+    "country": "YT",
+    "asciiname": "M'Tsangamouji"
+  },
+  {
+    "selection_index": 4445,
+    "geonameid": "1184845",
+    "ru_name_id": "18103720",
+    "ru_display_name": "Амидпер-Ист",
+    "uk_display_name": "Ахмадпур-Східний",
+    "review_status": "draft",
+    "country": "PK",
+    "asciiname": "Ahmadpur East"
+  },
+  {
+    "selection_index": 4557,
+    "geonameid": "1219525",
+    "ru_name_id": "18104319",
+    "ru_display_name": "Дянев",
+    "uk_display_name": "Дянев",
+    "review_status": "draft",
+    "country": "TM",
+    "asciiname": "Galkynys"
+  },
+  {
+    "selection_index": 4616,
+    "geonameid": "1238992",
+    "ru_name_id": "1641217",
+    "ru_display_name": "Шри-Джаяварденепура-Котте",
+    "uk_display_name": "Шрі-Джаяварденепура-Котте",
+    "review_status": "draft",
+    "country": "LK",
+    "asciiname": "Sri Jayewardenepura Kotte"
+  },
+  {
+    "selection_index": 4629,
+    "geonameid": "1250164",
+    "ru_name_id": "3000001250164",
+    "ru_display_name": "Баттарамулла Соутх",
+    "uk_display_name": "Південна Баттарамулла",
+    "review_status": "draft",
+    "country": "LK",
+    "asciiname": "Battaramulla South"
+  },
+  {
+    "selection_index": 4724,
+    "geonameid": "1254309",
+    "ru_name_id": "20906368",
+    "ru_display_name": "Титагарх",
+    "uk_display_name": "Тітагарх",
+    "review_status": "draft",
+    "country": "IN",
+    "asciiname": "Titagarh"
+  },
+  {
+    "selection_index": 5063,
+    "geonameid": "1261481",
+    "ru_name_id": "1595223",
+    "ru_display_name": "Нью-Дели",
+    "uk_display_name": "Нью-Делі",
+    "review_status": "draft",
+    "country": "IN",
+    "asciiname": "New Delhi"
+  },
+  {
+    "selection_index": 5288,
+    "geonameid": "1267154",
+    "ru_name_id": "1995786",
+    "ru_display_name": "Кхаджурахо",
+    "uk_display_name": "Кхаджурахо",
+    "review_status": "draft",
+    "country": "IN",
+    "asciiname": "Khajuraho Group of Monuments"
+  },
+  {
+    "selection_index": 5380,
+    "geonameid": "1269406",
+    "ru_name_id": "3039133",
+    "ru_display_name": "Джалгаоне",
+    "uk_display_name": "Джалгаон",
+    "review_status": "draft",
+    "country": "IN",
+    "asciiname": "Jalgaon Jamod"
+  },
+  {
+    "selection_index": 5507,
+    "geonameid": "1272013",
+    "ru_name_id": "3039166",
+    "ru_display_name": "Брод",
+    "uk_display_name": "Ероде",
+    "review_status": "draft",
+    "country": "IN",
+    "asciiname": "Erode"
+  },
+  {
+    "selection_index": 5558,
+    "geonameid": "1273292",
+    "ru_name_id": "20906616",
+    "ru_display_name": "Делхи Кантонмент",
+    "uk_display_name": "Делійський кантонмент",
+    "review_status": "draft",
+    "country": "IN",
+    "asciiname": "Delhi Cantonment"
+  },
+  {
+    "selection_index": 5618,
+    "geonameid": "1274746",
+    "ru_name_id": "1599629",
+    "ru_display_name": "Чандигарх",
+    "uk_display_name": "Чандігарх",
+    "review_status": "draft",
+    "country": "IN",
+    "asciiname": "Chandigarh"
+  },
+  {
+    "selection_index": 5789,
+    "geonameid": "1278340",
+    "ru_name_id": "3000001278340",
+    "ru_display_name": "Аруппуккоттай",
+    "uk_display_name": "Аруппуккоттай",
+    "review_status": "draft",
+    "country": "IN",
+    "asciiname": "Aruppukkottai"
+  },
+  {
+    "selection_index": 5820,
+    "geonameid": "1278903",
+    "ru_name_id": "3039239",
+    "ru_display_name": "Амарнатх",
+    "uk_display_name": "Амарнатх",
+    "review_status": "draft",
+    "country": "IN",
+    "asciiname": "Ambarnath"
+  },
+  {
+    "selection_index": 5839,
+    "geonameid": "1279299",
+    "ru_name_id": "3039248",
+    "ru_display_name": "Агар-агар",
+    "uk_display_name": "Агар",
+    "review_status": "draft",
+    "country": "IN",
+    "asciiname": "Agar"
+  },
+  {
+    "selection_index": 5906,
+    "geonameid": "1292443",
+    "ru_name_id": "3000001292443",
+    "ru_display_name": "Танхлйин",
+    "uk_display_name": "Танхл'їн",
+    "review_status": "draft",
+    "country": "MM",
+    "asciiname": "Thanhlyin"
+  },
+  {
+    "selection_index": 5999,
+    "geonameid": "1349452",
+    "ru_name_id": "11545106",
+    "ru_display_name": "Савар",
+    "uk_display_name": "Савар",
+    "review_status": "draft",
+    "country": "BD",
+    "asciiname": "Savar"
+  },
+  {
+    "selection_index": 6000,
+    "geonameid": "1359673",
+    "ru_name_id": "3000001359673",
+    "ru_display_name": "Куркали Синдх Пакистан",
+    "uk_display_name": "Куркалі-Сінд-Пакистан",
+    "review_status": "draft",
+    "country": "PK",
+    "asciiname": "Kurkali Sindh Pakistan"
+  },
+  {
+    "selection_index": 6001,
+    "geonameid": "1397479",
+    "ru_name_id": "20905342",
+    "ru_display_name": "Дера-Мурад-Джамали",
+    "uk_display_name": "Дера-Мурад-Джамалі",
+    "review_status": "draft",
+    "country": "PK",
+    "asciiname": "Dera Murad Jamali"
+  },
+  {
+    "selection_index": 6201,
+    "geonameid": "1498205",
+    "ru_name_id": "6004120",
+    "ru_display_name": "Муромцево",
+    "uk_display_name": "Муромцево",
+    "review_status": "draft",
+    "country": "RU",
+    "asciiname": "Muromtsevo"
+  },
+  {
+    "selection_index": 6501,
+    "geonameid": "1520316",
+    "ru_name_id": "1603061",
+    "ru_display_name": "Усть-Каменогорск",
+    "uk_display_name": "Усть-Каменогорськ",
+    "review_status": "draft",
+    "country": "KZ",
+    "asciiname": "Ust-Kamenogorsk"
+  },
+  {
+    "selection_index": 7001,
+    "geonameid": "1626754",
+    "ru_name_id": "3000001626754",
+    "ru_display_name": "Слеман",
+    "uk_display_name": "Слеман",
+    "review_status": "draft",
+    "country": "ID",
+    "asciiname": "Sleman"
+  },
+  {
+    "selection_index": 7501,
+    "geonameid": "1720681",
+    "ru_name_id": "11341910",
+    "ru_display_name": "Каламба",
+    "uk_display_name": "Каламба",
+    "review_status": "draft",
+    "country": "PH",
+    "asciiname": "Calamba"
+  },
+  {
+    "selection_index": 8001,
+    "geonameid": "1798462",
+    "ru_name_id": "3000001798462",
+    "ru_display_name": "Пуцзи",
+    "uk_display_name": "Пуцзі",
+    "review_status": "draft",
+    "country": "CN",
+    "asciiname": "Puji"
+  },
+  {
+    "selection_index": 8501,
+    "geonameid": "1830467",
+    "ru_name_id": "20504498",
+    "ru_display_name": "Кеп",
+    "uk_display_name": "Кеп",
+    "review_status": "draft",
+    "country": "KH",
+    "asciiname": "Kep"
+  },
+  {
+    "selection_index": 9001,
+    "geonameid": "2023377",
+    "ru_name_id": "6038578",
+    "ru_display_name": "Иволгинск",
+    "uk_display_name": "Іволгінськ",
+    "review_status": "draft",
+    "country": "RU",
+    "asciiname": "Ivolginsk"
+  },
+  {
+    "selection_index": 9501,
+    "geonameid": "2220139",
+    "ru_name_id": "20509972",
+    "ru_display_name": "Эль-Азизия",
+    "uk_display_name": "Ель-Азізія",
+    "review_status": "draft",
+    "country": "LY",
+    "asciiname": "Al 'Aziziyah"
+  },
+  {
+    "selection_index": 10001,
+    "geonameid": "2386012",
+    "ru_name_id": "20496362",
+    "ru_display_name": "Кага-Бандоро",
+    "uk_display_name": "Кага-Бандоро",
+    "review_status": "draft",
+    "country": "CF",
+    "asciiname": "Kaga-Bandoro"
+  },
+  {
+    "selection_index": 10501,
+    "geonameid": "2530241",
+    "ru_name_id": "3041163",
+    "ru_display_name": "Тан-Тан",
+    "uk_display_name": "Тан-Тан",
+    "review_status": "draft",
+    "country": "MA",
+    "asciiname": "Tan-Tan"
+  },
+  {
+    "selection_index": 11001,
+    "geonameid": "2650749",
+    "ru_name_id": "11584867",
+    "ru_display_name": "Дундональд",
+    "uk_display_name": "Дандональд",
+    "review_status": "draft",
+    "country": "GB",
+    "asciiname": "Dundonald"
+  },
+  {
+    "selection_index": 11700,
+    "geonameid": "2783763",
+    "ru_name_id": "3041927",
+    "ru_display_name": "Веттерен",
+    "uk_display_name": "Веттерен",
+    "review_status": "draft",
+    "country": "BE",
+    "asciiname": "Wetteren"
+  },
+  {
+    "selection_index": 11701,
+    "geonameid": "2783801",
+    "ru_name_id": "3041928",
+    "ru_display_name": "Вестерло",
+    "uk_display_name": "Вестерло",
+    "review_status": "draft",
+    "country": "BE",
+    "asciiname": "Westerlo"
+  },
+  {
+    "selection_index": 12001,
+    "geonameid": "2817599",
+    "ru_name_id": "2004415",
+    "ru_display_name": "Ферден",
+    "uk_display_name": "Ферден",
+    "review_status": "draft",
+    "country": "DE",
+    "asciiname": "Verden"
+  },
+  {
+    "selection_index": 12501,
+    "geonameid": "2924656",
+    "ru_name_id": "8231764",
+    "ru_display_name": "Фридрихрода",
+    "uk_display_name": "Фрідріхрода",
+    "review_status": "draft",
+    "country": "DE",
+    "asciiname": "Friedrichroda"
+  },
+  {
+    "selection_index": 13001,
+    "geonameid": "3064454",
+    "ru_name_id": "8301814",
+    "ru_display_name": "Свитави",
+    "uk_display_name": "Світави",
+    "review_status": "draft",
+    "country": "CZ",
+    "asciiname": "Svitavy"
+  },
+  {
+    "selection_index": 13501,
+    "geonameid": "3172170",
+    "ru_name_id": "3042646",
+    "ru_display_name": "Нови-Лигуре",
+    "uk_display_name": "Нові-Лігуре",
+    "review_status": "draft",
+    "country": "IT",
+    "asciiname": "Novi Ligure"
+  },
+  {
+    "selection_index": 14001,
+    "geonameid": "3272463",
+    "ru_name_id": "11524120",
+    "ru_display_name": "Бёль-Иггельхайм",
+    "uk_display_name": "Бель-Іггельгайм",
+    "review_status": "draft",
+    "country": "DE",
+    "asciiname": "Bohl-Iggelheim"
+  },
+  {
+    "selection_index": 14501,
+    "geonameid": "3446065",
+    "ru_name_id": "9462718",
+    "ru_display_name": "Трес-Риус",
+    "uk_display_name": "Трес-Ріус",
+    "review_status": "draft",
+    "country": "BR",
+    "asciiname": "Tres Rios"
+  },
+  {
+    "selection_index": 15001,
+    "geonameid": "3469455",
+    "ru_name_id": "9449704",
+    "ru_display_name": "Бон-Жардин-ди-Минас",
+    "uk_display_name": "Бон-Жардін-ді-Мінас",
+    "review_status": "draft",
+    "country": "BR",
+    "asciiname": "Bom Jardim de Minas"
+  },
+  {
+    "selection_index": 15501,
+    "geonameid": "3521334",
+    "ru_name_id": "20939173",
+    "ru_display_name": "Плая Висенте",
+    "uk_display_name": "Плая-Вісенте",
+    "review_status": "draft",
+    "country": "MX",
+    "asciiname": "Playa Vicente"
+  },
+  {
+    "selection_index": 16001,
+    "geonameid": "3573420",
+    "ru_name_id": "20487828",
+    "ru_display_name": "Норт-Хилл-Виллидж",
+    "uk_display_name": "Норт-Гілл-Віллідж",
+    "review_status": "draft",
+    "country": "AI",
+    "asciiname": "North Hill Village"
+  },
+  {
+    "selection_index": 16501,
+    "geonameid": "3686636",
+    "ru_name_id": "3000003686636",
+    "ru_display_name": "Чигородо",
+    "uk_display_name": "Чігородо",
+    "review_status": "draft",
+    "country": "CO",
+    "asciiname": "Chigorodo"
+  },
+  {
+    "selection_index": 17001,
+    "geonameid": "3871336",
+    "ru_name_id": "1591595",
+    "ru_display_name": "Сантьяго",
+    "uk_display_name": "Сантьяго",
+    "review_status": "draft",
+    "country": "CL",
+    "asciiname": "Santiago"
+  },
+  {
+    "selection_index": 17400,
+    "geonameid": "3995050",
+    "ru_name_id": "20864967",
+    "ru_display_name": "Нава",
+    "uk_display_name": "Нава",
+    "review_status": "draft",
+    "country": "MX",
+    "asciiname": "Nava"
+  },
+  {
+    "selection_index": 17401,
+    "geonameid": "3995093",
+    "ru_name_id": "20939556",
+    "ru_display_name": "Станция Наранхо",
+    "uk_display_name": "Станція Наранхо",
+    "review_status": "draft",
+    "country": "MX",
+    "asciiname": "Estacion Naranjo"
+  },
+  {
+    "selection_index": 17501,
+    "geonameid": "4004886",
+    "ru_name_id": "9373043",
+    "ru_display_name": "Ногалес",
+    "uk_display_name": "Ногалес",
+    "review_status": "draft",
+    "country": "MX",
+    "asciiname": "Nogales"
+  },
+  {
+    "selection_index": 18001,
+    "geonameid": "4177465",
+    "ru_name_id": "20930111",
+    "ru_display_name": "Варрингтон",
+    "uk_display_name": "Воррінгтон",
+    "review_status": "draft",
+    "country": "US",
+    "asciiname": "Warrington"
+  },
+  {
+    "selection_index": 18501,
+    "geonameid": "4377957",
+    "ru_name_id": "20931083",
+    "ru_display_name": "Бунвилл",
+    "uk_display_name": "Бунвілл",
+    "review_status": "draft",
+    "country": "US",
+    "asciiname": "Boonville"
+  },
+  {
+    "selection_index": 19001,
+    "geonameid": "4591977",
+    "ru_name_id": "20931312",
+    "ru_display_name": "Повдерсвилл",
+    "uk_display_name": "Паудерсвілл",
+    "review_status": "draft",
+    "country": "US",
+    "asciiname": "Powdersville"
+  },
+  {
+    "selection_index": 19501,
+    "geonameid": "4883555",
+    "ru_name_id": "8291788",
+    "ru_display_name": "Арлингтон-Хайтс",
+    "uk_display_name": "Арлінгтон-Гайтс",
+    "review_status": "draft",
+    "country": "US",
+    "asciiname": "Arlington Heights"
+  },
+  {
+    "selection_index": 20001,
+    "geonameid": "5006917",
+    "ru_name_id": "3045668",
+    "ru_display_name": "Редфорд",
+    "uk_display_name": "Редфорд",
+    "review_status": "draft",
+    "country": "US",
+    "asciiname": "Redford"
+  },
+  {
+    "selection_index": 20501,
+    "geonameid": "5142296",
+    "ru_name_id": "20929367",
+    "ru_display_name": "Вестал",
+    "uk_display_name": "Вестал",
+    "review_status": "draft",
+    "country": "US",
+    "asciiname": "Vestal"
+  },
+  {
+    "selection_index": 21001,
+    "geonameid": "5364066",
+    "ru_name_id": "20929135",
+    "ru_display_name": "Ла Пуент",
+    "uk_display_name": "Ла-Пуенте",
+    "review_status": "draft",
+    "country": "US",
+    "asciiname": "La Puente"
+  },
+  {
+    "selection_index": 21501,
+    "geonameid": "5955960",
+    "ru_name_id": "8199134",
+    "ru_display_name": "Форт-Сент-Джон",
+    "uk_display_name": "Форт-Сент-Джон",
+    "review_status": "draft",
+    "country": "CA",
+    "asciiname": "Fort St. John"
+  },
+  {
+    "selection_index": 22001,
+    "geonameid": "7302847",
+    "ru_name_id": "3000007302847",
+    "ru_display_name": "Палванча",
+    "uk_display_name": "Палванча",
+    "review_status": "draft",
+    "country": "IN",
+    "asciiname": "Palwancha"
+  },
+  {
+    "selection_index": 22501,
+    "geonameid": "9409226",
+    "ru_name_id": "11613764",
+    "ru_display_name": "Камбурн",
+    "uk_display_name": "Кемборн",
+    "review_status": "draft",
+    "country": "GB",
+    "asciiname": "Cambourne"
+  },
+  {
+    "selection_index": 23001,
+    "geonameid": "13527051",
+    "ru_name_id": "3000013527051",
+    "ru_display_name": "Лхуенжуб",
+    "uk_display_name": "Лхунчжуб",
+    "review_status": "draft",
+    "country": "CN",
+    "asciiname": "Lhuenzhub"
+  },
+  {
+    "selection_index": 23064,
+    "geonameid": "13713047",
+    "ru_name_id": "20947673",
+    "ru_display_name": "Акгонгур",
+    "uk_display_name": "Акгонгур",
+    "review_status": "draft",
+    "country": "TM",
+    "asciiname": "Akgonur"
+  }
+]

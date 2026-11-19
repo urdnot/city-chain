@@ -1,0 +1,61 @@
+{
+  "inputs": {
+    "catalog": {
+      "path": "app\\src\\main\\assets\\catalog\\cities-ru.sqlite",
+      "sha256": "6574c889f71a7cbbf4f400f5dcd68fa877670df70e461e99edf0c94e0965afad"
+    },
+    "cities": {
+      "path": "geo-names\\cities5000.txt",
+      "sha256": "f2f686ab023a9424073644fe2dd5ccdcbb1073cd290c5ffeb955819080fb98b4"
+    },
+    "names": {
+      "path": "geo-names\\alternateNamesV2.txt",
+      "sha256": "44ac5d6dd00dacefa71406af51a1d59d3c1c557c337852a149f074f86dfaa423"
+    },
+    "rules": {
+      "path": "codex-artifacts\\uk_import_rules.md",
+      "sha256": "8fcfa7a158b76bd0ee98a9e4caf2a5f9aaa20ecb79a9714fb65a501877ef253d"
+    }
+  },
+  "catalog_version": "ru-feature-manual-names-v1",
+  "counts": {
+    "ru_cities": 34831,
+    "raw_uk_rows": 13076,
+    "raw_uk_cities": 12217,
+    "usable_uk_cities": 12201,
+    "no_raw_uk_cities": 22614,
+    "all_uk_rejected_cities": 16,
+    "fallback_cities": 22630,
+    "rejected_uk_rows_by_reason": {
+      "colloquial": 4,
+      "dated": 11,
+      "historic": 361,
+      "unsupported_character: U+0061": 10,
+      "unsupported_character: U+0062": 44,
+      "unsupported_character: U+0063": 13,
+      "unsupported_character: U+0064": 16,
+      "unsupported_character: U+0065": 1,
+      "unsupported_character: U+0068": 22,
+      "unsupported_character: U+0069": 16,
+      "unsupported_character: U+006B": 53,
+      "unsupported_character: U+006C": 8,
+      "unsupported_character: U+006D": 18,
+      "unsupported_character: U+006E": 33,
+      "unsupported_character: U+006F": 13,
+      "unsupported_character: U+0070": 28,
+      "unsupported_character: U+0072": 18,
+      "unsupported_character: U+0073": 65,
+      "unsupported_character: U+0074": 15,
+      "unsupported_character: U+0075": 4,
+      "unsupported_character: U+0076": 32,
+      "unsupported_character: U+0079": 9,
+      "unsupported_character: U+007A": 12,
+      "unsupported_character: U+00AD": 1,
+      "unsupported_character: U+0301": 2,
+      "unsupported_character: U+044D": 3,
+      "unsupported_character: U+045A": 1
+    },
+    "ru_names_to_translate": 23064,
+    "fallback_aliases": 434
+  }
+}

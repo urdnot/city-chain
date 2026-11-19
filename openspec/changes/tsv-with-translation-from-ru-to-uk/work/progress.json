@@ -1,0 +1,21 @@
+{
+  "rows": 23064,
+  "missing": 0,
+  "same_city_uk_key_collisions": 146,
+  "statuses": {
+    "draft": 23064
+  },
+  "cities": 22630,
+  "countries": 222,
+  "review_notes": 869,
+  "notes_by_author": {
+    "root": 337,
+    "agent-a": 117,
+    "agent-b": 31,
+    "agent-c": 384
+  },
+  "additional_root_spotchecks": 98,
+  "sha256": "50a8871cb309bc7d70131a3db3ff37c366e226b74520eff97fb9d8be78d0c1fc",
+  "bytes": 1368366,
+  "complete": true
+}

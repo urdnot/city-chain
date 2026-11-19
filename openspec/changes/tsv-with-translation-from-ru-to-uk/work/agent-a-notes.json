@@ -1,0 +1,1168 @@
+{
+  "range_start": 6001,
+  "range_end": 11700,
+  "completed": 5700,
+  "status": "all draft; technically validated",
+  "method": "Every proposal was supplied explicitly by the language model after reading per-row RU text, country and ASCII name. No bulk character substitution or external MT. IDs/source RU fields copied deterministically. No external reference queries; no claim of reference-verified linguistic correctness.",
+  "context_available": "Selection includes coordinates, but compact batch review primarily used country and ASCII name, plus nearby aliases; coordinates were not independently verified.",
+  "notes": [
+    {
+      "selection_row": 6028,
+      "geonameid": 1485357,
+      "ru_name_id": 19526311,
+      "ru_display_name": "Деревня Уковская",
+      "uk_display_name": "Село Уковська",
+      "reason": "Historic/descriptive alias; village descriptor translated, source form retained.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 6147,
+      "geonameid": 1494090,
+      "ru_name_id": 5981063,
+      "ru_display_name": "Промышленновский",
+      "uk_display_name": "Промишленновський",
+      "reason": "Russian adjective-based settlement name: draft spelling requires Ukrainian reference check.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 6247,
+      "geonameid": 1502060,
+      "ru_name_id": 19256420,
+      "ru_display_name": "Уралмедьстрой",
+      "uk_display_name": "Уралмідьбуд",
+      "reason": "Industrial historical alias rendered semantically; verify established Ukrainian form.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 6402,
+      "geonameid": 1513331,
+      "ru_name_id": 3000001513331,
+      "ru_display_name": "Кввасой",
+      "uk_display_name": "Кувасой",
+      "reason": "RU spelling Кввасой appears malformed; proposal follows context Quvasoy.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 6422,
+      "geonameid": 1514382,
+      "ru_name_id": 3039327,
+      "ru_display_name": "Бешарыкского",
+      "uk_display_name": "Бешарик",
+      "reason": "RU Бешарыкского appears a malformed inflected name; nominative Бешарик proposed from context Beshariq.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 6432,
+      "geonameid": 1514879,
+      "ru_name_id": 1606691,
+      "ru_display_name": "Худжанд",
+      "uk_display_name": "Худжанд",
+      "reason": "Tajik name: Ukrainian exonym/transcription not externally verified.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 6442,
+      "geonameid": 1516438,
+      "ru_name_id": 2188823,
+      "ru_display_name": "Зыряновск",
+      "uk_display_name": "Зиряновськ",
+      "reason": "Source historic alias Зыряновск retained rather than replacing with modern Altay.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 6648,
+      "geonameid": 1529363,
+      "ru_name_id": 3039380,
+      "ru_display_name": "Куча",
+      "uk_display_name": "Куча",
+      "reason": "Context Xincheng differs from RU Куча; source alias retained.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 6651,
+      "geonameid": 1529435,
+      "ru_name_id": 20905720,
+      "ru_display_name": "Гхуля",
+      "uk_display_name": "Кульджа",
+      "reason": "RU Гхуля and context Ghulja identify Ghulja/Kuldja; proposed Кульджа is model-knowledge exonym.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 6657,
+      "geonameid": 1529641,
+      "ru_name_id": 3039385,
+      "ru_display_name": "Аральское",
+      "uk_display_name": "Аральське",
+      "reason": "RU adjectival alias Аральское retained; context Alaer.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 6658,
+      "geonameid": 1529651,
+      "ru_name_id": 3039386,
+      "ru_display_name": "Алтайская",
+      "uk_display_name": "Алтайська",
+      "reason": "RU Алтайская retained despite Jinshanlu context; alias/source mismatch needs review.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 6690,
+      "geonameid": 1549362,
+      "ru_name_id": 3000001549362,
+      "ru_display_name": "Ланьшань",
+      "uk_display_name": "Ланьшань",
+      "reason": "Chinese syllabic transcription is provisional; no Chinese characters/reference consulted.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 6708,
+      "geonameid": 1559820,
+      "ru_name_id": 20527792,
+      "ru_display_name": "Нгерекламадел",
+      "uk_display_name": "Нгерекламадел",
+      "reason": "Palauan spelling Ngereklmadel differs from RU vocalization; retained plausible RU-based form.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 6710,
+      "geonameid": 1560037,
+      "ru_name_id": 20906666,
+      "ru_display_name": "Ен Винх",
+      "uk_display_name": "Єн Вінь",
+      "reason": "Vietnamese palatal/nasal finals and tone-free transcription need native-language reference check.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 6734,
+      "geonameid": 1565019,
+      "ru_name_id": 20904661,
+      "ru_display_name": "Тхудык",
+      "uk_display_name": "Тхудик",
+      "reason": "Context Thu GJuc is corrupted romanization; Тхудик proposed for Thu Duc.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 6754,
+      "geonameid": 1568737,
+      "ru_name_id": 20906671,
+      "ru_display_name": "Ба Зон",
+      "uk_display_name": "Ба Дон",
+      "reason": "Context Ba GJon encodes Vietnamese đ incorrectly; Ба Дон proposed.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 6780,
+      "geonameid": 1575703,
+      "ru_name_id": 3000001575703,
+      "ru_display_name": "Лонг Мй",
+      "uk_display_name": "Лонг Мі",
+      "reason": "RU Лонг Мй corrected using Long My context.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 6807,
+      "geonameid": 1582436,
+      "ru_name_id": 20549865,
+      "ru_display_name": "Зонг Хоай",
+      "uk_display_name": "Донгсоай",
+      "reason": "Dong Xoai has several Ukrainian transcription conventions; provisional Донгсоай.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 6833,
+      "geonameid": 1586357,
+      "ru_name_id": 20906287,
+      "ru_display_name": "Кам Фа Минес",
+      "uk_display_name": "Шахти Камфа",
+      "reason": "Mines descriptor translated semantically; verify whether Ukrainian alias should retain it.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 6895,
+      "geonameid": 1607779,
+      "ru_name_id": 3039430,
+      "ru_display_name": "Пхетчабун",
+      "uk_display_name": "Пхаттхалунг",
+      "reason": "RU incorrectly repeats Пхетчабун while context is Phatthalung; proposal follows geographic context.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 6935,
+      "geonameid": 1611475,
+      "ru_name_id": 20542946,
+      "ru_display_name": "Бюэнг Кан",
+      "uk_display_name": "Бингкан",
+      "reason": "Thai vowel rendering in Bueng Kan provisional.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 7060,
+      "geonameid": 1633034,
+      "ru_name_id": 3039467,
+      "ru_display_name": "Пал",
+      "uk_display_name": "Палу",
+      "reason": "RU truncated Пал; complete name Палу follows context Palu.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 7178,
+      "geonameid": 1649824,
+      "ru_name_id": 3039489,
+      "ru_display_name": "Батый",
+      "uk_display_name": "Бату",
+      "reason": "RU Батый conflicts with Batu; proposal Бату follows context.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 7193,
+      "geonameid": 1650815,
+      "ru_name_id": 3039497,
+      "ru_display_name": "Бэ",
+      "uk_display_name": "Бе",
+      "reason": "RU Бэ is short form while context Baekrajan; preserved as Бе, requires alias check.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 7241,
+      "geonameid": 1672551,
+      "ru_name_id": 5463848,
+      "ru_display_name": "Лугу",
+      "uk_display_name": "Лугу",
+      "reason": "Taiwan syllabic spelling provisional; reference has not been verified.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 7310,
+      "geonameid": 1688789,
+      "ru_name_id": 3039529,
+      "ru_display_name": "Сан - Паскуаль",
+      "uk_display_name": "Сан-Паскуаль",
+      "reason": "Source San Pascual alias retained despite context Lloren.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 7335,
+      "geonameid": 1692197,
+      "ru_name_id": 3039545,
+      "ru_display_name": "Кесон-Сити",
+      "uk_display_name": "Кесон-Сіті",
+      "reason": "RU Кесон-Сити occurs on several Quezon records; source qualifier preserved, administrative identity needs review.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 7449,
+      "geonameid": 1711084,
+      "ru_name_id": 20904742,
+      "ru_display_name": "Илиган",
+      "uk_display_name": "Іліган",
+      "reason": "Context Iligan and RU alias match; Ukrainian initial І applied.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 7451,
+      "geonameid": 1711437,
+      "ru_name_id": 3039577,
+      "ru_display_name": "Ибра",
+      "uk_display_name": "Іба",
+      "reason": "RU Ибра seems erroneous for Iba; corrected to Іба using context.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 7551,
+      "geonameid": 1730097,
+      "ru_name_id": 3039616,
+      "ru_display_name": "Азия",
+      "uk_display_name": "Асія",
+      "reason": "Asia is a Philippine locality; Асія proposed as local-name transcription rather than continent exonym.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 7594,
+      "geonameid": 1733782,
+      "ru_name_id": 3039625,
+      "ru_display_name": "Виктория",
+      "uk_display_name": "Вікторія",
+      "reason": "Historic Victoria alias retained for Labuan.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 7630,
+      "geonameid": 1735489,
+      "ru_name_id": 3000001735489,
+      "ru_display_name": "Ян Бесар",
+      "uk_display_name": "Ян-Бесар",
+      "reason": "Malay name spacing and syllable conventions provisional.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 7658,
+      "geonameid": 1769014,
+      "ru_name_id": 20906775,
+      "ru_display_name": "Ийок",
+      "uk_display_name": "Іджок",
+      "reason": "Ijok j consonant corrected to дж from context rather than copying RU й.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 7667,
+      "geonameid": 1783554,
+      "ru_name_id": 3000001783554,
+      "ru_display_name": "Ясин",
+      "uk_display_name": "Ясін",
+      "reason": "Yaxing Chinese x may indicate Ясін; provisional syllabic transcription.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 7737,
+      "geonameid": 1786067,
+      "ru_name_id": 3039657,
+      "ru_display_name": "Юаньлинь",
+      "uk_display_name": "Юаньлінь",
+      "reason": "Source Юаньлинь retained despite context Qianjiang; historical/local alias requires review.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 7752,
+      "geonameid": 1786676,
+      "ru_name_id": 3039659,
+      "ru_display_name": "Йимы",
+      "uk_display_name": "Їма",
+      "reason": "Yima starts with Ukrainian Ї in proposed syllabic rendering; needs reference confirmation.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 7781,
+      "geonameid": 1787824,
+      "ru_name_id": 2427060,
+      "ru_display_name": "Сюйчжоу",
+      "uk_display_name": "Сюйчжоу",
+      "reason": "Source Сюйчжоу retained despite Tongshan context; possible district/urban alias.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 7806,
+      "geonameid": 1788534,
+      "ru_name_id": 3039668,
+      "ru_display_name": "Цзинань",
+      "uk_display_name": "Сіньян",
+      "reason": "RU Цзинань conflicts with Xinyang context; proposal Сіньян follows context, needs identity check.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 7823,
+      "geonameid": 1789427,
+      "ru_name_id": 3000001789427,
+      "ru_display_name": "Вачэн Неигхборхуд",
+      "uk_display_name": "Квартал Вачен",
+      "reason": "Neighborhood descriptor translated to Квартал; confirm intended proper name form.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 7891,
+      "geonameid": 1793036,
+      "ru_name_id": 3039692,
+      "ru_display_name": "Тэнчжоу",
+      "uk_display_name": "Тенчжоу",
+      "reason": "Source Tengzhou retained despite Chengtangcun context.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 7930,
+      "geonameid": 1794806,
+      "ru_name_id": 20905141,
+      "ru_display_name": "Шицзуйшань",
+      "uk_display_name": "Шицзуйшань",
+      "reason": "Source Shizuishan retained despite Huinong context; possible city/district scope mismatch.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 7937,
+      "geonameid": 1795055,
+      "ru_name_id": 20905148,
+      "ru_display_name": "Паньюй",
+      "uk_display_name": "Паньюй",
+      "reason": "Source Panyu retained for Shiqiao context.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 7977,
+      "geonameid": 1797438,
+      "ru_name_id": 3000001797438,
+      "ru_display_name": "Чжуанюань",
+      "uk_display_name": "Чжуан'юань",
+      "reason": "Chinese separating apostrophe is a transcription choice; not reference-verified.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 8076,
+      "geonameid": 1801640,
+      "ru_name_id": 3039737,
+      "ru_display_name": "Хэфэй",
+      "uk_display_name": "Хефей",
+      "reason": "Source Хэфэй differs from context Luzhou; historic Hefei name may explain mismatch.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 8128,
+      "geonameid": 1803560,
+      "ru_name_id": 2427026,
+      "ru_display_name": "Линьчэн",
+      "uk_display_name": "Ліньчен",
+      "reason": "Source Lincheng retained despite Lingao context.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 8132,
+      "geonameid": 1803616,
+      "ru_name_id": 3039749,
+      "ru_display_name": "Лилин",
+      "uk_display_name": "Лілін",
+      "reason": "Source Liling retained despite Xishan context.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 8189,
+      "geonameid": 1805704,
+      "ru_name_id": 20904957,
+      "ru_display_name": "Доумэнь",
+      "uk_display_name": "Доумень",
+      "reason": "Source Doumen retained despite Jingan context; alias requires review.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 8212,
+      "geonameid": 1806439,
+      "ru_name_id": 20905330,
+      "ru_display_name": "Наньчэн",
+      "uk_display_name": "Наньчен",
+      "reason": "Source Nancheng retained despite Jianchang context.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 8222,
+      "geonameid": 1806840,
+      "ru_name_id": 3039768,
+      "ru_display_name": "Квидонга",
+      "uk_display_name": "Хуйлун",
+      "reason": "RU Квидонга appears erroneous; proposed Хуйлун follows Huilong context.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 8321,
+      "geonameid": 1811619,
+      "ru_name_id": 20904938,
+      "ru_display_name": "Эчэн",
+      "uk_display_name": "Ечен",
+      "reason": "RU Эчэн and Ezhou context differ; source Echeng alias retained.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 8367,
+      "geonameid": 1813812,
+      "ru_name_id": 3039820,
+      "ru_display_name": "Даньшуем",
+      "uk_display_name": "Даньшуй",
+      "reason": "RU Даньшуем appears inflected/erroneous; proposal Даньшуй follows Danshui.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 8479,
+      "geonameid": 1819607,
+      "ru_name_id": 20905576,
+      "ru_display_name": "Ковлун",
+      "uk_display_name": "Коулун",
+      "reason": "Kowloon conventional form Коулун proposed; district scope needs check.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 8482,
+      "geonameid": 1819980,
+      "ru_name_id": 18137868,
+      "ru_display_name": "Стэнли",
+      "uk_display_name": "Стенлі",
+      "reason": "Stanley source retained rather than context Chek Chue.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 8517,
+      "geonameid": 1832617,
+      "ru_name_id": 3000001832617,
+      "ru_display_name": "Еисен",
+      "uk_display_name": "Ейсен",
+      "reason": "Eisen appears Japanese-era Korean alias; source alias retained.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 8528,
+      "geonameid": 1833788,
+      "ru_name_id": 20905553,
+      "ru_display_name": "Уийеонгбу-Си",
+      "uk_display_name": "Ийджонбу-сі",
+      "reason": "Korean eu vowel represented и; provisional Ukrainian convention.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 8568,
+      "geonameid": 1842754,
+      "ru_name_id": 3000001842754,
+      "ru_display_name": "Кёсаи",
+      "uk_display_name": "Кьосай",
+      "reason": "Kyosai appears historical Japanese alias; retained rather than changing to Geoje.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 8584,
+      "geonameid": 1845604,
+      "ru_name_id": 20505747,
+      "ru_display_name": "Чхунджу",
+      "uk_display_name": "Чхонджу",
+      "reason": "RU Чхунджу conflicts with Cheongju; corrected Чхонджу follows context.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 8646,
+      "geonameid": 1853303,
+      "ru_name_id": 3039947,
+      "ru_display_name": "Сага Япония",
+      "uk_display_name": "Саґа Японія",
+      "reason": "Explicit country qualifier in source preserved as Саґа Японія.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 8665,
+      "geonameid": 1855134,
+      "ru_name_id": 3039972,
+      "ru_display_name": "Нишиваки",
+      "uk_display_name": "Нісівакі",
+      "reason": "Final audit corrected an inserted vowel; Japanese Nishiwaki rendered Нісівакі.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 8783,
+      "geonameid": 1875588,
+      "ru_name_id": 3040100,
+      "ru_display_name": "Ковон-до",
+      "uk_display_name": "Ковон-до",
+      "reason": "RU suffix -до differs from context -up; source qualifier retained, needs check.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 8796,
+      "geonameid": 1880283,
+      "ru_name_id": 20906619,
+      "ru_display_name": "Сембаванг Естате",
+      "uk_display_name": "Житловий масив Сембаванг",
+      "reason": "Estate translated as житловий масив; verify established settlement designation.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 8805,
+      "geonameid": 1882155,
+      "ru_name_id": 20905816,
+      "ru_display_name": "Джишун Новый город",
+      "uk_display_name": "Нове місто Їшунь",
+      "reason": "Yishun New Town transliteration and descriptor provisional.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 8828,
+      "geonameid": 1904391,
+      "ru_name_id": 2432207,
+      "ru_display_name": "Бан  Хойяксяу",
+      "uk_display_name": "Бан Хуакхуа",
+      "reason": "RU corrupted Хойяксяу corrected from Ban Houakhoua context; source-language check needed.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 8881,
+      "geonameid": 2012874,
+      "ru_name_id": 1765128,
+      "ru_display_name": "Ытык-Кюёль",
+      "uk_display_name": "Итик-Кюель",
+      "reason": "Yakut vowel rendering Итик-Кюель provisional.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 8919,
+      "geonameid": 2016170,
+      "ru_name_id": 1662109,
+      "ru_display_name": "Среднебелая",
+      "uk_display_name": "Средньобіла",
+      "reason": "Russian composite name Середньобіла requires established-form review.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 9041,
+      "geonameid": 2028614,
+      "ru_name_id": 1686891,
+      "ru_display_name": "Тосон-Цэнгэл",
+      "uk_display_name": "Тосон-Ценгел",
+      "reason": "Toson-Tsengel source and Tsengel context may refer to different forms; source preserved.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 9080,
+      "geonameid": 2034135,
+      "ru_name_id": 20905128,
+      "ru_display_name": "Оннюд-Ци",
+      "uk_display_name": "Оннюд-Ці",
+      "reason": "Source Onnyud Qi retained despite Wudan context; banner/settlement scope needs review.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 9086,
+      "geonameid": 2034340,
+      "ru_name_id": 3040174,
+      "ru_display_name": "Тюменский",
+      "uk_display_name": "Тумень",
+      "reason": "RU Тюменский conflicts with Chinese Tumen; proposal Тумень follows context.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 9136,
+      "geonameid": 2036055,
+      "ru_name_id": 3040187,
+      "ru_display_name": "Лишать",
+      "uk_display_name": "Лішу",
+      "reason": "RU Лишать appears erroneous; Лішу proposed from Lishu context.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 9147,
+      "geonameid": 2036266,
+      "ru_name_id": 1679738,
+      "ru_display_name": "Лабудалинь",
+      "uk_display_name": "Лабудалінь",
+      "reason": "Historic Labudalin source alias retained for modern Eerguna.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 9169,
+      "geonameid": 2036713,
+      "ru_name_id": 20904867,
+      "ru_display_name": "Хуаньжэнь-Маньчжурский автономный уезд",
+      "uk_display_name": "Хуаньжень-Маньчжурський автономний повіт",
+      "reason": "Explicit administrative qualifier translated; Хуаньжень-Маньчжурський автономний повіт.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 9243,
+      "geonameid": 2042498,
+      "ru_name_id": 3040238,
+      "ru_display_name": "Нанам",
+      "uk_display_name": "Нанам",
+      "reason": "Source Nanam alias retained despite Ranam context.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 9250,
+      "geonameid": 2043531,
+      "ru_name_id": 3040241,
+      "ru_display_name": "Капсане-до",
+      "uk_display_name": "Капсан-до",
+      "reason": "RU suffix -до retained despite Kapsan-up context; administrative qualifier needs check.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 9266,
+      "geonameid": 2062944,
+      "ru_name_id": 18140580,
+      "ru_display_name": "Проспект",
+      "uk_display_name": "Проспект",
+      "reason": "Prospect locality rendered Проспект provisionally; established form may be Проспект/Проспект-Сіті.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 9397,
+      "geonameid": 2148431,
+      "ru_name_id": 8407057,
+      "ru_display_name": "Стоэлл",
+      "uk_display_name": "Стоелл",
+      "reason": "Stawell pronunciation and Ukrainian consonant doubling provisional.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 9408,
+      "geonameid": 2155796,
+      "ru_name_id": 3040489,
+      "ru_display_name": "Наракорт",
+      "uk_display_name": "Наракорт",
+      "reason": "Australian Naracoorte pronunciation provisional.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 9412,
+      "geonameid": 2157343,
+      "ru_name_id": 8407055,
+      "ru_display_name": "Мои",
+      "uk_display_name": "Моуї",
+      "reason": "Moe locality rendered Моуї provisionally; pronunciation reference check needed.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 9518,
+      "geonameid": 2229752,
+      "ru_name_id": 3040692,
+      "ru_display_name": "Кумбой",
+      "uk_display_name": "Кумба",
+      "reason": "RU Кумбой conflicts with Kumba; proposal Кумба follows context.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 9615,
+      "geonameid": 2263974,
+      "ru_name_id": 20845117,
+      "ru_display_name": "Регенгош Де Монсараж",
+      "uk_display_name": "Регенгуш-де-Монсараш",
+      "reason": "Portuguese final s/z consonants reflect European Portuguese; no external reference checked.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 9635,
+      "geonameid": 2268411,
+      "ru_name_id": 20845116,
+      "ru_display_name": "Ештремож",
+      "uk_display_name": "Ештремош",
+      "reason": "Source initial Е preserved while Portuguese name is Estremoz; proposed Ештремош.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 9733,
+      "geonameid": 2298330,
+      "ru_name_id": 20906770,
+      "ru_display_name": "Медина Естатес",
+      "uk_display_name": "Житлові масиви Медіна",
+      "reason": "Estates descriptor translated semantically; verify official Ukrainian name.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 9788,
+      "geonameid": 2322794,
+      "ru_name_id": 3040852,
+      "ru_display_name": "Абуджа",
+      "uk_display_name": "Абуджа",
+      "reason": "Source Abuja retained for Suleja context; historic name collision with federal capital needs review.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 9880,
+      "geonameid": 2340086,
+      "ru_name_id": 3040874,
+      "ru_display_name": "Кунми",
+      "uk_display_name": "Гуммі",
+      "reason": "RU Кунми conflicts with Gummi; proposal Гуммі follows context.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 9950,
+      "geonameid": 2358382,
+      "ru_name_id": 3040887,
+      "ru_display_name": "Лев",
+      "uk_display_name": "Лео",
+      "reason": "RU Лев conflicts with Leo; proposal Лео follows context.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 10013,
+      "geonameid": 2392308,
+      "ru_name_id": 3040911,
+      "ru_display_name": "Виды",
+      "uk_display_name": "Віда",
+      "reason": "RU Виды inflection corrected to Віда for Ouidah.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 10136,
+      "geonameid": 2462881,
+      "ru_name_id": 1630585,
+      "ru_display_name": "Эль-Аюн",
+      "uk_display_name": "Ель-Аюн",
+      "reason": "El Aaiun traditional source exonym retained for Laayoune.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 10197,
+      "geonameid": 2485636,
+      "ru_name_id": 3040991,
+      "ru_display_name": "Торки-ле-Дюк",
+      "uk_display_name": "Торкі-ле-Дюк",
+      "reason": "Historic source Торки-ле-Дюк retained despite Oued el Abtal context.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 10206,
+      "geonameid": 2488616,
+      "ru_name_id": 3040995,
+      "ru_display_name": "Махдия",
+      "uk_display_name": "Махдія",
+      "reason": "Mehdia context includes administrative text; proposal retains source city name only.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 10238,
+      "geonameid": 2498590,
+      "ru_name_id": 3041004,
+      "ru_display_name": "Эль-Аттафом",
+      "uk_display_name": "Ель-Аттаф",
+      "reason": "RU Эль-Аттафом inflection corrected to Ель-Аттаф.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 10307,
+      "geonameid": 2511162,
+      "ru_name_id": 9463632,
+      "ru_display_name": "Санта-Эулалия-дель-Рио",
+      "uk_display_name": "Санта-Еулалія-дель-Ріо",
+      "reason": "Source Spanish alias retained rather than Catalan Santa Eularia des Riu.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 10316,
+      "geonameid": 2511448,
+      "ru_name_id": 9346797,
+      "ru_display_name": "Сан-Антонио-Абад",
+      "uk_display_name": "Сан-Антоніо-Абад",
+      "reason": "Historic Spanish San Antonio Abad source retained for Sant Antoni de Portmany.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 10387,
+      "geonameid": 2520425,
+      "ru_name_id": 3000002520425,
+      "ru_display_name": "Кампина",
+      "uk_display_name": "Кампіна",
+      "reason": "Campina proper-name form is uncertain; source retained.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 10545,
+      "geonameid": 2548830,
+      "ru_name_id": 20906606,
+      "ru_display_name": "Ал Фких Бен Калах",
+      "uk_display_name": "Аль-Фкіх-Бен-Салах",
+      "reason": "Source Калах likely erroneous for Salah; proposal Аль-Фкіх-Бен-Салах uses context/model knowledge.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 10572,
+      "geonameid": 2562247,
+      "ru_name_id": 7412180,
+      "ru_display_name": "Марсашлокк",
+      "uk_display_name": "Марсашлокк",
+      "reason": "Maltese x/gh and vowel conventions throughout Malta segment provisional.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 10584,
+      "geonameid": 2562557,
+      "ru_name_id": 3075184,
+      "ru_display_name": "Сент-Джулианс",
+      "uk_display_name": "Сент-Джуліанс",
+      "reason": "English source alias St Julians retained rather than Maltese San Giljan.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 10649,
+      "geonameid": 2611060,
+      "ru_name_id": 8303130,
+      "ru_display_name": "Твёройри",
+      "uk_display_name": "Тверойрі",
+      "reason": "Faroese name Тверойрі provisional; source lacks original diacritics.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 10659,
+      "geonameid": 2613102,
+      "ru_name_id": 3041198,
+      "ru_display_name": "Сённенборг",
+      "uk_display_name": "Сенненборг",
+      "reason": "RU Сённенборг may be source typo for Sonderborg; alias retained provisionally.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 10669,
+      "geonameid": 2616914,
+      "ru_name_id": 20842972,
+      "ru_display_name": "Мивоавур",
+      "uk_display_name": "Мідвоавур",
+      "reason": "Faroese Midvagur rendered Мідвоавур; pronunciation not externally checked.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 10711,
+      "geonameid": 2633553,
+      "ru_name_id": 20844319,
+      "ru_display_name": "Уъркингтън",
+      "uk_display_name": "Воркінгтон",
+      "reason": "Bulgarian-style RU glyphs normalized by English Workington context, not letter replacement.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 10827,
+      "geonameid": 2639447,
+      "ru_name_id": 3000002639447,
+      "ru_display_name": "Рхондда",
+      "uk_display_name": "Ронта",
+      "reason": "Welsh Rhondda pronunciation provisional Ронта.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 10927,
+      "geonameid": 2645889,
+      "ru_name_id": 3041324,
+      "ru_display_name": "Кейли",
+      "uk_display_name": "Кітлі",
+      "reason": "Keighley context used to correct RU Кейли/Китли to Кітлі.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 10953,
+      "geonameid": 2647303,
+      "ru_name_id": 3041333,
+      "ru_display_name": "Хаварден",
+      "uk_display_name": "Гарден",
+      "reason": "Hawarden pronounced with silent first internal w; Гарден provisional.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 10978,
+      "geonameid": 2648657,
+      "ru_name_id": 3041344,
+      "ru_display_name": "Джиллингем",
+      "uk_display_name": "Джиллінгем",
+      "reason": "Distinct Gillingham localities may have different hard/soft g; retained source distinction.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 11003,
+      "geonameid": 2650977,
+      "ru_name_id": 11611025,
+      "ru_display_name": "Дромор",
+      "uk_display_name": "Дромор",
+      "reason": "Dromore source identifies Northern Ireland name; Дромор provisional.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 11101,
+      "geonameid": 2656580,
+      "ru_name_id": 20844336,
+      "ru_display_name": "Балъм",
+      "uk_display_name": "Белем",
+      "reason": "Balham source Bulgarian-style vowels replaced using English context, Белем provisional.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 11187,
+      "geonameid": 2659332,
+      "ru_name_id": 11475179,
+      "ru_display_name": "Урдорф",
+      "uk_display_name": "Урдорф",
+      "reason": "Source Urdorf retained without adding context Ober.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 11212,
+      "geonameid": 2659873,
+      "ru_name_id": 11627681,
+      "ru_display_name": "Литтау",
+      "uk_display_name": "Літтау",
+      "reason": "Littau source Литтау retained; proposed Літтау needs local-form review.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 11310,
+      "geonameid": 2670613,
+      "ru_name_id": 20845245,
+      "ru_display_name": "Сюрахамар",
+      "uk_display_name": "Сурагаммар",
+      "reason": "Swedish h/j/ch convention provisional throughout segment.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 11342,
+      "geonameid": 2691459,
+      "ru_name_id": 9449578,
+      "ru_display_name": "Мёльндальская коммуна",
+      "uk_display_name": "Мельндальська комуна",
+      "reason": "Source commune descriptor translated and preserved.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 11423,
+      "geonameid": 2732265,
+      "ru_name_id": 3041441,
+      "ru_display_name": "Визеу",
+      "uk_display_name": "Візеу",
+      "reason": "European Portuguese transcription Візеу provisional.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 11471,
+      "geonameid": 2743949,
+      "ru_name_id": 3041462,
+      "ru_display_name": "Зевенар",
+      "uk_display_name": "Зевенар",
+      "reason": "Dutch Zevenaar source vowel form follows draft Зевенар; long vowels not encoded by duplication.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 11505,
+      "geonameid": 2747034,
+      "ru_name_id": 3041482,
+      "ru_display_name": "Зоест",
+      "uk_display_name": "Зуст",
+      "reason": "Source Зоест retained as Зуст separate from Суст alias; convention requires review.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 11549,
+      "geonameid": 2753355,
+      "ru_name_id": 3041504,
+      "ru_display_name": "Иссельстейн",
+      "uk_display_name": "Ейсселстейн",
+      "reason": "Dutch IJ initial rendered Ей; requires reference consistency audit.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 11621,
+      "geonameid": 2760144,
+      "ru_name_id": 11406778,
+      "ru_display_name": "Албюрг",
+      "uk_display_name": "Албург",
+      "reason": "RU Албюрг and Aalburg context differ in rounded vowel; proposed Албург.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 11641,
+      "geonameid": 2770750,
+      "ru_name_id": 3041719,
+      "ru_display_name": "Нойхофен-на-Кремсе",
+      "uk_display_name": "Нойгофен-на-Кремсі",
+      "reason": "Source semantic qualifier на Кремсе translated; parallel phonetic alias separately retained.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 11670,
+      "geonameid": 2778966,
+      "ru_name_id": 9386638,
+      "ru_display_name": "Гальнойкирхен",
+      "uk_display_name": "Галльнойкірхен",
+      "reason": "RU Гальнойкирхен malformed; Галльнойкірхен proposed from Gallneukirchen.",
+      "review_status": "draft"
+    },
+    {
+      "selection_row": 11682,
+      "geonameid": 2782043,
+      "ru_name_id": 3041894,
+      "ru_display_name": "Бад-Вёслау",
+      "uk_display_name": "Бад-Феслау",
+      "reason": "Vo-slau German v rendered ф; both source variants yield Бад-Феслау.",
+      "review_status": "draft"
+    }
+  ],
+  "batches": [
+    {
+      "file": "agent-a-6001-6300.tsv",
+      "rows": 300,
+      "sha256": "4ec4a422d4a8b9c2c4953cc376051078d7eca510facc826e0cc9e970932f5e10"
+    },
+    {
+      "file": "agent-a-6301-6600.tsv",
+      "rows": 300,
+      "sha256": "78e1c98a35c02691bca6fd14d59d656d1bd3ea5bb6c624121d4b4c02906e8b4a"
+    },
+    {
+      "file": "agent-a-6601-6900.tsv",
+      "rows": 300,
+      "sha256": "14f734d3079a3bcab85029313a4d241beac273017dab5f42eb8527f63e54f650"
+    },
+    {
+      "file": "agent-a-6901-7200.tsv",
+      "rows": 300,
+      "sha256": "485b603f77bb545180701bdc33fd4cc71bf6d62a4d45e626473906d3e5633358"
+    },
+    {
+      "file": "agent-a-7201-7500.tsv",
+      "rows": 300,
+      "sha256": "2c3f6b07542a06f4e354f85c63c93aab0aebb48a0c49a587781abf023182006e"
+    },
+    {
+      "file": "agent-a-7501-7800.tsv",
+      "rows": 300,
+      "sha256": "640b3c96d768325ec6099fe5ec984dd5653dce76ad7d9dfbdfcd853721c62a00"
+    },
+    {
+      "file": "agent-a-7801-8100.tsv",
+      "rows": 300,
+      "sha256": "3afc354d05ee7367dfec8b87d3022220c5ba97599c8b698656637e3fb7f70f34"
+    },
+    {
+      "file": "agent-a-8101-8400.tsv",
+      "rows": 300,
+      "sha256": "10ee94ed896409c0e4bc8ae797c8082540da6e80a8e731869b0e6679c04f434f"
+    },
+    {
+      "file": "agent-a-8401-8700.tsv",
+      "rows": 300,
+      "sha256": "eed3c14ff279b3757ef1929ddb22b68be1d74515d74802e76d32be9fe1ee01f9"
+    },
+    {
+      "file": "agent-a-8701-9000.tsv",
+      "rows": 300,
+      "sha256": "340128ca759e7348d608969e66e45d8b6eadf1c088317ddf4b5809433eda4aaf"
+    },
+    {
+      "file": "agent-a-9001-9300.tsv",
+      "rows": 300,
+      "sha256": "38e9863ba5cc05dbea82c819a7c3a089487c5f57a0638b64d78bfe599fe27fda"
+    },
+    {
+      "file": "agent-a-9301-9600.tsv",
+      "rows": 300,
+      "sha256": "756175ece55f75283a17e4171d9f77b131d8a0b92789d26705f8d32ae8807b1f"
+    },
+    {
+      "file": "agent-a-9601-9900.tsv",
+      "rows": 300,
+      "sha256": "cd71ca7cd0b9e5fa2c4657927513276d2539e1219faecc0c5c135c3da1c34e9b"
+    },
+    {
+      "file": "agent-a-9901-10200.tsv",
+      "rows": 300,
+      "sha256": "2ac83f755c197ee0e3107e523b836adc90c2911d3ef3e3b28e6a761a8db3cbf3"
+    },
+    {
+      "file": "agent-a-10201-10500.tsv",
+      "rows": 300,
+      "sha256": "2a513fb2a8f3cd41f12fb4b61aa615cc3aaed51d97766489a11b4c43dadd9fbc"
+    },
+    {
+      "file": "agent-a-10501-10800.tsv",
+      "rows": 300,
+      "sha256": "b33fb1458aa388bce3db70cf92c19b553e3d291c189608b2ce6ac132895c9e31"
+    },
+    {
+      "file": "agent-a-10801-11100.tsv",
+      "rows": 300,
+      "sha256": "89afade1cc486772982da225524d313830ae02fca754685a22d1220ccf981f0d"
+    },
+    {
+      "file": "agent-a-11101-11400.tsv",
+      "rows": 300,
+      "sha256": "7e17193c91caaf86c1e91548e63509ef881d70fd6bc6e817538763c70097b4a9"
+    },
+    {
+      "file": "agent-a-11401-11700.tsv",
+      "rows": 300,
+      "sha256": "20b8f3eae59b89ac96ffb7c784756ae4e3c82482b132695c4803d8ed709156d1"
+    }
+  ],
+  "validation": {
+    "rows": 5700,
+    "missing": 17364,
+    "same_city_uk_key_collisions": 58,
+    "statuses": {
+      "draft": 5700
+    }
+  }
+}
