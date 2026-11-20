@@ -99,3 +99,7 @@ codex_artifacts/
 # =========================
 .ai-cache/
 .ai-temp/
+
+# GeoNames sources
+/geo-names/*
+!/geo-names/scripts/

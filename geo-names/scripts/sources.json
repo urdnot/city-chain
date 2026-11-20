@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "files": [
+    {
+      "fileName": "alternateNamesV2.txt",
+      "url": "https://download.geonames.org/export/dump/alternateNamesV2.zip",
+      "type": "zip",
+      "archiveEntry": "alternateNamesV2.txt"
+    },
+    {
+      "fileName": "cities5000.txt",
+      "url": "https://download.geonames.org/export/dump/cities5000.zip",
+      "type": "zip",
+      "archiveEntry": "cities5000.txt"
+    },
+    {
+      "fileName": "countryInfo.txt",
+      "url": "https://download.geonames.org/export/dump/countryInfo.txt",
+      "type": "text"
+    },
+    {
+      "fileName": "iso-languagecodes.txt",
+      "url": "https://download.geonames.org/export/dump/iso-languagecodes.txt",
+      "type": "text"
+    }
+  ]
+}
