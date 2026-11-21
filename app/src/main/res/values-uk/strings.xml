@@ -45,6 +45,7 @@
     <string name="game_finished">Гру завершено</string>
     <string name="city_on_letter">"Місто на «%1$s»"</string>
     <string name="city_name">Назва міста</string>
+    <string name="city_caption_letter">«%1$s»</string>
     <string name="score_description">Рахунок: %1$s</string>
     <string name="city_hint">"Може, це «%1$s»?"</string>
     <string name="apply_hint">Використати підказку</string>

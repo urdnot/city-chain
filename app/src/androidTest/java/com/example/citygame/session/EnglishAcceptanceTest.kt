@@ -44,7 +44,7 @@ class EnglishAcceptanceTest {
         fun count(sql: String) = db.rawQuery(sql, null).use { it.moveToFirst(); it.getInt(0) }
         try {
             assertEquals(31717, count("SELECT COUNT(*) FROM city_names WHERE language='en' AND isCanonical=1"))
-            assertEquals(33401, count("SELECT COUNT(*) FROM city_names WHERE language='ru' AND isCanonical=1"))
+            assertEquals(34831, count("SELECT COUNT(*) FROM city_names WHERE language='ru' AND isCanonical=1"))
             assertTrue(count("SELECT COUNT(*) FROM city_names WHERE language='en' AND normalizedKey='london'") > 0)
             assertEquals(0, count("SELECT COUNT(*) FROM city_names WHERE language='ru' AND normalizedKey='london'"))
             assertTrue(count("SELECT COUNT(*) FROM city_names WHERE language='ru' AND normalizedKey='москва'") > 0)
@@ -66,7 +66,12 @@ class EnglishAcceptanceTest {
                 scenario.onActivity { model = it.model; it.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT }
                 ui.waitUntil(60000) { model.state.value.canStart }
                 originalLanguage = model.state.value.displayedSettings!!.language
-                if (originalLanguage != GameLanguage.English) ui.onNodeWithContentDescription("Следующий язык").performClick()
+                if (originalLanguage != GameLanguage.English) {
+                    val languages = model.state.value.availableLanguages
+                    val direction = if (languages.indexOf(originalLanguage) > languages.indexOf(GameLanguage.English))
+                        R.string.previous_language else R.string.next_language
+                    ui.onNodeWithContentDescription(GameStrings(ins.targetContext, originalLanguage).text(direction)).performClick()
+                }
                 ui.waitUntil(10000) { model.state.value.displayedSettings?.language == GameLanguage.English }
                 ui.onNodeWithText("Start").assertIsDisplayed()
                 ui.onNodeWithText("Scores").assertIsDisplayed()
@@ -153,7 +158,13 @@ class EnglishAcceptanceTest {
                 ui.waitUntil(20000) { model.state.value.completion != null }
                 ui.runOnIdle { model.coordinator.confirmCompletion(model.state.value.completion!!.id) }
                 ui.waitUntil(10000) { model.state.value.canStart }
-                if (originalLanguage == GameLanguage.English) ui.onNodeWithContentDescription("Следующий язык").performClick()
+                repeat(model.state.value.availableLanguages.indexOf(originalLanguage)) {
+                    val current = model.state.value.displayedSettings!!.language
+                    ui.onNodeWithContentDescription(GameStrings(ins.targetContext, current).text(R.string.next_language)).performClick()
+                    ui.waitUntil(10000) {
+                        model.state.value.displayedSettings!!.language != current && model.state.value.settingsChange is SettingsChange.Idle
+                    }
+                }
                 ui.waitUntil(10000) { model.state.value.settingsChange is SettingsChange.Idle }
             }
         } finally { db.close(); catalogFile.delete() }

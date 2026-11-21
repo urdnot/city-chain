@@ -90,10 +90,11 @@ internal fun GameContent(
         val density = LocalDensity.current
         var inputFrameHeight by remember { mutableStateOf(56.dp) }
         val inputLabel = state.requiredLetter?.let { strings.text(R.string.city_on_letter, it) } ?: strings.text(R.string.city_name)
+        val quotedLetter = state.requiredLetter?.let { strings.text(R.string.city_caption_letter, it) }
         val inputLabelStyle = MaterialTheme.typography.labelMedium
         val labelMeasurer = rememberTextMeasurer()
         val labelHeight = remember(inputLabel, inputLabelStyle, density) {
-            labelMeasurer.measure(inputLabel, inputLabelStyle).size.height
+            labelMeasurer.measure(inputLabel, inputLabelStyle, softWrap = false, maxLines = 1).size.height
         }
         val labelHalfHeight = with(density) { labelHeight.toDp() / 2 }
         val ime = imeOverride ?: (WindowInsets.ime.getBottom(density) > 0)
@@ -166,10 +167,7 @@ internal fun GameContent(
                                 colors = OutlinedTextFieldDefaults.colors(unfocusedBorderColor = MaterialTheme.colorScheme.outline))
                               // A fixed caption masks only its section of the outline. It never
                               // changes position/colour with focus, text or IME; the editor owns its accessible name.
-                              Text(inputLabel, Modifier.align(Alignment.TopStart).padding(start = 12.dp)
-                                  .background(MaterialTheme.colorScheme.background).padding(horizontal = 4.dp)
-                                  .clearAndSetSemantics { testTag = "city-input-label" },
-                                  style = inputLabelStyle, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                              CityInputCaption(inputLabel, quotedLetter, Modifier.align(Alignment.TopStart))
                             }
                           }
                           Box(Modifier.padding(top = labelHalfHeight)) {

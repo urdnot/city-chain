@@ -10,6 +10,15 @@ android {
     sourceSets.getByName("androidTest") {
         kotlin.srcDir(rootProject.file("test-fixtures/kotlin"))
         assets.srcDir(rootProject.file("test-fixtures/catalog"))
+        if (providers.gradleProperty("stage7Benchmark").orNull == "true") {
+            // Benchmark instrumentation uses data tests; UI/session hosts are debug-only.
+            kotlin.directories.clear()
+            kotlin.directories.addAll(listOf(
+                "src/androidTest/java/com/example/citygame/data",
+                rootProject.file("test-fixtures/kotlin").absolutePath,
+            ))
+            java.directories.clear()
+        }
     }
     namespace = "com.example.citygame"
     compileSdk {

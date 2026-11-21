@@ -45,6 +45,7 @@
     <string name="game_finished">Game finished</string>
     <string name="city_on_letter">"City starting with '%1$s'"</string>
     <string name="city_name">City name</string>
+    <string name="city_caption_letter">"'%1$s'"</string>
     <string name="score_description">Score: %1$s</string>
     <string name="city_hint">"Perhaps '%1$s'?"</string>
     <string name="apply_hint">Use suggested city</string>
