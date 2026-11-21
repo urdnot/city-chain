@@ -8,6 +8,25 @@ import com.example.citygame.data.catalog.CatalogCompatibility.query
 
 /** Full qualification of the bundled reference; never packaged in the application runtime. */
 internal object CatalogQualification {
+    /** Semantic derivatives are qualified before delivery, not recalculated while loading rows. */
+    fun validateStoredNames(db: SQLiteDatabase, manifest: CatalogManifest, signal: CancellationSignal?) {
+        checkWorker()
+        check(db.isReadOnly) { "Catalog must be read-only" }
+        val profiles = PublishedCatalog.read(manifest.metadata).associate { descriptor ->
+            descriptor.language.code to com.example.citygame.domain.language.GameLanguageProfiles.production.require(
+                descriptor.language, descriptor.rulesVersion, descriptor.normalizationVersion)
+        }
+        cancelling(signal) {
+            query(db, "SELECT language,displayName,normalizedKey,firstLetter,lastLetter,lastStart,lastEnd FROM city_names ORDER BY nameId", signal).use { rows ->
+                while (rows.moveToNext()) {
+                    checkCancellation(signal)
+                    validateStoredName(requireNotNull(profiles[rows.getString(0)]), rows.getString(1), rows.getString(2),
+                        rows.getString(3), rows.getString(4), rows.getInt(5), rows.getInt(6))
+                }
+            }
+        }
+    }
+
     // Producer v2 DDL; installation copies a new release, never migrates the live read-only file.
     val ddl = listOf(
         """CREATE TABLE cities (id INTEGER PRIMARY KEY, countryCode TEXT NOT NULL, featureCode TEXT NOT NULL,

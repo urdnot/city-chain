@@ -516,7 +516,12 @@ language.en metadata, обновляет primary RU provenance. Файлы input
 offline `CatalogDatabase.validate` проверяет сформированные данные, а Android
 `CatalogQualification` в `androidTest` проверяет настоящий bundled asset через
 `CatalogCompatibilityTest.realAssetAndManifest` и остальные отрицательные проверки схемы/связей.
-Проверки имён/диапазонов выбранного языка сохраняются в `CatalogSnapshotTest`.
+В `realAssetAndManifest` также вызывается `CatalogQualification.validateStoredNames` для всех
+RU/EN/UK-имён: сохранённые ключи, игровые буквы и диапазоны должны соответствовать именам.
+При загрузке строк сессии эти производные повторно не вычисляются; простые проверки
+полей сохраняются. Следующая фаза построения поисковых индексов остаётся прежней.
+`CatalogSnapshotTest` проверяет отображение корректных данных, простые поля и новую границу
+доверия; отказ неверным сохранённым производным проверяет `StoredNameQualificationTest`.
 
 Для адресного Android-прогона используйте настроенное устройство и
 `:app:connectedDebugAndroidTest` с фильтром

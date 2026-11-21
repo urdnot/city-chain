@@ -91,15 +91,43 @@ class CatalogSnapshotTest {
         }
     }
 
-    @Test fun invalidStoredKeysRangesAndIndicators() {
-        for (sql in listOf("UPDATE city_names SET normalizedKey='неверно' WHERE nameId=2",
-            "UPDATE city_names SET lastStart=5 WHERE nameId=2", "UPDATE city_names SET firstLetter='м' WHERE nameId=2",
-            "UPDATE city_names SET familiarityRank=0.5 WHERE nameId=2")) {
+    @Test fun storedDerivativesAreTrustedWhileLookupKeepsItsOwnRules() {
+        for (field in listOf("normalizedKey='неверно'", "firstLetter='м'", "lastLetter='я'", "lastStart=5")) {
             SmallCatalog.withFile { file, manifest ->
-                SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.NO_LOCALIZED_COLLATORS).use { it.execSQL(sql) }
+                SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.NO_LOCALIZED_COLLATORS).use {
+                    it.execSQL("UPDATE city_names SET $field WHERE nameId=2")
+                }
                 CatalogCompatibility.open(file).use { db ->
-                    try { CatalogSnapshot.prepare(db, manifest, null); fail("Invalid stored data accepted: $sql") }
-                    catch (_: IllegalArgumentException) { }
+                    val snapshot = CatalogSnapshot.prepare(db, manifest, null)
+                    val alias = snapshot.lookup.findName("1", "Столица")!!
+                    assertEquals("столица", alias.normalizedKey)
+                    assertEquals('с', alias.firstSymbol.letter)
+                    assertEquals('а', alias.lastSymbol.letter)
+                    assertEquals(LetterRange(6, 7), alias.lastSymbol.range)
+                }
+            }
+        }
+    }
+
+    @Test fun inconsistentAliasIndicatorsStillFailDuringCityMapping() = SmallCatalog.withFile { file, manifest ->
+        SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.NO_LOCALIZED_COLLATORS).use {
+            it.execSQL("UPDATE city_names SET familiarityRank=0.5 WHERE nameId=2")
+        }
+        CatalogCompatibility.open(file).use { db ->
+            assertThrows(IllegalArgumentException::class.java) { CatalogSnapshot.prepare(db, manifest, null) }
+        }
+    }
+
+    @Test fun simpleScalarChecksStillRejectInvalidRows() {
+        for (field in listOf("nameId=0", "cityId=0", "isCanonical=2", "difficulty=5", "familiarityRank=2.0", "familiarityRank=1e999")) {
+            SmallCatalog.withFile { file, manifest ->
+                SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.NO_LOCALIZED_COLLATORS).use {
+                    // Let invalid scalars reach the reader instead of stopping at fixture SQL constraints.
+                    it.execSQL("PRAGMA ignore_check_constraints=ON")
+                    it.execSQL("UPDATE city_names SET $field WHERE nameId=2")
+                }
+                CatalogCompatibility.open(file).use { db ->
+                    assertThrows(IllegalArgumentException::class.java) { CatalogSnapshot.prepare(db, manifest, null) }
                 }
             }
         }

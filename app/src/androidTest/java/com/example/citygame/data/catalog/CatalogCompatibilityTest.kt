@@ -25,7 +25,11 @@ class CatalogCompatibilityTest {
 
     @Test fun realAssetAndManifest() = fixture { file, manifest ->
         manifest.checkFile(file, null)
-        CatalogCompatibility.open(file).use { db -> CatalogQualification.validate(db, manifest, null); assertTrue(db.isReadOnly) }
+        CatalogCompatibility.open(file).use { db ->
+            CatalogQualification.validate(db, manifest, null)
+            CatalogQualification.validateStoredNames(db, manifest, null)
+            assertTrue(db.isReadOnly)
+        }
     }
 
     @Test fun unknownRankingAlgorithmIsRejected() = fixture { file, manifest ->

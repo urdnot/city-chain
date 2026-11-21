@@ -10,7 +10,6 @@ import com.example.citygame.domain.search.InMemoryPlayerCitiesLookup
 import java.util.Collections
 import com.example.citygame.domain.language.*
 import com.example.citygame.domain.catalog.CatalogLanguages
-import com.example.citygame.domain.catalog.validateStoredName
 
 internal class CatalogSnapshot private constructor(
     val cities: Map<String, City>,
@@ -51,8 +50,7 @@ internal class CatalogSnapshot private constructor(
                         require(!rows.isNull(rankIndex))
                         val rank = rows.getDouble(rankIndex)
                         require(rank.isFinite() && rank in 0.0..1.0 && int("difficulty") in 1..4)
-                        validateStoredName(profile, text("displayName"), text("normalizedKey"), text("firstLetter"),
-                            text("lastLetter"), int("lastStart"), int("lastEnd"))
+                        // Stored derivatives were qualified with the bundled reference; only scalar checks run here.
                         names.getOrPut(cityId.toString()) { ArrayList() }.add(Name(text("displayName"), text("normalizedKey"),
                             text("firstLetter"), text("lastLetter"), int("lastStart"), int("lastEnd"), int("isCanonical") == 1, int("difficulty"), rank))
                     }
