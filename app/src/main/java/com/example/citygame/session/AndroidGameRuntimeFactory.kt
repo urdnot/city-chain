@@ -1,6 +1,7 @@
 package com.example.citygame.session
 
 import android.content.Context
+import com.example.citygame.diagnostics.StartupProfiling
 import android.os.CancellationSignal
 import com.example.citygame.data.catalog.AndroidCatalogProvider
 import com.example.citygame.data.settings.LastGameSettings
@@ -18,12 +19,12 @@ class AndroidGameRuntimeFactory internal constructor(
 
     override fun open(settings: LastGameSettings, cancellation: OperationCancellation): GameRuntime {
         val signal = cancellation.signal()
-        val bundle = provider.getOrOpen(settings.language,signal)
+        val bundle = StartupProfiling.measure("runtime.catalog_open", settings.language.code) { provider.getOrOpen(settings.language,signal) }
         try {
             return bundle.read(signal) {
                 require(settings.language == bundle.playerLookup.language) { "Unsupported game language" }
-                val sessionConfig = bundle.sessionConfig(settings.difficulty)
-                val engine = bundle.newEngine(random())
+                val sessionConfig = StartupProfiling.measure("runtime.session_config") { bundle.sessionConfig(settings.difficulty) }
+                val engine = StartupProfiling.measure("runtime.engine_create") { bundle.newEngine(random()) }
                 object : GameRuntime {
                     override val config = sessionConfig
                     override fun readGameplay(cityIds: List<String>, cancellation: OperationCancellation): List<CityGameplayData> =
@@ -36,7 +37,10 @@ class AndroidGameRuntimeFactory internal constructor(
                             }
                         }
                     override fun execute(command: EngineCommand, cancellation: OperationCancellation): EngineResult =
-                        bundle.execute(engine, command, cancellation.signal())
+                        if (command is EngineCommand.Start || command is EngineCommand.MakeAiMove) StartupProfiling.measure(
+                            if (command is EngineCommand.Start) "runtime.engine_start" else "runtime.ai_move") {
+                            bundle.execute(engine, command, cancellation.signal())
+                        } else bundle.execute(engine, command, cancellation.signal())
                     override fun close() = bundle.close()
                 }
             }

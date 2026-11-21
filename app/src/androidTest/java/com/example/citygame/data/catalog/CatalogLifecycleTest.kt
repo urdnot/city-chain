@@ -9,6 +9,7 @@ import java.io.File
 import java.io.FilterInputStream
 import java.io.IOException
 import java.io.InputStream
+import java.io.RandomAccessFile
 import java.util.concurrent.*
 import java.util.concurrent.atomic.AtomicInteger
 
@@ -114,10 +115,32 @@ class CatalogLifecycleTest {
         reopened.close()
     }
 
+    @Test fun sameLengthCorruptionIsRecoveredBeforeUse() = withProvider { provider, source, dir ->
+        val sentinel = File(dir, "keep.txt").apply { parentFile?.mkdirs(); writeText("keep") }
+        val first = provider.getOrOpen()
+        val file = first.databaseFile
+        first.close()
+        val length = file.length()
+        RandomAccessFile(file, "rw").use {
+            val offset = length - 1
+            it.seek(offset); val value = it.readUnsignedByte()
+            it.seek(offset); it.writeByte(value xor 1)
+        }
+        assertEquals(length, file.length())
+        assertNotEquals(source.info.sha256, fileHash(file, null))
+        provider.getOrOpen().use { recovered ->
+            assertEquals(source.info.sha256, fileHash(recovered.databaseFile, null))
+            assertEquals(2, source.opens.get())
+            assertEquals("keep", sentinel.readText())
+        }
+        provider.getOrOpen().use { assertEquals(2, source.opens.get()) }
+    }
+
     @Test fun badAssetIoCancellationAndRetry() = withProvider { provider, source, dir ->
         val original = source.info
         source.info = original.copy(sha256 = "0".repeat(64))
         try { provider.getOrOpen(); fail("Bad asset accepted") } catch (_: IllegalArgumentException) { }
+        assertEquals("A bad asset is copied once, not retried automatically", 1, source.opens.get())
         assertTrue(dir.listFiles().orEmpty().isEmpty())
         source.info = original
         source.beforeOpen = { throw IOException("injected IO") }

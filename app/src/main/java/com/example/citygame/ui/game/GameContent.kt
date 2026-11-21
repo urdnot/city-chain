@@ -85,6 +85,18 @@ internal fun GameContent(
     motionOverride: ImeMotion? = null,
 ) {
     val strings = gameStrings()
+    if (com.example.citygame.diagnostics.StartupProfiling.enabled) LaunchedEffect(state.sessionId) {
+        withFrameNanos { }
+        withFrameNanos { }
+        com.example.citygame.diagnostics.StartupProfiling.mark("game_frame_ready")
+    }
+    if (com.example.citygame.diagnostics.StartupProfiling.enabled) LaunchedEffect(state.sessionId, state.canEdit) {
+        if (state.canEdit) {
+            withFrameNanos { }
+            withFrameNanos { }
+            com.example.citygame.diagnostics.StartupProfiling.mark("game_editor_frame_ready")
+        }
+    }
     MenuDesignTheme {
         val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
         val density = LocalDensity.current

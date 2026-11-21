@@ -42,6 +42,7 @@ android {
             "$code:${catalogMetadata["language.$code.letter_rules_version"]}:${catalogMetadata["language.$code.normalization_version"]}"
         }
         buildConfigField("String", "CATALOG_GAME_PROFILES", groovy.json.JsonOutput.toJson(profileDeclarations))
+        buildConfigField("boolean", "PROFILE_SESSION_START", (providers.gradleProperty("profileSessionStart").orNull == "true").toString())
     }
 
     buildTypes {

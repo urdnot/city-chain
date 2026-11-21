@@ -2,6 +2,8 @@ package com.example.citygame.data.catalog
 
 import android.database.sqlite.SQLiteDatabase
 import android.os.CancellationSignal
+import com.example.citygame.diagnostics.StartupProfiling
+import com.example.citygame.diagnostics.profiledUse
 import com.example.citygame.domain.catalog.CityGameplayData
 import com.example.citygame.domain.model.*
 import com.example.citygame.domain.search.InMemoryPlayerCitiesLookup
@@ -28,7 +30,7 @@ internal class CatalogSnapshot private constructor(
             return cancelling(signal) {
                 // Prepare once, not once per city/name or during history rendering.
                 val countries = LinkedHashMap<String, MutableMap<String, String>>()
-                CatalogCompatibility.query(db, "SELECT countryCode,languageCode,name FROM country_names WHERE languageCode IN (?, 'en') ORDER BY countryCode,languageCode", signal, arrayOf(language.code)).use { rows ->
+                CatalogCompatibility.query(db, "SELECT countryCode,languageCode,name FROM country_names WHERE languageCode IN (?, 'en') ORDER BY countryCode,languageCode", signal, arrayOf(language.code)).profiledUse("snapshot.countries") { rows ->
                     while (rows.moveToNext()) {
                         checkCancellation(signal)
                         countries.getOrPut(rows.getString(0)) { LinkedHashMap() }[rows.getString(1)] = rows.getString(2)
@@ -37,7 +39,7 @@ internal class CatalogSnapshot private constructor(
                 data class Name(val display: String, val key: String, val first: String, val last: String,
                     val start: Int, val end: Int, val canonical: Boolean, val difficulty: Int, val rank: Double)
                 val names = LinkedHashMap<String, MutableList<Name>>()
-                CatalogCompatibility.query(db, "SELECT * FROM city_names WHERE language=? ORDER BY nameId", signal, arrayOf(language.code)).use { rows ->
+                CatalogCompatibility.query(db, "SELECT * FROM city_names WHERE language=? ORDER BY nameId", signal, arrayOf(language.code)).profiledUse("snapshot.names_read_validate") { rows ->
                     fun text(name: String) = rows.getString(rows.getColumnIndexOrThrow(name))
                     fun int(name: String) = rows.getInt(rows.getColumnIndexOrThrow(name))
                     while (rows.moveToNext()) {
@@ -57,7 +59,7 @@ internal class CatalogSnapshot private constructor(
                 }
                 val cities = LinkedHashMap<String, City>()
                 val data = LinkedHashMap<String, CityGameplayData>()
-                CatalogCompatibility.query(db, "SELECT * FROM cities WHERE id IN (SELECT cityId FROM city_names WHERE language=?) ORDER BY id", signal, arrayOf(language.code)).use { rows ->
+                CatalogCompatibility.query(db, "SELECT * FROM cities WHERE id IN (SELECT cityId FROM city_names WHERE language=?) ORDER BY id", signal, arrayOf(language.code)).profiledUse("snapshot.city_models") { rows ->
                     while (rows.moveToNext()) {
                         checkCancellation(signal)
                         val numericId = rows.getLong(rows.getColumnIndexOrThrow("id"))
@@ -80,7 +82,9 @@ internal class CatalogSnapshot private constructor(
                 val expectedCities = CatalogLanguages.counts(manifest.metadata,language).cities
                 require(cities.size.toLong() == expectedCities && names.keys == cities.keys)
                 checkCancellation(signal)
-                val lookup = InMemoryPlayerCitiesLookup(cities.values.toList(), manifest.metadata.getValue("catalog_version"), language, profile)
+                val lookup = StartupProfiling.measure("snapshot.search_index") {
+                    InMemoryPlayerCitiesLookup(cities.values.toList(), manifest.metadata.getValue("catalog_version"), language, profile)
+                }
                 checkCancellation(signal)
                 CatalogSnapshot(Collections.unmodifiableMap(cities), Collections.unmodifiableMap(data), lookup,
                     Collections.unmodifiableMap(LinkedHashMap(manifest.metadata)))

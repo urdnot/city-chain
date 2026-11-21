@@ -19,7 +19,7 @@ internal object SmallCatalog {
                 GameLanguage.English to com.example.citygame.domain.catalog.CatalogLanguageCounts(2,2,2,0,0,listOf(2,0,0,0)),
                 GameLanguage.Ukrainian to com.example.citygame.domain.catalog.CatalogLanguageCounts(2,2,2,0,0,listOf(2,0,0,0))), baseline.metadata)
             SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.CREATE_IF_NECESSARY or SQLiteDatabase.NO_LOCALIZED_COLLATORS).use { db ->
-                CatalogCompatibility.ddl.forEach { db.execSQL(it) }
+                CatalogQualification.ddl.forEach { db.execSQL(it) }
                 fixtureMetadata.forEach { (key, value) -> db.execSQL("INSERT INTO catalog_metadata VALUES (?,?)", arrayOf(key, value)) }
                 db.execSQL("INSERT INTO cities VALUES (1,'RU','PPLC',55.75,37.61,10000000)")
                 db.execSQL("INSERT INTO cities VALUES (9000000000,'RU','PPL',56.0,38.0,5001)")
@@ -44,7 +44,7 @@ class CatalogSnapshotTest {
         val manifest = original.copy(countryNames = 1, metadata=original.metadata+("language.ru.count.country_names" to "1"))
         val db = CatalogCompatibility.open(file)
         try {
-            CatalogCompatibility.validate(db, manifest, null)
+            CatalogQualification.validate(db, manifest, null)
             val snapshot = CatalogSnapshot.prepare(db, manifest, null)
             assertEquals(mapOf("ru" to "Россия"), snapshot.cities.getValue("1").countryNames)
             assertEquals(snapshot.cities.getValue("1").countryNames, snapshot.cities.getValue("9000000000").countryNames)
@@ -69,7 +69,7 @@ class CatalogSnapshotTest {
 
     @Test fun independentMappingGolden() = SmallCatalog.withFile { file, manifest ->
         CatalogCompatibility.open(file).use { db ->
-            CatalogCompatibility.validate(db, manifest, null)
+            CatalogQualification.validate(db, manifest, null)
             val snapshot = CatalogSnapshot.prepare(db, manifest, null)
             val city = snapshot.cities.getValue("1")
             assertEquals("Москва", city.names.getValue(GameLanguage.Russian).canonicalName)
@@ -114,7 +114,7 @@ class CatalogSnapshotTest {
             assertEquals("ru-en-uk-stage21-v1", manifest.metadata.getValue("catalog_version"))
             assertEquals("79d6ec492b777e854153bc4d4318fdb6e1d709d25abdfa71445c098c7a8fea71", fileHash(file, null))
             CatalogCompatibility.open(file).use { db ->
-                CatalogCompatibility.validate(db, manifest, null)
+                CatalogQualification.validate(db, manifest, null)
                 val snapshot = CatalogSnapshot.prepare(db, manifest, null)
                 assertEquals(34831, snapshot.cities.size)
                 db.rawQuery("""SELECT countryCode,languageCode,name FROM country_names WHERE languageCode IN ('ru','en')

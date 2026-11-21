@@ -20,7 +20,7 @@ class ApostropheCatalogTest {
             val hash=fileHash(file,null)
             val manifest=original.copy(sha256=hash,sizeBytes=file.length())
             CatalogCompatibility.open(file).use { db ->
-                CatalogCompatibility.validate(db,manifest,null)
+                CatalogQualification.validate(db,manifest,null)
                 val snapshot=CatalogSnapshot.prepare(db,manifest,null,profile)
                 val name=snapshot.lookup.findExact(key).single().name
                 assertEquals(display,name.playedName);assertEquals(last.range,name.lastSymbol.range)
@@ -38,6 +38,6 @@ class ApostropheCatalogTest {
             metadata.forEach { (key,value) -> db.execSQL("UPDATE catalog_metadata SET value=? WHERE key=?",arrayOf(value,key)) }
         }
         val manifest=original.copy(metadata=metadata,sha256=fileHash(file,null),sizeBytes=file.length())
-        CatalogCompatibility.open(file).use { db -> assertThrows(IllegalArgumentException::class.java) { CatalogCompatibility.validate(db,manifest,null) } }
+        CatalogCompatibility.open(file).use { db -> assertThrows(IllegalArgumentException::class.java) { CatalogQualification.validate(db,manifest,null) } }
     }
 }

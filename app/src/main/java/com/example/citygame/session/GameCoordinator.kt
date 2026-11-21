@@ -168,6 +168,7 @@ class GameCoordinator(
         val before = state.value
         if (!before.canStart || menuContext != before.menuContext) return@post
         val selection = requireNotNull(before.selectedSettings)
+        com.example.citygame.diagnostics.StartupProfiling.begin(selection.language.code)
         val generation = epoch.incrementAndGet()
         publish(before.copy(generation = generation, menuContext = menuContext + 1, draft = "", draftVersion = 0, problem = null, game = GamePresentation()))
         launch(Work(generation, ++sequence, CommandHeader(newId(), newId(), 0), selection))
@@ -309,6 +310,7 @@ class GameCoordinator(
             return
         }
         val result = requireNotNull(outcome.result)
+        if (work.selection != null) com.example.citygame.diagnostics.StartupProfiling.mark("engine_result_delivered")
         val previous = state.value.session
         val snapshot = result.snapshot ?: state.value.session
         val acceptedHuman = snapshot?.history?.moves?.drop(previous?.history?.moves?.size ?: 0)?.any { it.player == Player.Human } == true

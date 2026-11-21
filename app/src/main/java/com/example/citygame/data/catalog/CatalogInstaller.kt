@@ -10,6 +10,7 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.locks.ReentrantLock
 import com.example.citygame.domain.language.*
 import com.example.citygame.domain.model.GameLanguage
+import com.example.citygame.diagnostics.StartupProfiling
 
 internal interface CatalogAssetSource {
     fun manifest(): CatalogManifest
@@ -46,7 +47,7 @@ internal class CatalogInstaller(private val directory: File, private val source:
             val timings = LinkedHashMap<String, Long>()
             fun <T> timed(phase: String, action: () -> T): T {
                 val start = System.nanoTime()
-                return try { action() } finally { timings[phase] = System.nanoTime() - start }
+                return try { StartupProfiling.measure("install.$phase", language.code, action) } finally { timings[phase] = System.nanoTime() - start }
             }
             val manifest = timed("manifest") { source.manifest() }
             val descriptor = requireNotNull(com.example.citygame.domain.catalog.PublishedCatalog.read(manifest.metadata, profiles).find { it.language == language }) { "Language not in catalog: ${language.code}" }
@@ -76,7 +77,7 @@ internal class CatalogInstaller(private val directory: File, private val source:
                     }
                     timed("asset_hash") { manifest.checkFile(temp, signal) }
                     CatalogCompatibility.open(temp).use { db ->
-                        timed("validation") { CatalogCompatibility.validate(db, manifest, signal, profiles) }
+                        timed("compatibility") { CatalogCompatibility.verifyRuntime(db, manifest, signal, profiles) }
                         prepared = timed("prepare") { CatalogSnapshot.prepare(db, manifest, signal, profile) }
                     }
                     checkCancellation(signal)
@@ -89,7 +90,7 @@ internal class CatalogInstaller(private val directory: File, private val source:
             val db = timed("open") { CatalogCompatibility.open(target) }
             try {
                 if (prepared == null) {
-                    timed("validation") { CatalogCompatibility.validate(db, manifest, signal, profiles) }
+                    timed("compatibility") { CatalogCompatibility.verifyRuntime(db, manifest, signal, profiles) }
                     prepared = timed("prepare") { CatalogSnapshot.prepare(db, manifest, signal, profile) }
                 }
                 checkCancellation(signal)

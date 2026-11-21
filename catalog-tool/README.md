@@ -510,3 +510,23 @@ language.en metadata, обновляет primary RU provenance. Файлы input
 имён/1006 aliases, EN31717/97734 полностью сохранён. Оба storage/current профиля —
 соответствующий separators-v3. Из2760 ручных имён2758 canonical,1 alias,1 skipped.
 Полный diff/hashes/команды/rollback: openspec/changes/update-import-rules-for-ru-catalog/implementation-report.md.
+# Квалификация поставки и Android runtime
+
+Полная проверка эталонной SQLite остаётся обязательной при подготовке/проверке новой поставки:
+offline `CatalogDatabase.validate` проверяет сформированные данные, а Android
+`CatalogQualification` в `androidTest` проверяет настоящий bundled asset через
+`CatalogCompatibilityTest.realAssetAndManifest` и остальные отрицательные проверки схемы/связей.
+Проверки имён/диапазонов выбранного языка сохраняются в `CatalogSnapshotTest`.
+
+Для адресного Android-прогона используйте настроенное устройство и
+`:app:connectedDebugAndroidTest` с фильтром
+`-Pandroid.testInstrumentationRunnerArguments.class=com.example.citygame.data.catalog.CatalogCompatibilityTest,com.example.citygame.data.catalog.ApostropheCatalogTest,com.example.citygame.data.catalog.CatalogSnapshotTest`.
+Не заменяйте квалификацию одной `verifyCatalogAsset`: эта Gradle-задача подтверждает
+байтовую идентичность/декларации, но не полную корректность эталона.
+
+При запуске партии полная квалификация не повторяется. Android runtime проверяет размер,
+SHA-256, поддерживаемые версии/профили и небольшую таблицу metadata; при повреждении
+рабочей копии восстанавливает её из APK через проверенный временный файл. Непригодный
+asset приводит к ошибке загрузки. Изменение этой политики не изменяет offline-валидацию
+или содержимое каталога.
+

@@ -25,7 +25,7 @@ class CatalogCompatibilityTest {
 
     @Test fun realAssetAndManifest() = fixture { file, manifest ->
         manifest.checkFile(file, null)
-        CatalogCompatibility.open(file).use { db -> CatalogCompatibility.validate(db, manifest, null); assertTrue(db.isReadOnly) }
+        CatalogCompatibility.open(file).use { db -> CatalogQualification.validate(db, manifest, null); assertTrue(db.isReadOnly) }
     }
 
     @Test fun unknownRankingAlgorithmIsRejected() = fixture { file, manifest ->
@@ -33,7 +33,7 @@ class CatalogCompatibilityTest {
             it.execSQL("UPDATE catalog_metadata SET value='fr-unknown' WHERE key='algorithm_version'")
         }
         CatalogCompatibility.open(file).use { db ->
-            rejects { CatalogCompatibility.validate(db,manifest.copy(metadata=manifest.metadata+("algorithm_version" to "fr-unknown")),null) }
+            rejects { CatalogQualification.validate(db,manifest.copy(metadata=manifest.metadata+("algorithm_version" to "fr-unknown")),null) }
         }
     }
 
@@ -41,7 +41,7 @@ class CatalogCompatibilityTest {
         rejects { manifest.copy(sha256 = "0".repeat(64)).checkFile(file, null) }
         val meta = manifest.metadata + ("schema_version" to "99")
         SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.NO_LOCALIZED_COLLATORS).use { db -> db.execSQL("UPDATE catalog_metadata SET value='99' WHERE key='schema_version'") }
-        CatalogCompatibility.open(file).use { db -> rejects { CatalogCompatibility.validate(db, manifest.copy(metadata = meta), null) } }
+        CatalogCompatibility.open(file).use { db -> rejects { CatalogQualification.validate(db, manifest.copy(metadata = meta), null) } }
     }
 
     @Test fun missingTablesIndexesAndChangedConstraints() {
@@ -51,7 +51,7 @@ class CatalogCompatibilityTest {
             fixture { file, manifest ->
                 SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.NO_LOCALIZED_COLLATORS).use { db -> sql.split(';').forEach { db.execSQL(it) } }
                 CatalogCompatibility.open(file).use { db ->
-                    try { CatalogCompatibility.validate(db, manifest, null); fail("Damaged schema accepted: $sql") }
+                    try { CatalogQualification.validate(db, manifest, null); fail("Damaged schema accepted: $sql") }
                     catch (_: IllegalArgumentException) { }
                     catch (_: android.database.sqlite.SQLiteException) { }
                 }
@@ -64,7 +64,7 @@ class CatalogCompatibilityTest {
             "UPDATE city_names SET isCanonical=0 WHERE nameId=(SELECT MIN(nameId) FROM city_names WHERE isCanonical=1)")) {
             fixture { file, manifest ->
                 SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.NO_LOCALIZED_COLLATORS).use { db -> sql.split(';').forEach { db.execSQL(it) } }
-                CatalogCompatibility.open(file).use { db -> rejects { CatalogCompatibility.validate(db, manifest, null) } }
+                CatalogCompatibility.open(file).use { db -> rejects { CatalogQualification.validate(db, manifest, null) } }
             }
         }
     }
@@ -75,11 +75,11 @@ class CatalogCompatibilityTest {
     }
     @Test fun invalidCountryNamesAreRejected() {
         for(sql in listOf("UPDATE country_names SET name='' WHERE countryCode='RU'",
-            "UPDATE country_names SET languageCode='en' WHERE countryCode='RU'",
+            "UPDATE country_names SET languageCode='zz' WHERE countryCode='RU' AND languageCode='ru'",
             "UPDATE country_names SET countryCode='ZZ' WHERE countryCode='RU'", "DROP TABLE country_names")) {
             fixture { file,manifest ->
                 SQLiteDatabase.openDatabase(file.path,null,SQLiteDatabase.NO_LOCALIZED_COLLATORS).use { it.execSQL(sql) }
-                CatalogCompatibility.open(file).use { db -> rejects { CatalogCompatibility.validate(db,manifest,null) } }
+                CatalogCompatibility.open(file).use { db -> rejects { CatalogQualification.validate(db,manifest,null) } }
             }
         }
     }
