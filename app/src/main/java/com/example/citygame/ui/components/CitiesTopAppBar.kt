@@ -20,7 +20,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -77,7 +77,9 @@ internal fun CitiesTopAppBar(
                         contentDescription = strings.text(if (mode == AppThemeMode.Light) R.string.enable_dark_theme else R.string.enable_light_theme)
                         stateDescription = strings.text(if (mode == AppThemeMode.Light) R.string.light_theme else R.string.dark_theme)
                     }) {
-                    Text("T", Modifier.clearAndSetSemantics {}, style = MaterialTheme.typography.titleLarge)
+                    Icon(painterResource(R.drawable.ic_palette), contentDescription = null,
+                        modifier = Modifier.size(24.dp).testTag("theme-palette-icon"),
+                        tint = MaterialTheme.colorScheme.onSurface)
                 }
                 IconButton(onClick = onClose, modifier = Modifier.size(48.dp)
                     .testTag("app-bar-close").semantics { contentDescription = strings.text(R.string.close_app) }) {
