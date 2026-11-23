@@ -35,7 +35,7 @@ class CatalogMemoryReleaseTest {
         assertEquals(language, owner.language); assertEquals(timings, owner.preparationTimingsNanos)
         assertEquals(language, player.language); assertEquals(version, gameplay.catalogVersion)
         for (call in listOf<() -> Unit>(
-            { owner.snapshot }, { owner.read {} }, { player.findExact("москва") },
+            { owner.read { owner.repository.loadCities(listOf("1")) } }, { owner.read {} }, { player.findExact("москва") },
             { player.findSimilar("москва", 1, null) }, { player.findName("1", "Москва") },
             { gameplay.find("1") }, { ai.visitCandidates(AICandidateQuery(null, 4)) {} },
             { owner.execute(engine, EngineCommand.MakeAiMove(CommandHeader("closed", "closed", 0))) },

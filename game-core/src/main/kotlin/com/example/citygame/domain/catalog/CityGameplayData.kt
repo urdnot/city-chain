@@ -20,12 +20,12 @@ data class CityGameplayData(
 }
 
 /** AI always plays this city's canonical name in the indicators' language. */
-data class AICandidate(val city: City, val data: CityGameplayData) {
-    init {
-        require(city.id == data.cityId) { "city and gameplay data IDs must match" }
-        require(city.names.containsKey(data.language)) { "city must have names for ${data.language}" }
-    }
+data class AICandidate(val cityId: String, val canonicalName: String, val data: CityGameplayData) {
+    constructor(city: City, data: CityGameplayData) : this(city.id,
+        requireNotNull(city.names[data.language]) { "City has no selected language" }.canonicalName, data)
 
-    val cityId: String get() = data.cityId
-    val canonicalName: String get() = city.names.getValue(data.language).canonicalName
+    init {
+        require(cityId == data.cityId) { "city and gameplay data IDs must match" }
+        require(canonicalName.isNotBlank()) { "canonical name must not be blank" }
+    }
 }

@@ -1,5 +1,7 @@
 package com.example.citygame.domain.engine
 
+import com.example.citygame.domain.catalog.testCity
+
 import com.example.citygame.domain.catalog.rankedCity
 import com.example.citygame.domain.model.*
 import com.example.citygame.domain.search.MatchKind
@@ -88,7 +90,7 @@ class EngineChoiceTest {
         val token = waiting.pendingChoice!!.token
         assertEquals(EngineRejection.InvalidMove(RejectionReason.InvalidChoice), (f.engine.execute(
             EngineCommand.Confirm(f.header(), token, "not-in-list")) as EngineResult.Rejected).reason)
-        f.alternateNames = InMemoryPlayerCitiesLookup(listOf(rankedCity("athens", "Алма").city), f.config.catalogVersion)
+        f.alternateNames = InMemoryPlayerCitiesLookup(listOf(rankedCity("athens", "Алма").testCity()), f.config.catalogVersion)
         assertTrue(f.engine.execute(EngineCommand.Confirm(f.header(), token, "athens")) is EngineResult.Rejected)
         f.alternateNames = null
         f.metadataFailure = IllegalStateException("metadata unavailable")

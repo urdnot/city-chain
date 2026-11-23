@@ -51,10 +51,11 @@ class PlayerScoreCalculatorTest {
     @Test fun aliasesAndModesUseSameRankWithoutApplyingOrRepricingMoves() {
         val candidate = rankedCity("athens", "Афины", rank = 0.5, aliases = listOf("Афина"))
         val catalog = InMemoryAICitiesStore(listOf(candidate), "v1")
-        val lookup = InMemoryPlayerCitiesLookup(listOf(candidate.city), "v1")
+        val city = candidate.testCity(listOf("Афина"))
+        val lookup = InMemoryPlayerCitiesLookup(listOf(city), "v1")
         for (mode in Difficulty.entries) {
             val config = SessionConfig(GameLanguage.Russian, mode, "rules", "v1")
-            val app = Move(Player.App, rankedCity("moscow").city, config.language, 'а', LetterRange(5, 6))
+            val app = Move(Player.App, rankedCity("moscow").testCity(), config.language, 'а', LetterRange(5, 6))
             val session = GameSession.newGame("session", config).withAcceptedHistory(listOf(app))
             val beforeMoves = session.history.moves
             for (name in listOf("Афины", "Афина")) {
@@ -67,7 +68,7 @@ class PlayerScoreCalculatorTest {
             assertEquals(setOf("moscow"), session.usedCityIds)
             assertEquals(GameStatus.HumanTurn, session.status)
 
-            val human = Move(Player.Human, candidate.city, config.language, 'н', LetterRange(3, 4),
+            val human = Move(Player.Human, city, config.language, 'н', LetterRange(3, 4),
                 PlayerScoreCalculator.calculatePoints(candidate.data.familiarityRank))
             val accepted = session.withAcceptedHistory(listOf(app, human))
             PlayerScoreCalculator.calculatePoints(0.0)

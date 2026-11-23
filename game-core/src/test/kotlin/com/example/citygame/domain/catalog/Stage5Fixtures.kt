@@ -14,3 +14,7 @@ internal fun rankedCity(
     City(id, mapOf(GameLanguage.Russian to CityNames(name, aliases))),
     CityGameplayData(id, GameLanguage.Russian, difficulty, rank),
 )
+
+/** Names are an independent fixture now that AI candidates intentionally carry no City. */
+internal fun AICandidate.testCity(aliases: List<String> = emptyList()): City =
+    City(cityId, mapOf(data.language to CityNames(canonicalName, aliases)))

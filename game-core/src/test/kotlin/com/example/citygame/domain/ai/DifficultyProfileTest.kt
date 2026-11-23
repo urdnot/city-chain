@@ -1,5 +1,7 @@
 package com.example.citygame.domain.ai
 
+import com.example.citygame.domain.catalog.testCity
+
 import com.example.citygame.domain.catalog.*
 import com.example.citygame.domain.model.*
 import com.example.citygame.domain.search.*
@@ -45,12 +47,12 @@ class DifficultyProfileTest {
         }
         assertEquals(0, aiCandidates)
         val config = SessionConfig(GameLanguage.Russian, Difficulty.Easy, "rules-4", "v1")
-        val moscow = rankedCity("moscow").city
+        val moscow = rankedCity("moscow").testCity()
         val session = GameSession.newGame("session", config).withAcceptedHistory(listOf(
             Move(Player.App, moscow, config.language, 'а', LetterRange(5, 6)),
         ))
         val validator = PlayerMoveValidator(
-            CityNameResolver(InMemoryPlayerCitiesLookup(listOf(rare.city), "v1")), "rules-4",
+            CityNameResolver(InMemoryPlayerCitiesLookup(listOf(rare.testCity()), "v1")), "rules-4",
         )
         val result = validator.validate("Афины", ValidationContext(session, 0))
         assertTrue(result is ValidationResult.AcceptedCandidate)

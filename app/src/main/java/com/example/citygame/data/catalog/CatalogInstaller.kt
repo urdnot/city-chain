@@ -38,7 +38,7 @@ internal inline fun <T> ReentrantLock.cancellable(signal: CancellationSignal?, a
 internal class CatalogInstaller(private val directory: File, private val source: CatalogAssetSource,
     internal val profiles: GameLanguageRegistry = GameLanguageProfiles.production) {
     internal fun manifest() = source.manifest()
-    internal class Installed(val database: SQLiteDatabase, val snapshot: CatalogSnapshot,
+    internal class Installed(val database: SQLiteDatabase, val profile: GameLanguageProfile,
         val manifest: CatalogManifest, val file: File, val timings: Map<String, Long>)
 
     fun install(signal: CancellationSignal?, language: GameLanguage = GameLanguage.Russian): Installed {
@@ -59,7 +59,6 @@ internal class CatalogInstaller(private val directory: File, private val source:
             val validExisting = target.isFile && timed("installed_hash") {
                 target.length() == manifest.sizeBytes && fileHash(target, signal) == manifest.sha256
             }
-            var prepared: CatalogSnapshot? = null
             if (!validExisting) {
                 val temp = File(directory, "install-${UUID.randomUUID()}.tmp")
                 try {
@@ -78,7 +77,6 @@ internal class CatalogInstaller(private val directory: File, private val source:
                     timed("asset_hash") { manifest.checkFile(temp, signal) }
                     CatalogCompatibility.open(temp).use { db ->
                         timed("compatibility") { CatalogCompatibility.verifyRuntime(db, manifest, signal, profiles) }
-                        prepared = timed("prepare") { CatalogSnapshot.prepare(db, manifest, signal, profile) }
                     }
                     checkCancellation(signal)
                     // A verified temp replaces only this release's corrupt cache. No live handle is repaired here.
@@ -89,12 +87,9 @@ internal class CatalogInstaller(private val directory: File, private val source:
             checkCancellation(signal)
             val db = timed("open") { CatalogCompatibility.open(target) }
             try {
-                if (prepared == null) {
-                    timed("compatibility") { CatalogCompatibility.verifyRuntime(db, manifest, signal, profiles) }
-                    prepared = timed("prepare") { CatalogSnapshot.prepare(db, manifest, signal, profile) }
-                }
+                timed("compatibility") { CatalogCompatibility.verifyRuntime(db, manifest, signal, profiles) }
                 checkCancellation(signal)
-                Installed(db, requireNotNull(prepared), manifest, target, java.util.Collections.unmodifiableMap(timings))
+                Installed(db, profile, manifest, target, java.util.Collections.unmodifiableMap(timings))
             } catch (failure: Throwable) { db.close(); throw failure }
         }
     }

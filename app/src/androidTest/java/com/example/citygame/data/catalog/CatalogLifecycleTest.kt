@@ -79,7 +79,7 @@ class CatalogLifecycleTest {
                 nextProvider.getOrOpen().use { newer ->
                     assertEquals("ru-en-uk-stage21-v1", newer.catalogVersion)
                     assertEquals("79d6ec492b777e854153bc4d4318fdb6e1d709d25abdfa71445c098c7a8fea71", newer.catalogSha256)
-                    assertEquals(34831, newer.snapshot.cities.size)
+                    assertEquals("34831", newer.metadata.getValue("language.ru.count.cities"))
                     assertNotEquals(old.databaseFile, newer.databaseFile)
                     assertEquals(oldHash, fileHash(old.databaseFile, null))
                     assertEquals("previous-fixture", old.catalogVersion)

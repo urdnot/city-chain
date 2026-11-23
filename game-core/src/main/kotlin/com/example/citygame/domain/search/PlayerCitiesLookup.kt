@@ -23,6 +23,19 @@ class CatalogName internal constructor(
 ) {
     val cityId: String get() = city.id
     val canonicalName: String get() = city.names.getValue(language).canonicalName
+
+    companion object {
+        /** Only for a qualified, immutable catalog; does not normalize or recalculate stored derivatives. */
+        fun fromStored(city: City, language: GameLanguage, playedName: String, normalizedKey: String,
+            canonicalKey: String, nameKind: CityNameKind, firstSymbol: CitySymbolResult.Found,
+            lastSymbol: CitySymbolResult.Found): CatalogName {
+            val names = requireNotNull(city.names[language]) { "City has no names in selected language" }
+            require(playedName.isNotBlank() && normalizedKey.isNotBlank() && canonicalKey.isNotBlank())
+            require(if (nameKind == CityNameKind.Canonical) playedName == names.canonicalName else playedName in names.aliases)
+            require(firstSymbol.range.endExclusive <= playedName.length && lastSymbol.range.endExclusive <= playedName.length)
+            return CatalogName(city, language, playedName, normalizedKey, canonicalKey, nameKind, firstSymbol, lastSymbol)
+        }
+    }
 }
 
 data class CityNameMatch(val name: CatalogName, val distance: Int) {

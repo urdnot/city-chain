@@ -60,7 +60,7 @@ class AndroidCatalogBundle internal constructor(
     onClosed: ((AndroidCatalogBundle) -> Unit)? = null,
 ) : AutoCloseable {
     private val gate = Any()
-    // Only this slot owns the heavy snapshot/connection. Closed adapters retain just this shell.
+    // Only this slot owns the connection. Closed adapters retain just this shell.
     private var payload: CatalogInstaller.Installed? = installed
     private var onClosed: ((AndroidCatalogBundle) -> Unit)? = onClosed
     internal val ownsPayload get() = synchronized(gate) { payload != null }
@@ -71,12 +71,14 @@ class AndroidCatalogBundle internal constructor(
     private var readers = 0
     @Volatile internal var isClosed = false
         private set
-    internal val snapshot get() = installed().snapshot
+    internal val metadata = java.util.Collections.unmodifiableMap(LinkedHashMap(installed.manifest.metadata))
+    internal val profile = installed.profile
+    internal val repository = CatalogRepository(this)
     internal val databaseFile = installed.file
     val preparationTimingsNanos: Map<String, Long> = installed.timings
-    val catalogVersion: String = installed.snapshot.metadata.getValue("catalog_version")
-    val rulesVersion: String = installed.snapshot.lookup.profile.rulesVersion
-    val language: GameLanguage = installed.snapshot.lookup.language
+    val catalogVersion: String = metadata.getValue("catalog_version")
+    val rulesVersion: String = profile.rulesVersion
+    val language: GameLanguage = profile.language
     val catalogSha256: String = installed.manifest.sha256
     val playerLookup: PlayerCitiesLookup = AndroidPlayerCitiesLookup(this)
     val gameplayLookup: CityGameplayLookup = AndroidCityGameplayLookup(this)
@@ -88,7 +90,7 @@ class AndroidCatalogBundle internal constructor(
     }
     private fun leave() = synchronized(gate) { readers-- }
 
-    /** The signal is scoped to this thread/call, never retained by the shared snapshot. */
+    /** The signal is scoped to this thread/call, never retained by the shared owner. */
     fun <T> read(signal: CancellationSignal? = null, action: () -> T): T = scope(signal, true, action)
 
     private fun <T> scope(signal: CancellationSignal?, checkAfter: Boolean, action: () -> T): T {
@@ -110,7 +112,7 @@ class AndroidCatalogBundle internal constructor(
     }
 
     fun newEngine(random: RandomSource = KotlinRandomSource()): GameEngine = read {
-        GameEngine(playerLookup, gameplayLookup, aiStore, random, rulesVersion, languageProfile = snapshot.lookup.profile)
+        GameEngine(playerLookup, gameplayLookup, aiStore, random, rulesVersion, languageProfile = profile)
     }
     fun sessionConfig(difficulty: Difficulty): SessionConfig = read {
         SessionConfig(language, difficulty, rulesVersion, catalogVersion, PlayerScoreCalculator.VERSION)
@@ -118,7 +120,10 @@ class AndroidCatalogBundle internal constructor(
 
     /** No cancellation check after core commit: Applied must remain Applied. */
     fun execute(engine: GameEngine, command: EngineCommand, signal: CancellationSignal? = null): EngineResult =
-        scope(signal, false) { engine.execute(command) }
+        scope(signal, false) { engine.execute(command).also {
+            if (com.example.citygame.diagnostics.StartupProfiling.enabled)
+                com.example.citygame.diagnostics.StartupProfiling.mark("catalog.reads", repository.stats.json())
+        } }
 
     override fun close() {
         checkWorker()
@@ -139,15 +144,15 @@ class AndroidCatalogBundle internal constructor(
 class AndroidPlayerCitiesLookup internal constructor(private val owner: AndroidCatalogBundle) : PlayerCitiesLookup {
     override val language get() = owner.language
     override val catalogVersion get() = owner.catalogVersion
-    override fun findExact(normalizedKey: String): List<CityNameMatch> = owner.read { owner.snapshot.lookup.findExact(normalizedKey) }
-    override fun findSimilar(normalizedKey: String, maxDistance: Int, requiredFirstLetter: Char?): List<CityNameMatch> = owner.read { owner.snapshot.lookup.findSimilar(normalizedKey, maxDistance, requiredFirstLetter) }
-    override fun findName(cityId: String, playedName: String): CatalogName? = owner.read { owner.snapshot.lookup.findName(cityId, playedName) }
+    override fun findExact(normalizedKey: String): List<CityNameMatch> = owner.read { owner.repository.findExact(normalizedKey) }
+    override fun findSimilar(normalizedKey: String, maxDistance: Int, requiredFirstLetter: Char?): List<CityNameMatch> = owner.read { owner.repository.findSimilar(normalizedKey, maxDistance, requiredFirstLetter) }
+    override fun findName(cityId: String, playedName: String): CatalogName? = owner.read { owner.repository.findName(cityId, playedName) }
 }
 
 class AndroidCityGameplayLookup internal constructor(private val owner: AndroidCatalogBundle) : CityGameplayLookup {
     override val language get() = owner.language
     override val catalogVersion get() = owner.catalogVersion
-    override fun find(cityId: String): CityGameplayData? = owner.read { owner.snapshot.gameplay[cityId] }
+    override fun find(cityId: String): CityGameplayData? = owner.read { owner.repository.gameplay(cityId) }
 }
 
 class SQLiteAICitiesStore internal constructor(private val owner: AndroidCatalogBundle) : AICitiesStore {
@@ -159,11 +164,10 @@ class SQLiteAICitiesStore internal constructor(private val owner: AndroidCatalog
             while (rows.moveToNext()) {
                 owner.poll()
                 val id = rows.getLong(0).toString()
-                val city = requireNotNull(owner.snapshot.cities[id]) { "Unknown SQL city $id" }
-                val data = requireNotNull(owner.snapshot.gameplay[id]) { "Missing indicators $id" }
-                require(city.names.getValue(language).canonicalName == rows.getString(1) && data.difficulty == rows.getInt(2) &&
-                    data.familiarityRank == rows.getDouble(3)) { "SQL/snapshot mismatch: $id" }
-                consume(AICandidate(city, data))
+                require(rows.getLong(0) > 0 && !rows.isNull(3))
+                val data = CityGameplayData(id, language, rows.getInt(2), rows.getDouble(3))
+                owner.repository.stats.aiCandidates.incrementAndGet()
+                consume(AICandidate(id, rows.getString(1), data))
                 owner.poll()
             }
         }

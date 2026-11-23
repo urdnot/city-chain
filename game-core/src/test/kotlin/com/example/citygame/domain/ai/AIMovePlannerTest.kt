@@ -1,5 +1,7 @@
 package com.example.citygame.domain.ai
 
+import com.example.citygame.domain.catalog.testCity
+
 import com.example.citygame.domain.catalog.*
 import com.example.citygame.domain.model.Difficulty
 import com.example.citygame.domain.model.GameLanguage
@@ -109,7 +111,7 @@ class AIMovePlannerTest {
     @Test fun onePassSkipsPlayedAliasAndLeavesSessionUntouched() {
         val petersburg = rankedCity("p", "Санкт-Петербург", aliases = listOf("Питер"))
         val samara = rankedCity("s", "Самара")
-        val lookup = InMemoryPlayerCitiesLookup(listOf(petersburg.city), "v1")
+        val lookup = InMemoryPlayerCitiesLookup(listOf(petersburg.testCity(listOf("Питер"))), "v1")
         val used = hashSetOf(lookup.findName("p", "Питер")!!.cityId)
         val before = used.toSet()
         val session = GameSession.newGame("s", SessionConfig(GameLanguage.Russian, Difficulty.Medium, "r", "v1"))

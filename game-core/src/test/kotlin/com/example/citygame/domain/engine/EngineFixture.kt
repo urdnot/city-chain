@@ -7,9 +7,9 @@ import com.example.citygame.domain.search.*
 
 internal class EngineFixture(val entries: List<AICandidate> = listOf(
     rankedCity("moscow", "Москва", 1, 0.9), rankedCity("athens", "Афины", 2, 0.5), rankedCity("ny", "Нью-Йорк", 1, 0.7),
-)) {
+), cities: List<City> = entries.map { it.testCity() }) {
     val config = SessionConfig(GameLanguage.Russian, Difficulty.Easy, "engine-rules", "engine-catalog")
-    private val originalNames = InMemoryPlayerCitiesLookup(entries.map { it.city }, config.catalogVersion)
+    private val originalNames = InMemoryPlayerCitiesLookup(cities, config.catalogVersion)
     val originalData = InMemoryAICitiesStore(entries, config.catalogVersion)
     var namesVersion = config.catalogVersion
     var dataVersion = config.catalogVersion

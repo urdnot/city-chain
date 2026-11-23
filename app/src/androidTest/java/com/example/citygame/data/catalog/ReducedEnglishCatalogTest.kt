@@ -43,12 +43,12 @@ class ReducedEnglishCatalogTest {
                 phase.put("open_ns", SystemClock.elapsedRealtimeNanos() - start).put("heap_open", used())
                     .put("preparation_ns", JSONObject(bundle.preparationTimingsNanos)).put("catalog_version", bundle.catalogVersion)
                     .put("catalog_sha256", bundle.catalogSha256).put("stage", "open"); save()
-                val profile = bundle.snapshot.lookup.profile
+                val profile = bundle.profile
                 assertEquals(GameLanguageProfiles.production.require(language).rulesVersion, profile.rulesVersion)
                 phase.put("working_rules_version",profile.rulesVersion)
-                    .put("storage_rules_version",bundle.snapshot.metadata.getValue("language.${language.code}.letter_rules_version"))
+                    .put("storage_rules_version",bundle.metadata.getValue("language.${language.code}.letter_rules_version"))
                 assertEquals(if (language == GameLanguage.English) GameLanguageProfiles.ENGLISH_VERSION else GameLanguageProfiles.RUSSIAN_VERSION,
-                    bundle.snapshot.metadata.getValue("language.${language.code}.normalization_version"))
+                    bundle.metadata.getValue("language.${language.code}.normalization_version"))
                 assertEquals("ru-en-uk-stage21-v1", bundle.catalogVersion)
                 val key = if (language == GameLanguage.English) "london" else "москва"
                 assertTrue(bundle.playerLookup.findExact(key).isNotEmpty())
@@ -66,8 +66,8 @@ class ReducedEnglishCatalogTest {
                             assertEquals(LetterRange(1,2),name.firstSymbol.range)
                             assertEquals(LetterRange(17,18),name.lastSymbol.range)
                             val storage=GameLanguageProfiles.production.require(language,
-                                bundle.snapshot.metadata.getValue("language.en.letter_rules_version"),
-                                bundle.snapshot.metadata.getValue("language.en.normalization_version"))
+                                bundle.metadata.getValue("language.en.letter_rules_version"),
+                                bundle.metadata.getValue("language.en.normalization_version"))
                             assertEquals(storedKey,(storage.normalizer.normalize(display) as NameNormalizationResult.Success).key)
                             val resolver=CityNameResolver(bundle.playerLookup,profile)
                             val ascii=display.replace('’','\'').replace('ʼ','\'')
@@ -118,9 +118,9 @@ class ReducedEnglishCatalogTest {
                     }
                 }
                 assertEquals(if (language == GameLanguage.English) 31717 else 34831, candidates)
-                phase.put("names",bundle.snapshot.metadata.getValue("language.${language.code}.count.names").toInt())
+                phase.put("names",bundle.metadata.getValue("language.${language.code}.count.names").toInt())
                 assertEquals(if (language == GameLanguage.English) "97734" else "35837",
-                    bundle.snapshot.metadata.getValue("language.${language.code}.count.names"))
+                    bundle.metadata.getValue("language.${language.code}.count.names"))
                 assertEquals(if (language == GameLanguage.English) 315 else 375, easy)
                 if (language == GameLanguage.English) bundle.read {
                     bundle.query("SELECT COUNT(*) FROM cities c WHERE c.featureCode='PPLC' AND EXISTS (SELECT 1 FROM city_names n WHERE n.cityId=c.id AND n.language='en')", emptyArray()).use {

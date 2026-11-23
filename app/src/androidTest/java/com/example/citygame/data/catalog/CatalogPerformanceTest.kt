@@ -87,7 +87,8 @@ class CatalogPerformanceTest {
             owner = installed
             setup.put("first_install_total_ns", firstNanos).put("first_install_phases_ns", JSONObject(installed.preparationTimingsNanos))
             memoryPoint("prepared_first_install")
-            val expected = InMemoryPlayerCitiesLookup(installed.snapshot.cities.values.toList(), installed.catalogVersion)
+            val snapshot = installed.reference()
+            val expected = snapshot.lookup
             val resolver = CityNameResolver(installed.playerLookup)
             val reference = CityNameResolver(expected)
             data class Input(val id: String, val level: Int, val exact: String, val fuzzy: String)
@@ -100,7 +101,7 @@ class CatalogPerformanceTest {
                 return name.replaceRange(position, position + 1, replacement.toString())
             }
             val corpus = (1..4).flatMap { level ->
-                installed.snapshot.cities.values.filter { installed.snapshot.gameplay.getValue(it.id).difficulty == level }
+                snapshot.cities.values.filter { snapshot.gameplay.getValue(it.id).difficulty == level }
                     .sortedBy { it.id.toLong() }.shuffled(rng).take(20).map { city ->
                         val exact = city.names.getValue(GameLanguage.Russian).canonicalName
                         Input(city.id, level, exact, mutated(exact))
@@ -126,7 +127,7 @@ class CatalogPerformanceTest {
                     record(mode, "d${input.level}_${input.id}", pass, nanos, result.javaClass.simpleName, count)
                 }
             }
-            val candidates = installed.snapshot.cities.values.map { AICandidate(it, installed.snapshot.gameplay.getValue(it.id)) }
+            val candidates = snapshot.cities.values.map { AICandidate(it, snapshot.gameplay.getValue(it.id)) }
             val referenceAi = InMemoryAICitiesStore(candidates, installed.catalogVersion)
             for (level in 1..4) for (letter in listOf<Char?>(null, 'к', 'щ', 'ъ')) {
                 val query = AICandidateQuery(letter, level)

@@ -21,14 +21,14 @@ class ApostropheCatalogTest {
             val manifest=original.copy(sha256=hash,sizeBytes=file.length())
             CatalogCompatibility.open(file).use { db ->
                 CatalogQualification.validate(db,manifest,null)
-                val snapshot=CatalogSnapshot.prepare(db,manifest,null,profile)
-                val name=snapshot.lookup.findExact(key).single().name
+                val owner=AndroidCatalogBundle(CatalogInstaller.Installed(db,profile,manifest,file,emptyMap()))
+                val name=owner.playerLookup.findExact(key).single().name
                 assertEquals(display,name.playedName);assertEquals(last.range,name.lastSymbol.range)
             }
             assertEquals(hash,fileHash(file,null))
             SQLiteDatabase.openDatabase(file.path,null,SQLiteDatabase.NO_LOCALIZED_COLLATORS).use { it.execSQL("UPDATE city_names SET normalizedKey='corrupt' WHERE nameId=?",arrayOf(id)) }
             CatalogCompatibility.open(file).use { db ->
-                assertThrows(IllegalArgumentException::class.java) { CatalogSnapshot.prepare(db,manifest,null,profile) }
+                assertThrows(IllegalArgumentException::class.java) { CatalogQualification.validateStoredNames(db,manifest,null) }
             }
         }
     }

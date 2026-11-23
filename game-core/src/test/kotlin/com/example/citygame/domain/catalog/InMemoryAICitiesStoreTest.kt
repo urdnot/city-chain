@@ -51,7 +51,7 @@ class InMemoryAICitiesStoreTest {
     @Test fun aliasesShareIndicatorsAndNeverMultiplyAiCandidates() {
         val candidate = rankedCity("1", "Санкт-Петербург", aliases = listOf("Питер", "Ленинград"))
         val ai = InMemoryAICitiesStore(listOf(candidate), "v1")
-        val human = InMemoryPlayerCitiesLookup(listOf(candidate.city), "v1")
+        val human = InMemoryPlayerCitiesLookup(listOf(candidate.testCity(listOf("Питер", "Ленинград"))), "v1")
         val canonical = human.findName("1", "Санкт-Петербург")!!
         val alias = human.findName("1", "Питер")!!
         assertSame(ai.find(canonical.cityId), ai.find(alias.cityId))

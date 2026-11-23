@@ -1,6 +1,7 @@
 package com.example.citygame.domain.engine
 
 import com.example.citygame.domain.catalog.rankedCity
+import com.example.citygame.domain.catalog.testCity
 import com.example.citygame.domain.model.*
 import com.example.citygame.domain.validation.RejectionReason
 import org.junit.Assert.*
@@ -24,8 +25,8 @@ class EngineHumanMoveTest {
     }
 
     @Test fun aliasesKeepTheirOwnLettersAndRanges() {
-        val f = EngineFixture(listOf(rankedCity("k", "Кингисепп", 1, 0.9),
-            rankedCity("s", "Санкт-Петербург", 2, 0.5, listOf("Питер"))))
+        val entries = listOf(rankedCity("k", "Кингисепп", 1, 0.9), rankedCity("s", "Санкт-Петербург", 2, 0.5))
+        val f = EngineFixture(entries, entries.map { it.testCity(if (it.cityId == "s") listOf("Питер") else emptyList()) })
         f.start()
         val result = f.submit("Питер") as EngineResult.Applied
         val move = result.snapshot.history.moves.last()
@@ -35,8 +36,8 @@ class EngineHumanMoveTest {
         assertEquals(LetterRange(4, 5), move.letterRange)
         assertEquals(50L, move.points)
 
-        val long = EngineFixture(listOf(rankedCity("s", "Санкт-Петербург", 1, 0.9),
-            rankedCity("t", "Тверь", 4, 0.0, listOf("Город Тверь"))))
+        val longEntries = listOf(rankedCity("s", "Санкт-Петербург", 1, 0.9), rankedCity("t", "Тверь", 4, 0.0))
+        val long = EngineFixture(longEntries, longEntries.map { it.testCity(if (it.cityId == "t") listOf("Город Тверь") else emptyList()) })
         long.start()
         val accepted = (long.submit("Город Тверь") as EngineResult.Applied).snapshot.history.moves.last()
         assertEquals(LetterRange(9, 10), accepted.letterRange)
@@ -44,8 +45,8 @@ class EngineHumanMoveTest {
     }
 
     @Test fun invalidWrongLetterAndUsedAliasLeaveHistoryUnchanged() {
-        val f = EngineFixture(listOf(rankedCity("m", "Москва", 1, 0.9, listOf("Альфа")),
-            rankedCity("a", "Афины", 2, 0.5), rankedCity("n", "Нью-Йорк", 1, 0.8)))
+        val entries = listOf(rankedCity("m", "Москва", 1, 0.9), rankedCity("a", "Афины", 2, 0.5), rankedCity("n", "Нью-Йорк", 1, 0.8))
+        val f = EngineFixture(entries, entries.map { it.testCity(if (it.cityId == "m") listOf("Альфа") else emptyList()) })
         val before = (f.start() as EngineResult.Applied).snapshot
         listOf("!", "", "Нью-Йорк", "Альфа", "Неизвестныйгород").forEach { input ->
             val result = f.submit(input)

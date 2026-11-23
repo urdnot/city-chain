@@ -32,6 +32,7 @@ class CityGameplayDataTest {
         }
         assertEquals(GameLanguage.Russian, candidate.data.language)
         assertEquals("Санкт-Петербург", candidate.canonicalName)
-        assertEquals(listOf("Питер"), candidate.city.names.getValue(candidate.data.language).aliases)
+        assertEquals("1", candidate.cityId)
+        assertTrue(AICandidate::class.java.declaredFields.none { it.type == City::class.java })
     }
 }

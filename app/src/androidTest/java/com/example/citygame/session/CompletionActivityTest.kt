@@ -69,7 +69,7 @@ class CompletionActivityTest {
                     }
                 }
             }
-            val engine = GameEngine(InMemoryPlayerCitiesLookup(entries.map { it.city }, "completion"), memory, ai, RandomSource { .99 }, "rules", com.example.citygame.domain.language.GameLanguageProfiles.russian.copy(rulesVersion = "rules"))
+            val engine = GameEngine(InMemoryPlayerCitiesLookup(entries.map { City(it.cityId, mapOf(settings.language to CityNames(it.canonicalName))) }, "completion"), memory, ai, RandomSource { .99 }, "rules", com.example.citygame.domain.language.GameLanguageProfiles.russian.copy(rulesVersion = "rules"))
             return object : GameRuntime {
                 override val config = SessionConfig(settings.language, settings.difficulty, "rules", "completion")
                 override fun execute(command: EngineCommand, cancellation: OperationCancellation): EngineResult {

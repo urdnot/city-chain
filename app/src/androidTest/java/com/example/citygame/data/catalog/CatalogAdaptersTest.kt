@@ -16,12 +16,12 @@ import java.util.concurrent.CancellationException
 import java.util.concurrent.atomic.AtomicInteger
 
 class CatalogAdaptersTest {
-    @Test fun ramParityWithoutSqlAndCursorOwnership() = withProvider { provider, source, _ ->
+    @Test fun sqlParityAndCursorOwnership() = withProvider { provider, source, _ ->
         val base = provider.getOrOpen()
         val opened = AtomicInteger()
         val closed = AtomicInteger()
         val db = CatalogCompatibility.open(base.databaseFile)
-        val owner = AndroidCatalogBundle(CatalogInstaller.Installed(db, base.snapshot, source.info, base.databaseFile, emptyMap()),
+        val owner = AndroidCatalogBundle(CatalogInstaller.Installed(db, base.profile, source.info, base.databaseFile, emptyMap()),
             CatalogCursorFactory { database, sql, args, signal ->
                 opened.incrementAndGet()
                 object : CursorWrapper(CatalogCompatibility.query(database, sql, signal, args)) {
@@ -30,24 +30,26 @@ class CatalogAdaptersTest {
             })
         try {
             val actual = CityNameResolver(owner.playerLookup)
-            val expected = CityNameResolver(base.snapshot.lookup)
+            val snapshot = base.reference()
+            val expected = CityNameResolver(snapshot.lookup)
             for (input in listOf("Москва", "Столица", "Москв", "Сталца", "А", "!!!")) {
                 assertEquals(resolutionKey(expected.resolve(input)), resolutionKey(actual.resolve(input)))
             }
-            assertSame(base.snapshot.cities["1"], owner.playerLookup.findName("1", "Столица")!!.city)
-            assertEquals(base.snapshot.gameplay["1"], owner.gameplayLookup.find("1"))
+            assertEquals(snapshot.cities["1"], owner.playerLookup.findName("1", "Столица")!!.city)
+            assertEquals(snapshot.gameplay["1"], owner.gameplayLookup.find("1"))
             assertNull(owner.gameplayLookup.find("unknown"))
-            assertEquals(0, opened.get())
+            assertTrue(opened.get() > 0); assertEquals(opened.get(), closed.get())
+            val beforeAi = opened.get()
             val query = AICandidateQuery(null, 4)
             owner.aiStore.visitCandidates(query) { }
             try { owner.aiStore.visitCandidates(query) { error("callback") }; fail("Callback failure swallowed") } catch (_: IllegalStateException) { }
             val signal = CancellationSignal()
             try { owner.read(signal) { owner.aiStore.visitCandidates(query) { signal.cancel() } }; fail("Cancel ignored") }
             catch (_: CancellationException) { }
-            assertEquals(3, opened.get()); assertEquals(3, closed.get())
+            assertEquals(beforeAi + 3, opened.get()); assertEquals(opened.get(), closed.get())
             val used = setOf("1", "9000000000")
             assertNull(AIMovePlanner(owner.aiStore, RandomSource { 0.5 }).chooseMove(Difficulty.Expert, null, used))
-            assertEquals(4, opened.get()); assertEquals(4, closed.get())
+            assertEquals(beforeAi + 4, opened.get()); assertEquals(opened.get(), closed.get())
             owner.close()
             try { owner.aiStore.visitCandidates(query) { }; fail("Closed store accepted") } catch (_: CatalogClosedException) { }
         } finally { owner.close(); base.close() }
@@ -55,7 +57,7 @@ class CatalogAdaptersTest {
 
     @Test fun nativeCancelAndMidstreamCancelDoNotCommit() = withProvider { provider, source, _ ->
         val base = provider.getOrOpen()
-        val native = AndroidCatalogBundle(CatalogInstaller.Installed(CatalogCompatibility.open(base.databaseFile), base.snapshot,
+        val native = AndroidCatalogBundle(CatalogInstaller.Installed(CatalogCompatibility.open(base.databaseFile), base.profile,
             source.info, base.databaseFile, emptyMap()), CatalogCursorFactory { _, _, _, _ -> throw OperationCanceledException() })
         try {
             val engine = native.newEngine()
@@ -77,7 +79,8 @@ class CatalogAdaptersTest {
     @Test fun realAssetCandidateParityAndGame() {
         val owner = AndroidCatalogProvider(InstrumentationRegistry.getInstrumentation().targetContext).getOrOpen()
         try {
-            val candidates = owner.snapshot.cities.values.map { AICandidate(it, owner.snapshot.gameplay.getValue(it.id)) }
+            val snapshot = owner.reference()
+            val candidates = snapshot.cities.values.map { AICandidate(it, snapshot.gameplay.getValue(it.id)) }
             val reference = InMemoryAICitiesStore(candidates, owner.catalogVersion)
             for (level in 1..4) for (letter in listOf<Char?>(null) + ('а'..'я').toList() + listOf('ё', 'ъ', 'ы', 'ь', 'я')) {
                 val query = AICandidateQuery(letter, level)
@@ -86,7 +89,7 @@ class CatalogAdaptersTest {
                 reference.visitCandidates(query) { expected[it.cityId] = it.data }
                 owner.aiStore.visitCandidates(query) {
                     assertNull(actual.put(it.cityId, it.data))
-                    assertSame(owner.snapshot.cities[it.cityId], it.city)
+                    assertEquals(snapshot.cities.getValue(it.cityId).names.getValue(owner.language).canonicalName, it.canonicalName)
                 }
                 assertEquals("letter=$letter, level=$level", expected, actual)
             }
