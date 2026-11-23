@@ -47,6 +47,9 @@ internal fun CitiesTopAppBar(
       val titleWidth = (maxWidth - 208.dp).coerceAtLeast(0.dp)
       Column {
         CenterAlignedTopAppBar(
+            // Material animates containerColor changes. Paint the theme background directly
+            // and keep both internal targets transparent to switch with the rest of the screen.
+            modifier = Modifier.background(MaterialTheme.colorScheme.surface),
             title = { Text(title, style = MaterialTheme.typography.titleLarge,
                 maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.widthIn(max = titleWidth).testTag("app-bar-title").semantics { heading() }) },
@@ -85,7 +88,8 @@ internal fun CitiesTopAppBar(
                     }
                 }
             },
-            colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface,
+            colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent,
+                scrolledContainerColor = Color.Transparent,
                 titleContentColor = MaterialTheme.colorScheme.onSurface,
                 navigationIconContentColor = MaterialTheme.colorScheme.onSurface,
                 actionIconContentColor = MaterialTheme.colorScheme.onSurface),
