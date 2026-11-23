@@ -2,17 +2,20 @@ package com.example.citygame.ui.menu
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
-import androidx.compose.material3.lightColorScheme
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.foundation.text.selection.LocalTextSelectionColors
+import androidx.compose.foundation.text.selection.TextSelectionColors
+import androidx.compose.runtime.CompositionLocalProvider
+import com.example.citygame.ui.theme.LocalAppTheme
+import com.example.citygame.ui.theme.citiesColors
+import com.example.citygame.ui.theme.ThemeSystemBars
 import com.example.citygame.ui.localization.LocalGamePresentation
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.citygame.R
 
 internal object MenuDimensions {
     val horizontalPadding = 28.dp
@@ -30,20 +33,16 @@ private fun menuTypography(RussoOne: FontFamily) = Typography(
     bodyMedium = TextStyle(fontFamily = RussoOne, fontSize = 14.sp, lineHeight = 20.sp),
 )
 
-/** Scoped to the new menu; does not change the existing application theme. */
+/** Compatible presentation wrapper; inherits the application's explicit appearance. */
 @Composable
 internal fun MenuDesignTheme(content: @Composable () -> Unit) {
     val family = LocalGamePresentation.current.fontFamily
     val typography = remember(family) { menuTypography(family) }
-    MaterialTheme(
-        colorScheme = lightColorScheme(
-            primary = Color.Black, onPrimary = Color.White,
-            background = Color.White, onBackground = Color.Black,
-            surface = Color.White, onSurface = Color.Black,
-            onSurfaceVariant = Color(0xFF626262), outline = Color.Black,
-            error = Color(0xFFB3261E),
-        ),
-        typography = typography,
-        content = content,
-    )
+    val mode = LocalAppTheme.current
+    val colors = remember(mode) { citiesColors(mode) }
+    ThemeSystemBars(mode)
+    CompositionLocalProvider(LocalContentColor provides colors.onSurface,
+        LocalTextSelectionColors provides TextSelectionColors(colors.onSurface, colors.onSurface.copy(alpha = .25f))) {
+        MaterialTheme(colorScheme = colors, typography = typography, content = content)
+    }
 }

@@ -11,11 +11,15 @@ import kotlinx.coroutines.flow.*
 /** A single eagerly loaded process owner. Only this owner writes its preference keys. */
 internal class SharedSettingsRepository(private val store: DataStore<Preferences>, private val scope: CoroutineScope,
     private val availableLanguages: List<GameLanguage> = com.example.citygame.domain.language.GameLanguageProfiles.production.languages) :
-    LastGameSettingsRepository, ImeLayoutCachePort {
+    LastGameSettingsRepository, ImeLayoutCachePort, AppearanceSettingsPort {
     private data class Snapshot(val game: LastGameSettings? = null, val failure: Throwable? = null)
     private val lock = Any()
     private val snapshot = MutableStateFlow(Snapshot())
     private val cache = MutableStateFlow(ImeCacheState())
+    private val appearance = MutableStateFlow<AppThemeMode?>(null)
+    override val theme = appearance.asStateFlow()
+    private var ownsTheme = false
+    private val themeWrites = Channel<AppThemeMode>(Channel.UNLIMITED)
     override val imeCache = cache.asStateFlow()
     override val settings: Flow<LastGameSettings> = flow {
         load()
@@ -32,6 +36,13 @@ internal class SharedSettingsRepository(private val store: DataStore<Preferences
 
     init {
         load()
+        scope.launch {
+            for (mode in themeWrites) {
+                try { store.edit { it[SettingsPreferences.themeMode] = mode.code } }
+                catch (cancelled: CancellationException) { throw cancelled }
+                catch (_: Exception) { /* Keep the current process choice; next selection retries. */ }
+            }
+        }
         scope.launch {
             for (write in writes) {
                 val failure = try {
@@ -58,12 +69,22 @@ internal class SharedSettingsRepository(private val store: DataStore<Preferences
                 snapshot.value = Snapshot(decoded.copy(difficulty = localDifficulty ?: decoded.difficulty,
                     language = localLanguage ?: decoded.language))
                 if (!ownsCache) cache.value = ImeCacheState(true, SettingsPreferences.decodeIme(prefs))
+                if (!ownsTheme) appearance.value = SettingsPreferences.decodeTheme(prefs)
             } } } catch (cancelled: CancellationException) { throw cancelled }
               catch (failure: Exception) { synchronized(lock) {
                 snapshot.value = Snapshot(failure = failure)
                 cache.value = cache.value.copy(error = failure)
+                if (appearance.value == null) appearance.value = AppThemeMode.Light
             } }
         }
+    }
+
+    override fun toggleTheme() = synchronized(lock) {
+        val next = (appearance.value ?: AppThemeMode.Light).opposite()
+        ownsTheme = true
+        appearance.value = next
+        themeWrites.trySend(next)
+        Unit
     }
 
     override suspend fun read(): LastGameSettings { load(); return settings.first() }

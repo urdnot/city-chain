@@ -19,6 +19,16 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
+import com.example.citygame.data.settings.AppThemeMode
+import com.example.citygame.ui.theme.LocalAppTheme
+import com.example.citygame.ui.theme.LocalThemeToggle
+import com.example.citygame.ui.theme.CityGameTheme
+import com.example.citygame.ui.theme.citiesDivider
 import androidx.compose.ui.unit.dp
 
 /** The approved menu bar, with an optional navigation action for other screens. */
@@ -29,12 +39,17 @@ internal fun CitiesTopAppBar(
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
     onBack: (() -> Unit)? = null,
+    onToggleTheme: () -> Unit = LocalThemeToggle.current,
 ) {
     val strings = gameStrings()
-    Column(modifier) {
+    val mode = LocalAppTheme.current
+    BoxWithConstraints(modifier) {
+      val titleWidth = (maxWidth - 208.dp).coerceAtLeast(0.dp)
+      Column {
         CenterAlignedTopAppBar(
             title = { Text(title, style = MaterialTheme.typography.titleLarge,
-                modifier = Modifier.semantics { heading() }) },
+                maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.widthIn(max = titleWidth).testTag("app-bar-title").semantics { heading() }) },
             navigationIcon = {
                 if (onBack != null) {
                     IconButton(onClick = onBack, modifier = Modifier.size(48.dp)
@@ -54,8 +69,15 @@ internal fun CitiesTopAppBar(
                 }
             },
             actions = {
+                IconButton(onClick = onToggleTheme, modifier = Modifier.size(48.dp).testTag("theme-toggle")
+                    .semantics {
+                        contentDescription = strings.text(if (mode == AppThemeMode.Light) R.string.enable_dark_theme else R.string.enable_light_theme)
+                        stateDescription = strings.text(if (mode == AppThemeMode.Light) R.string.light_theme else R.string.dark_theme)
+                    }) {
+                    Text("T", Modifier.clearAndSetSemantics {}, style = MaterialTheme.typography.titleLarge)
+                }
                 IconButton(onClick = onClose, modifier = Modifier.size(48.dp)
-                    .semantics { contentDescription = strings.text(R.string.close_app) }) {
+                    .testTag("app-bar-close").semantics { contentDescription = strings.text(R.string.close_app) }) {
                     val color = MaterialTheme.colorScheme.onSurface
                     Canvas(Modifier.size(16.dp)) {
                         drawLine(color, Offset(2.dp.toPx(), 2.dp.toPx()), Offset(size.width - 2.dp.toPx(), size.height - 2.dp.toPx()), 1.6.dp.toPx(), StrokeCap.Square)
@@ -63,10 +85,22 @@ internal fun CitiesTopAppBar(
                     }
                 }
             },
-            colors = TopAppBarDefaults.centerAlignedTopAppBarColors(containerColor = MaterialTheme.colorScheme.surface),
+            colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface,
+                titleContentColor = MaterialTheme.colorScheme.onSurface,
+                navigationIconContentColor = MaterialTheme.colorScheme.onSurface,
+                actionIconContentColor = MaterialTheme.colorScheme.onSurface),
             windowInsets = WindowInsets(0, 0, 0, 0),
         )
         Box(Modifier.fillMaxWidth().height(1.dp).background(Brush.horizontalGradient(
-            listOf(MaterialTheme.colorScheme.surface, Color(0xFFD0D0D0), MaterialTheme.colorScheme.surface))))
+            listOf(MaterialTheme.colorScheme.surface, citiesDivider(mode), MaterialTheme.colorScheme.surface))))
+      }
     }
 }
+
+@Preview(showBackground = true, widthDp = 411)
+@Composable
+private fun TopBarLightPreview() { CityGameTheme { CitiesTopAppBar("Города", {}) } }
+
+@Preview(showBackground = true, widthDp = 411)
+@Composable
+private fun TopBarDarkPreview() { CityGameTheme(AppThemeMode.Dark) { CitiesTopAppBar("Города", {}) } }

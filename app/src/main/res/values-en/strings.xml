@@ -77,4 +77,8 @@
     <string name="language_ukrainian">Ukrainian</string>
     <string name="language_english">English</string>
     <string name="language_spanish">Spanish</string>
+    <string name="enable_dark_theme">Enable dark theme</string>
+    <string name="enable_light_theme">Enable light theme</string>
+    <string name="light_theme">Light theme</string>
+    <string name="dark_theme">Dark theme</string>
 </resources>

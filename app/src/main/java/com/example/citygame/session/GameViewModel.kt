@@ -11,11 +11,16 @@ import com.example.citygame.data.settings.SettingsStorage
 import com.example.citygame.data.settings.ImeLayoutCachePort
 import com.example.citygame.data.settings.MemoryImeLayoutCache
 import kotlinx.coroutines.CoroutineScope
+import com.example.citygame.data.settings.AppearanceSettingsPort
+import com.example.citygame.data.settings.MemoryAppearanceSettings
 
 class GameViewModel(val imeLayoutCache: ImeLayoutCachePort = MemoryImeLayoutCache(),
+    private val appearance: AppearanceSettingsPort = MemoryAppearanceSettings(),
     createCoordinator: (CoroutineScope) -> GameCoordinator) : ViewModel() {
     val coordinator = createCoordinator(viewModelScope)
     val state = coordinator.state
+    val theme = appearance.theme
+    fun toggleTheme() = appearance.toggleTheme()
     override fun onCleared() { coordinator.close() }
 }
 
@@ -32,7 +37,8 @@ class GameViewModelFactory(
     override fun <T : ViewModel> create(modelClass: Class<T>): T {
         require(modelClass == GameViewModel::class.java)
         @Suppress("UNCHECKED_CAST")
-        return GameViewModel(settings as? ImeLayoutCachePort ?: MemoryImeLayoutCache()) {
+        return GameViewModel(settings as? ImeLayoutCachePort ?: MemoryImeLayoutCache(),
+            settings as? AppearanceSettingsPort ?: MemoryAppearanceSettings()) {
             scope -> GameCoordinator(scope, settings, scores, runtime(), availableLanguages = availableLanguages) } as T
     }
 }

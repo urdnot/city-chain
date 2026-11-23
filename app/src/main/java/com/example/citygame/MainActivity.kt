@@ -27,6 +27,10 @@ open class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             var state by remember(model) { mutableStateOf(model.state.value) }
+            var theme by remember(model) { mutableStateOf(model.theme.value) }
+            LaunchedEffect(model, lifecycle) {
+                lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { model.theme.collect { theme = it } }
+            }
             LaunchedEffect(model, lifecycle) {
                 lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { model.state.collect { state = it } }
             }
@@ -36,7 +40,11 @@ open class MainActivity : ComponentActivity() {
                     if (model.coordinator.consumeCloseEffect(closeEffect)) closeApplicationTask()
                 }
             }
-            CityGameTheme { AppRoot(state, model.coordinator, ::closeApplicationTask, model.imeLayoutCache) }
+            theme?.let { mode ->
+                CityGameTheme(mode, model::toggleTheme) {
+                    AppRoot(state, model.coordinator, ::closeApplicationTask, model.imeLayoutCache)
+                }
+            }
         }
     }
 }

@@ -1,0 +1,43 @@
+package com.example.citygame.ui.theme
+
+import androidx.compose.ui.graphics.Color
+import com.example.citygame.data.settings.AppThemeMode
+import org.junit.Assert.*
+import org.junit.Test
+import kotlin.math.pow
+
+class CitiesPaletteTest {
+    @Test fun neutralRolesInvertAndRedDoesNot() {
+        val light = citiesColors(AppThemeMode.Light)
+        val dark = citiesColors(AppThemeMode.Dark)
+        assertEquals(Color.White, light.surface); assertEquals(Color.Black, dark.surface)
+        assertEquals(light.primary, dark.onPrimary); assertEquals(light.onPrimary, dark.primary)
+        assertEquals(Color(0xFF626262), light.onSurfaceVariant)
+        assertEquals(Color(0xFF9D9D9D), dark.onSurfaceVariant)
+        assertEquals(light.error, dark.error); assertEquals(CitiesRed, dark.error)
+        for (colors in listOf(light, dark)) {
+            assertEquals(colors.surface, colors.surfaceContainer)
+            assertEquals(colors.surface, colors.surfaceContainerHigh)
+            assertEquals(Color.Transparent, colors.surfaceTint)
+        }
+        assertEquals(Color(0xFF2F2F2F), citiesDivider(AppThemeMode.Dark))
+    }
+
+    @Test fun activeNeutralTextMeetsContrastAndRedExceptionIsExplicit() {
+        fun luminance(c: Color): Double {
+            fun linear(v: Float) = if (v <= .04045) v / 12.92 else ((v + .055) / 1.055).pow(2.4)
+            return .2126 * linear(c.red) + .7152 * linear(c.green) + .0722 * linear(c.blue)
+        }
+        fun contrast(a: Color, b: Color): Double {
+            val x = luminance(a); val y = luminance(b)
+            return (maxOf(x, y) + .05) / (minOf(x, y) + .05)
+        }
+        for (mode in AppThemeMode.entries) {
+            val c = citiesColors(mode)
+            assertTrue(contrast(c.onSurface, c.surface) >= 4.5)
+            assertTrue(contrast(c.onSurfaceVariant, c.surface) >= 4.5)
+            assertTrue(contrast(c.onPrimary, c.primary) >= 4.5)
+        }
+        assertTrue(contrast(CitiesRed, Color.Black) < 4.5)
+    }
+}

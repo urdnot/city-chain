@@ -1,0 +1,30 @@
+package com.example.citygame.ui.theme
+
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.ui.graphics.Color
+import com.example.citygame.data.settings.AppThemeMode
+
+internal val CitiesRed = Color(0xFFB3261E)
+internal fun citiesColors(mode: AppThemeMode): androidx.compose.material3.ColorScheme {
+    val dark = mode == AppThemeMode.Dark
+    val paper = if (dark) Color.Black else Color.White
+    val ink = if (dark) Color.White else Color.Black
+    val muted = if (dark) Color(0xFF9D9D9D) else Color(0xFF626262)
+    return lightColorScheme(
+        primary = ink, onPrimary = paper, primaryContainer = paper, onPrimaryContainer = ink,
+        inversePrimary = paper, secondary = ink, onSecondary = paper,
+        secondaryContainer = paper, onSecondaryContainer = ink,
+        tertiary = ink, onTertiary = paper, tertiaryContainer = paper, onTertiaryContainer = ink,
+        background = paper, onBackground = ink, surface = paper, onSurface = ink,
+        surfaceVariant = paper, onSurfaceVariant = muted, surfaceTint = Color.Transparent,
+        inverseSurface = ink, inverseOnSurface = paper,
+        error = CitiesRed, onError = Color.White, errorContainer = CitiesRed, onErrorContainer = Color.White,
+        outline = ink, outlineVariant = muted, scrim = Color.Black,
+        surfaceBright = paper, surfaceDim = paper, surfaceContainer = paper,
+        surfaceContainerHigh = paper, surfaceContainerHighest = paper,
+        surfaceContainerLow = paper, surfaceContainerLowest = paper,
+    )
+}
+
+internal fun citiesDivider(mode: AppThemeMode) =
+    if (mode == AppThemeMode.Dark) Color(0xFF2F2F2F) else Color(0xFFD0D0D0)

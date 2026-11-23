@@ -56,6 +56,7 @@ internal fun CompletionDialogPresentation(
         Dialog(onDismissRequest = onDismiss, properties = DialogProperties(
             dismissOnBackPress = false, usePlatformDefaultWidth = false, decorFitsSystemWindows = false,
         )) {
+            com.example.citygame.ui.theme.ThemeSystemBars(com.example.citygame.ui.theme.LocalAppTheme.current)
             val initialFocus = remember { FocusRequester() }
             var initialFocusDone by rememberSaveable(modal.id) { mutableStateOf(false) }
             LaunchedEffect(modal.id) {

@@ -7,6 +7,11 @@ import com.example.citygame.domain.model.Difficulty
 import com.example.citygame.domain.model.GameLanguage
 
 internal object SettingsPreferences {
+    val themeMode = stringPreferencesKey("theme_mode")
+
+    fun decodeTheme(preferences: Preferences): AppThemeMode =
+        AppThemeMode.entries.firstOrNull { it.code == preferences.asMap()[themeMode] as? String } ?: AppThemeMode.Light
+
     val difficulty = stringPreferencesKey("difficulty")
     val language = stringPreferencesKey("language")
     val imeHeight = intPreferencesKey("imeAvailableHeightPx")

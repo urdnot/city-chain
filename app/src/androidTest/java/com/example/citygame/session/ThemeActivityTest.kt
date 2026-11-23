@@ -1,0 +1,162 @@
+package com.example.citygame.session
+
+import android.content.pm.ActivityInfo
+import android.graphics.Bitmap
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.unit.dp
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.test.core.app.ActivityScenario
+import androidx.test.espresso.Espresso
+import androidx.test.platform.app.InstrumentationRegistry
+import com.example.citygame.data.settings.*
+import com.example.citygame.domain.engine.EngineCommand
+import org.junit.Assert.*
+import org.junit.Rule
+import org.junit.Test
+import java.io.File
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+
+class ThemeActivityTest {
+    @get:Rule val ui = createEmptyComposeRule()
+    private class Factory(val runtime: InputRuntimeFactory = InputRuntimeFactory()) : ViewModelProvider.Factory {
+        val appearance = MemoryAppearanceSettings()
+        val cache = MemoryImeLayoutCache()
+        override fun <T : ViewModel> create(modelClass: Class<T>): T {
+            @Suppress("UNCHECKED_CAST")
+            return GameViewModel(cache, appearance) { GameCoordinator(it, TestSettings, TestScores, runtime) } as T
+        }
+    }
+    private fun host(factory: Factory = Factory(), action: (ActivityScenario<MenuTestHost>, GameViewModel) -> Unit) {
+        MenuTestHost.factory = factory
+        try {
+            ActivityScenario.launch(MenuTestHost::class.java).use { scenario ->
+                lateinit var model: GameViewModel
+                scenario.onActivity { model = it.model }
+                ui.waitUntil(20000) { model.state.value.canStart }; ui.waitForIdle()
+                action(scenario, model)
+            }
+        } finally { MenuTestHost.factory = null }
+    }
+    private fun bounds(tags: List<String>) = tags.associateWith { ui.onNodeWithTag(it).fetchSemanticsNode().boundsInRoot }
+    private fun toggle() { ui.onNodeWithTag("theme-toggle").performClick(); ui.waitForIdle() }
+    private fun screenshot(name: String) {
+        ui.waitForIdle()
+        // Compose idle precedes SurfaceFlinger presentation and the end of the touch ripple.
+        Thread.sleep(550)
+        val ins = InstrumentationRegistry.getInstrumentation()
+        val dir = requireNotNull(ins.targetContext.getExternalFilesDir("theme-preview"))
+        dir.mkdirs()
+        ins.uiAutomation.takeScreenshot().also { bitmap ->
+            if (name == "game-dark") {
+                val rect = ui.onNodeWithTag("game-score").fetchSemanticsNode().boundsInWindow
+                var white = 0
+                for (y in rect.top.toInt() until rect.bottom.toInt()) for (x in rect.left.toInt() until rect.right.toInt()) {
+                    if (bitmap.getPixel(x, y) == android.graphics.Color.WHITE) white++
+                }
+                assertTrue("Score must remain visible on black", white > 20)
+            }
+            File(dir, "$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            bitmap.recycle()
+        }
+    }
+    private fun ime(scenario: ActivityScenario<MenuTestHost>): Boolean {
+        var shown = false
+        scenario.onActivity { shown = ViewCompat.getRootWindowInsets(it.window.decorView)?.isVisible(WindowInsetsCompat.Type.ime()) == true }
+        return shown
+    }
+
+    @Test fun allScreensKeepBoundsAndDialogInheritsAppearance() = host { scenario, model ->
+        val tags = listOf("menu-start", "menu-difficulty", "menu-language", "menu-scores", "app-bar-title", "app-bar-close", "theme-toggle")
+        val light = bounds(tags)
+        screenshot("menu-light")
+        ui.onNodeWithTag("theme-toggle").assertWidthIsAtLeast(48.dp).assertHeightIsAtLeast(48.dp)
+            .assertContentDescriptionEquals("Включить тёмную тему")
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Светлая тема"))
+        toggle()
+        assertEquals(light, bounds(tags)); assertEquals(AppThemeMode.Dark, model.theme.value)
+        ui.onNodeWithTag("theme-toggle").assertContentDescriptionEquals("Включить светлую тему")
+        screenshot("menu-dark")
+        scenario.recreate(); ui.waitForIdle()
+        assertEquals(AppThemeMode.Dark, model.theme.value)
+        ui.onNodeWithText("Рекорды").performClick()
+        ui.waitUntil(10000) { model.state.value.route == SessionRoute.Scores }
+        screenshot("scores-dark")
+        val scores = bounds(listOf("app-bar-title", "app-bar-close", "theme-toggle"))
+        toggle(); assertEquals(scores, bounds(scores.keys.toList())); screenshot("scores-light")
+        ui.onNodeWithContentDescription("В главное меню").performClick()
+        ui.onNodeWithText("Старт").performClick()
+        ui.waitUntil(20000) { model.state.value.canSubmit }; ui.waitForIdle()
+        val before = model.state.value
+        val gameTags = listOf("game-history", "city-input", "app-bar-title", "app-bar-close", "theme-toggle")
+        val game = bounds(gameTags)
+        screenshot("game-light")
+        toggle(); assertEquals(game, bounds(gameTags)); assertSame(before, model.state.value)
+        screenshot("game-dark")
+        ui.onNodeWithContentDescription("В главное меню").performClick()
+        ui.waitUntil(10000) { model.state.value.completion != null }
+        ui.onNodeWithTag("completion-dialog").assertExists()
+        screenshot("dialog-dark")
+        ui.onNodeWithText("Отмена").performClick()
+        ui.waitUntil(10000) { model.state.value.completion == null }
+        toggle()
+        ui.onNodeWithContentDescription("В главное меню").performClick()
+        ui.waitUntil(10000) { model.state.value.completion != null }
+        screenshot("dialog-light")
+    }
+
+    @Test fun openImeDraftSelectionSessionAndHeightCacheSurviveToggle() = host { scenario, model ->
+        ui.onNodeWithText("Старт").performClick()
+        ui.waitUntil(20000) { model.state.value.canSubmit }
+        ui.onNodeWithTag("city-input").performClick().performTextReplacement("Анапа")
+        ui.onNodeWithTag("city-input").performTextInputSelection(androidx.compose.ui.text.TextRange(1, 3))
+        ui.waitUntil(10000) { ime(scenario) }; ui.waitForIdle()
+        // Wait for the ordinary IME entrance and cache write to settle before comparing themes.
+        Thread.sleep(600); ui.waitForIdle()
+        val state = model.state.value
+        val heights = model.imeLayoutCache.imeCache.value.heights
+        val tags = listOf("game-history", "city-input", "app-bar-title", "theme-toggle")
+        val positions = bounds(tags)
+        val editor = ui.onNodeWithTag("city-input").fetchSemanticsNode().config[SemanticsProperties.TextSelectionRange]
+        screenshot("game-ime-light")
+        toggle()
+        assertEquals(positions, bounds(tags)); assertSame(state, model.state.value)
+        assertTrue(ime(scenario)); assertEquals(heights, model.imeLayoutCache.imeCache.value.heights)
+        ui.onNodeWithTag("city-input").assertIsFocused().assertTextContains("Анапа")
+        assertEquals(editor, ui.onNodeWithTag("city-input").fetchSemanticsNode().config[SemanticsProperties.TextSelectionRange])
+        screenshot("game-ime-dark")
+        Espresso.pressBack(); ui.waitForIdle()
+    }
+
+    @Test fun toggleWhileStartingDoesNotRestartOperation() {
+        val entered = CountDownLatch(1); val release = CountDownLatch(1)
+        val factory = Factory()
+        factory.runtime.before = { if (it is EngineCommand.Start) { entered.countDown(); check(release.await(20, TimeUnit.SECONDS)) } }
+        try { host(factory) { _, model ->
+            ui.onNodeWithText("Старт").performClick()
+            assertTrue(entered.await(10, TimeUnit.SECONDS))
+            val operation = model.state.value.operationId
+            toggle(); assertEquals(operation, model.state.value.operationId)
+            release.countDown()
+            ui.waitUntil(20000) { model.state.value.canSubmit }
+            assertEquals(AppThemeMode.Dark, model.theme.value)
+            assertEquals(1, factory.runtime.opens.get())
+            assertEquals(1, factory.runtime.commands.count { it is EngineCommand.Start })
+        } } finally { release.countDown() }
+    }
+
+    @Test fun landscapeAppBarKeepsTitleAndControlsInPlace() = host { scenario, _ ->
+        scenario.onActivity { it.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE }
+        ui.waitForIdle(); Thread.sleep(500)
+        val tags = listOf("app-bar-title", "app-bar-close", "theme-toggle", "menu-difficulty", "menu-language")
+        val before = bounds(tags); screenshot("menu-landscape-light")
+        toggle(); assertEquals(before, bounds(tags)); screenshot("menu-landscape-dark")
+        assertTrue(before.getValue("app-bar-title").right <= before.getValue("theme-toggle").left)
+    }
+}
+
