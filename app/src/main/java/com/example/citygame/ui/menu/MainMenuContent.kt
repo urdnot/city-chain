@@ -61,6 +61,8 @@ internal fun MainMenuContent(
     canNextLanguage: Boolean = false,
     onPreviousLanguage: () -> Unit = {},
     onNextLanguage: () -> Unit = {},
+    onAbout: () -> Unit = {},
+    canOpenAbout: Boolean = canOpenScores,
 ) {
     val strings = gameStrings()
     val horizontalSelectors = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
@@ -98,7 +100,18 @@ internal fun MainMenuContent(
                             languageSelector(Modifier)
                         }
                         Spacer(Modifier.height(MenuDimensions.scoresGap))
-                        MenuAction(strings.text(R.string.scores), canOpenScores, false, onScores, Modifier.testTag("menu-scores"))
+                        if (horizontalSelectors) {
+                            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(MenuDimensions.gap)) {
+                                MenuAction(strings.text(R.string.scores), canOpenScores, false, onScores,
+                                    Modifier.weight(1f).fillMaxHeight().testTag("menu-scores"))
+                                MenuAction(strings.text(R.string.about), canOpenAbout, false, onAbout,
+                                    Modifier.weight(1f).fillMaxHeight().testTag("menu-about"))
+                            }
+                        } else {
+                            MenuAction(strings.text(R.string.scores), canOpenScores, false, onScores, Modifier.testTag("menu-scores"))
+                            Spacer(Modifier.height(MenuDimensions.gap))
+                            MenuAction(strings.text(R.string.about), canOpenAbout, false, onAbout, Modifier.testTag("menu-about"))
+                        }
                     }
                     Column {
                         notices.forEach { notice ->

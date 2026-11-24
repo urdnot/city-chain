@@ -60,6 +60,7 @@ private fun PrototypeMenu(fixture: String, difficulty: Int, change: (Int) -> Uni
             onPrevious = { change(-1) }, onNext = { change(1) },
             onStart = { event("Start:$difficulty") }, onScores = { event("Scores") }, onClose = close,
             onRetry = { event("Retry:$it"); retry() }, notices = notices,
+            onAbout = { event("About") }, canOpenAbout = !starting,
             languageDisplay = if (fixture == "long-values") "Очень длинное название языка" else "Русский",
         )
     }

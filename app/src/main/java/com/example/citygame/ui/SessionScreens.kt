@@ -32,6 +32,7 @@ import com.example.citygame.ui.completion.CompletionImeMonitor
 import com.example.citygame.ui.completion.CompletionImeObserver
 import com.example.citygame.ui.scores.HighScoresContent
 import com.example.citygame.ui.scores.HighScoresUiState
+import com.example.citygame.ui.about.AboutContent
 
 @Composable
 fun Difficulty.label(): String = gameStrings().difficulty(this)
@@ -43,6 +44,7 @@ fun MenuScreen(
     onPrevious: () -> Unit, onNext: () -> Unit, onRetrySettings: () -> Unit,
     onRetryStart: () -> Unit,
     onPreviousLanguage: () -> Unit = {}, onNextLanguage: () -> Unit = {},
+    onAbout: () -> Unit = {},
 ) {
     val strings = gameStrings()
     val notices = buildList {
@@ -75,6 +77,7 @@ fun MenuScreen(
             languageDisplay = strings.text(LocalGamePresentation.current.displayName),
             canPreviousLanguage = state.canPreviousLanguage, canNextLanguage = state.canNextLanguage,
             onPreviousLanguage = onPreviousLanguage, onNextLanguage = onNextLanguage,
+            onAbout = onAbout, canOpenAbout = state.canOpenAbout,
         )
     }
 }
@@ -92,7 +95,12 @@ fun HighScoresScreen(state: AppSessionState, onBack: () -> Unit, onClose: () -> 
 @Composable
 fun ScoresBackHandler(state: AppSessionState, onBack: () -> Unit) {
     val imeVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
-    BackHandler(enabled = state.route == SessionRoute.Scores && !imeVisible, onBack = onBack)
+    BackHandler(enabled = state.route in setOf(SessionRoute.Scores, SessionRoute.About) && !imeVisible, onBack = onBack)
+}
+
+@Composable
+fun AboutScreen(onBack: () -> Unit, onClose: () -> Unit) {
+    MenuDesignTheme { AboutContent(onBack, onClose) }
 }
 
 @Composable
@@ -116,8 +124,10 @@ fun AppRoot(state: AppSessionState, coordinator: GameCoordinator, onClose: () ->
                 onPreviousLanguage = { coordinator.changeLanguage(-1, state.menuContext) },
                 onNextLanguage = { coordinator.changeLanguage(1, state.menuContext) },
                 onRetrySettings = coordinator::retrySettings,
-                onRetryStart = { state.operationId?.let(coordinator::retryOperation) })
+                onRetryStart = { state.operationId?.let(coordinator::retryOperation) },
+                onAbout = { coordinator.openAbout(state.menuContext) })
             SessionRoute.Scores -> HighScoresScreen(state, { coordinator.backToMenu(state.menuContext) }, onClose, coordinator::retryScores)
+            SessionRoute.About -> AboutScreen({ coordinator.backToMenu(state.menuContext) }, onClose)
             SessionRoute.Game -> GameScreen(state, coordinator::changeDraft,
                 { state.inputContext?.let(coordinator::submit) }, coordinator::tapHint,
                 { state.operationId?.let(coordinator::retryOperation) }, coordinator::requestExit, resize, coordinator)

@@ -81,4 +81,5 @@
     <string name="enable_light_theme">Enable light theme</string>
     <string name="light_theme">Light theme</string>
     <string name="dark_theme">Dark theme</string>
+    <string name="about">About</string>
 </resources>

@@ -12,6 +12,34 @@ import java.io.IOException
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class MenuCoordinatorTest {
+    @Test fun aboutNavigationPreservesSelectionAndRejectsStaleAndStartingActions() = runTest {
+        val f = Fixture(this, listOf(GameLanguage.Russian, GameLanguage.English, GameLanguage.Ukrainian))
+        try {
+            f.tick()
+            f.coordinator.changeLanguage(1, f.state.menuContext)
+            f.coordinator.changeDifficulty(1, f.state.menuContext); f.tick()
+            val selected = f.state.displayedSettings
+            val menu = f.state.menuContext
+            f.coordinator.openAbout(menu); f.coordinator.start(menu); f.tick()
+            assertEquals(SessionRoute.About, f.state.route)
+            assertTrue(f.state.canReturnToMenu); assertFalse(f.state.canOpenAbout)
+            assertTrue(f.worker.queue.isEmpty()); assertNull(f.state.session)
+            f.coordinator.backToMenu(menu); f.tick()
+            assertEquals(SessionRoute.About, f.state.route)
+            f.coordinator.backToMenu(f.state.menuContext); f.tick()
+            assertEquals(selected, f.state.displayedSettings)
+            f.coordinator.openAbout(menu); f.tick()
+            assertEquals(SessionRoute.Menu, f.state.route)
+            val fresh = f.state.menuContext
+            f.coordinator.start(fresh); f.coordinator.openAbout(fresh); f.tick()
+            assertEquals(OperationPhase.Starting, f.state.operation)
+            assertEquals(SessionRoute.Menu, f.state.route)
+            assertEquals(1, f.worker.queue.size)
+            assertFalse(f.state.canOpenAbout)
+            assertFalse(AppSessionState(closeEffect = "closing").canOpenAbout)
+            assertFalse(AppSessionState(route = SessionRoute.Game).canOpenAbout)
+        } finally { f.close() }
+    }
     @Test fun ukrainianSelectionStartsImmediatelyBeforeSaveAndSurvivesWriteFailure() = runTest {
         val f = Fixture(this, listOf(GameLanguage.Russian,GameLanguage.English,GameLanguage.Ukrainian))
         val release=CompletableDeferred<Unit>()

@@ -32,11 +32,15 @@ class MainMenuPresentationTest {
     }
 
     @Test fun referenceOrderAndEqualWidthsAndReachableReady() = withHost { _ ->
-        val bounds = listOf("menu-start", "menu-difficulty", "menu-language", "menu-scores").map {
+        val bounds = listOf("menu-start", "menu-difficulty", "menu-language", "menu-scores", "menu-about").map {
             ui.onNodeWithTag(it).assertIsDisplayed().fetchSemanticsNode().boundsInRoot
         }
         bounds.forEach { assertEquals(bounds.first().left, it.left, .5f); assertEquals(bounds.first().right, it.right, .5f) }
         bounds.zipWithNext().forEach { (a,b) -> assertTrue(a.bottom < b.top) }
+        val viewport = ui.onNodeWithTag("menu-scroll").fetchSemanticsNode().boundsInRoot
+        assertEquals(viewport.center.y, (bounds.first().top + bounds.last().bottom) / 2, 1f)
+        val density = InstrumentationRegistry.getInstrumentation().targetContext.resources.displayMetrics.density
+        assertEquals(14 * density, bounds.last().top - bounds[bounds.lastIndex - 1].bottom, 1f)
         ui.onNodeWithText("Старт").assertIsEnabled()
         ui.onNodeWithText("Рекорды").assertIsEnabled()
         ui.onNodeWithTag("menu-scroll").assert(SemanticsMatcher("No scrolling needed for baseline") {
@@ -55,6 +59,8 @@ class MainMenuPresentationTest {
         scenario.onActivity { assertEquals("Start:3", it.lastEvent) }
         ui.onNodeWithText("Рекорды").performClick()
         scenario.onActivity { assertEquals("Scores", it.lastEvent) }
+        ui.onNodeWithText("Об игре").performClick()
+        scenario.onActivity { assertEquals("About", it.lastEvent) }
         scenario.recreate()
         ui.onNodeWithText("Эксперт").assertExists()
         ui.onNodeWithContentDescription("Закрыть приложение").performClick()
@@ -66,6 +72,7 @@ class MainMenuPresentationTest {
         }
         ui.onNodeWithTag("menu-start").assertHeightIsAtLeast(48.dp)
         ui.onNodeWithTag("menu-scores").assertHeightIsAtLeast(48.dp)
+        ui.onNodeWithTag("menu-about").assertHeightIsAtLeast(48.dp)
         ui.onNodeWithText("Города").assert(SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsProperties.Heading))
     }
 
@@ -104,6 +111,7 @@ class MainMenuPresentationTest {
             }
             ui.onNodeWithTag("menu-start").performScrollTo().assertIsDisplayed().assertHeightIsAtLeast(48.dp)
             ui.onNodeWithTag("menu-scores").performScrollTo().assertIsDisplayed().assertHeightIsAtLeast(48.dp)
+            ui.onNodeWithTag("menu-about").performScrollTo().assertIsDisplayed().assertHeightIsAtLeast(48.dp)
             ui.onNodeWithContentDescription("Следующий язык").performScrollTo().assertWidthIsAtLeast(48.dp)
             val a = ui.onNodeWithTag("menu-difficulty").fetchSemanticsNode().boundsInRoot
             val b = ui.onNodeWithTag("menu-language").fetchSemanticsNode().boundsInRoot

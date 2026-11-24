@@ -81,4 +81,5 @@
     <string name="enable_light_theme">Увімкнути світлу тему</string>
     <string name="light_theme">Світла тема</string>
     <string name="dark_theme">Темна тема</string>
+    <string name="about">Про гру</string>
 </resources>

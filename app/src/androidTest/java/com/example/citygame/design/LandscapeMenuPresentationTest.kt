@@ -75,7 +75,7 @@ class LandscapeMenuPresentationTest {
         val a = node("menu-difficulty").fetchSemanticsNode().boundsInRoot
         val b = node("menu-language").fetchSemanticsNode().boundsInRoot
         assertEquals(start.width, a.width, 1f); assertEquals(a.width, b.width, 1f); assertTrue(a.bottom < b.top)
-        val portraitHeight = scores.bottom - start.top
+        val portraitHeight = node("menu-about").fetchSemanticsNode().boundsInRoot.bottom - start.top
         capture("portrait-ready")
         repeat(3) { ui.onNodeWithContentDescription("Следующая сложность").performClick() }
         rotate(s, true)
@@ -87,7 +87,15 @@ class LandscapeMenuPresentationTest {
         assertEquals(left.top, right.top, 1f); assertEquals(left.width, right.width, 1f)
         assertEquals(landscapeStart.left, left.left, 1f); assertEquals(landscapeStart.right, right.right, 1f)
         assertEquals(14 * density, right.left - left.right, 1f)
-        assertEquals(76 * density, portraitHeight - (landscapeScores.bottom - landscapeStart.top), 2f)
+        val landscapeAbout = node("menu-about").fetchSemanticsNode().boundsInRoot
+        assertEquals(landscapeScores.width, landscapeAbout.width, 1f)
+        assertEquals(landscapeScores.height, landscapeAbout.height, 1f)
+        assertEquals(landscapeScores.top, landscapeAbout.top, 1f)
+        assertEquals(landscapeStart.left, landscapeScores.left, 1f)
+        assertEquals(landscapeStart.right, landscapeAbout.right, 1f)
+        assertEquals(14 * density, landscapeAbout.left - landscapeScores.right, 1f)
+        // Portrait loses one selector row (62+14) and one action row (56+14).
+        assertEquals(146 * density, portraitHeight - (landscapeScores.bottom - landscapeStart.top), 2f)
         assertEquals("Эксперт", layout("menu-value-Сложность").layoutInput.text.text)
         node("menu-value-Язык").assertTextEquals("Русский")
         for (description in listOf("Предыдущая сложность", "Следующая сложность", "Предыдущий язык", "Следующий язык")) {
@@ -143,7 +151,7 @@ class LandscapeMenuPresentationTest {
             }
         } }
         ui.waitForIdle()
-        for (tag in listOf("menu-start", "menu-difficulty", "menu-language", "menu-scores")) node(tag).performScrollTo().assertIsDisplayed()
+        for (tag in listOf("menu-start", "menu-difficulty", "menu-language", "menu-scores", "menu-about")) node(tag).performScrollTo().assertIsDisplayed()
         node("menu-start").performScrollTo().assertHeightIsAtLeast(48.dp)
         capture("landscape-error-font2-top", 2f)
         ui.onNodeWithText("Повторить сохранение настроек").performScrollTo().assertIsDisplayed().performClick()

@@ -133,6 +133,9 @@ class GameCoordinator(
     fun openScores(menuContext: Long) = post {
         if (state.value.canOpenScores && state.value.menuContext == menuContext) publish(state.value.copy(route = SessionRoute.Scores, menuContext = menuContext + 1))
     }
+    fun openAbout(menuContext: Long) = post {
+        if (state.value.canOpenAbout && state.value.menuContext == menuContext) publish(state.value.copy(route = SessionRoute.About, menuContext = menuContext + 1))
+    }
     fun backToMenu(menuContext: Long) = post {
         if (state.value.canReturnToMenu && state.value.menuContext == menuContext) publish(state.value.copy(route = SessionRoute.Menu, menuContext = menuContext + 1))
     }
