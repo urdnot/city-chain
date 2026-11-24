@@ -32,7 +32,7 @@ import com.example.citygame.ui.completion.CompletionImeMonitor
 import com.example.citygame.ui.completion.CompletionImeObserver
 import com.example.citygame.ui.scores.HighScoresContent
 import com.example.citygame.ui.scores.HighScoresUiState
-import com.example.citygame.ui.about.AboutContent
+import com.example.citygame.ui.about.AboutDocumentScreen
 
 @Composable
 fun Difficulty.label(): String = gameStrings().difficulty(this)
@@ -100,7 +100,7 @@ fun ScoresBackHandler(state: AppSessionState, onBack: () -> Unit) {
 
 @Composable
 fun AboutScreen(onBack: () -> Unit, onClose: () -> Unit) {
-    MenuDesignTheme { AboutContent(onBack, onClose) }
+    MenuDesignTheme { AboutDocumentScreen(onBack, onClose) }
 }
 
 @Composable

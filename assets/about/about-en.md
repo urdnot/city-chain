@@ -1,0 +1,7 @@
+**City Chain** is a city-name word game that works entirely offline. No internet connection is required.
+
+The city catalog is based on open data from [GeoNames](https://www.geonames.org/). Its starting point is the cities5000 dataset, which mainly includes cities with populations of more than 5,000. It also includes some administrative centers with smaller populations.
+
+The catalog does not include every existing city or every version of its name. Some uncommon names have been excluded because a suitable translation is unavailable or they do not meet the text-processing rules. As a result, the game may sometimes reject a city that exists.
+
+The selection of cities and the estimates of how well known they are are gameplay conventions intended to maintain balance. The app is not a comprehensive geographical reference.

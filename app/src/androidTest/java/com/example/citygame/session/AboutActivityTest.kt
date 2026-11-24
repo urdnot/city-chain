@@ -55,7 +55,7 @@ class AboutActivityTest {
     }
     private fun capture(name: String, fontScale: Float = 1f) {
         ui.waitForIdle(); SystemClock.sleep(500); ins.waitForIdleSync()
-        val dir = File(ins.targetContext.getExternalFilesDir(null), "about-screen").apply { mkdirs() }
+        val dir = File(ins.targetContext.getExternalFilesDir(null), "about-screen-content").apply { mkdirs() }
         val bitmap = ins.uiAutomation.takeScreenshot()
         File(dir, "$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
         File(dir, "$name.json").writeText(JSONObject().put("iteration", 1).put("api", Build.VERSION.SDK_INT)
@@ -78,12 +78,17 @@ class AboutActivityTest {
                 ActivityScenario.launch(MenuTestHost::class.java).use { scenario ->
                     lateinit var model: GameViewModel; scenario.onActivity { model = it.model }
                     ui.waitUntil(10000) { model.state.value.canStart }; ui.waitForIdle()
+                    rotate(scenario, false)
                     val selected = model.state.value.displayedSettings
                     val back = ui.onNodeWithContentDescription(com.example.citygame.ui.localization.GameStrings(ins.targetContext, language).text(com.example.citygame.R.string.back_menu))
                     node("menu-about").assertTextEquals(label).performClick()
                     ui.waitUntil(10000) { model.state.value.route == SessionRoute.About }
                     node("app-bar-title").assertTextEquals(label)
-                    assertTrue(node("about-body").fetchSemanticsNode().children.isEmpty())
+                    ui.waitUntil(10000) { ui.onAllNodesWithTag("about-paragraph-0").fetchSemanticsNodes().isNotEmpty() }
+                    val expected = ins.targetContext.assets.open("about/about-${language.code}.md").bufferedReader().use { it.readText() }
+                    val document = com.example.citygame.ui.about.parseAboutMarkdown(expected)
+                    node("about-paragraph-0").assertTextEquals(document.paragraphs.first().text)
+                    node("about-paragraph-3").assertTextEquals(document.paragraphs.last().text)
                     back.assertWidthIsAtLeast(48.dp).assertHeightIsAtLeast(48.dp)
                     listOf("theme-toggle", "app-bar-close").forEach { node(it).assertWidthIsAtLeast(48.dp).assertHeightIsAtLeast(48.dp) }
                     if (language == GameLanguage.Russian) {

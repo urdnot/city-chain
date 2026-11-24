@@ -6,7 +6,27 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
+val aboutFiles = listOf("about-ru.md", "about-en.md", "about-uk.md")
+abstract class AboutAssetsTask : Sync() {
+    @get:org.gradle.api.tasks.OutputDirectory
+    abstract val outputDirectory: org.gradle.api.file.DirectoryProperty
+}
+val verifyAboutDocuments by tasks.registering {
+    val source = rootProject.layout.projectDirectory.dir("assets/about")
+    inputs.files(aboutFiles.map { source.file(it) })
+    doLast { aboutFiles.forEach { check(source.file(it).asFile.isFile) { "Missing About document: $it" } } }
+}
+val generateAboutAssets by tasks.registering(AboutAssetsTask::class) {
+    dependsOn(verifyAboutDocuments)
+    val source = rootProject.layout.projectDirectory.dir("assets/about")
+    inputs.files(aboutFiles.map { source.file(it) })
+    from(source) { include(aboutFiles) }
+    outputDirectory.set(layout.buildDirectory.dir("generated/aboutAssets"))
+    into(outputDirectory.dir("about"))
+}
+
 android {
+    sourceSets.getByName("test").resources.directories.add(rootProject.file("assets/about").absolutePath)
     sourceSets.getByName("androidTest") {
         kotlin.srcDir(rootProject.file("test-fixtures/kotlin"))
         assets.srcDir(rootProject.file("test-fixtures/catalog"))
@@ -132,3 +152,6 @@ val verifyCatalogAsset by tasks.registering {
     }
 }
 tasks.matching { it.name == "preBuild" }.configureEach { dependsOn(verifyCatalogAsset) }
+androidComponents.onVariants { variant ->
+    variant.sources.assets?.addGeneratedSourceDirectory(generateAboutAssets) { it.outputDirectory }
+}
