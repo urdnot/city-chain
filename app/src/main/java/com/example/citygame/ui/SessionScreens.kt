@@ -120,7 +120,7 @@ fun AppRoot(state: AppSessionState, coordinator: GameCoordinator, onClose: () ->
             SessionRoute.Scores -> HighScoresScreen(state, { coordinator.backToMenu(state.menuContext) }, onClose, coordinator::retryScores)
             SessionRoute.Game -> GameScreen(state, coordinator::changeDraft,
                 { state.inputContext?.let(coordinator::submit) }, coordinator::tapHint,
-                { state.operationId?.let(coordinator::retryOperation) }, coordinator::requestExit, resize)
+                { state.operationId?.let(coordinator::retryOperation) }, coordinator::requestExit, resize, coordinator)
         }
         state.completion?.let { modal -> CompletionDialog(modal, state.session?.config?.difficulty,
             { coordinator.changeRecordName(modal.id, it) }, { coordinator.confirmCompletion(modal.id) },

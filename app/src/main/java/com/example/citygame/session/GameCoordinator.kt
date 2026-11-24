@@ -53,6 +53,33 @@ class GameCoordinator(
     // Accessed only by the FIFO worker, never through engine.snapshot() on Main.
     private var runtime: GameRuntime? = null
     private val closeDelivery = AtomicReference<String?>()
+    private var scoreGainHost: Any? = null
+
+    fun startScoreGainHost(host: Any, sessionId: String) = post {
+        if (state.value.session?.sessionId == sessionId) {
+            scoreGainHost = host
+            publish(state.value.copy(scoreGains = emptyList()), false)
+        }
+    }
+    fun stopScoreGainHost(host: Any) = post {
+        if (scoreGainHost === host) {
+            scoreGainHost = null
+            publish(state.value.copy(scoreGains = emptyList()), false)
+        }
+    }
+    /** Actor-confined claim before presentation: recreation cannot replay an acknowledged award. */
+    suspend fun claimScoreGains(host: Any): List<ScoreGainEvent> {
+        val receipt = CompletableDeferred<List<ScoreGainEvent>>()
+        if (closed.get()) return emptyList()
+        val sent = messages.trySend {
+            val claimed = if (scoreGainHost === host) state.value.scoreGains else emptyList()
+            if (claimed.isNotEmpty()) publish(state.value.copy(scoreGains = emptyList()), false)
+            receipt.complete(claimed)
+        }
+        if (sent.isFailure) return emptyList()
+        val cleanup = controlJob.invokeOnCompletion { receipt.complete(emptyList()) }
+        return try { receipt.await() } finally { cleanup.dispose() }
+    }
 
     private data class Work(
         val generation: Long,
@@ -93,7 +120,10 @@ class GameCoordinator(
 
     private fun post(action: () -> Unit) { if (!closed.get()) messages.trySend(action) }
     private fun publish(value: AppSessionState, invalidateActions: Boolean = true) {
-        if (!closed.get()) mutableState.value = if (invalidateActions) value.copy(actionToken = ++sequence) else value
+        val next = if (value.route != SessionRoute.Game || value.completion != null || value.exitRequest != null)
+            value.copy(scoreGains = emptyList()) else value
+        if (next.session?.sessionId != state.value.session?.sessionId) scoreGainHost = null
+        if (!closed.get()) mutableState.value = if (invalidateActions) next.copy(actionToken = ++sequence) else next
     }
     private fun matches(context: InputContext) = state.value.inputContext == context
 
@@ -315,6 +345,8 @@ class GameCoordinator(
         val snapshot = result.snapshot ?: state.value.session
         val acceptedHuman = snapshot?.history?.moves?.drop(previous?.history?.moves?.size ?: 0)?.any { it.player == Player.Human } == true
         publish(state.value.copy(session = snapshot, route = if (snapshot != null) SessionRoute.Game else SessionRoute.Menu,
+            scoreGains = state.value.scoreGains + if (scoreGainHost != null &&
+                (result is EngineResult.Applied || result is EngineResult.AlreadyApplied)) newScoreGains(previous, snapshot) else emptyList(),
             operation = OperationPhase.Idle, operationId = null,
             problem = if (result is EngineResult.Rejected) SessionProblem.Rejected(result.reason) else null,
             draft = if (acceptedHuman) "" else state.value.draft,

@@ -64,6 +64,7 @@ data class AppSessionState(
     val completion: CompletionState? = null,
     val closeEffect: String? = null,
     val game: GamePresentation = GamePresentation(),
+    val scoreGains: List<ScoreGainEvent> = emptyList(),
 ) {
     val inputContext: InputContext? get() = session?.let { InputContext(generation, it.sessionId, it.revision, draftVersion, actionToken) }
     val canNavigateMenu get() = closeEffect == null && session == null && operation != OperationPhase.Starting && operation != OperationPhase.Executing && operation != OperationPhase.Disposing

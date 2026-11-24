@@ -71,7 +71,8 @@ private class Presentation {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun StableImeLayout(controller: StableImeController, viewport: Int,
-    modifier: Modifier = Modifier, motionOverride: ImeMotion? = null, content: @Composable () -> Unit) {
+    modifier: Modifier = Modifier, motionOverride: ImeMotion? = null,
+    onScoreVisibility: (Boolean) -> Unit = {}, content: @Composable () -> Unit) {
     val density = LocalDensity.current
     val current = WindowInsets.ime
     val source = WindowInsets.imeAnimationSource
@@ -124,6 +125,7 @@ internal fun StableImeLayout(controller: StableImeController, viewport: Int,
         val height = maxOf(viewport + if (controller.policy.phase == ImePhase.Closing) scroll.value else 0,
             next.contentHeight, offsets.last() + sizes.last().height)
         layout(constraints.maxWidth, height) {
+            onScoreVisibility(next.scoreVisible && pose.score > 0f)
             sizes.forEachIndexed { index, child ->
                 if (index != 1) child.placeRelative(0, offsets[index])
                 else if (next.scoreVisible) child.placeRelativeWithLayer(0, offsets[index]) { alpha = pose.score }

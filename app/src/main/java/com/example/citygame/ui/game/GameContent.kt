@@ -23,6 +23,10 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
@@ -83,6 +87,9 @@ internal fun GameContent(
     resize: StableImeController? = null,
     resizeViewportPx: Int? = null,
     motionOverride: ImeMotion? = null,
+    scoreGains: List<com.example.citygame.session.ScoreGainEvent> = emptyList(),
+    onScoreGainFinished: (com.example.citygame.session.ScoreGainEvent) -> Unit = {},
+    onScorePopupFrame: ((ScorePopupFrame) -> Unit)? = null,
 ) {
     val strings = gameStrings()
     if (com.example.citygame.diagnostics.StartupProfiling.enabled) LaunchedEffect(state.sessionId) {
@@ -101,6 +108,12 @@ internal fun GameContent(
         val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
         val density = LocalDensity.current
         var inputFrameHeight by remember { mutableStateOf(56.dp) }
+        var viewportBounds by remember { mutableStateOf(Rect.Zero) }
+        var scoreBounds by remember { mutableStateOf(Rect.Zero) }
+        var scoreOriginX by remember { mutableFloatStateOf(0f) }
+        var scoreLineRight by remember { mutableFloatStateOf(0f) }
+        var scorePlaced by remember { mutableStateOf(false) }
+        val scoreStyle = scoreTextStyle(MaterialTheme.typography.headlineSmall)
         val inputLabel = state.requiredLetter?.let { strings.text(R.string.city_on_letter, it) } ?: strings.text(R.string.city_name)
         val quotedLetter = state.requiredLetter?.let { strings.text(R.string.city_caption_letter, it) }
         val inputLabelStyle = MaterialTheme.typography.labelMedium
@@ -129,14 +142,19 @@ internal fun GameContent(
         fun submit() { if (state.canSubmit) { retainFocus(); onSubmit() } }
         Column(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).safeDrawingPadding().imePadding()) {
             CitiesTopAppBar(strings.text(R.string.game_title), onClose, onBack = onBack)
-            BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().testTag("game-viewport")) {
+            BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().testTag("game-viewport")
+                .onGloballyPositioned { viewportBounds = it.boundsInRoot() }) {
                 val viewport = resizeViewportPx?.coerceIn(1, constraints.maxHeight) ?: constraints.maxHeight
                 val sections: @Composable () -> Unit = {
                         PositionedCityHistory(state.sessionId, state.history, onHistoryFrame)
-                        Box(Modifier.fillMaxWidth()) {
+                        Box(Modifier.fillMaxWidth().onGloballyPositioned {
+                            scoreBounds = it.boundsInRoot()
+                            scoreOriginX = it.positionInRoot().x
+                        }) {
                             Text(state.score.toString(), Modifier.fillMaxWidth().testTag("game-score").semantics {
                                 contentDescription = strings.text(R.string.score_description, state.score.toString())
-                            }, style = MaterialTheme.typography.headlineSmall.copy(fontSize = 44.8.sp, lineHeight = 56.sp), textAlign = TextAlign.Center)
+                            }, style = scoreStyle, textAlign = TextAlign.Center,
+                                onTextLayout = { layout -> scoreLineRight = (0 until layout.lineCount).maxOf { layout.getLineRight(it) } })
                         }
                         Column(Modifier.fillMaxWidth().testTag("game-feedback"), horizontalAlignment = Alignment.CenterHorizontally) {
                             val messageStyle = MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp, lineHeight = 24.sp)
@@ -195,11 +213,19 @@ internal fun GameContent(
                     }
                 val bodyModifier = Modifier.fillMaxWidth().padding(horizontal = 28.dp)
                 val motion = motionOverride ?: imeOverride?.let { ImeMotion(if (it) 1 else 0, if (it) 1 else 0, if (it) 1 else 0) }
-                if (landscape) LandscapeGameLayout(viewport, ime, inputFocused, bodyModifier, sections)
+                if (landscape) {
+                    SideEffect { scorePlaced = true }
+                    LandscapeGameLayout(viewport, ime, inputFocused, bodyModifier, sections)
+                }
                 else {
                     val controller = resize ?: remember { StableImeController(com.example.citygame.data.settings.MemoryImeLayoutCache()) }
-                    StableImeLayout(controller, viewport, bodyModifier, motion, sections)
+                    StableImeLayout(controller, viewport, bodyModifier, motion,
+                        onScoreVisibility = { scorePlaced = it }, content = sections)
                 }
+                ScoreGainOverlay(scoreGains, if (scorePlaced) scoreBounds.intersect(viewportBounds)
+                    .translate(-viewportBounds.left, -viewportBounds.top) else Rect.Zero,
+                    onScoreGainFinished, Modifier.matchParentSize(), onFrame = onScorePopupFrame,
+                    scoreStyle = scoreStyle, numberRight = scoreOriginX + scoreLineRight - viewportBounds.left)
             }
         }
     }

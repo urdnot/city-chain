@@ -126,6 +126,59 @@ class GameCoordinatorTest {
         fun close() { coordinator.close(); pump(); parent.cancel() }
     }
 
+    @Test fun scoreGainQueueKeepsBurstsClaimsOnceAndDropsHiddenHostAwards() = runTest {
+        val f = Fixture(this, threshold = true)
+        try {
+            f.start()
+            assertTrue(f.state.scoreGains.isEmpty())
+            val host = Any()
+            f.coordinator.startScoreGainHost(host, f.state.session!!.sessionId); f.control()
+            f.factory.replaySubmit = true // AlreadyApplied can deliver a previously unseen accepted move.
+            f.factory.humanNames.take(3).forEach(f::submit)
+            val gains = f.state.scoreGains
+            assertEquals(3, gains.size)
+            assertEquals(3, gains.map { it.id }.distinct().size)
+            assertTrue(gains.all { it.points > 0 })
+            assertEquals(1, gains.map { it.points }.distinct().size)
+            assertEquals(f.state.session!!.humanScore, gains.sumOf { it.points })
+            val receipt = async { f.coordinator.claimScoreGains(host) }; f.control()
+            assertEquals(gains, receipt.await())
+            val duplicate = async { f.coordinator.claimScoreGains(host) }; f.control()
+            assertTrue(duplicate.await().isEmpty())
+            f.submit("Не существует")
+            assertTrue(f.state.scoreGains.isEmpty())
+            f.coordinator.stopScoreGainHost(host); f.control()
+            f.submit(f.factory.humanNames[3])
+            assertTrue(f.state.scoreGains.isEmpty())
+            val restored = Any()
+            f.coordinator.startScoreGainHost(restored, f.state.session!!.sessionId); f.control()
+            val stale = async { f.coordinator.claimScoreGains(host) }; f.control()
+            assertTrue(stale.await().isEmpty())
+            f.submit(f.factory.humanNames[4])
+            assertEquals(1, f.state.scoreGains.size)
+            f.coordinator.requestExit(ExitTarget.Menu); f.pump()
+            assertTrue(f.state.scoreGains.isEmpty())
+        } finally { f.close() }
+    }
+
+    @Test fun scoreGainsIgnoreBaselineSameSnapshotAiAndZeroAndPreserveLongPoints() = runTest {
+        val f = Fixture(this)
+        try {
+            f.start()
+            val baseline = f.state.session!!
+            val appMove = baseline.history.moves.single()
+            val humanCity = City("human", mapOf(GameLanguage.Russian to CityNames("Аба")))
+            val human = Move(Player.Human, humanCity, GameLanguage.Russian, 'а', LetterRange(2, 3), 0)
+            assertTrue(newScoreGains(null, baseline).isEmpty())
+            assertTrue(newScoreGains(baseline, baseline).isEmpty())
+            val zero = baseline.withAcceptedHistory(listOf(appMove, human))
+            assertTrue(newScoreGains(baseline, zero).isEmpty())
+            val full = baseline.withAcceptedHistory(listOf(appMove, human.copy(points = Long.MAX_VALUE)))
+            assertEquals(Long.MAX_VALUE, newScoreGains(baseline, full).single().points)
+            assertTrue(newScoreGains(full, full).isEmpty())
+        } finally { f.close() }
+    }
+
     @Test fun lateLanguageSelectorEventCannotChangeLiveSessionOrWritePreferences() = runTest {
         val f=Fixture(this,languages=listOf(GameLanguage.Russian,GameLanguage.English))
         try {

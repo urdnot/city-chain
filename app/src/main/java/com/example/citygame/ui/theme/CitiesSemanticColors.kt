@@ -1,0 +1,15 @@
+package com.example.citygame.ui.theme
+
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.Color
+import com.example.citygame.data.settings.AppThemeMode
+
+@Immutable
+internal data class CitiesSemanticColors(val scoreGain: Color)
+
+internal fun citiesSemanticColors(mode: AppThemeMode) = when (mode) {
+    AppThemeMode.Light, AppThemeMode.Dark -> CitiesSemanticColors(scoreGain = Color(0xFFFFD54F))
+}
+
+internal val LocalCitiesSemanticColors = staticCompositionLocalOf { citiesSemanticColors(AppThemeMode.Light) }
