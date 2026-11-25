@@ -17,6 +17,9 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
 import com.example.citygame.domain.model.LetterRange
 import com.example.citygame.ui.game.PlayedCity
+import com.example.citygame.ui.game.HistoryItemDurationScale
+import com.example.citygame.ui.game.HistoryFrame
+import com.example.citygame.ui.game.HistoryPhase
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
@@ -59,6 +62,104 @@ class HistoryItemAnimationTest {
     }
     private val city get() = PlayedCity("Рим", LetterRange(2, 3), "Италия")
 
+    private fun history(s: ActivityScenario<GamePrototypeActivity>): HistoryFrame {
+        var result: HistoryFrame? = null
+        s.onActivity { result = it.historyFrame }
+        return requireNotNull(result)
+    }
+    private fun until(s: ActivityScenario<GamePrototypeActivity>, condition: (HistoryFrame) -> Boolean) {
+        repeat(1000) { step(16); if (condition(history(s))) return }
+        fail("History transition did not finish: ${history(s)}")
+    }
+
+    @Test fun scrollThenRevealEveryQueuedMoveWithoutDelayingScoreOrDuplicatingSemantics() = host { s ->
+        s.onActivity { it.snapshot = GameFixtures.state("long-history") }
+        ui.waitForIdle()
+        node("game-history").performScrollToIndex(0)
+        ui.mainClock.autoAdvance = false
+        val first = 42
+        val names = listOf("Рим", "Милан", "Петропавловск-Камчатский")
+        s.onActivity { a -> a.snapshot = a.snapshot.copy(score = 1500,
+            history = a.snapshot.history + PlayedCity(names[0], LetterRange(2, 3), "Италия")) }
+        until(s) { it.phase == HistoryPhase.ScrollToTail }
+        node("move-name-$first").assertDoesNotExist()
+        node("game-score").assertTextEquals("1500")
+        capture("two-phase-scroll").recycle()
+        // Another accepted move arrives while the first is still scrolling.
+        s.onActivity { a -> a.snapshot = a.snapshot.copy(history = a.snapshot.history + PlayedCity(names[1], LetterRange(4, 5), "Италия")) }
+        until(s) { it.phase == HistoryPhase.Reveal }
+        assertEquals(first, history(s).presentedCount)
+        node("move-name-${first + 1}").assertDoesNotExist()
+        step(96)
+        capture("two-phase-reveal-first").recycle()
+        s.onActivity { a -> a.snapshot = a.snapshot.copy(history = a.snapshot.history + PlayedCity(names[2], LetterRange(names[2].length - 1, names[2].length), "Россия")) }
+        for (index in first..first + 2) {
+            until(s) { it.phase == HistoryPhase.Reveal && it.presentedCount == index }
+            step(64) // Enter-transition content is composed on the following frame.
+            node("move-name-$index").assertTextEquals(names[index - first])
+            node("move-name-${index + 1}").assertDoesNotExist()
+            ui.onAllNodesWithText(names[index - first]).assertCountEquals(1)
+            step(160)
+            capture("two-phase-reveal-$index").recycle()
+            until(s) { it.phase == HistoryPhase.Commit && it.presentedCount == index + 1 }
+            capture("two-phase-commit-$index").recycle()
+        }
+        until(s) { it.phase == HistoryPhase.Idle && it.presentedCount == 45 }
+        node("move-name-44").assertIsDisplayed()
+        ui.mainClock.autoAdvance = true
+        node("game-history").performScrollToIndex(0)
+        node("move-name-0").assertIsDisplayed()
+    }
+
+    @Test fun gestureAndRecreationDoNotReplayAnEntryOrLoseQueuedMoves() = host { s ->
+        s.onActivity { it.snapshot = GameFixtures.state("long-history") }
+        ui.waitForIdle()
+        ui.mainClock.autoAdvance = false
+        s.onActivity { it.snapshot = it.snapshot.copy(history = it.snapshot.history + city) }
+        until(s) { it.phase == HistoryPhase.Reveal }
+        s.onActivity { it.snapshot = it.snapshot.copy(history = it.snapshot.history + PlayedCity("Милан", LetterRange(4, 5), "Италия")) }
+        node("game-history").performTouchInput { down(center); moveBy(androidx.compose.ui.geometry.Offset(0f, 100f)) }
+        step(16) // Release before Commit completes; the gesture must still win.
+        node("game-history").performTouchInput { advanceEventTime(200); up() }
+        until(s) { it.phase == HistoryPhase.Idle && it.presentedCount == 44 }
+        node("move-name-43").assertTextEquals("Милан").assertIsDisplayed()
+        ui.mainClock.autoAdvance = true
+        node("game-history").performScrollToIndex(0)
+        s.recreate()
+        node("move-name-0").assertIsDisplayed()
+        // This static Activity reloads its ready fixture on recreation; the
+        // presentation must use that supplied baseline, without replaying it.
+        assertEquals(GameFixtures.state("ready").history.size, history(s).presentedCount)
+        assertEquals(HistoryPhase.Idle, history(s).phase)
+        s.onActivity { it.snapshot = GameFixtures.state("long-history").copy(sessionId = "after-recreate") }
+        ui.waitForIdle()
+        node("game-history").performScrollToIndex(0)
+        ui.mainClock.autoAdvance = false
+        s.onActivity { it.snapshot = it.snapshot.copy(history = it.snapshot.history + city) }
+        until(s) { it.phase == HistoryPhase.ScrollToTail }
+        s.onActivity { it.snapshot = GameFixtures.state("ready").copy(sessionId = "fresh", history = listOf(city)) }
+        step(2000)
+        node("move-name-0").assertTextEquals("Рим").assertIsDisplayed()
+        node("move-name-1").assertDoesNotExist()
+    }
+
+    @Test fun tallEntryKeepsItsBottomAnchoredAcrossCommit() = host { s ->
+        ui.mainClock.autoAdvance = false
+        val title = List(4) { "Петропавловск-Камчатский" }.joinToString(" ")
+        s.onActivity { it.snapshot = it.snapshot.copy(history = it.snapshot.history + PlayedCity(title,
+            LetterRange(title.length - 1, title.length), "Россия")) }
+        until(s) { it.phase == HistoryPhase.Commit }
+        val frame = history(s)
+        assertTrue(frame.items.single { it.index == 2 }.height > frame.viewport)
+        val before = node("move-caption-2").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        capture("two-phase-tall-commit").recycle()
+        until(s) { it.phase == HistoryPhase.Idle }
+        val after = node("move-caption-2").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        assertEquals(before.bottom, after.bottom, 1f)
+        assertEquals(before.left, after.left, 1f)
+        capture("two-phase-tall-idle").recycle()
+    }
+
     @Test fun appendedPairHasAnIntermediateFrameAndSettlesWithoutChangingOtherComponents() = host { s ->
         for (count in listOf(1, 2)) {
             ui.mainClock.autoAdvance = false
@@ -71,7 +172,7 @@ class HistoryItemAnimationTest {
             s.onActivity { it.snapshot = it.snapshot.copy(history = it.snapshot.history + city) }
             // Default springs have no fixed duration: inspect several actual frames
             // rather than assuming an arbitrary timestamp is their midpoint.
-            val samples = (1..12).map { frame ->
+            val samples = (1..kotlin.math.ceil(12 * HistoryItemDurationScale).toInt()).map { frame ->
                 step(16)
                 capture("append-$count-frame-$frame")
             }

@@ -2,29 +2,36 @@ package com.example.citygame.ui.game
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
+import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.abs
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.isActive
 
 internal data class HistoryItemFrame(val index: Int, val offset: Int, val height: Int, val progress: Float) {
     val scale get() = 1f / 1.1f + (1f - 1f / 1.1f) * progress
     val alpha get() = .9f + .1f * progress
 }
-internal data class HistoryFrame(val mainIndex: Int?, val viewport: Int, val items: List<HistoryItemFrame>)
+internal data class HistoryFrame(val mainIndex: Int?, val viewport: Int, val items: List<HistoryItemFrame>,
+    val phase: HistoryPhase = HistoryPhase.Idle, val presentedCount: Int = 0)
 
 internal fun historyFrame(items: List<Triple<Int, Int, Int>>, end: Int, distance: Float): HistoryFrame {
     val main = items.minWithOrNull(compareBy<Triple<Int, Int, Int>> { abs(end - it.second - it.third) }.thenByDescending { it.first })
@@ -38,18 +45,63 @@ internal fun historyFrame(items: List<Triple<Int, Int, Int>>, end: Int, distance
 @Composable
 internal fun PositionedCityHistory(sessionId: String, history: List<PlayedCity>, onFrame: ((HistoryFrame) -> Unit)?) = key(sessionId) {
     val list = rememberLazyListState()
-    var lastSeenCount by rememberSaveable { mutableIntStateOf(0) }
-    LaunchedEffect(history.size) {
-        if (history.size > lastSeenCount) {
-            snapshotFlow { list.layoutInfo }.first { it.totalItemsCount == history.size }
-            // layoutInfo can wake this coroutine from inside measurement. Scroll
-            // on the next frame to avoid a nested forceRemeasure in LazyListState.
+    val presentation = remember { HistoryPresentation(history) }
+    SideEffect { presentation.accept(history) }
+    val generation = presentation.generation
+    var positionedGeneration by rememberSaveable { mutableIntStateOf(-1) }
+    var reveal by remember(generation) { mutableStateOf<HistoryReveal?>(null) }
+    val dragged by list.interactionSource.collectIsDraggedAsState()
+    LaunchedEffect(presentation, generation, list) {
+        suspend fun layout(count: Int) {
+            snapshotFlow { list.layoutInfo }.first { it.totalItemsCount == count }
+            // Avoid re-entering measurement from a layoutInfo notification.
             withFrameNanos { }
-            if (list.canScrollForward) {
-                if (lastSeenCount == 0) list.scrollToItem(history.lastIndex)
-                else list.animateScrollToItem(history.lastIndex)
+        }
+        layout(presentation.presentedCount)
+        if (positionedGeneration != generation) {
+            if (presentation.presentedCount > 0) list.scrollToItem(presentation.presentedCount - 1)
+            positionedGeneration = generation
+        }
+        while (currentCoroutineContext().isActive) {
+            snapshotFlow { presentation.presentedCount < presentation.accepted.size && !dragged && !list.isScrollInProgress }.first { it }
+            val ticket = presentation.begin() ?: continue
+            try {
+                if (presentation.presentedCount > 0 && list.canScrollForward) {
+                    list.animateScrollToItem(presentation.presentedCount - 1)
+                    val info = list.layoutInfo
+                    val tail = info.visibleItemsInfo.lastOrNull()
+                    val offset = ((tail?.size ?: 0) - info.viewportEndOffset).coerceAtLeast(0)
+                    if (offset > 0 && tail?.offset != -offset)
+                        list.animateScrollToItem(presentation.presentedCount - 1, offset)
+                }
+            } catch (cancelled: CancellationException) {
+                if (!currentCoroutineContext().isActive) throw cancelled
+                presentation.finish(ticket) // A gesture won the scroll's mutation mutex.
+                continue
             }
-            lastSeenCount = history.size
+            if (!presentation.isCurrent(ticket)) continue
+            val scene = HistoryReveal(ticket, list.layoutInfo.visibleItemsInfo
+                .filter { it.offset + it.size > 0 && it.offset < list.layoutInfo.viewportEndOffset }.map { it.index })
+            reveal = scene
+            presentation.reveal(ticket)
+            withFrameNanos { }
+            scene.visibility.targetState = true
+            val interruptedByGesture = snapshotFlow {
+                when {
+                    dragged -> true
+                    scene.visibility.isIdle && scene.visibility.currentState -> false
+                    else -> null
+                }
+            }.filterNotNull().first()
+            presentation.commit(ticket)
+            layout(presentation.presentedCount)
+            if (!interruptedByGesture && !dragged) {
+                val offset = ((scene.frames[ticket.index]?.third ?: 0) - list.layoutInfo.viewportEndOffset).coerceAtLeast(0)
+                list.scrollToItem(ticket.index, offset)
+            }
+            withFrameNanos { }
+            reveal = null
+            presentation.finish(ticket)
         }
     }
     val density = LocalDensity.current
@@ -65,32 +117,29 @@ internal fun PositionedCityHistory(sessionId: String, history: List<PlayedCity>,
     val height = pairHeight * 2
     val stride = pairHeight
     val viewportHeight = with(density) { height.toDp() }
-    val color = MaterialTheme.colorScheme.onSurface
-    val highlight = MaterialTheme.colorScheme.error
+    val viewport = remember { arrayOfNulls<LayoutCoordinates>(1) }
     fun frame(): HistoryFrame {
         val info = list.layoutInfo
-        return historyFrame(info.visibleItemsInfo.map { Triple(it.index, it.offset, it.size) }, info.viewportEndOffset, stride.toFloat())
+        val scene = reveal
+        val items = scene?.frames?.values?.takeIf { it.isNotEmpty() }?.toList()
+            ?: info.visibleItemsInfo.map { Triple(it.index, it.offset, it.size) }
+        return historyFrame(items, height, stride.toFloat()).copy(phase = presentation.phase, presentedCount = presentation.presentedCount)
     }
     val observer = rememberUpdatedState(onFrame)
+    val currentFrame = rememberUpdatedState(::frame)
     LaunchedEffect(list, stride, onFrame != null) {
-        if (observer.value != null) snapshotFlow { frame() }.collect { observer.value?.invoke(it) }
+        if (observer.value != null) snapshotFlow { currentFrame.value() }.collect { observer.value?.invoke(it) }
     }
-    LazyColumn(Modifier.fillMaxWidth().height(viewportHeight).testTag("game-history"), state = list,
-        verticalArrangement = Arrangement.Bottom) {
-        itemsIndexed(history, key = { index, _ -> "$sessionId:$index" }) { index, city ->
-            Box(Modifier.animateItem().fillMaxWidth().testTag("move-$index").padding(vertical = 4.dp), contentAlignment = Alignment.Center) {
-                Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}.graphicsLayer {
-                    val item = frame().items.firstOrNull { it.index == index }
-                    val scale = item?.scale ?: (1f / 1.1f)
-                    scaleX = scale; scaleY = scale
-                    alpha = item?.alpha ?: .9f
-                    transformOrigin = TransformOrigin(.5f, 1f)
-                }, horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(playedText(city, highlight), Modifier.fillMaxWidth().testTag("move-name-$index"), style = style, color = color)
-                    Spacer(Modifier.height(4.dp))
-                    CountryCaption(city.countryName, Modifier.testTag("move-caption-$index"))
-                }
+    Box(Modifier.fillMaxWidth().height(viewportHeight).clipToBounds().onGloballyPositioned { viewport[0] = it }) {
+        LazyColumn(Modifier.fillMaxSize().testTag("game-history").graphicsLayer { alpha = if (reveal == null) 1f else 0f }
+            .then(if (reveal != null) Modifier.clearAndSetSemantics {} else Modifier), state = list,
+            verticalArrangement = Arrangement.Bottom) {
+            items(presentation.presentedCount, key = { "$sessionId:$it" }) { index ->
+                HistoryCityPair(index, presentation.accepted[index], style, ::frame, tagged = reveal == null)
             }
+        }
+        reveal?.let { scene ->
+            HistoryRevealLayer(scene, presentation.accepted, style, ::frame, { viewport[0] }, Modifier.align(Alignment.BottomCenter))
         }
     }
 }
