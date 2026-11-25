@@ -77,7 +77,8 @@ class GameInputTest {
             override suspend fun save(playerName: String, score: Long): SaveScoreResult = error("No save")
         }
         var id = 0
-        val coordinator = GameCoordinator(CoroutineScope(test.coroutineContext + parent), settings, scores, factory, worker, { "i-${++id}" }, deliver)
+        val coordinator = GameCoordinator(CoroutineScope(test.coroutineContext + parent), settings, scores, factory, worker, { "i-${++id}" }, deliver,
+            aiReplyDelay = AiReplyDelay {})
         val state get() = coordinator.state.value
         fun tick() = test.testScheduler.runCurrent()
         fun pump() { repeat(100) { tick(); if (worker.queue.isEmpty()) return; worker.next() }; error("Work loop") }

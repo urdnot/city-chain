@@ -3,7 +3,7 @@ package com.example.citygame.session
 import com.example.citygame.domain.model.ChoiceToken
 import com.example.citygame.domain.engine.EngineRejection
 
-enum class GameStep { Idle, Engine, Ranking, AutoConfirm, CancellingChoice }
+enum class GameStep { Idle, Engine, Ranking, AutoConfirm, CancellingChoice, WaitingForAi }
 sealed interface GameMessage {
     data object Praise : GameMessage
     data class Rejected(val reason: EngineRejection) : GameMessage

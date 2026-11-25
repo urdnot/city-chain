@@ -26,6 +26,7 @@ class GameCoordinator(
     private val deliverResult: ((() -> Unit) -> Unit) = { it() },
     private val saveDispatcher: CoroutineDispatcher = Dispatchers.IO,
     availableLanguages: List<GameLanguage> = com.example.citygame.domain.language.GameLanguageProfiles.production.languages,
+    private val aiReplyDelay: AiReplyDelay = RandomAiReplyDelay(),
 ) : AutoCloseable {
     private val lifetime = Any()
     private val closed = AtomicBoolean()
@@ -49,6 +50,7 @@ class GameCoordinator(
     private var scoresJob: Job? = null
     private var active: Work? = null
     private var retry: Work? = null
+    private var aiWait: Job? = null
     private val scheduledAi = mutableSetOf<Pair<Long, Long>>()
     // Accessed only by the FIFO worker, never through engine.snapshot() on Main.
     private var runtime: GameRuntime? = null
@@ -310,6 +312,34 @@ class GameCoordinator(
         }
     }
 
+    private fun scheduleAiReply() {
+        val snapshot = requireNotNull(state.value.session)
+        val header = CommandHeader(newId(), snapshot.sessionId, snapshot.revision)
+        val work = Work(epoch.get(), ++sequence, header, command = EngineCommand.MakeAiMove(header))
+        active = work
+        retry = null
+        publish(state.value.copy(operation = OperationPhase.Executing, operationId = work.attempt,
+            problem = null, game = state.value.game.copy(step = GameStep.WaitingForAi)))
+        aiWait = control.launch {
+            aiReplyDelay.await()
+            // Re-enter the actor: release may already have queued ahead of this callback.
+            post {
+                val current = state.value
+                if (!closed.get() && epoch.get() == work.generation && active === work &&
+                    current.route == SessionRoute.Game && current.session?.sessionId == header.sessionId &&
+                    current.session.revision == header.expectedRevision && current.session.status == GameStatus.AppTurn) {
+                    aiWait = null
+                    launch(work)
+                }
+            }
+        }
+    }
+
+    private fun cancelAiWait() {
+        aiWait?.cancel()
+        aiWait = null
+    }
+
     private fun completed(work: Work, outcome: Outcome) {
         if (work.generation != epoch.get() || active?.attempt != work.attempt) return
         active = null
@@ -376,7 +406,7 @@ class GameCoordinator(
         }
         if ((result is EngineResult.Applied || result is EngineResult.AlreadyApplied) && snapshot?.status == GameStatus.AppTurn &&
             scheduledAi.add(work.generation to snapshot.revision)) {
-            command { EngineCommand.MakeAiMove(it) }
+            scheduleAiReply()
         } else readyExit()
     }
 
@@ -492,6 +522,7 @@ class GameCoordinator(
     }
 
     private fun leaveCompletion(modal: CompletionState) {
+        cancelAiWait()
         active = null; retry = null; scheduledAi.clear()
         val effect = if (modal.target == ExitTarget.CloseApp) newId() else null
         closeDelivery.set(effect)
@@ -529,6 +560,7 @@ class GameCoordinator(
     fun releaseSession() = post {
         if (state.value.operation == OperationPhase.Disposing) return@post
         val generation = epoch.incrementAndGet()
+        cancelAiWait()
         cancellation.getAndSet(null)?.cancel()
         active = null; retry = null; scheduledAi.clear()
         publish(state.value.copy(route = SessionRoute.Menu, menuContext = state.value.menuContext + 1, session = null, draft = "", draftVersion = 0, generation = generation,

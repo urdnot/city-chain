@@ -102,7 +102,8 @@ class GameCoordinatorTest {
         }
     }
     private class Fixture(val test: TestScope, mode: Difficulty = Difficulty.Expert, threshold: Boolean = false,
-        deliver: ((() -> Unit) -> Unit) = { it() }, languages: List<GameLanguage> = listOf(GameLanguage.Russian)) {
+        deliver: ((() -> Unit) -> Unit) = { it() }, languages: List<GameLanguage> = listOf(GameLanguage.Russian),
+        aiDelay: AiReplyDelay = AiReplyDelay {}) {
         val settings = Settings(mode)
         val scores = Scores()
         val worker = ManualWorker()
@@ -110,7 +111,7 @@ class GameCoordinatorTest {
         var id = 0
         val parent = SupervisorJob(test.coroutineContext[Job])
         val coordinator = GameCoordinator(CoroutineScope(test.coroutineContext + parent), settings, scores, factory,
-            worker, { "id-${++id}" }, deliver, StandardTestDispatcher(test.testScheduler), languages)
+            worker, { "id-${++id}" }, deliver, StandardTestDispatcher(test.testScheduler), languages, aiDelay)
         val state get() = coordinator.state.value
         fun control() = test.testScheduler.runCurrent()
         fun pump() {
@@ -124,6 +125,189 @@ class GameCoordinatorTest {
         fun start() { control(); coordinator.start(state.menuContext); pump() }
         fun submit(text: String) { coordinator.changeDraft(text); control(); coordinator.submit(state.inputContext!!); pump() }
         fun close() { coordinator.close(); pump(); parent.cancel() }
+    }
+
+    @Test fun acceptedMovesPublishBeforeOneDelayIncludingAutoConfirmAndFuzzyConfirm() = runTest {
+        for (millis in listOf(1000L, 2000L)) {
+            for (input in listOf("Афины", "Анапа", "Афиныы")) {
+                var waits = 0
+                val deliveries = mutableListOf<() -> Unit>()
+                val f = Fixture(this, deliver = { deliveries.add(it); it() },
+                    aiDelay = AiReplyDelay { waits++; delay(millis) })
+                try {
+                    f.start()
+                    assertEquals(0, waits)
+                    val host = Any()
+                    f.coordinator.startScoreGainHost(host, f.state.session!!.sessionId); f.control()
+                    f.coordinator.changeDraft(input); f.control()
+                    val context = f.state.inputContext!!
+                    f.coordinator.submit(context); f.coordinator.submit(context); f.pump()
+                    if (input == "Афиныы") {
+                        assertEquals(0, waits) // A fuzzy hint alone is not a move.
+                        val choice = f.state.session!!.pendingChoice!!
+                        f.coordinator.confirm(f.state.inputContext!!, choice.token, choice.candidates.first().cityId)
+                        f.pump()
+                    }
+                    assertEquals(1, waits)
+                    assertEquals(GameStep.WaitingForAi, f.state.game.step)
+                    assertEquals(OperationPhase.Executing, f.state.operation)
+                    assertEquals(2, f.state.session!!.history.moves.size)
+                    val score = f.state.session!!.humanScore
+                    assertTrue(score > 0)
+                    assertEquals(score, f.state.scoreGains.single().points)
+                    assertFalse(f.state.canEdit); assertFalse(f.state.canSubmit)
+                    assertTrue(f.worker.tasks.isEmpty())
+                    assertFalse(f.factory.commands.any { it is EngineCommand.MakeAiMove })
+                    // Duplicate the acceptance delivery while a different work is reserved.
+                    deliveries.last().invoke()
+                    f.coordinator.submit(context); f.pump()
+                    assertEquals(1, waits)
+                    testScheduler.advanceTimeBy(millis - 1); f.pump()
+                    assertEquals(GameStep.WaitingForAi, f.state.game.step)
+                    testScheduler.advanceTimeBy(1); f.pump()
+                    assertEquals(1, f.factory.commands.count { it is EngineCommand.MakeAiMove })
+                    assertEquals(score, f.state.session!!.humanScore)
+                    assertEquals(OperationPhase.Idle, f.state.operation)
+                    testScheduler.advanceTimeBy(2000); f.pump()
+                    assertEquals(1, waits)
+                    assertEquals(1, f.factory.commands.count { it is EngineCommand.MakeAiMove })
+                } finally { f.close() }
+            }
+        }
+    }
+
+    @Test fun invalidInputAndUnconfirmedHintDoNotStartTimers() = runTest {
+        var waits = 0
+        val f = Fixture(this, aiDelay = AiReplyDelay { waits++; delay(1000) })
+        try {
+            f.start(); f.submit("Не существует")
+            assertTrue(f.state.problem is SessionProblem.Rejected)
+            f.submit("Афиныы")
+            assertNotNull(f.state.game.hint)
+            testScheduler.advanceTimeBy(3000); f.pump()
+            assertEquals(0, waits)
+            assertEquals(1, f.state.session!!.history.moves.size)
+        } finally { f.close() }
+    }
+
+    @Test fun waitingIsCancelledByReleaseOrOwnerCloseWithoutHoldingWorker() = runTest {
+        for (release in listOf(true, false)) {
+            var cancelled = 0
+            val f = Fixture(this, aiDelay = AiReplyDelay {
+                try { delay(2000) } finally { if (!currentCoroutineContext().isActive) cancelled++ }
+            })
+            try {
+                f.start(); f.submit("Афины")
+                assertEquals(GameStep.WaitingForAi, f.state.game.step)
+                if (release) f.coordinator.releaseSession() else f.parent.cancel()
+                f.pump()
+                assertEquals(1, cancelled)
+                assertEquals(1, f.factory.closes) // Cleanup did not wait for the deadline.
+                if (release) f.start()
+                val fresh = f.state.session
+                testScheduler.advanceTimeBy(3000); f.pump()
+                assertSame(fresh, f.state.session)
+                assertFalse(f.factory.commands.any { it is EngineCommand.MakeAiMove })
+            } finally { f.close() }
+        }
+    }
+
+    @Test fun queuedTimerCallbackCannotLaunchAfterReleaseAndNewSession() = runTest {
+        lateinit var f: Fixture
+        f = Fixture(this, aiDelay = AiReplyDelay {
+            delay(1000)
+            // The actor receives release before the timer's already completed continuation.
+            f.coordinator.releaseSession()
+        })
+        try {
+            f.start(); f.submit("Афины")
+            testScheduler.advanceTimeBy(1000); f.pump()
+            assertEquals(SessionRoute.Menu, f.state.route)
+            assertEquals(1, f.factory.closes)
+            f.start()
+            val fresh = f.state.session
+            testScheduler.advanceTimeBy(3000); f.pump()
+            assertSame(fresh, f.state.session)
+            assertEquals(1, fresh!!.history.moves.size)
+            assertFalse(f.factory.commands.any { it is EngineCommand.MakeAiMove })
+        } finally { f.close() }
+    }
+
+    @Test fun exitDuringWaitStaysResponsiveAndRetryDoesNotWaitAgain() = runTest {
+        for (cancelExit in listOf(false, true)) {
+            var waits = 0
+            val f = Fixture(this, aiDelay = AiReplyDelay { waits++; delay(2000) })
+            try {
+                f.start()
+                f.factory.before = { if (it is EngineCommand.MakeAiMove) throw IOException("AI") }
+                f.submit("Афины")
+                f.coordinator.requestExit(ExitTarget.CloseApp); f.control()
+                assertFalse(f.state.exitRequest!!.ready)
+                assertNull(f.state.completion)
+                if (cancelExit) {
+                    f.coordinator.cancelExit(); f.control()
+                    assertNull(f.state.exitRequest)
+                }
+                testScheduler.advanceTimeBy(1999); f.pump()
+                assertEquals(GameStep.WaitingForAi, f.state.game.step)
+                testScheduler.advanceTimeBy(1); f.pump()
+                assertEquals(OperationPhase.Failed, f.state.operation)
+                val command = f.factory.commands.last()
+                val score = f.state.session!!.humanScore
+                f.factory.before = {}
+                f.coordinator.retryOperation(f.state.operationId!!); f.pump()
+                assertEquals(command, f.factory.commands.last())
+                assertEquals(1, waits)
+                assertEquals(score, f.state.session!!.humanScore)
+                assertEquals(3, f.state.session!!.history.moves.size)
+                if (cancelExit) assertNull(f.state.completion)
+                else {
+                    assertTrue(f.state.exitRequest!!.ready)
+                    assertEquals(ExitTarget.CloseApp, f.state.completion!!.target)
+                }
+            } finally { f.close() }
+        }
+    }
+
+    @Test fun aiSurrenderAndExhaustionWaitButContinueDoesNot() = runTest {
+        for (mode in listOf(Difficulty.Easy, Difficulty.Expert)) {
+            var waits = 0
+            val f = Fixture(this, mode, aiDelay = AiReplyDelay { waits++; delay(1000) })
+            try {
+                f.start()
+                f.submit("Афины"); testScheduler.advanceTimeBy(1000); f.pump()
+                f.submit("Казань")
+                assertEquals(GameStep.WaitingForAi, f.state.game.step)
+                assertNull(f.state.completion)
+                testScheduler.advanceTimeBy(1000); f.pump()
+                assertEquals(2, waits)
+                if (mode == Difficulty.Easy) {
+                    assertEquals(CompletionKind.LevelWin, f.state.completion!!.kind)
+                    f.coordinator.continueGame(f.state.inputContext!!); f.pump()
+                    assertEquals(2, waits)
+                    assertTrue(f.factory.commands.last() is EngineCommand.Continue)
+                }
+                assertEquals(CompletionKind.FullWin, f.state.completion!!.kind)
+            } finally { f.close() }
+        }
+    }
+
+    @Test fun replacingStateSubscriberWithSameOwnerDoesNotRestartWait() = runTest {
+        var waits = 0
+        val f = Fixture(this, aiDelay = AiReplyDelay { waits++; delay(2000) })
+        var subscription: Job? = null
+        try {
+            f.start(); f.submit("Афины")
+            val operationId = f.state.operationId
+            subscription = launch { f.coordinator.state.collect {} }; f.control()
+            testScheduler.advanceTimeBy(1000)
+            subscription.cancel()
+            subscription = launch { f.coordinator.state.collect {} }; f.control()
+            assertEquals(operationId, f.state.operationId)
+            testScheduler.advanceTimeBy(1000); f.pump()
+            assertEquals(1, waits)
+            assertEquals(1, f.factory.commands.count { it is EngineCommand.MakeAiMove })
+        } finally { subscription?.cancel(); f.close() }
     }
 
     @Test fun scoreGainQueueKeepsBurstsClaimsOnceAndDropsHiddenHostAwards() = runTest {

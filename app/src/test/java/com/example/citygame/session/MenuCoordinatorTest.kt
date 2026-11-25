@@ -94,7 +94,7 @@ class MenuCoordinatorTest {
         val owner = SupervisorJob(test.coroutineContext[Job])
         val coordinator = GameCoordinator(CoroutineScope(test.coroutineContext + owner), settings, scores,
             GameRuntimeFactory { selection, _ -> opened.add(selection); throw IOException("Open checkpoint") }, worker,
-            availableLanguages = languages)
+            availableLanguages = languages, aiReplyDelay = AiReplyDelay {})
         val state get() = coordinator.state.value
         fun tick() = test.testScheduler.runCurrent()
         fun close() { coordinator.close(); owner.cancel(); while (worker.queue.isNotEmpty()) worker.queue.removeFirst()() }
