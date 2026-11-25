@@ -18,6 +18,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.abs
+import kotlinx.coroutines.flow.first
 
 internal data class HistoryItemFrame(val index: Int, val offset: Int, val height: Int, val progress: Float) {
     val scale get() = 1f / 1.1f + (1f - 1f / 1.1f) * progress
@@ -39,7 +40,17 @@ internal fun PositionedCityHistory(sessionId: String, history: List<PlayedCity>,
     val list = rememberLazyListState()
     var lastSeenCount by rememberSaveable { mutableIntStateOf(0) }
     LaunchedEffect(history.size) {
-        if (history.size > lastSeenCount) { list.scrollToItem(history.lastIndex); lastSeenCount = history.size }
+        if (history.size > lastSeenCount) {
+            snapshotFlow { list.layoutInfo }.first { it.totalItemsCount == history.size }
+            // layoutInfo can wake this coroutine from inside measurement. Scroll
+            // on the next frame to avoid a nested forceRemeasure in LazyListState.
+            withFrameNanos { }
+            if (list.canScrollForward) {
+                if (lastSeenCount == 0) list.scrollToItem(history.lastIndex)
+                else list.animateScrollToItem(history.lastIndex)
+            }
+            lastSeenCount = history.size
+        }
     }
     val density = LocalDensity.current
     val style = MaterialTheme.typography.headlineSmall.copy(fontSize = 28.8.sp, lineHeight = 36.sp, textAlign = TextAlign.Center)
@@ -67,7 +78,7 @@ internal fun PositionedCityHistory(sessionId: String, history: List<PlayedCity>,
     LazyColumn(Modifier.fillMaxWidth().height(viewportHeight).testTag("game-history"), state = list,
         verticalArrangement = Arrangement.Bottom) {
         itemsIndexed(history, key = { index, _ -> "$sessionId:$index" }) { index, city ->
-            Box(Modifier.fillMaxWidth().testTag("move-$index").padding(vertical = 4.dp), contentAlignment = Alignment.Center) {
+            Box(Modifier.animateItem().fillMaxWidth().testTag("move-$index").padding(vertical = 4.dp), contentAlignment = Alignment.Center) {
                 Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}.graphicsLayer {
                     val item = frame().items.firstOrNull { it.index == index }
                     val scale = item?.scale ?: (1f / 1.1f)
