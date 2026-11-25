@@ -83,6 +83,8 @@ data class AppSessionState(
         (session?.status == GameStatus.HumanTurn || session?.status == GameStatus.AwaitingChoice)
     val canSubmit get() = available && (session?.status == GameStatus.HumanTurn || session?.status == GameStatus.AwaitingChoice)
     val canConfirm get() = available && session?.status == GameStatus.AwaitingChoice
+    val awaitingAiReply get() = session?.status == GameStatus.AppTurn
+    val playerInputLetter get() = if (awaitingAiReply) game.lastPlayerLetter else session?.requiredFirstLetter
     private val decisionAvailable get() = operation == OperationPhase.Idle && exitRequest == null &&
         (completion == null || completion.kind == CompletionKind.LevelWin && completion.canDecide)
     val canContinue get() = decisionAvailable && session?.status == GameStatus.AwaitingFinishOrContinue

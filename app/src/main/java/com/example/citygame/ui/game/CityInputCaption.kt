@@ -9,6 +9,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -24,6 +25,7 @@ internal fun CityInputCaption(
     quotedLetter: String?,
     modifier: Modifier = Modifier,
     onTextLayout: (TextLayoutResult) -> Unit = {},
+    color: Color = MaterialTheme.colorScheme.onSurfaceVariant,
 ) {
     val style = MaterialTheme.typography.labelMedium
     val measurer = rememberTextMeasurer()
@@ -40,7 +42,7 @@ internal fun CityInputCaption(
         Text(display,
             Modifier.background(MaterialTheme.colorScheme.background).padding(horizontal = 4.dp)
                 .clearAndSetSemantics { testTag = "city-input-label" },
-            style = style, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = style, color = color,
             maxLines = 1, softWrap = false, onTextLayout = onTextLayout)
     }
 }

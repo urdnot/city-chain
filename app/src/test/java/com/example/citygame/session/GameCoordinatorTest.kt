@@ -156,6 +156,9 @@ class GameCoordinatorTest {
                     assertTrue(score > 0)
                     assertEquals(score, f.state.scoreGains.single().points)
                     assertFalse(f.state.canEdit); assertFalse(f.state.canSubmit)
+                    assertTrue(f.state.awaitingAiReply)
+                    assertEquals('а', f.state.game.lastPlayerLetter)
+                    assertEquals('а', f.state.playerInputLetter)
                     assertTrue(f.worker.tasks.isEmpty())
                     assertFalse(f.factory.commands.any { it is EngineCommand.MakeAiMove })
                     // Duplicate the acceptance delivery while a different work is reserved.
@@ -168,12 +171,33 @@ class GameCoordinatorTest {
                     assertEquals(1, f.factory.commands.count { it is EngineCommand.MakeAiMove })
                     assertEquals(score, f.state.session!!.humanScore)
                     assertEquals(OperationPhase.Idle, f.state.operation)
+                    assertFalse(f.state.awaitingAiReply)
+                    assertEquals(f.state.session!!.requiredFirstLetter, f.state.playerInputLetter)
                     testScheduler.advanceTimeBy(2000); f.pump()
                     assertEquals(1, waits)
                     assertEquals(1, f.factory.commands.count { it is EngineCommand.MakeAiMove })
                 } finally { f.close() }
             }
         }
+    }
+
+    @Test fun playerLetterStaysFrozenWhileAiCommandExecutes() = runTest {
+        val f = Fixture(this, aiDelay = AiReplyDelay { delay(1000) })
+        try {
+            f.start(); f.submit("Афины")
+            assertEquals('н', f.state.session!!.requiredFirstLetter)
+            assertEquals('а', f.state.playerInputLetter)
+            testScheduler.advanceTimeBy(1000); f.control()
+            assertEquals(1, f.worker.tasks.size)
+            assertTrue(f.state.awaitingAiReply)
+            assertEquals('а', f.state.playerInputLetter)
+            f.coordinator.changeDraft("Новый"); f.coordinator.submit(f.state.inputContext!!); f.control()
+            assertEquals("", f.state.draft)
+            f.pump()
+            assertTrue(f.state.canEdit)
+            assertEquals('к', f.state.playerInputLetter)
+            assertEquals(1, f.factory.commands.count { it is EngineCommand.MakeAiMove })
+        } finally { f.close() }
     }
 
     @Test fun invalidInputAndUnconfirmedHintDoNotStartTimers() = runTest {
@@ -204,6 +228,7 @@ class GameCoordinatorTest {
                 assertEquals(1, cancelled)
                 assertEquals(1, f.factory.closes) // Cleanup did not wait for the deadline.
                 if (release) f.start()
+                if (release) assertNull(f.state.game.lastPlayerLetter)
                 val fresh = f.state.session
                 testScheduler.advanceTimeBy(3000); f.pump()
                 assertSame(fresh, f.state.session)
@@ -252,6 +277,8 @@ class GameCoordinatorTest {
                 assertEquals(GameStep.WaitingForAi, f.state.game.step)
                 testScheduler.advanceTimeBy(1); f.pump()
                 assertEquals(OperationPhase.Failed, f.state.operation)
+                assertTrue(f.state.awaitingAiReply)
+                assertEquals('а', f.state.playerInputLetter)
                 val command = f.factory.commands.last()
                 val score = f.state.session!!.humanScore
                 f.factory.before = {}
@@ -304,6 +331,7 @@ class GameCoordinatorTest {
             subscription.cancel()
             subscription = launch { f.coordinator.state.collect {} }; f.control()
             assertEquals(operationId, f.state.operationId)
+            assertEquals('а', f.state.playerInputLetter)
             testScheduler.advanceTimeBy(1000); f.pump()
             assertEquals(1, waits)
             assertEquals(1, f.factory.commands.count { it is EngineCommand.MakeAiMove })

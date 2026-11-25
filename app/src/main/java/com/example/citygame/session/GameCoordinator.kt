@@ -385,6 +385,7 @@ class GameCoordinator(
             draft = if (acceptedHuman) "" else state.value.draft,
             draftVersion = state.value.draftVersion + if (acceptedHuman) 1 else 0,
             game = state.value.game.copy(step = GameStep.Idle, hint = null,
+                lastPlayerLetter = if (acceptedHuman) previous?.requiredFirstLetter else state.value.game.lastPlayerLetter,
                 message = if (result is EngineResult.Rejected) GameMessage.Rejected(result.reason)
                     else if (acceptedHuman) GameMessage.Praise else state.value.game.message)))
         if (work.finishing) {

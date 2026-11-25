@@ -1,0 +1,107 @@
+package com.example.citygame.design
+
+import android.content.Intent
+import android.graphics.Bitmap
+import android.os.ParcelFileDescriptor
+import androidx.activity.compose.setContent
+import androidx.compose.runtime.*
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.test.core.app.ActivityScenario
+import androidx.test.platform.app.InstrumentationRegistry
+import com.example.citygame.R
+import com.example.citygame.data.settings.AppThemeMode
+import com.example.citygame.domain.model.GameLanguage
+import com.example.citygame.ui.game.*
+import com.example.citygame.ui.localization.*
+import com.example.citygame.ui.theme.LocalAppTheme
+import org.junit.Assert.*
+import org.junit.Rule
+import org.junit.Test
+import java.io.File
+
+class AiReplyInputTest {
+    @get:Rule val ui = createEmptyComposeRule()
+    private val ins get() = InstrumentationRegistry.getInstrumentation()
+    private fun node(tag: String) = ui.onNodeWithTag(tag, true)
+    private fun shell(command: String) = ParcelFileDescriptor.AutoCloseInputStream(
+        ins.uiAutomation.executeShellCommand(command)).bufferedReader().use { it.readText().trim() }
+
+    @Test fun waitingKeepsLetterFocusKeyboardAndGeometryAcrossLanguagesAndThemes() {
+        val oldSetting = shell("settings get secure show_ime_with_hard_keyboard")
+        try {
+            shell("settings put secure show_ime_with_hard_keyboard 1")
+            ActivityScenario.launch<GamePrototypeActivity>(Intent(ins.targetContext, GamePrototypeActivity::class.java)).use { scenario ->
+                var state by mutableStateOf(GameContentState("ai-input", emptyList(), 100, draft = "Test", requiredLetter = "a"))
+                var language by mutableStateOf(GameLanguage.Russian)
+                var theme by mutableStateOf(AppThemeMode.Light)
+                var submissions = 0
+                scenario.onActivity { activity -> activity.setContent {
+                    CompositionLocalProvider(LocalGameLanguage provides language,
+                        LocalGamePresentation provides GamePresentationProfiles.production.require(language),
+                        LocalAppTheme provides theme) {
+                        GameContent(state, { state = state.copy(draft = it) }, { submissions++ }, {}, {}, {}, {})
+                    }
+                } }
+                fun imeVisible(): Boolean {
+                    var visible = false
+                    scenario.onActivity { visible = ViewCompat.getRootWindowInsets(it.window.decorView)
+                        ?.isVisible(WindowInsetsCompat.Type.ime()) == true }
+                    return visible
+                }
+                for (lang in listOf(GameLanguage.Russian, GameLanguage.Ukrainian, GameLanguage.English)) {
+                    for (mode in AppThemeMode.entries) {
+                        val previousLetter = if (lang == GameLanguage.English) "a" else "а"
+                        val nextLetter = if (lang == GameLanguage.English) "k" else "к"
+                        ui.runOnIdle {
+                            language = lang; theme = mode
+                            state = state.copy(draft = "Test", requiredLetter = previousLetter,
+                                canEdit = true, canSubmit = true, awaitingAiReply = false)
+                        }
+                        node("city-input").performClick()
+                        ui.waitUntil(5000) { imeVisible() }
+                        // Let IME layout settle before comparing the field's bounds.
+                        android.os.SystemClock.sleep(500)
+                        ui.waitForIdle()
+                        val bounds = node("city-input").fetchSemanticsNode().boundsInRoot
+                        ui.runOnIdle { state = state.copy(canEdit = false, canSubmit = false, awaitingAiReply = true) }
+                        ui.waitForIdle()
+                        android.os.SystemClock.sleep(600)
+                        node("city-input").assertIsFocused()
+                        assertTrue("IME must stay open for $lang/$mode", imeVisible())
+                        assertEquals(bounds, node("city-input").fetchSemanticsNode().boundsInRoot)
+                        val strings = GameStrings(ins.targetContext, lang)
+                        node("city-input").assertContentDescriptionEquals(strings.text(R.string.city_on_letter, previousLetter))
+                        node("city-input").assert(SemanticsMatcher.expectValue(
+                            androidx.compose.ui.semantics.SemanticsProperties.StateDescription,
+                            strings.text(R.string.editing_city_unavailable)))
+                        // Exercise the actual Android input connection, not a semantics callback.
+                        shell("input text blocked")
+                        node("city-input").assertTextContains("Test")
+                        ui.onNodeWithContentDescription(strings.text(R.string.clear_city)).assertIsNotEnabled()
+                        node("city-submit").assertIsNotEnabled()
+                        assertEquals(0, submissions)
+                        if (lang == GameLanguage.Russian && mode == AppThemeMode.Light) {
+                            val dir = File(ins.targetContext.getExternalFilesDir(null), "ai-reply-input").apply { mkdirs() }
+                            ins.uiAutomation.takeScreenshot().let { bitmap ->
+                                File(dir, "waiting.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+                                bitmap.recycle()
+                            }
+                        }
+                        ui.runOnIdle { state = state.copy(requiredLetter = nextLetter, canEdit = true, canSubmit = true, awaitingAiReply = false) }
+                        node("city-input").assertIsFocused()
+                        ui.waitUntil(5000) { imeVisible() }
+                        node("city-input").assertContentDescriptionEquals(strings.text(R.string.city_on_letter, nextLetter))
+                        node("city-input").performTextReplacement("Next")
+                        ui.runOnIdle { assertEquals("Next", state.draft) }
+                    }
+                }
+            }
+        } finally {
+            shell(if (oldSetting == "null") "settings delete secure show_ime_with_hard_keyboard"
+                else "settings put secure show_ime_with_hard_keyboard $oldSetting")
+        }
+    }
+}

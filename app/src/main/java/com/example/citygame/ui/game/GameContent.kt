@@ -64,6 +64,7 @@ internal data class GameContentState(
     val showRetry: Boolean = false,
     val statusMessage: String = "",
     val cursorRequest: DraftCursorRequest? = null,
+    val awaitingAiReply: Boolean = false,
 )
 
 internal fun playedText(city: PlayedCity, highlight: Color) = AnnotatedString.Builder(city.playedName).apply {
@@ -116,6 +117,9 @@ internal fun GameContent(
         val scoreStyle = scoreTextStyle(MaterialTheme.typography.headlineSmall)
         val inputLabel = state.requiredLetter?.let { strings.text(R.string.city_on_letter, it) } ?: strings.text(R.string.city_name)
         val quotedLetter = state.requiredLetter?.let { strings.text(R.string.city_caption_letter, it) }
+        val inputColor = MaterialTheme.colorScheme.onSurface.copy(alpha = if (state.awaitingAiReply) .38f else 1f)
+        val outlineColor = if (state.awaitingAiReply) inputColor else MaterialTheme.colorScheme.outline
+        val captionColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = if (state.awaitingAiReply) .38f else 1f)
         val inputLabelStyle = MaterialTheme.typography.labelMedium
         val labelMeasurer = rememberTextMeasurer()
         val labelHeight = remember(inputLabel, inputLabelStyle, density) {
@@ -174,7 +178,7 @@ internal fun GameContent(
                         }
                         Row(Modifier.fillMaxWidth().testTag("game-input-row"), horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalAlignment = Alignment.Top) {
-                          CityKeyboardPolicy(true, onEditorInfo) {
+                          CityKeyboardPolicy(true, onEditorInfo, canEdit = state.canEdit) {
                             Box(Modifier.weight(1f)) {
                               OutlinedTextField(fieldValue, { value -> if (state.canEdit) {
                                   editor = value
@@ -194,10 +198,13 @@ internal fun GameContent(
                                 keyboardActions = KeyboardActions(onDone = { submit() }),
                                 trailingIcon = { if (state.draft.isNotEmpty()) IconButton(onClick = { if (state.canEdit) { retainFocus(); onDraft("") } }, enabled = state.canEdit,
                                     modifier = Modifier.size(48.dp).semantics { contentDescription = strings.text(R.string.clear_city) }) { Text("×", style = MaterialTheme.typography.headlineSmall) } },
-                                colors = OutlinedTextFieldDefaults.colors(unfocusedBorderColor = MaterialTheme.colorScheme.outline))
+                                colors = OutlinedTextFieldDefaults.colors(
+                                    focusedTextColor = inputColor, unfocusedTextColor = inputColor,
+                                    focusedBorderColor = if (state.awaitingAiReply) outlineColor else MaterialTheme.colorScheme.primary,
+                                    unfocusedBorderColor = outlineColor))
                               // A fixed caption masks only its section of the outline. It never
-                              // changes position/colour with focus, text or IME; the editor owns its accessible name.
-                              CityInputCaption(inputLabel, quotedLetter, Modifier.align(Alignment.TopStart))
+                              // changes position with focus, text or IME; the editor owns its accessible name.
+                              CityInputCaption(inputLabel, quotedLetter, Modifier.align(Alignment.TopStart), color = captionColor)
                             }
                           }
                           Box(Modifier.padding(top = labelHalfHeight)) {
