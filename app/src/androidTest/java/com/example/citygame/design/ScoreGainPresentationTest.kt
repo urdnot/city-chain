@@ -61,7 +61,7 @@ class ScoreGainPresentationTest {
               val density = LocalDensity.current
               val fontScale = InstrumentationRegistry.getArguments().getString("scoreGainFontScale")?.toFloatOrNull() ?: 1f
               CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale)) {
-                CityGameTheme(mode.value, { mode.value = mode.value.opposite() }) {
+                CityGameTheme(mode.value, { mode.value = mode.value.next() }) {
                     GameContent(GameFixtures.state("ready").copy(score = displayedScore.longValue), {}, {}, {}, {}, {}, {}, imeOverride = false,
                         scoreGains = events, onScoreGainFinished = { event -> events.removeAll { it.id == event.id } },
                         onScorePopupFrame = { frame -> frames[frame.id] = frame })

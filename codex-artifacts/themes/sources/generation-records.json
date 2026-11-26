@@ -1,0 +1,98 @@
+[
+  {
+    "slug": "01-warm",
+    "screen": "main-menu",
+    "source": "C:\\Users\\urdno\\.codex\\generated_images\\01a1a71d-80e5-72a3-899d-9d180903d6c0\\exec-b0004417-3b55-46a9-89e0-c8491f3ff76c.png",
+    "prompt": null
+  },
+  {
+    "slug": "01-warm",
+    "screen": "game-ime",
+    "source": "C:\\Users\\urdno\\.codex\\generated_images\\01a1a71d-80e5-72a3-899d-9d180903d6c0\\exec-5e437887-ff84-4d0a-9480-3b30cfb85895.png",
+    "prompt": null
+  },
+  {
+    "slug": "02-blue",
+    "screen": "main-menu",
+    "source": "C:\\Users\\urdno\\.codex\\generated_images\\01a1a71d-80e5-72a3-899d-9d180903d6c0\\exec-8c07e521-acd8-4f3c-b6e8-7c2a477dc445.png",
+    "prompt": null
+  },
+  {
+    "slug": "02-blue",
+    "screen": "game-ime",
+    "source": "C:\\Users\\urdno\\.codex\\generated_images\\01a1a71d-80e5-72a3-899d-9d180903d6c0\\exec-7d96c63a-3036-42e3-b591-0f73e4a93940.png",
+    "prompt": null
+  },
+  {
+    "slug": "03-sage",
+    "screen": "main-menu",
+    "source": "C:\\Users\\urdno\\.codex\\generated_images\\01a1a71d-80e5-72a3-899d-9d180903d6c0\\exec-d76fa222-3909-4a25-a187-40b554d64dae.png",
+    "prompt": "Precisely edit the provided app screenshot, NOT a new layout. Source canvas786x1704; use same resolution. Preserve all component positions, sizes, paddings, spacing, Russo One font and exact original Cyrillic text. Each pixel geometry must remain; change only color/rounding/background. No new UI, no extra words, no phoneframe, no collage. Keep status top48px and navigation bottom96px identical. For game preserve original Russian IME y1040..1608 exactly and original source text/history/score/hint/draft. Red last-letter highlights #B3261E unchanged. Flat clean UI, no bevels/glow/shadows. Sage theme: app background #F0F4EC, primary text/outline/filledbutton #22392B, muted #5F7263, text on filledbutton #F0F4EC, divider #D0DACB. Radius24px inside existing rectangles. Extremely faint topographic contours ONLY empty outer margins, never behind text."
+  },
+  {
+    "slug": "03-sage",
+    "screen": "game-ime",
+    "source": "C:\\Users\\urdno\\.codex\\generated_images\\01a1a71d-80e5-72a3-899d-9d180903d6c0\\exec-1b981c65-235c-48fb-978c-b7e73fa9236c.png",
+    "prompt": "Precisely edit the provided app screenshot, NOT a new layout. Source canvas786x1704; use same resolution. Preserve all component positions, sizes, paddings, spacing, Russo One font and exact original Cyrillic text. Each pixel geometry must remain; change only color/rounding/background. No new UI, no extra words, no phoneframe, no collage. Keep status top48px and navigation bottom96px identical. For game preserve original Russian IME y1040..1608 exactly and original source text/history/score/hint/draft. Red last-letter highlights #B3261E unchanged. Flat clean UI, no bevels/glow/shadows. Sage theme: app background #F0F4EC, primary text/outline/filledbutton #22392B, muted #5F7263, text on filledbutton #F0F4EC, divider #D0DACB. Radius24px inside existing rectangles. Extremely faint topographic contours ONLY empty outer margins, never behind text."
+  },
+  {
+    "slug": "04-indigo",
+    "screen": "main-menu",
+    "source": "C:\\Users\\urdno\\.codex\\generated_images\\01a1a71d-80e5-72a3-899d-9d180903d6c0\\exec-23bf7f17-4b51-4f30-8b14-0a72705d5515.png",
+    "prompt": "Precisely edit the provided app screenshot, NOT a new layout. Source canvas786x1704; use same resolution. Preserve all component positions, sizes, paddings, spacing, Russo One font and exact original Cyrillic text. Each pixel geometry must remain; change only color/rounding/background. No new UI, no extra words, no phoneframe, no collage. Keep status top48px and navigation bottom96px identical. For game preserve original Russian IME y1040..1608 exactly and original source text/history/score/hint/draft. Red last-letter highlights #B3261E unchanged. Flat clean UI, no bevels/glow/shadows. Dark Indigo theme: app surface #111827, primary text/outline/filledbutton #E5EAF2, muted #9AA8BE, filledbutton text #111827, divider #334155. Radius16px inside existing rectangles. No illustrations. Do NOT make status/navigation/keyboard dark: retain those original system pixels."
+  },
+  {
+    "slug": "04-indigo",
+    "screen": "game-ime",
+    "source": "C:\\Users\\urdno\\.codex\\generated_images\\01a1a71d-80e5-72a3-899d-9d180903d6c0\\exec-3d5842de-92de-405c-8b9d-fd044452cf30.png",
+    "prompt": "Precisely edit the provided app screenshot, NOT a new layout. Source canvas786x1704; use same resolution. Preserve all component positions, sizes, paddings, spacing, Russo One font and exact original Cyrillic text. Each pixel geometry must remain; change only color/rounding/background. No new UI, no extra words, no phoneframe, no collage. Keep status top48px and navigation bottom96px identical. For game preserve original Russian IME y1040..1608 exactly and original source text/history/score/hint/draft. Red last-letter highlights #B3261E unchanged. Flat clean UI, no bevels/glow/shadows. Dark Indigo theme: app surface #111827, primary text/outline/filledbutton #E5EAF2, muted #9AA8BE, filledbutton text #111827, divider #334155. Radius16px inside existing rectangles. No illustrations. Do NOT make status/navigation/keyboard dark: retain those original system pixels."
+  },
+  {
+    "slug": "05-kids-explorer",
+    "screen": "main-menu",
+    "source": "C:\\Users\\urdno\\.codex\\generated_images\\01a1a71d-80e5-72a3-899d-9d180903d6c0\\exec-28087be8-5d5b-4998-af15-3fbc6606fe82.png",
+    "prompt": "Use original screenshot as locked template. Edit ONLY app colors, rectangular corner radii, subtle background. All bounding boxes, pixel positions, padding, font Russo One/size, Cyrillic words and icons must remain EXACT. Single portrait screen786x1704, no collage/deviceframe. Keep top status strip48px, bottom nav96px and game's complete Russian keyboard y1040..1608 EXACT original. Red final letters stay #B3261E. No extra text or extra UI. Kids Explorer theme, joyful tasteful children's travel atlas: warm vanilla app background #FFF8E7, deep teal text/outlines/primaryfill #174A65, muted #526773, buttontext vanilla. Radius36px inside original rectangles. In empty outer margins ONLY, very faint little map trails and tiny abstract mountain outlines in pale aqua and sunny ochre; no characters, no icons on controls, no changes to letters. Premium playful but uncluttered, flat UI. Exact original text and coordinates mandatory."
+  },
+  {
+    "slug": "05-kids-explorer",
+    "screen": "game-ime",
+    "source": "C:\\Users\\urdno\\.codex\\generated_images\\01a1a71d-80e5-72a3-899d-9d180903d6c0\\exec-de0c9e2d-33fa-4594-ac28-60a98a7b5deb.png",
+    "prompt": "Use original screenshot as locked template. Edit ONLY app colors, rectangular corner radii, subtle background. All bounding boxes, pixel positions, padding, font Russo One/size, Cyrillic words and icons must remain EXACT. Single portrait screen786x1704, no collage/deviceframe. Keep top status strip48px, bottom nav96px and game's complete Russian keyboard y1040..1608 EXACT original. Red final letters stay #B3261E. No extra text or extra UI. Kids Explorer theme, joyful tasteful children's travel atlas: warm vanilla app background #FFF8E7, deep teal text/outlines/primaryfill #174A65, muted #526773, buttontext vanilla. Radius36px inside original rectangles. In empty outer margins ONLY, very faint little map trails and tiny abstract mountain outlines in pale aqua and sunny ochre; no characters, no icons on controls, no changes to letters. Premium playful but uncluttered, flat UI. Exact original text and coordinates mandatory."
+  },
+  {
+    "slug": "06-kids-space",
+    "screen": "main-menu",
+    "source": "C:\\Users\\urdno\\.codex\\generated_images\\01a1a71d-80e5-72a3-899d-9d180903d6c0\\exec-45a1e692-0a83-4e9e-82b5-e02f17d12cdb.png",
+    "prompt": "Precisely edit only app theme of source screenshot. Keep original786x1704 portrait canvas. Children's SPACE theme: navy #141C3A background, pale #EDF2FF text/outline/filledbutton, muted #ADBCE0, navy text on filledbutton. Radius36px INSIDE existing rectangles. Sparse tiny stars and extremely faint orbital curves in EMPTY margins, never behind text. No characters, planets in controls or extra UI. Lock all source component positions, sizes, spacing, Russo One typography, every Cyrillic word and glyph verbatim, arrows and palette/close icons. No relabeling or extra words. Keep red final city letters #B3261E. Status top48px/navigationbottom96px and game's full Russian keyboard y1040..1608 must stay IDENTICAL TO SOURCE, light keyboard. No shadows/bevels, no deviceframe or collage. Game original exact history, score1000, hint and draft."
+  },
+  {
+    "slug": "06-kids-space",
+    "screen": "game-ime",
+    "source": "C:\\Users\\urdno\\.codex\\generated_images\\01a1a71d-80e5-72a3-899d-9d180903d6c0\\exec-1093862a-19a8-44b5-b63f-06dd3c1233e5.png",
+    "prompt": "Precisely edit only app theme of source screenshot. Keep original786x1704 portrait canvas. Children's SPACE theme: navy #141C3A background, pale #EDF2FF text/outline/filledbutton, muted #ADBCE0, navy text on filledbutton. Radius36px INSIDE existing rectangles. Sparse tiny stars and extremely faint orbital curves in EMPTY margins, never behind text. No characters, planets in controls or extra UI. Lock all source component positions, sizes, spacing, Russo One typography, every Cyrillic word and glyph verbatim, arrows and palette/close icons. No relabeling or extra words. Keep red final city letters #B3261E. Status top48px/navigationbottom96px and game's full Russian keyboard y1040..1608 must stay IDENTICAL TO SOURCE, light keyboard. No shadows/bevels, no deviceframe or collage. Game original exact history, score1000, hint and draft."
+  },
+  {
+    "slug": "07-lavender",
+    "screen": "main-menu",
+    "source": "C:\\Users\\urdno\\.codex\\generated_images\\01a1a71d-80e5-72a3-899d-9d180903d6c0\\exec-2804d28f-6f8d-4b8b-89bc-838d45f45ec4.png",
+    "prompt": "Edit this exact screenshot with a refined LAVENDER theme for a feminine audience. Source image is a locked UI template, not a loose reference. Canvas786x1704 portrait, same absolute geometry. App background#F5F0FA; text/outlines/filledbuttons#443453; muted#71617E; onfilled text#F5F0FA; divider#D9CCE4. Radius32px inside existing rectangular bounds. Very delicate lavender watercolor wash confined to empty outer margins, almost imperceptible; uncluttered graceful premium feel. Keep original Russo One font/size, every component position/size/spacing, ALL Cyrillic text VERBATIM, arrows, icons, score1000/history/hint/draft unchanged. No extra UI/text, no collage/frame. Preserve native status top48px, bottom navigation96px and entire original Russian keyboard (game y1040..1608), do not recolor/redraw them. Red game letters#B3261E stay red. No shadows/bevels, no content moves."
+  },
+  {
+    "slug": "07-lavender",
+    "screen": "game-ime",
+    "source": "C:\\Users\\urdno\\.codex\\generated_images\\01a1a71d-80e5-72a3-899d-9d180903d6c0\\exec-62436735-2e9d-40c8-856e-3859b9f6242c.png",
+    "prompt": "Edit this exact screenshot with a refined LAVENDER theme for a feminine audience. Source image is a locked UI template, not a loose reference. Canvas786x1704 portrait, same absolute geometry. App background#F5F0FA; text/outlines/filledbuttons#443453; muted#71617E; onfilled text#F5F0FA; divider#D9CCE4. Radius32px inside existing rectangular bounds. Very delicate lavender watercolor wash confined to empty outer margins, almost imperceptible; uncluttered graceful premium feel. Keep original Russo One font/size, every component position/size/spacing, ALL Cyrillic text VERBATIM, arrows, icons, score1000/history/hint/draft unchanged. No extra UI/text, no collage/frame. Preserve native status top48px, bottom navigation96px and entire original Russian keyboard (game y1040..1608), do not recolor/redraw them. Red game letters#B3261E stay red. No shadows/bevels, no content moves."
+  },
+  {
+    "slug": "08-botanical",
+    "screen": "main-menu",
+    "source": "C:\\Users\\urdno\\.codex\\generated_images\\01a1a71d-80e5-72a3-899d-9d180903d6c0\\exec-9cf65c46-9b0c-45cd-b151-708436a42521.png",
+    "prompt": "Edit this exact app screenshot into Botanical Atlas theme for feminine audience. LOCKED layout, original786x1704 canvas: preserve original component boundingboxes, sizes, positions, whitespace, all text verbatim, Russo One font and sizes, title/icons/arrows. Only design token changes: cream background#FAF5EC; forest-grey text/outlines/filledbuttons#354A3F; muted#67766A; onfilled text#FAF5EC; divider#D8DDCE; radius20px inside existing rectangles. Delicate very low contrast botanical leaf silhouettes ONLY far outer corners/empty margins behind UI, not over text. Refined modern botanical stationery, no flowers over controls, no new content or icons. Preserve red game-letter#B3261E. ALL original system status(top48px), navigation(bottom96px), entire real Russian IME(game y1040..1608) must remain pixel-identical and unthemed. No deviceframe, no collage, no extra words, no shadows."
+  },
+  {
+    "slug": "08-botanical",
+    "screen": "game-ime",
+    "source": "C:\\Users\\urdno\\.codex\\generated_images\\01a1a71d-80e5-72a3-899d-9d180903d6c0\\exec-9d9fe9da-7132-4b91-b0b5-11fd14baef6f.png",
+    "prompt": "Edit this exact app screenshot into Botanical Atlas theme for feminine audience. LOCKED layout, original786x1704 canvas: preserve original component boundingboxes, sizes, positions, whitespace, all text verbatim, Russo One font and sizes, title/icons/arrows. Only design token changes: cream background#FAF5EC; forest-grey text/outlines/filledbuttons#354A3F; muted#67766A; onfilled text#FAF5EC; divider#D8DDCE; radius20px inside existing rectangles. Delicate very low contrast botanical leaf silhouettes ONLY far outer corners/empty margins behind UI, not over text. Refined modern botanical stationery, no flowers over controls, no new content or icons. Preserve red game-letter#B3261E. ALL original system status(top48px), navigation(bottom96px), entire real Russian IME(game y1040..1608) must remain pixel-identical and unthemed. No deviceframe, no collage, no extra words, no shadows."
+  }
+]

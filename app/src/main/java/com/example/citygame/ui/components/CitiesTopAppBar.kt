@@ -49,7 +49,7 @@ internal fun CitiesTopAppBar(
         CenterAlignedTopAppBar(
             // Material animates containerColor changes. Paint the theme background directly
             // and keep both internal targets transparent to switch with the rest of the screen.
-            modifier = Modifier.background(MaterialTheme.colorScheme.surface),
+            modifier = Modifier.background(if (mode == AppThemeMode.Notebook) Color.Transparent else MaterialTheme.colorScheme.surface),
             title = { Text(title, style = MaterialTheme.typography.titleLarge,
                 maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.widthIn(max = titleWidth).testTag("app-bar-title").semantics { heading() }) },
@@ -74,8 +74,8 @@ internal fun CitiesTopAppBar(
             actions = {
                 IconButton(onClick = onToggleTheme, modifier = Modifier.size(48.dp).testTag("theme-toggle")
                     .semantics {
-                        contentDescription = strings.text(if (mode == AppThemeMode.Light) R.string.enable_dark_theme else R.string.enable_light_theme)
-                        stateDescription = strings.text(if (mode == AppThemeMode.Light) R.string.light_theme else R.string.dark_theme)
+                        contentDescription = strings.text(when (mode.next()) { AppThemeMode.Light -> R.string.enable_light_theme; AppThemeMode.Dark -> R.string.enable_dark_theme; AppThemeMode.Notebook -> R.string.enable_notebook_theme })
+                        stateDescription = strings.text(when (mode) { AppThemeMode.Light -> R.string.light_theme; AppThemeMode.Dark -> R.string.dark_theme; AppThemeMode.Notebook -> R.string.notebook_theme })
                     }) {
                     Icon(painterResource(R.drawable.ic_palette), contentDescription = null,
                         modifier = Modifier.size(24.dp).testTag("theme-palette-icon"),

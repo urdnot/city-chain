@@ -24,7 +24,7 @@ internal fun ThemeSystemBars(mode: AppThemeMode) {
     if (view.isInEditMode) return
     val window = (view.parent as? DialogWindowProvider)?.window ?: view.context.activity()?.window ?: return
     SideEffect {
-        val light = mode == AppThemeMode.Light
+        val light = mode != AppThemeMode.Dark
         WindowCompat.getInsetsController(window, view).apply {
             isAppearanceLightStatusBars = light
             isAppearanceLightNavigationBars = light

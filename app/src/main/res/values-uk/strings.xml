@@ -82,4 +82,6 @@
     <string name="light_theme">Світла тема</string>
     <string name="dark_theme">Темна тема</string>
     <string name="about">Про гру</string>
+    <string name="notebook_theme">Зошит у клітинку</string>
+    <string name="enable_notebook_theme">Увімкнути тему «Зошит у клітинку»</string>
 </resources>

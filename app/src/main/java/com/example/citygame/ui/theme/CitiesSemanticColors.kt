@@ -9,7 +9,7 @@ import com.example.citygame.data.settings.AppThemeMode
 internal data class CitiesSemanticColors(val scoreGain: Color)
 
 internal fun citiesSemanticColors(mode: AppThemeMode) = when (mode) {
-    AppThemeMode.Light, AppThemeMode.Dark -> CitiesSemanticColors(scoreGain = Color(0xFFFFD54F))
+    AppThemeMode.Light, AppThemeMode.Dark, AppThemeMode.Notebook -> CitiesSemanticColors(scoreGain = Color(0xFFFFD54F))
 }
 
 internal val LocalCitiesSemanticColors = staticCompositionLocalOf { citiesSemanticColors(AppThemeMode.Light) }

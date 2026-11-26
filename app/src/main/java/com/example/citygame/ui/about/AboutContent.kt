@@ -1,5 +1,8 @@
 package com.example.citygame.ui.about
 
+import com.example.citygame.ui.theme.citiesScreenBackground
+import com.example.citygame.ui.theme.LocalCitiesAppearance
+
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -38,8 +41,8 @@ internal fun AboutParagraph.annotated(linkColor: Color, onOpenLink: (String) -> 
 internal fun AboutContent(onBack: () -> Unit, onClose: () -> Unit, modifier: Modifier = Modifier,
     state: AboutUiState = AboutUiState.Loading, onRetry: () -> Unit = {}, onOpenLink: (String) -> Unit = {}) {
     val strings = gameStrings()
-    Scaffold(modifier.fillMaxSize().safeDrawingPadding(),
-        containerColor = MaterialTheme.colorScheme.background,
+    Scaffold(modifier.fillMaxSize().citiesScreenBackground().safeDrawingPadding(),
+        containerColor = androidx.compose.ui.graphics.Color.Transparent,
         topBar = { CitiesTopAppBar(gameStrings().text(R.string.about), onClose, onBack = onBack) },
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).testTag("about-body")) {

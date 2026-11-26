@@ -26,6 +26,15 @@ class AppearanceSettingsTest {
             assertEquals(AppThemeMode.Light, SettingsPreferences.decodeTheme(prefs))
         }
         assertEquals(AppThemeMode.Dark, SettingsPreferences.decodeTheme(preferencesOf(SettingsPreferences.themeMode to "dark")))
+        assertEquals(AppThemeMode.Light, SettingsPreferences.decodeTheme(preferencesOf(SettingsPreferences.themeMode to "light")))
+        assertEquals(AppThemeMode.Notebook, SettingsPreferences.decodeTheme(preferencesOf(SettingsPreferences.themeMode to "notebook")))
+    }
+
+    @Test fun memoryCyclesThroughAllThreeThemes() {
+        val port = MemoryAppearanceSettings()
+        for (expected in listOf(AppThemeMode.Dark, AppThemeMode.Notebook, AppThemeMode.Light)) {
+            port.toggleTheme(); assertEquals(expected, port.theme.value)
+        }
     }
 
     @Test fun realStoreReopensThemeWithoutLosingGameOrHeightKeys() = runTest {
@@ -34,13 +43,13 @@ class AppearanceSettingsTest {
         val owner = SettingsStorage.create(file, CoroutineScope(firstJob + StandardTestDispatcher(testScheduler)))
         owner.read()
         owner.setDifficulty(Difficulty.Hard); owner.setLanguage(GameLanguage.English)
-        owner.observeImeHeight(600, 900); owner.toggleTheme()
+        owner.observeImeHeight(600, 900); owner.toggleTheme(); owner.toggleTheme()
         advanceUntilIdle(); firstJob.cancelAndJoin()
         val nextJob = SupervisorJob()
         try {
             val reopened = SettingsStorage.create(file, CoroutineScope(nextJob + StandardTestDispatcher(testScheduler)))
             assertEquals(LastGameSettings(Difficulty.Hard, GameLanguage.English), reopened.read())
-            assertEquals(AppThemeMode.Dark, reopened.theme.value)
+            assertEquals(AppThemeMode.Notebook, reopened.theme.value)
             assertEquals(ImeLayoutCache(600, 900), reopened.imeCache.value.heights)
         } finally { nextJob.cancelAndJoin() }
     }
@@ -66,11 +75,11 @@ class AppearanceSettingsTest {
             repo.read()
             val initial = repo.settings.first()
             store.gate = CompletableDeferred()
-            repeat(3) { repo.toggleTheme() }
+            repeat(4) { repo.toggleTheme() }
             assertEquals(AppThemeMode.Dark, repo.theme.value)
             runCurrent(); assertTrue(store.written.isEmpty())
             store.gate!!.complete(Unit); advanceUntilIdle()
-            assertEquals(listOf("dark", "light", "dark"), store.written)
+            assertEquals(listOf("dark", "notebook", "light", "dark"), store.written)
             assertEquals("dark", store.values.value[SettingsPreferences.themeMode])
             store.values.value = preferencesOf(SettingsPreferences.themeMode to "light"); runCurrent()
             assertEquals(AppThemeMode.Dark, repo.theme.value)
@@ -89,9 +98,9 @@ class AppearanceSettingsTest {
             // New screens share the live owner, not the durable value.
             val nextScreen: AppearanceSettingsPort = repo
             assertEquals(AppThemeMode.Dark, nextScreen.theme.value)
-            repo.toggleTheme(); repo.toggleTheme(); advanceUntilIdle()
-            assertEquals(AppThemeMode.Dark, repo.theme.value)
-            assertEquals("dark", store.values.value[SettingsPreferences.themeMode])
+            repo.toggleTheme(); advanceUntilIdle()
+            assertEquals(AppThemeMode.Notebook, repo.theme.value)
+            assertEquals("notebook", store.values.value[SettingsPreferences.themeMode])
         } finally { job.cancelAndJoin() }
     }
 

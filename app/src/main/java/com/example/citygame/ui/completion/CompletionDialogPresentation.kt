@@ -1,5 +1,7 @@
 package com.example.citygame.ui.completion
 
+import com.example.citygame.ui.theme.LocalCitiesAppearance
+
 import com.example.citygame.R
 import com.example.citygame.ui.localization.GameStrings
 import com.example.citygame.ui.localization.gameStrings
@@ -78,7 +80,7 @@ internal fun CompletionDialogPresentation(
                     Surface(modifier.widthIn(max = 560.dp).fillMaxWidth().heightIn(max = maxHeight)
                         .onGloballyPositioned { CompletionHandoffTrace.emit("dialog-layout id=${modal.id} bounds=${it.boundsInWindow()}") }
                         .testTag("completion-dialog").pointerInput(Unit) { detectTapGestures { } },
-                        shape = RectangleShape, border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.outline),
+                        shape = LocalCitiesAppearance.current.dialogShape, border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.outline),
                         color = MaterialTheme.colorScheme.surface, shadowElevation = 0.dp) {
                         Column(Modifier.testTag("completion-scroll").verticalScroll(rememberScrollState())
                             .padding(horizontal = 20.dp, vertical = if (compact) 12.dp else 20.dp),
@@ -135,7 +137,7 @@ private fun NameAndScore(modal: CompletionState, onName: (String) -> Unit) {
         val name: @Composable (Modifier) -> Unit = { fieldModifier ->
             OutlinedTextField(modal.name, onName, fieldModifier.heightIn(min = 56.dp).testTag("record-name")
                 .semantics { contentDescription = strings.text(R.string.record_name) }, enabled = modal.canDecide,
-                singleLine = true, shape = RectangleShape,
+                singleLine = true, shape = LocalCitiesAppearance.current.inputShape,
                 textStyle = MaterialTheme.typography.titleMedium,
                 placeholder = { Text(strings.text(R.string.enter_name), style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant) },
@@ -176,11 +178,11 @@ private fun Feedback(text: String, error: Boolean = false) {
 private fun DialogAction(text: String, enabled: Boolean, onClick: () -> Unit, tag: String, secondary: Boolean = false) {
     val style = MaterialTheme.typography.titleMedium
     val modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).testTag(tag)
-    if (secondary) OutlinedButton(onClick, modifier, enabled, shape = RectangleShape,
+    if (secondary) OutlinedButton(onClick, modifier, enabled, shape = LocalCitiesAppearance.current.actionShape,
         colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurface),
         border = BorderStroke(1.5.dp, if (enabled) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.onSurface.copy(alpha = .38f))) {
         Text(text, style = style, textAlign = TextAlign.Center)
-    } else Button(onClick, modifier, enabled, shape = RectangleShape) {
+    } else Button(onClick, modifier, enabled, shape = LocalCitiesAppearance.current.actionShape) {
         Text(text, style = style, textAlign = TextAlign.Center)
     }
 }

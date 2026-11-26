@@ -82,4 +82,6 @@
     <string name="light_theme">Light theme</string>
     <string name="dark_theme">Dark theme</string>
     <string name="about">About</string>
+    <string name="notebook_theme">Grid notebook</string>
+    <string name="enable_notebook_theme">Switch to Grid notebook theme</string>
 </resources>

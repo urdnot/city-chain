@@ -82,4 +82,6 @@
     <string name="light_theme">Светлая тема</string>
     <string name="dark_theme">Тёмная тема</string>
     <string name="about">Об игре</string>
+    <string name="notebook_theme">Тетрадь в клетку</string>
+    <string name="enable_notebook_theme">Включить тему «Тетрадь в клетку»</string>
 </resources>

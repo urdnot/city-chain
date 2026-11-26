@@ -33,7 +33,7 @@ class ThemePresentationTest {
                     CompositionLocalProvider(LocalGameLanguage provides language,
                         LocalGamePresentation provides GamePresentationProfiles.production.require(language),
                         LocalDensity provides Density(density.density, 1.5f)) {
-                        CityGameTheme(mode, { mode = mode.opposite() }) {
+                        CityGameTheme(mode, { mode = mode.next() }) {
                             GameContent(GameFixtures.state("history-scroll"), {}, {}, {}, {}, {}, {},
                                 onHistoryFrame = { frame = it })
                         }
@@ -50,14 +50,16 @@ class ThemePresentationTest {
                 assertTrue(title.right <= toggle.left)
                 val action = ui.onNodeWithTag("theme-toggle").fetchSemanticsNode().config[SemanticsProperties.ContentDescription]
                 assertTrue(action.single().length > 1)
-                ui.onNodeWithTag("theme-toggle").performClick(); ui.waitForIdle()
-                assertEquals(positions, bounds())
-                assertEquals(before, frame)
+                repeat(2) {
+                    ui.onNodeWithTag("theme-toggle").performClick(); ui.waitForIdle()
+                    assertEquals(positions, bounds())
+                    assertEquals(before, frame)
+                }
                 val ins = InstrumentationRegistry.getInstrumentation()
                 val dir = requireNotNull(ins.targetContext.getExternalFilesDir("theme-preview"))
                 dir.mkdirs()
                 val bitmap = ins.uiAutomation.takeScreenshot()
-                File(dir, "game-${language.code}-font150-dark.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+                File(dir, "game-${language.code}-font150-notebook.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
                 bitmap.recycle()
             }
         }

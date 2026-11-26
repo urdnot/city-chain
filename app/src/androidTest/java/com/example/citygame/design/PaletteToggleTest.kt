@@ -26,7 +26,7 @@ class PaletteToggleTest {
         ActivityScenario.launch(MainMenuPrototypeActivity::class.java).use { scenario ->
             scenario.onActivity { activity -> activity.setContent {
                 var mode by remember { mutableStateOf(AppThemeMode.Light) }
-                CityGameTheme(mode, { mode = mode.opposite() }) {
+                CityGameTheme(mode, { mode = mode.next() }) {
                     MainMenuContent("Легкая", false, true, true, true, {}, {}, {}, {}, {}, {})
                 }
             } }
@@ -61,7 +61,7 @@ class PaletteToggleTest {
                 }
                 assertEquals(paper, pixel(12f, 12f))
                 assertEquals(initial, bounds())
-                button.assertContentDescriptionEquals(if (dark) "Включить светлую тему" else "Включить тёмную тему")
+                button.assertContentDescriptionEquals(if (dark) "Включить тему «Тетрадь в клетку»" else "Включить тёмную тему")
                     .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, if (dark) "Тёмная тема" else "Светлая тема"))
                 File(out, if (dark) "menu-dark.png" else "menu-light.png").outputStream().use {
                     frame.compress(Bitmap.CompressFormat.PNG, 100, it)

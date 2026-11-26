@@ -80,13 +80,19 @@ class ThemeActivityTest {
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Светлая тема"))
         toggle()
         assertEquals(light, bounds(tags)); assertEquals(AppThemeMode.Dark, model.theme.value)
-        ui.onNodeWithTag("theme-toggle").assertContentDescriptionEquals("Включить светлую тему")
+        ui.onNodeWithTag("theme-toggle").assertContentDescriptionEquals("Включить тему «Тетрадь в клетку»")
         screenshot("menu-dark")
+        toggle(); assertEquals(light, bounds(tags)); assertEquals(AppThemeMode.Notebook, model.theme.value)
+        screenshot("menu-notebook")
         scenario.recreate(); ui.waitForIdle()
-        assertEquals(AppThemeMode.Dark, model.theme.value)
+        assertEquals(AppThemeMode.Notebook, model.theme.value)
+        ui.onNodeWithText("Об игре").performClick()
+        ui.waitUntil(10000) { model.state.value.route == SessionRoute.About }
+        screenshot("about-notebook")
+        ui.onNodeWithContentDescription("В главное меню").performClick()
         ui.onNodeWithText("Рекорды").performClick()
         ui.waitUntil(10000) { model.state.value.route == SessionRoute.Scores }
-        screenshot("scores-dark")
+        screenshot("scores-notebook")
         val scores = bounds(listOf("app-bar-title", "app-bar-close", "theme-toggle"))
         toggle(); assertEquals(scores, bounds(scores.keys.toList())); screenshot("scores-light")
         ui.onNodeWithContentDescription("В главное меню").performClick()
@@ -98,10 +104,12 @@ class ThemeActivityTest {
         screenshot("game-light")
         toggle(); assertEquals(game, bounds(gameTags)); assertSame(before, model.state.value)
         screenshot("game-dark")
+        toggle(); assertEquals(game, bounds(gameTags)); assertSame(before, model.state.value)
+        screenshot("game-notebook")
         ui.onNodeWithContentDescription("В главное меню").performClick()
         ui.waitUntil(10000) { model.state.value.completion != null }
         ui.onNodeWithTag("completion-dialog").assertExists()
-        screenshot("dialog-dark")
+        screenshot("dialog-notebook")
         ui.onNodeWithText("Отмена").performClick()
         ui.waitUntil(10000) { model.state.value.completion == null }
         toggle()
@@ -124,12 +132,15 @@ class ThemeActivityTest {
         val positions = bounds(tags)
         val editor = ui.onNodeWithTag("city-input").fetchSemanticsNode().config[SemanticsProperties.TextSelectionRange]
         screenshot("game-ime-light")
-        toggle()
-        assertEquals(positions, bounds(tags)); assertSame(state, model.state.value)
-        assertTrue(ime(scenario)); assertEquals(heights, model.imeLayoutCache.imeCache.value.heights)
-        ui.onNodeWithTag("city-input").assertIsFocused().assertTextContains("Анапа")
-        assertEquals(editor, ui.onNodeWithTag("city-input").fetchSemanticsNode().config[SemanticsProperties.TextSelectionRange])
-        screenshot("game-ime-dark")
+        for (mode in listOf(AppThemeMode.Dark, AppThemeMode.Notebook, AppThemeMode.Light)) {
+            toggle()
+            assertEquals(mode, model.theme.value)
+            assertEquals(positions, bounds(tags)); assertSame(state, model.state.value)
+            assertTrue(ime(scenario)); assertEquals(heights, model.imeLayoutCache.imeCache.value.heights)
+            ui.onNodeWithTag("city-input").assertIsFocused().assertTextContains("Анапа")
+            assertEquals(editor, ui.onNodeWithTag("city-input").fetchSemanticsNode().config[SemanticsProperties.TextSelectionRange])
+            screenshot("game-ime-${mode.code}")
+        }
         Espresso.pressBack(); ui.waitForIdle()
     }
 
@@ -156,7 +167,29 @@ class ThemeActivityTest {
         val tags = listOf("app-bar-title", "app-bar-close", "theme-toggle", "menu-difficulty", "menu-language")
         val before = bounds(tags); screenshot("menu-landscape-light")
         toggle(); assertEquals(before, bounds(tags)); screenshot("menu-landscape-dark")
+        toggle(); assertEquals(before, bounds(tags)); screenshot("menu-landscape-notebook")
         assertTrue(before.getValue("app-bar-title").right <= before.getValue("theme-toggle").left)
+    }
+
+    @Test fun notebookLandscapeGameKeepsInputAndKeyboard() = host { scenario, model ->
+        scenario.onActivity { it.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE }
+        Thread.sleep(600); ui.waitForIdle()
+        toggle(); toggle()
+        ui.onNodeWithText("Старт").performClick()
+        ui.waitUntil(20000) { model.state.value.canSubmit }; ui.waitForIdle()
+        screenshot("game-landscape-notebook")
+        ui.onNodeWithTag("city-input").performClick().performTextReplacement("Анапа")
+        ui.waitUntil(10000) { ime(scenario) }
+        Thread.sleep(600); ui.waitForIdle()
+        screenshot("game-landscape-ime-notebook")
+        val tags = listOf("game-history", "city-input", "theme-toggle")
+        val before = bounds(tags)
+        toggle(); toggle(); toggle()
+        assertEquals(AppThemeMode.Notebook, model.theme.value)
+        assertEquals(before, bounds(tags))
+        assertTrue(ime(scenario))
+        ui.onNodeWithTag("city-input").assertIsFocused().assertTextContains("Анапа")
+        Espresso.pressBack(); ui.waitForIdle()
     }
 }
 

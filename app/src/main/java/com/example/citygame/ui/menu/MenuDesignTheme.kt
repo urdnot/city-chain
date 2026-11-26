@@ -42,6 +42,9 @@ internal fun MenuDesignTheme(content: @Composable () -> Unit) {
     val colors = remember(mode) { citiesColors(mode) }
     ThemeSystemBars(mode)
     CompositionLocalProvider(LocalContentColor provides colors.onSurface,
+        com.example.citygame.ui.theme.LocalCitiesAppearance provides remember(mode) {
+            com.example.citygame.ui.theme.citiesAppearance(mode)
+        },
         com.example.citygame.ui.theme.LocalCitiesSemanticColors provides
             com.example.citygame.ui.theme.citiesSemanticColors(mode),
         LocalTextSelectionColors provides TextSelectionColors(colors.onSurface, colors.onSurface.copy(alpha = .25f))) {

@@ -1,5 +1,8 @@
 package com.example.citygame.ui.game
 
+import com.example.citygame.ui.theme.citiesScreenBackground
+import com.example.citygame.ui.theme.LocalCitiesAppearance
+
 import com.example.citygame.R
 import com.example.citygame.ui.localization.GameStrings
 import com.example.citygame.ui.localization.gameStrings
@@ -144,7 +147,7 @@ internal fun GameContent(
         }
         fun retainFocus() { if (ime) focus.requestFocus() }
         fun submit() { if (state.canSubmit) { retainFocus(); onSubmit() } }
-        Column(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).safeDrawingPadding().imePadding()) {
+        Column(modifier.fillMaxSize().citiesScreenBackground().safeDrawingPadding().imePadding()) {
             CitiesTopAppBar(strings.text(R.string.game_title), onClose, onBack = onBack)
             BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().testTag("game-viewport")
                 .onGloballyPositioned { viewportBounds = it.boundsInRoot() }) {
@@ -192,13 +195,15 @@ internal fun GameContent(
                                         stateDescription = if (state.canEdit) strings.text(R.string.editing_city) else strings.text(R.string.editing_city_unavailable)
                                     },
                                 textStyle = MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp, lineHeight = 24.sp),
-                                singleLine = true, shape = RectangleShape,
+                                singleLine = true, shape = LocalCitiesAppearance.current.inputShape,
                                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done,
                                     autoCorrectEnabled = false),
                                 keyboardActions = KeyboardActions(onDone = { submit() }),
                                 trailingIcon = { if (state.draft.isNotEmpty()) IconButton(onClick = { if (state.canEdit) { retainFocus(); onDraft("") } }, enabled = state.canEdit,
                                     modifier = Modifier.size(48.dp).semantics { contentDescription = strings.text(R.string.clear_city) }) { Text("×", style = MaterialTheme.typography.headlineSmall) } },
                                 colors = OutlinedTextFieldDefaults.colors(
+                                    focusedContainerColor = LocalCitiesAppearance.current.controlContainer,
+                                    unfocusedContainerColor = LocalCitiesAppearance.current.controlContainer,
                                     focusedTextColor = inputColor, unfocusedTextColor = inputColor,
                                     focusedBorderColor = if (state.awaitingAiReply) outlineColor else MaterialTheme.colorScheme.primary,
                                     unfocusedBorderColor = outlineColor))
@@ -208,7 +213,7 @@ internal fun GameContent(
                             }
                           }
                           Box(Modifier.padding(top = labelHalfHeight)) {
-                            FilledIconButton(onClick = { submit() }, enabled = state.canSubmit, shape = RectangleShape,
+                            FilledIconButton(onClick = { submit() }, enabled = state.canSubmit, shape = LocalCitiesAppearance.current.actionShape,
                                 modifier = Modifier.size(inputFrameHeight).testTag("city-submit").semantics { contentDescription = strings.text(R.string.submit_city) }) {
                                 val color = if (state.canSubmit) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface.copy(alpha = .38f)
                                 Canvas(Modifier.size(20.dp)) {

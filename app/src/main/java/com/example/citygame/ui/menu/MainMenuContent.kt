@@ -1,5 +1,10 @@
 package com.example.citygame.ui.menu
 
+import com.example.citygame.ui.theme.citiesScreenBackground
+import com.example.citygame.ui.theme.LocalCitiesAppearance
+import androidx.compose.foundation.background
+import androidx.compose.ui.graphics.Color
+
 import com.example.citygame.R
 import com.example.citygame.ui.localization.GameStrings
 import com.example.citygame.ui.localization.gameStrings
@@ -67,8 +72,8 @@ internal fun MainMenuContent(
     val strings = gameStrings()
     val horizontalSelectors = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     Scaffold(
-        modifier = modifier.fillMaxSize().safeDrawingPadding(),
-        containerColor = MaterialTheme.colorScheme.background,
+        modifier = modifier.fillMaxSize().citiesScreenBackground().safeDrawingPadding(),
+        containerColor = Color.Transparent,
         topBar = { CitiesTopAppBar(strings.text(R.string.game_title), onClose) },
     ) { padding ->
         BoxWithConstraints(Modifier.fillMaxSize().padding(padding)) {
@@ -144,9 +149,9 @@ internal fun MainMenuContent(
 
 @Composable
 private fun MenuAction(text: String, enabled: Boolean, filled: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val colors = if (filled) ButtonDefaults.buttonColors() else ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurface)
+    val colors = if (filled) ButtonDefaults.buttonColors() else ButtonDefaults.outlinedButtonColors(containerColor = LocalCitiesAppearance.current.controlContainer, contentColor = MaterialTheme.colorScheme.onSurface)
     Button(onClick, modifier.fillMaxWidth().heightIn(min = MenuDimensions.actionHeight), enabled = enabled,
-        shape = RectangleShape, colors = colors,
+        shape = LocalCitiesAppearance.current.actionShape, colors = colors,
         border = if (filled) null else BorderStroke(1.5.dp, MaterialTheme.colorScheme.outline),
         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 12.dp)) {
         Text(text, style = MaterialTheme.typography.headlineSmall)
@@ -162,7 +167,8 @@ private fun MenuArrowSelector(
     singleLineValue: Boolean = false,
 ) {
     Row(modifier.fillMaxWidth().heightIn(min = MenuDimensions.selectorHeight)
-        .border(1.5.dp, MaterialTheme.colorScheme.outline).padding(horizontal = 6.dp),
+        .background(LocalCitiesAppearance.current.controlContainer, LocalCitiesAppearance.current.selectorShape)
+        .border(1.5.dp, MaterialTheme.colorScheme.outline, LocalCitiesAppearance.current.selectorShape).padding(horizontal = 6.dp),
         verticalAlignment = Alignment.CenterVertically) {
         MenuArrow(false, previous, previousDescription, onPrevious)
         Column(Modifier.weight(1f).padding(vertical = 9.dp).semantics(mergeDescendants = true) {

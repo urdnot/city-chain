@@ -64,7 +64,7 @@ class AboutDocumentPresentationTest {
                 val density = LocalDensity.current
                 CompositionLocalProvider(LocalGameLanguage provides GameLanguage.Russian, LocalUriHandler provides handler,
                     LocalDensity provides Density(density.density, 1.5f)) {
-                    CityGameTheme(mode.value, { mode.value = mode.value.opposite() }) { AboutDocumentScreen({}, {}, loader) }
+                    CityGameTheme(mode.value, { mode.value = mode.value.next() }) { AboutDocumentScreen({}, {}, loader) }
                 }
             } }
             ready(); ui.waitForIdle()

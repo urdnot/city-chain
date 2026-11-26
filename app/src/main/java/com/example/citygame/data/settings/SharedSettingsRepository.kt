@@ -80,7 +80,7 @@ internal class SharedSettingsRepository(private val store: DataStore<Preferences
     }
 
     override fun toggleTheme() = synchronized(lock) {
-        val next = (appearance.value ?: AppThemeMode.Light).opposite()
+        val next = (appearance.value ?: AppThemeMode.Light).next()
         ownsTheme = true
         appearance.value = next
         themeWrites.trySend(next)

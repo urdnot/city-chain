@@ -6,6 +6,12 @@ import com.example.citygame.data.settings.AppThemeMode
 
 internal val CitiesRed = Color(0xFFB3261E)
 internal fun citiesColors(mode: AppThemeMode): androidx.compose.material3.ColorScheme {
+    if (mode == AppThemeMode.Notebook) return citiesColors(AppThemeMode.Light).copy(
+        background = Color(0xFFF8FBFF), surface = Color(0xFFF8FBFF), surfaceVariant = Color(0xFFF8FBFF),
+        primary = Color(0xFF173E68), onPrimary = Color.White,
+        onBackground = Color(0xFF173E68), onSurface = Color(0xFF173E68),
+        onSurfaceVariant = Color(0xFF53677D), outline = Color(0xFF416F9D), outlineVariant = Color(0xFFBEDAF4),
+    )
     val dark = mode == AppThemeMode.Dark
     val paper = if (dark) Color.Black else Color.White
     val ink = if (dark) Color.White else Color.Black

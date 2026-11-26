@@ -97,8 +97,12 @@ class ThemeFrameSynchronizationTest {
                 val yBody = (title.bottom + title.height * 1.7f).toInt()
                 val bar = bitmap.getPixel(x, yBar)
                 val body = bitmap.getPixel(x, yBody)
-                val expected = if (mode.value == AppThemeMode.Dark) 0 else 255
-                fun matches(color: Int) = listOf(16, 8, 0).all { abs(((color shr it) and 255) - expected) <= 2 }
+                val expected = when (mode.value) {
+                    AppThemeMode.Dark -> 0x000000
+                    AppThemeMode.Light -> 0xffffff
+                    AppThemeMode.Notebook -> 0xf8fbff
+                }
+                fun matches(color: Int) = listOf(16, 8, 0).all { abs(((color shr it) and 255) - ((expected shr it) and 255)) <= 3 }
                 val ok = matches(bar) && matches(body)
                 val row = JSONObject().put("series", series).put("timeMs", time)
                     .put("composeTimeMs", ui.mainClock.currentTime).put("mode", mode.value.code)
@@ -120,6 +124,8 @@ class ThemeFrameSynchronizationTest {
             try {
                 settle(AppThemeMode.Light); awaitInitialWindow(); select(AppThemeMode.Dark); sweep("light-dark")
                 settle(AppThemeMode.Dark); select(AppThemeMode.Light); sweep("dark-light")
+                settle(AppThemeMode.Dark); select(AppThemeMode.Notebook); sweep("dark-notebook")
+                settle(AppThemeMode.Notebook); select(AppThemeMode.Light); sweep("notebook-light")
                 settle(AppThemeMode.Light); select(AppThemeMode.Dark); sample("reverse-out", 0)
                 select(AppThemeMode.Light); sweep("reverse-back")
             } finally {

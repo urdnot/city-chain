@@ -1,5 +1,8 @@
 package com.example.citygame.ui.scores
 
+import com.example.citygame.ui.theme.citiesScreenBackground
+import com.example.citygame.ui.theme.LocalCitiesAppearance
+
 import com.example.citygame.R
 import com.example.citygame.ui.localization.GameStrings
 import com.example.citygame.ui.localization.gameStrings
@@ -38,8 +41,8 @@ internal fun HighScoresContent(
 ) {
     val strings = gameStrings()
     Scaffold(
-        modifier = modifier.fillMaxSize().safeDrawingPadding(),
-        containerColor = MaterialTheme.colorScheme.background,
+        modifier = modifier.fillMaxSize().citiesScreenBackground().safeDrawingPadding(),
+        containerColor = androidx.compose.ui.graphics.Color.Transparent,
         topBar = { CitiesTopAppBar(strings.text(R.string.scores), onClose, onBack = onBack) },
     ) { padding ->
         when (state) {
@@ -49,7 +52,7 @@ internal fun HighScoresContent(
             HighScoresUiState.Error -> Column(Modifier.fillMaxSize().padding(padding).padding(28.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 Text(strings.text(R.string.read_scores_failed), style = MaterialTheme.typography.bodyMedium)
-                Button(onClick = onRetry, modifier = Modifier.heightIn(min = 48.dp), shape = RectangleShape) {
+                Button(onClick = onRetry, modifier = Modifier.heightIn(min = 48.dp), shape = LocalCitiesAppearance.current.actionShape) {
                     Text(strings.text(R.string.retry_scores), style = MaterialTheme.typography.bodyMedium)
                 }
             }
