@@ -120,6 +120,8 @@ class CompletionActivityTest {
         assertEquals(400L, model.state.value.session!!.humanScore)
     }
     private fun outside() {
+        // mInputShown is set before the native IME/window transition has settled.
+        ui.waitForIdle(); SystemClock.sleep(600); instrumentation.waitForIdleSync()
         val now = SystemClock.uptimeMillis()
         for (action in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) {
             val event = MotionEvent.obtain(now, SystemClock.uptimeMillis(), action, 2f,

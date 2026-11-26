@@ -32,6 +32,7 @@ class ThemeFrameSynchronizationTest {
 
     private fun verify(screen: String) {
         val mode = mutableStateOf(AppThemeMode.Light)
+        var previousMode = AppThemeMode.Light
         val ins = InstrumentationRegistry.getInstrumentation()
         val out = File(requireNotNull(ins.targetContext.getExternalFilesDir(null)), "theme-frames").apply { mkdirs() }
         val samples = JSONArray()
@@ -50,7 +51,7 @@ class ThemeFrameSynchronizationTest {
             ui.mainClock.autoAdvance = false
             val tags = listOf("app-bar-title", "theme-toggle", "app-bar-close")
             fun bounds() = tags.associateWith { ui.onNodeWithTag(it).fetchSemanticsNode().boundsInWindow }
-            val originalBounds = bounds()
+            var originalBounds = bounds()
 
             fun presentedFrame() {
                 ui.waitForIdle() // autoAdvance is false: no animation frames are consumed here.
@@ -64,6 +65,7 @@ class ThemeFrameSynchronizationTest {
                 ins.waitForIdleSync()
             }
             fun select(next: AppThemeMode) {
+                previousMode = mode.value
                 ui.runOnUiThread { mode.value = next }
                 ui.mainClock.advanceTimeByFrame()
             }
@@ -97,13 +99,18 @@ class ThemeFrameSynchronizationTest {
                 val yBody = (title.bottom + title.height * 1.7f).toInt()
                 val bar = bitmap.getPixel(x, yBar)
                 val body = bitmap.getPixel(x, yBody)
-                val expected = when (mode.value) {
+                fun colorOf(theme: AppThemeMode) = when (theme) {
                     AppThemeMode.Dark -> 0x000000
                     AppThemeMode.Light -> 0xffffff
                     AppThemeMode.Notebook -> 0xf8fbff
                 }
-                fun matches(color: Int) = listOf(16, 8, 0).all { abs(((color shr it) and 255) - ((expected shr it) and 255)) <= 3 }
-                val ok = matches(bar) && matches(body)
+                fun matches(color: Int, theme: AppThemeMode) = listOf(16, 8, 0).all {
+                    abs(((color shr it) and 255) - ((colorOf(theme) shr it) and 255)) <= 3
+                }
+                // At t=0 SurfaceFlinger may still present the complete previous frame.
+                // Both layers must agree; from t=16 onward both must be the target color.
+                val ok = matches(bar, mode.value) && matches(body, mode.value) ||
+                    time == 0 && matches(bar, previousMode) && matches(body, previousMode)
                 val row = JSONObject().put("series", series).put("timeMs", time)
                     .put("composeTimeMs", ui.mainClock.currentTime).put("mode", mode.value.code)
                     .put("barRgb", bar and 0xffffff).put("bodyRgb", body and 0xffffff)
@@ -122,7 +129,8 @@ class ThemeFrameSynchronizationTest {
                 }
             }
             try {
-                settle(AppThemeMode.Light); awaitInitialWindow(); select(AppThemeMode.Dark); sweep("light-dark")
+                settle(AppThemeMode.Light); awaitInitialWindow(); originalBounds = bounds()
+                select(AppThemeMode.Dark); sweep("light-dark")
                 settle(AppThemeMode.Dark); select(AppThemeMode.Light); sweep("dark-light")
                 settle(AppThemeMode.Dark); select(AppThemeMode.Notebook); sweep("dark-notebook")
                 settle(AppThemeMode.Notebook); select(AppThemeMode.Light); sweep("notebook-light")

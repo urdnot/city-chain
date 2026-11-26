@@ -34,17 +34,19 @@ class EnglishFeatureTest {
         }.joinToString("\t") }.joinToString("\n"))
         fun n(id: Int, city: Int, lang: String, name: String) = listOf("$id", "$city", lang, name, "", "", "", "", "", "").joinToString("\t")
         val names = Files.writeString(root.resolve("names.tsv"), ((1..19).map { n(100 + it, it, "en", "Alias " + ('A' + it)) } + listOf(
-            n(300, 9, "ru", "Москва"), n(400, 8000000, "ru", "Россия"), n(401, 8000000, "en", "Russia"),
+            n(299, 2, "ru", "Москва"), n(300, 9, "ru", "Берлин"), n(400, 8000000, "ru", "Россия"), n(401, 8000000, "en", "Russia"),
             n(402, 8000001, "ru", "Германия"), n(403, 8000001, "en", "Germany")
         )).joinToString("\n"))
         val tool = MultilanguageCatalogTool()
         val db = tool.build(cities, names, countryFixture(root), listOf(ru, english), "features", root.resolve("features"))
         assertEquals((1..8).map { "$it" }, rows(db, "SELECT cityId FROM city_names WHERE language='en' AND isCanonical=1 ORDER BY cityId").flatten())
         assertEquals(16, rows(db, "SELECT * FROM city_names WHERE language='en'").size)
-        assertEquals(listOf(listOf("PPLX")), rows(db, "SELECT featureCode FROM cities WHERE id=9"))
-        assertEquals(listOf(listOf("Москва")), rows(db, "SELECT displayName FROM city_names WHERE language='ru' AND cityId=9"))
+        // Both current import profiles reject PPLX; keep a separate admitted RU fixture.
+        assertTrue(rows(db, "SELECT featureCode FROM cities WHERE id=9").isEmpty())
+        assertTrue(rows(db, "SELECT displayName FROM city_names WHERE language='ru' AND cityId=9").isEmpty())
+        assertEquals(listOf(listOf("Москва")), rows(db, "SELECT displayName FROM city_names WHERE language='ru' AND cityId=2"))
         assertEquals(listOf(listOf("RU")), rows(db, "SELECT countryCode FROM country_names WHERE languageCode='en'"))
-        assertEquals(listOf(listOf("DE")), rows(db, "SELECT countryCode FROM country_names WHERE languageCode='ru'"))
+        assertEquals(listOf(listOf("RU")), rows(db, "SELECT countryCode FROM country_names WHERE languageCode='ru'"))
         CatalogDatabase.connect(db, true).use { c -> CatalogDatabase.verifyModel(c, en.model, "en") }
         val exclusions = Files.readAllLines(db.parent.resolve("en/excluded-en-cities.tsv")).drop(1).map { it.split('\t') }.associateBy { it[0].toInt() }
         for (id in 9..19) {

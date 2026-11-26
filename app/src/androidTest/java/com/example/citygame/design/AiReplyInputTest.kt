@@ -83,6 +83,15 @@ class AiReplyInputTest {
                         ui.onNodeWithContentDescription(strings.text(R.string.clear_city)).assertIsNotEnabled()
                         node("city-submit").assertIsNotEnabled()
                         assertEquals(0, submissions)
+                        // Changing appearance during the delay must preserve the locked editor.
+                        ui.runOnIdle { theme = mode.next() }
+                        ui.waitForIdle()
+                        node("city-input").assertIsFocused().assertTextContains("Test")
+                        node("city-input").assertContentDescriptionEquals(strings.text(R.string.city_on_letter, previousLetter))
+                        node("city-submit").assertIsNotEnabled()
+                        assertTrue(imeVisible())
+                        assertEquals(bounds, node("city-input").fetchSemanticsNode().boundsInRoot)
+                        ui.runOnIdle { theme = mode }
                         if (lang == GameLanguage.Russian && mode == AppThemeMode.Light) {
                             val dir = File(ins.targetContext.getExternalFilesDir(null), "ai-reply-input").apply { mkdirs() }
                             ins.uiAutomation.takeScreenshot().let { bitmap ->

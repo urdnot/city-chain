@@ -37,7 +37,9 @@ class CatalogMemoryQualificationTest {
         val closedBundles = mutableListOf<AndroidCatalogBundle>()
         val closedRuntimes = mutableListOf<GameRuntime>()
         val closedLookups = mutableListOf<com.example.citygame.domain.search.PlayerCitiesLookup>()
-        val sequence = listOf(GameLanguage.English, GameLanguage.English, GameLanguage.Russian, GameLanguage.English, GameLanguage.Russian)
+        val sequence = listOf(GameLanguage.English, GameLanguage.English, GameLanguage.Russian,
+            GameLanguage.English, GameLanguage.Russian, GameLanguage.Ukrainian, GameLanguage.English,
+            GameLanguage.Russian, GameLanguage.English, GameLanguage.Ukrainian)
         for ((index, language) in sequence.withIndex()) {
             assertEquals(0, provider.retainedViewCount)
             closedBundles.forEach { assertFalse(it.ownsPayload) }
@@ -54,7 +56,11 @@ class CatalogMemoryQualificationTest {
                     .put("stage", "open")
                 save()
                 assertTrue(bundle.ownsPayload); assertEquals(1, provider.retainedViewCount)
-                val key = if (language == GameLanguage.English) "london" else "москва"
+                val key = when (language) {
+                    GameLanguage.English -> "london"
+                    GameLanguage.Ukrainian -> "київ"
+                    else -> "москва"
+                }
                 assertTrue(bundle.playerLookup.findExact(key).isNotEmpty())
                 var aiCandidates = 0
                 bundle.aiStore.visitCandidates(AICandidateQuery(null, 1)) { candidate ->

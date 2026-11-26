@@ -23,6 +23,11 @@ class GameRealCatalogTest {
     }
 
     @Test fun productionGameShowsVerifiedFuzzyThenAcceptsHumanAndAiFromCurrentAsset() {
+        val settings = com.example.citygame.data.settings.SettingsStorage.get(
+            InstrumentationRegistry.getInstrumentation().targetContext)
+        val previousLanguage = kotlinx.coroutines.runBlocking { settings.read().language }
+        kotlinx.coroutines.runBlocking { settings.setLanguage(GameLanguage.Russian) }
+        try {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             lateinit var model: GameViewModel
             scenario.onActivity { model = it.model }
@@ -106,5 +111,6 @@ class GameRealCatalogTest {
             assertEquals(settingsBeforeExit, model.state.value.selectedSettings)
             println("Stage12 real catalog: ${initial.history.moves.single().playedName} -> ${input.typo} -> ${input.candidate.playedName} -> ${snapshot.history.moves.last().playedName}; score=${snapshot.humanScore}")
         }
+        } finally { kotlinx.coroutines.runBlocking { settings.setLanguage(previousLanguage) } }
     }
 }

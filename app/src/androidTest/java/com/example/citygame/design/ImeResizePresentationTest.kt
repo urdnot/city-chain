@@ -31,9 +31,10 @@ class ImeResizePresentationTest {
     private fun node(tag: String) = ui.onNodeWithTag(tag, useUnmergedTree = true)
     private fun shell(command: String) = ParcelFileDescriptor.AutoCloseInputStream(instrumentation.uiAutomation.executeShellCommand(command))
         .bufferedReader().use { it.readText().trim() }
-    private fun host(fixture: String = "three-lines", block: (ActivityScenario<GamePrototypeActivity>) -> Unit) {
+    private fun host(fixture: String = "three-lines", recordInput: Boolean = false, block: (ActivityScenario<GamePrototypeActivity>) -> Unit) {
         ActivityScenario.launch<GamePrototypeActivity>(Intent(instrumentation.targetContext, GamePrototypeActivity::class.java)
-            .putExtra("resize", true).putExtra("baseHeight", 900).putExtra("fixture", fixture)).use {
+            .putExtra("resize", true).putExtra("baseHeight", 900).putExtra("fixture", fixture)
+            .putExtra("recordInputConnection", recordInput)).use {
             node("city-input").assertExists(); ui.waitForIdle(); block(it)
         }
     }
@@ -97,7 +98,7 @@ class ImeResizePresentationTest {
         val previous = shell("settings get secure show_ime_with_hard_keyboard")
         try {
             shell("settings put secure show_ime_with_hard_keyboard 1")
-            host("hint") { scenario ->
+            host("hint", recordInput = true) { scenario ->
                 lateinit var probe: Probe
                 scenario.onActivity { probe = Probe(it.window.decorView).also { it.start() } }
                 try {
@@ -129,14 +130,16 @@ class ImeResizePresentationTest {
                         assertEquals(0, flags and (android.text.InputType.TYPE_TEXT_FLAG_AUTO_CORRECT or android.text.InputType.TYPE_TEXT_FLAG_AUTO_COMPLETE))
                     }
                     node("city-input").performTextClearance()
+                    settle()
                     scenario.onActivity { activity ->
-                        fun editor(view: View): View? {
-                            if (view.onCheckIsTextEditor()) return view
-                            if (view is android.view.ViewGroup) for (i in 0 until view.childCount) editor(view.getChildAt(i))?.let { return it }
-                            return null
-                        }
-                        val connection = requireNotNull(editor(activity.window.decorView)!!.onCreateInputConnection(android.view.inputmethod.EditorInfo()))
-                        connection.setComposingText("Рыб", 1); connection.finishComposingText(); connection.commitText("инск", 1)
+                        // Drive the same connection created by Android for the visible IME.
+                        val connection = requireNotNull(activity.liveInputConnection)
+                        assertTrue(connection.beginBatchEdit())
+                        try {
+                            assertTrue(connection.setComposingText("Рыб", 1))
+                            assertTrue(connection.finishComposingText())
+                            assertTrue(connection.commitText("инск", 1))
+                        } finally { connection.endBatchEdit() }
                     }
                     node("city-input").assertTextContains("Рыбинск").assertIsFocused()
                     probe.recording.set(false); Espresso.pressBack()
@@ -152,9 +155,15 @@ class ImeResizePresentationTest {
         settle()
         node("game-history").performScrollToIndex(1)
         val old = node("move-name-1").fetchSemanticsNode().config[SemanticsProperties.Text].single().text
-        scenario.onActivity { it.resizeModel!!.controller.observationsEnabled = false; it.resizeHeightPx = 1000; it.resizeIme = true }
+        scenario.onActivity {
+            it.resizeModel!!.cache.imeCache.value = it.resizeModel!!.cache.imeCache.value.copy(ready = false)
+            it.resizeHeightPx = 1000; it.resizeIme = true
+        }
         settle()
-        scenario.onActivity { assertTrue(it.resizeModel!!.cache.writes.isEmpty()); it.resizeModel!!.controller.observationsEnabled = true }
+        scenario.onActivity {
+            assertTrue(it.resizeModel!!.cache.writes.isEmpty())
+            it.resizeModel!!.cache.imeCache.value = it.resizeModel!!.cache.imeCache.value.copy(ready = true)
+        }
         settle()
         scenario.onActivity { assertEquals(1, it.resizeModel!!.cache.writes.size) }
         node("move-name-1").assertTextEquals(old)

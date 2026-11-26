@@ -186,6 +186,8 @@ class GameInputActivityTest {
                     ui.onNodeWithTag("city-input").performTextInput("Запрещено")
                     ui.onNodeWithTag("city-input").performImeAction()
                     ui.runOnIdle { assertEquals("", model.state.value.draft) }
+                    // Executing now includes the intentional AI-reply delay; wait for dispatch.
+                    ui.waitUntil(5000) { runtime.commands.count { it is EngineCommand.MakeAiMove } == 1 }
                     assertEquals(1, runtime.commands.count { it is EngineCommand.MakeAiMove })
                     ai.countDown(); waitState(model) { it.session!!.history.moves.size == 3 && it.operation == OperationPhase.Idle }
                     frames(probe); assertTrue(probe.shown.get()); assertFalse(probe.hidden.get())

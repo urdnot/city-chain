@@ -75,6 +75,7 @@ internal object GameFixtures {
     }
 }
 
+@OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 class GamePrototypeActivity : ComponentActivity() {
     internal var resizeModel: ResizeFixtureModel? = null
     internal var resizeIme by mutableStateOf<Boolean?>(null)
@@ -83,6 +84,7 @@ class GamePrototypeActivity : ComponentActivity() {
     internal var snapshot by mutableStateOf(GameFixtures.state("ready"))
     internal var historyFrame: HistoryFrame? = null
     internal var editorFlags: Pair<Int, Int>? = null
+    internal var liveInputConnection: android.view.inputmethod.InputConnection? = null
     var lastEvent: String? = null
         private set
     var eventCount = 0
@@ -134,7 +136,15 @@ class GamePrototypeActivity : ComponentActivity() {
             // An unlabelled focus target on the debug canvas prevents Android's initial
             // editor focus; it adds no accessibility action or text to the presentation.
             Box(Modifier.fillMaxSize().focusRequester(initialFocus).focusTarget().semantics { testTagsAsResourceId = true }) {
-              GameContent(snapshot.copy(draft = draft, cursorRequest = cursorRequest),
+              val observeInput = remember {
+                  androidx.compose.ui.platform.PlatformTextInputInterceptor { request, next ->
+                      next.startInputMethod(androidx.compose.ui.platform.PlatformTextInputMethodRequest { attrs ->
+                          request.createInputConnection(attrs).also { liveInputConnection = it }
+                      })
+                  }
+              }
+              val content: @Composable () -> Unit = {
+                GameContent(snapshot.copy(draft = draft, cursorRequest = cursorRequest),
                 onDraft = { event(if (it.isEmpty()) "Clear" else "Draft:$it"); draft = it; cursorRequest = null },
                 onSubmit = { event("Submit:$draft") },
                 onHint = { if (snapshot.canEdit && snapshot.hint != null) {
@@ -146,6 +156,10 @@ class GamePrototypeActivity : ComponentActivity() {
                 onEditorInfo = { inputType, options -> editorFlags = inputType to options; Log.i("GameCorrectionInput", "inputType=$inputType imeOptions=$options") },
                 resize = resizeModel?.controller, resizeViewportPx = resizeHeightPx, imeOverride = resizeIme,
                 motionOverride = motionOverride)
+              }
+              if (intent.getBooleanExtra("recordInputConnection", false)) {
+                  androidx.compose.ui.platform.InterceptPlatformTextInput(observeInput) { content() }
+              } else content()
             }
         }
     }

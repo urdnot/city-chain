@@ -98,7 +98,7 @@ class AppTaskExitTest {
                 ui.onNodeWithTag("record-name").isDisplayed()
         }
     }
-    private fun closeButton() = ui.onNodeWithContentDescription("Закрыть приложение")
+    private fun closeButton() = ui.onNodeWithTag("app-bar-close")
     private fun start(model: GameViewModel) {
         ui.onNodeWithText("Старт").performClick()
         ready(model) { it.canSubmit }
@@ -300,7 +300,16 @@ class AppTaskExitTest {
                 scenario.onActivity { model = it.model; id = it.taskId; assertTrue(it.isTaskRoot) }
                 try {
                     ready(model); assertNull(model.state.value.session); assertPresent(id)
-                    closeButton().performClick(); assertRemoved(scenario, id)
+                    ui.waitForIdle(); android.os.SystemClock.sleep(600)
+                    InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+                    // Native shell input avoids Compose's stale window injection target after
+                    // real launcher-task transitions. Task removal/relaunch checks stay mandatory.
+                    val point = closeButton().fetchSemanticsNode().boundsInWindow.center
+                    android.os.ParcelFileDescriptor.AutoCloseInputStream(
+                        InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(
+                            "input tap ${point.x.toInt()} ${point.y.toInt()}"))
+                        .bufferedReader().use { it.readText() }
+                    assertRemoved(scenario, id)
                 } finally {
                     if (scenario.state != Lifecycle.State.DESTROYED) scenario.onActivity { it.finishAndRemoveTask() }
                 }

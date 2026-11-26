@@ -75,6 +75,7 @@ class CorrectionEvidenceTest {
 
     @Test fun realLatinImeKeysDoNotReplaceOrCompleteWord() {
         val previous = shell("settings get secure show_ime_with_hard_keyboard")
+        val previousSubtype = shell("settings get secure selected_input_method_subtype")
         val oldFlags = automation.serviceInfo.flags
         try {
             shell("settings put secure show_ime_with_hard_keyboard 1")
@@ -100,6 +101,12 @@ class CorrectionEvidenceTest {
                     }
                     ui.waitForIdle()
                 }
+                // Earlier language checks can leave the prepared AOSP IME on Russian.
+                // Select Latin through its real switch key instead of assuming its subtype.
+                repeat(3) {
+                    if (nodes().none { node -> node.contentDescription?.toString()?.equals("t", true) == true })
+                        key("Switch language")
+                }
                 val tree = nodes().joinToString("\n") { "${it.viewIdResourceName} text=${it.text} desc=${it.contentDescription}" }
                 preserve("latin-ime-tree.txt") { it.writeText(tree) }
                 key("t"); key("e"); key("h"); key("Space")
@@ -111,6 +118,8 @@ class CorrectionEvidenceTest {
             }
         } finally {
             automation.serviceInfo = automation.serviceInfo.apply { flags = oldFlags }
+            shell(if (previousSubtype == "null") "settings delete secure selected_input_method_subtype"
+                else "settings put secure selected_input_method_subtype $previousSubtype")
             shell(if (previous == "null") "settings delete secure show_ime_with_hard_keyboard" else "settings put secure show_ime_with_hard_keyboard $previous")
         }
     }

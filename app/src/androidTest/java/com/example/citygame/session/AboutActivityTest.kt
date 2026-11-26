@@ -101,6 +101,8 @@ class AboutActivityTest {
                         node("app-bar-title").assertTextEquals(label)
                         capture("about-landscape-dark")
                         node("theme-toggle").performClick()
+                        ui.waitUntil(5000) { model.theme.value == AppThemeMode.Notebook }
+                        node("theme-toggle").performClick()
                         ui.waitUntil(5000) { model.theme.value == AppThemeMode.Light }
                         capture("about-landscape-light")
                     }

@@ -89,11 +89,13 @@ internal fun StableImeLayout(controller: StableImeController, viewport: Int,
             render.progress.animateTo(1f, tween(200))
         }
     }
-    LaunchedEffect(measured, controller.observationsEnabled) {
+    LaunchedEffect(measured, controller.observationsEnabled, cache.ready) {
         val (token, _) = measured ?: return@LaunchedEffect
         controller.policy.observation(token, viewport)?.let { (height, base) ->
             if (cache.ready && controller.observationsEnabled) controller.cache.observeImeHeight(height, base)
         }
+    }
+    LaunchedEffect(measured, controller.observationsEnabled) {
         // C has one scroll translation; growing Closing bounds never reset this offset.
         if (controller.policy.phase != ImePhase.Closing) {
             withFrameNanos { }

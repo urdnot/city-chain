@@ -33,7 +33,7 @@ class AndroidGameRuntimeTest {
             assertNotEquals(Looper.getMainLooper(), Looper.myLooper())
             val runtime = factory.open(LastGameSettings(), OperationCancellation())
             try {
-                assertEquals("multilanguage-foundation-ru-v1", runtime.config.catalogVersion)
+                assertEquals("ru-en-uk-stage21-v1", runtime.config.catalogVersion)
                 val result = runtime.execute(EngineCommand.Start(CommandHeader("start", "s", 0), runtime.config), OperationCancellation())
                 assertTrue(result is EngineResult.Applied)
                 assertEquals(1, result.snapshot!!.history.moves.size)
@@ -46,7 +46,7 @@ class AndroidGameRuntimeTest {
                 try { runtime.readGameplay(listOf("missing-stage12"), OperationCancellation()); fail("Missing rank hidden") }
                 catch (_: IllegalArgumentException) { }
             } finally { runtime.close() }
-            assertEquals("533ec948352a0bfe4b1e090341a556bfdbe5bbd104102123d75f10276469d9f0",
+            assertEquals("79d6ec492b777e854153bc4d4318fdb6e1d709d25abdfa71445c098c7a8fea71",
                 context.assets.open("catalog/cities-ru.sqlite").use { input ->
                     val digest = java.security.MessageDigest.getInstance("SHA-256")
                     val bytes = ByteArray(65536)
@@ -80,7 +80,11 @@ class AndroidGameRuntimeTest {
         try {
             val global = bundle.playerLookup.findSimilar("москв", 1)
             assertTrue(global.isNotEmpty())
-            assertEquals(global, bundle.playerLookup.findSimilar("москв", 1, 'м'))
+            fun values(matches: List<com.example.citygame.domain.search.CityNameMatch>) = matches.map {
+                listOf(it.name.cityId, it.name.playedName, it.name.normalizedKey, it.name.nameKind,
+                    it.name.firstSymbol, it.name.lastSymbol, it.distance)
+            }
+            assertEquals(values(global), values(bundle.playerLookup.findSimilar("москв", 1, 'м')))
             assertTrue(bundle.playerLookup.findSimilar("москв", 1, 'а').isEmpty())
         } finally { bundle.close() }
     }
