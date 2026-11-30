@@ -43,6 +43,10 @@ internal fun historyFrame(items: List<Triple<Int, Int, Int>>, end: Int, distance
 }
 
 @Composable
+internal fun historyCityStyle() =
+    MaterialTheme.typography.headlineSmall.copy(fontSize = 28.8.sp, lineHeight = 36.sp, textAlign = TextAlign.Center)
+
+@Composable
 internal fun PositionedCityHistory(sessionId: String, history: List<PlayedCity>, onFrame: ((HistoryFrame) -> Unit)?) = key(sessionId) {
     val list = rememberLazyListState()
     val presentation = remember { HistoryPresentation(history) }
@@ -105,7 +109,7 @@ internal fun PositionedCityHistory(sessionId: String, history: List<PlayedCity>,
         }
     }
     val density = LocalDensity.current
-    val style = MaterialTheme.typography.headlineSmall.copy(fontSize = 28.8.sp, lineHeight = 36.sp, textAlign = TextAlign.Center)
+    val style = historyCityStyle()
     val measurer = rememberTextMeasurer()
     val single = remember(style, density) { measurer.measure("Город", style).size.height }
     val captionStyle = MaterialTheme.typography.bodyMedium

@@ -19,6 +19,10 @@ internal fun imePlacement(closedHeight: Int, available: Int, ime: Boolean, heigh
         available >= without -> ImeScenario.B; else -> ImeScenario.C }
     val target = when (scenario) { ImeScenario.A, ImeScenario.B -> available
         ImeScenario.C -> all; ImeScenario.Baseline -> maxOf(base, all) }
+    return placeSections(scenario, target, heights, minimum)
+}
+
+internal fun placeSections(scenario: ImeScenario, target: Int, heights: List<Int>, minimum: Int): ImePlacement {
     val visible = heights.indices.filter { it != 1 || scenario != ImeScenario.B }
     val gap = maxOf(minimum.toFloat(), (target - visible.sumOf { heights[it] }).toFloat() / (visible.size + 1))
     var y = gap

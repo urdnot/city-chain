@@ -7,7 +7,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.MultiMeasureLayout
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
@@ -18,9 +19,11 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import com.example.citygame.data.settings.ImeLayoutCachePort
 import kotlin.math.roundToInt
+import kotlin.math.ceil
 
 internal data class ImeFrame(val timeNanos: Long, val phase: ImePhase, val scenario: ImeScenario,
-    val available: Int, val offsets: List<Int>, val scroll: Int, val generation: Int, val originY: Float)
+    val available: Int, val offsets: List<Int>, val scroll: Int, val generation: Int, val originY: Float,
+    val scale: Float = 1f, val targetHeight: Int = available)
 
 /** Hoisted transient presentation owner, shared by prototype and subsequent production integration. */
 internal class StableImeController(val cache: ImeLayoutCachePort) {
@@ -30,6 +33,8 @@ internal class StableImeController(val cache: ImeLayoutCachePort) {
     var onFrame: ((ImeFrame) -> Unit)? = null
     var originY = 0f
     var observationsEnabled by mutableStateOf(true)
+    var displayedScale by mutableFloatStateOf(1f)
+        internal set
     val placement get() = policy.placement
 }
 
@@ -69,9 +74,11 @@ private class Presentation {
 }
 
 @OptIn(ExperimentalLayoutApi::class)
+@Suppress("DEPRECATION") // The width search measures the same four live sections, preserving their state.
 @Composable
 internal fun StableImeLayout(controller: StableImeController, viewport: Int,
     modifier: Modifier = Modifier, motionOverride: ImeMotion? = null,
+    referenceWidth: Int,
     onScoreVisibility: (Boolean) -> Unit = {}, content: @Composable () -> Unit) {
     val density = LocalDensity.current
     val current = WindowInsets.ime
@@ -89,10 +96,14 @@ internal fun StableImeLayout(controller: StableImeController, viewport: Int,
             render.progress.animateTo(1f, tween(200))
         }
     }
-    LaunchedEffect(measured, controller.observationsEnabled, cache.ready) {
+    LaunchedEffect(measured, controller.displayedScale, controller.observationsEnabled, cache.ready) {
         val (token, _) = measured ?: return@LaunchedEffect
-        controller.policy.observation(token, viewport)?.let { (height, base) ->
-            if (cache.ready && controller.observationsEnabled) controller.cache.observeImeHeight(height, base)
+        if (cache.ready && controller.observationsEnabled && token == controller.policy.generation) {
+            val observation = controller.policy.observation(token, viewport)
+            if (observation != null || controller.policy.phase == ImePhase.Closed) {
+                val scale = controller.displayedScale.takeIf { observation?.second != null || controller.policy.phase == ImePhase.Closed }
+                controller.cache.observePortraitLayout(observation?.first, observation?.second, scale)
+            }
         }
     }
     LaunchedEffect(measured, controller.observationsEnabled) {
@@ -106,20 +117,38 @@ internal fun StableImeLayout(controller: StableImeController, viewport: Int,
         if (controller.policy.phase == ImePhase.Opening && controller.policy.placement?.scenario == ImeScenario.C)
             scroll.scrollTo(scroll.maxValue)
     }
-    Layout(content, modifier.height(with(density) { viewport.toDp() }).verticalScroll(scroll)
+    MultiMeasureLayout(modifier.height(with(density) { viewport.toDp() }).verticalScroll(scroll)
         .onPlaced { controller.originY = it.positionInRoot().y }
-        .testTag("game-body").semantics { stateDescription = controller.policy.placement?.scenario?.name.orEmpty() }) { children, constraints ->
-        val sizes = children.map { it.measure(Constraints(maxWidth = constraints.maxWidth)) }
+        .testTag("game-body").semantics { stateDescription = controller.policy.placement?.scenario?.name.orEmpty() }, content) { children, constraints ->
+        val width = constraints.maxWidth
+        fun measureSections(atWidth: Int) = children.map { it.measure(Constraints(maxWidth = atWidth)) }
+        val ordinary = measureSections(width).map { it.height }
         // Read insets in measure, the same phase in which imePadding applies them.
         val motion = motionOverride ?: ImeMotion(current.getBottom(density), source.getBottom(density), target.getBottom(density))
         if (motion.phase == ImePhase.Closed) controller.closedHeight = viewport
         val h0 = controller.closedHeight.takeIf { it > 0 }
             ?: (viewport + (motion.current - navigation.getBottom(density)).coerceAtLeast(0))
-        val next = controller.policy.measure(h0, viewport, sizes.map { it.height },
-            8.dp.roundToPx(), cache.heights.baseAvailableHeightPx, motion,
+        val minimum = 8.dp.roundToPx()
+        val original = controller.policy.measure(h0, viewport, ordinary,
+            minimum, cache.heights.baseAvailableHeightPx, motion,
             // The closed safe body already excludes navigation. Only subtract IME overlap once.
             targetAvailable = if (motionOverride == null && motion.target > 0)
                 (h0 - (motion.target-navigation.getBottom(density)).coerceAtLeast(0)).coerceAtLeast(1) else null)
+        val contentWidth = when {
+            original.scenario == ImeScenario.B || original.scenario == ImeScenario.C || width == 0 -> width
+            motion.phase == ImePhase.Opening || motion.phase == ImePhase.Closing ->
+                (width / controller.displayedScale).roundToInt().coerceIn(1, width)
+            else -> fittingContentWidth(width, referenceWidth, cache.portraitScale) { candidate ->
+                val scale = width.toDouble() / candidate
+                val heights = if (candidate == width) ordinary else measureSections(candidate).map { it.height }
+                heights.sumOf { ceil(it * scale).toInt() } + 5 * minimum <= original.targetHeight
+            }
+        }
+        val scale = if (contentWidth == 0) 1f else width.toFloat() / contentWidth
+        val sizes = measureSections(contentWidth)
+        val next = if (scale == 1f) original else placeSections(original.scenario, original.targetHeight,
+            sizes.map { ceil(it.height * scale).toInt() }, minimum)
+        controller.displayedScale = scale
         val key = controller.policy.generation to next
         if (measured != key) measured = key
         val pose = render.resolve(next, controller.policy.phase)
@@ -129,11 +158,15 @@ internal fun StableImeLayout(controller: StableImeController, viewport: Int,
         layout(constraints.maxWidth, height) {
             onScoreVisibility(next.scoreVisible && pose.score > 0f)
             sizes.forEachIndexed { index, child ->
-                if (index != 1) child.placeRelative(0, offsets[index])
-                else if (next.scoreVisible) child.placeRelativeWithLayer(0, offsets[index]) { alpha = pose.score }
+                if (index != 1 || next.scoreVisible) child.placeWithLayer(0, offsets[index]) {
+                    transformOrigin = TransformOrigin(0f, 0f)
+                    scaleX = scale
+                    scaleY = scale
+                    alpha = if (index == 1) pose.score else 1f
+                }
             }
             val frame = ImeFrame(System.nanoTime(), controller.policy.phase, next.scenario, viewport,
-                offsets, scroll.value, controller.policy.generation, controller.originY)
+                offsets, scroll.value, controller.policy.generation, controller.originY, scale, next.targetHeight)
             controller.frame = frame
             controller.onFrame?.invoke(frame)
         }

@@ -21,6 +21,8 @@ class ImeCacheRepositoryTest {
 
     @Test fun decodeIsIndependentAndRealStoreReopensTwoValues() = runTest {
         assertEquals(ImeLayoutCache(), SettingsPreferences.decodeIme(emptyPreferences()))
+        assertNull(SettingsPreferences.decodeScale(emptyPreferences()))
+        assertNull(SettingsPreferences.decodeScale(mutablePreferencesOf(SettingsPreferences.portraitScale to Float.NaN)))
         val malformed = mutablePreferencesOf(stringPreferencesKey("imeAvailableHeightPx") to "bad",
             SettingsPreferences.baseHeight to 900)
         assertEquals(ImeLayoutCache(null, 900), SettingsPreferences.decodeIme(malformed))
@@ -29,7 +31,8 @@ class ImeCacheRepositoryTest {
         val job = SupervisorJob()
         val owner = testSettingsRepository(path, CoroutineScope(job + StandardTestDispatcher(testScheduler)))
         owner.read(); owner.setDifficulty(Difficulty.Hard)
-        owner.observeImeHeight(900, 900); owner.observeImeHeight(1100, 1000)
+        owner.observePortraitLayout(900, 900, 1.25f)
+        owner.observeImeHeight(1100, 1000)
         advanceUntilIdle()
         assertFalse(owner.imeCache.value.pending)
         owner.imeCache.value.error?.let { throw AssertionError("IME cache write failed", it) }
@@ -39,6 +42,7 @@ class ImeCacheRepositoryTest {
             val fresh = testSettingsRepository(path, CoroutineScope(nextJob + StandardTestDispatcher(testScheduler)))
             assertEquals(Difficulty.Hard, fresh.read().difficulty)
             assertEquals(ImeLayoutCache(1100, 1000), fresh.imeCache.value.heights)
+            assertEquals(1.25f, fresh.imeCache.first { it.ready }.portraitScale)
         } finally { nextJob.cancelAndJoin() }
     }
 

@@ -26,7 +26,7 @@ internal class SharedSettingsRepository(private val store: DataStore<Preferences
         emitAll(snapshot.filter { it.game != null || it.failure != null }
             .map { it.failure?.let { error -> throw error }; requireNotNull(it.game) }.distinctUntilChanged())
     }
-    private data class Write(val version: Long, val heights: ImeLayoutCache)
+    private data class Write(val version: Long, val heights: ImeLayoutCache, val scale: Float?)
     private val writes = Channel<Write>(Channel.UNLIMITED)
     private var version = 0L
     private var ownsCache = false
@@ -49,6 +49,7 @@ internal class SharedSettingsRepository(private val store: DataStore<Preferences
                     store.edit { prefs ->
                         write.heights.imeAvailableHeightPx?.let { prefs[SettingsPreferences.imeHeight] = it }
                         write.heights.baseAvailableHeightPx?.let { prefs[SettingsPreferences.baseHeight] = it }
+                        write.scale?.let { prefs[SettingsPreferences.portraitScale] = it }
                     }
                     null
                 } catch (cancelled: CancellationException) { throw cancelled }
@@ -68,7 +69,8 @@ internal class SharedSettingsRepository(private val store: DataStore<Preferences
                 val decoded = SettingsPreferences.decode(prefs, availableLanguages)
                 snapshot.value = Snapshot(decoded.copy(difficulty = localDifficulty ?: decoded.difficulty,
                     language = localLanguage ?: decoded.language))
-                if (!ownsCache) cache.value = ImeCacheState(true, SettingsPreferences.decodeIme(prefs))
+                if (!ownsCache) cache.value = ImeCacheState(true, SettingsPreferences.decodeIme(prefs),
+                    portraitScale = SettingsPreferences.decodeScale(prefs))
                 if (!ownsTheme) appearance.value = SettingsPreferences.decodeTheme(prefs)
             } } } catch (cancelled: CancellationException) { throw cancelled }
               catch (failure: Exception) { synchronized(lock) {
@@ -105,14 +107,21 @@ internal class SharedSettingsRepository(private val store: DataStore<Preferences
             snapshot.value = Snapshot(requireNotNull(snapshot.value.game).copy(language = language))
         }
     }
-    override fun observeImeHeight(heightPx: Int, acceptedBaseHeightPx: Int?) = synchronized(lock) {
-        require(heightPx > 0 && (acceptedBaseHeightPx == null || acceptedBaseHeightPx > 0))
+    override fun observeImeHeight(heightPx: Int, acceptedBaseHeightPx: Int?) =
+        observePortraitLayout(heightPx, acceptedBaseHeightPx, null)
+
+    override fun observePortraitLayout(heightPx: Int?, acceptedBaseHeightPx: Int?, scale: Float?) = synchronized(lock) {
+        require(heightPx == null || heightPx > 0)
+        require(acceptedBaseHeightPx == null || acceptedBaseHeightPx > 0)
+        require(scale == null || scale.isFinite() && scale >= 1f)
         check(cache.value.ready) { "Settings must be loaded before measuring the game" }
-        val next = ImeLayoutCache(heightPx, acceptedBaseHeightPx ?: cache.value.heights.baseAvailableHeightPx)
-        if (next == cache.value.heights) return@synchronized
+        val old = cache.value
+        val next = ImeLayoutCache(heightPx ?: old.heights.imeAvailableHeightPx, acceptedBaseHeightPx ?: old.heights.baseAvailableHeightPx)
+        val nextScale = scale ?: old.portraitScale
+        if (next == old.heights && nextScale == old.portraitScale) return@synchronized
         ownsCache = true
-        cache.value = ImeCacheState(true, next, pending = true)
-        writes.trySend(Write(++version, next))
+        cache.value = ImeCacheState(true, next, pending = true, portraitScale = nextScale)
+        writes.trySend(Write(++version, next, nextScale))
         Unit
     }
 }

@@ -3,6 +3,7 @@ package com.example.citygame.data.settings
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.floatPreferencesKey
 import com.example.citygame.domain.model.Difficulty
 import com.example.citygame.domain.model.GameLanguage
 
@@ -16,6 +17,10 @@ internal object SettingsPreferences {
     val language = stringPreferencesKey("language")
     val imeHeight = intPreferencesKey("imeAvailableHeightPx")
     val baseHeight = intPreferencesKey("baseAvailableHeightPx")
+    val portraitScale = floatPreferencesKey("portraitGameScale")
+
+    fun decodeScale(preferences: Preferences) =
+        (preferences.asMap()[portraitScale] as? Float)?.takeIf { it.isFinite() && it >= 1f }
 
     fun decodeIme(preferences: Preferences): ImeLayoutCache {
         val values = preferences.asMap()

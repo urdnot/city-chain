@@ -91,7 +91,8 @@ class StableImePresentationTest {
     }
     @Test fun bAndCFreezeUntilClosedAndRestoreOnce() = host(1000) { s ->
         node("city-input").assertExists(); ui.waitForIdle()
-        val original = frames(s).last().offsets
+        val closed = frames(s).last()
+        val original = closed.offsets
         var heights = emptyList<Int>(); s.onActivity { heights = it.resizeModel!!.controller.policy.placement!!.sectionHeights }
         val min = (8*ins.targetContext.resources.displayMetrics.density).toInt()
         val all = heights.sum()+5*min
@@ -99,15 +100,21 @@ class StableImePresentationTest {
             step(s, available, ImeMotion(800, 800, 800))
             ui.mainClock.advanceTimeBy(250); ui.waitForIdle()
             val open = frames(s).last()
+            assertEquals(if (available == all - 1) ImeScenario.B else ImeScenario.C, open.scenario)
+            assertEquals(1f, open.scale, 0f)
+            s.onActivity { assertEquals(closed.scale, it.resizeModel!!.cache.imeCache.value.portraitScale) }
             if (open.scenario == ImeScenario.B) node("game-score").assertIsNotDisplayed()
             val start = frames(s).size
             for (a in listOf(available+20, 1300, 1400)) step(s, a, ImeMotion(400, 800, 0))
             assertTrue(frames(s).drop(start).all { it.offsets == open.offsets && it.scroll == open.scroll })
             assertTrue(frames(s).drop(start).all { kotlin.math.abs(it.originY-open.originY) <= 1f })
             capture(s, "controlled-${open.scenario}-closing", true)
+            s.onActivity { assertEquals(closed.scale, it.resizeModel!!.cache.imeCache.value.portraitScale) }
             step(s, null, ImeMotion(0, 0, 0))
             ui.mainClock.advanceTimeBy(250); ui.waitForIdle()
             assertEquals(original, frames(s).last().offsets)
+            assertEquals(closed.scale, frames(s).last().scale, 0f)
+            assertEquals(closed.targetHeight, frames(s).last().targetHeight)
             node("game-score").assertIsDisplayed()
         }
     }
@@ -194,7 +201,8 @@ class StableImePresentationTest {
             }
         } }
         ui.mainClock.advanceTimeBy(250); ui.waitForIdle()
-        node("city-input").performScrollTo().assertIsDisplayed()
+        node("city-input").performScrollTo().performClick().assertIsFocused()
+        node("city-submit").performScrollTo().assertIsDisplayed().assertWidthIsAtLeast(48.dp).assertHeightIsAtLeast(48.dp)
         node("game-score").performScrollTo().assertIsDisplayed()
         node("game-history").performScrollTo().assertIsDisplayed()
         capture(s, "controlled-large-font-c", true)

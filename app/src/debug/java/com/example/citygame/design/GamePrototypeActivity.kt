@@ -32,7 +32,11 @@ internal class PreviewImeCache : ImeLayoutCachePort {
     val writes = mutableListOf<ImeLayoutCache>()
     override fun observeImeHeight(heightPx: Int, acceptedBaseHeightPx: Int?) {
         val next = ImeLayoutCache(heightPx, acceptedBaseHeightPx ?: imeCache.value.heights.baseAvailableHeightPx)
-        if (next != imeCache.value.heights) { writes.add(next); imeCache.value = ImeCacheState(true, next) }
+        if (next != imeCache.value.heights) { writes.add(next); imeCache.value = imeCache.value.copy(heights = next) }
+    }
+    override fun observePortraitLayout(heightPx: Int?, acceptedBaseHeightPx: Int?, scale: Float?) {
+        super.observePortraitLayout(heightPx, acceptedBaseHeightPx, scale)
+        if (scale != null) imeCache.value = imeCache.value.copy(portraitScale = scale)
     }
 }
 internal class ResizeFixtureModel : ViewModel() {

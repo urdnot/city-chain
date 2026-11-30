@@ -225,19 +225,28 @@ internal fun GameContent(
                     }
                 val bodyModifier = Modifier.fillMaxWidth().padding(horizontal = 28.dp)
                 val motion = motionOverride ?: imeOverride?.let { ImeMotion(if (it) 1 else 0, if (it) 1 else 0, if (it) 1 else 0) }
-                if (landscape) {
+                val popupScale = if (landscape) {
                     SideEffect { scorePlaced = true }
                     LandscapeGameLayout(viewport, ime, inputFocused, bodyModifier, sections)
+                    1f
                 }
                 else {
                     val controller = resize ?: remember { StableImeController(com.example.citygame.data.settings.MemoryImeLayoutCache()) }
-                    StableImeLayout(controller, viewport, bodyModifier, motion,
+                    val reference = strings.language.portraitReference
+                    val cityStyle = historyCityStyle()
+                    val referenceWidth = remember(reference, cityStyle, labelMeasurer) {
+                        reference?.let { labelMeasurer.measure(it, cityStyle, softWrap = false, maxLines = 1).size.width } ?: 0
+                    }
+                    StableImeLayout(controller, viewport, bodyModifier, motion, referenceWidth,
                         onScoreVisibility = { scorePlaced = it }, content = sections)
+                    controller.displayedScale
                 }
                 ScoreGainOverlay(scoreGains, if (scorePlaced) scoreBounds.intersect(viewportBounds)
                     .translate(-viewportBounds.left, -viewportBounds.top) else Rect.Zero,
                     onScoreGainFinished, Modifier.matchParentSize(), onFrame = onScorePopupFrame,
-                    scoreStyle = scoreStyle, numberRight = scoreOriginX + scoreLineRight - viewportBounds.left)
+                    scoreStyle = scoreStyle.copy(fontSize = scoreStyle.fontSize * popupScale,
+                        lineHeight = scoreStyle.lineHeight * popupScale),
+                    numberRight = scoreOriginX + scoreLineRight * popupScale - viewportBounds.left)
             }
         }
     }
