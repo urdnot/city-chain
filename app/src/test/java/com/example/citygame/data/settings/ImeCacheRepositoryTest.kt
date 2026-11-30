@@ -27,15 +27,16 @@ class ImeCacheRepositoryTest {
         assertEquals(ImeLayoutCache(), SettingsPreferences.decodeIme(mutablePreferencesOf(SettingsPreferences.imeHeight to -1)))
         val path = File(temp.newFolder(), "settings.preferences_pb")
         val job = SupervisorJob()
-        val owner = SettingsStorage.create(path, CoroutineScope(job + StandardTestDispatcher(testScheduler)))
+        val owner = testSettingsRepository(path, CoroutineScope(job + StandardTestDispatcher(testScheduler)))
         owner.read(); owner.setDifficulty(Difficulty.Hard)
         owner.observeImeHeight(900, 900); owner.observeImeHeight(1100, 1000)
         advanceUntilIdle()
         assertFalse(owner.imeCache.value.pending)
+        owner.imeCache.value.error?.let { throw AssertionError("IME cache write failed", it) }
         job.cancelAndJoin()
         val nextJob = SupervisorJob()
         try {
-            val fresh = SettingsStorage.create(path, CoroutineScope(nextJob + StandardTestDispatcher(testScheduler)))
+            val fresh = testSettingsRepository(path, CoroutineScope(nextJob + StandardTestDispatcher(testScheduler)))
             assertEquals(Difficulty.Hard, fresh.read().difficulty)
             assertEquals(ImeLayoutCache(1100, 1000), fresh.imeCache.value.heights)
         } finally { nextJob.cancelAndJoin() }

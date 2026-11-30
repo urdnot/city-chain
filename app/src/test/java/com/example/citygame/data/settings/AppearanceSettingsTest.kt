@@ -40,14 +40,14 @@ class AppearanceSettingsTest {
     @Test fun realStoreReopensThemeWithoutLosingGameOrHeightKeys() = runTest {
         val file = File(temp.newFolder(), "appearance.preferences_pb")
         val firstJob = SupervisorJob()
-        val owner = SettingsStorage.create(file, CoroutineScope(firstJob + StandardTestDispatcher(testScheduler)))
+        val owner = testSettingsRepository(file, CoroutineScope(firstJob + StandardTestDispatcher(testScheduler)))
         owner.read()
         owner.setDifficulty(Difficulty.Hard); owner.setLanguage(GameLanguage.English)
         owner.observeImeHeight(600, 900); owner.toggleTheme(); owner.toggleTheme()
         advanceUntilIdle(); firstJob.cancelAndJoin()
         val nextJob = SupervisorJob()
         try {
-            val reopened = SettingsStorage.create(file, CoroutineScope(nextJob + StandardTestDispatcher(testScheduler)))
+            val reopened = testSettingsRepository(file, CoroutineScope(nextJob + StandardTestDispatcher(testScheduler)))
             assertEquals(LastGameSettings(Difficulty.Hard, GameLanguage.English), reopened.read())
             assertEquals(AppThemeMode.Notebook, reopened.theme.value)
             assertEquals(ImeLayoutCache(600, 900), reopened.imeCache.value.heights)

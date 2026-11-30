@@ -30,8 +30,7 @@ class SettingsRepositoryTest {
         languages: List<GameLanguage> = listOf(GameLanguage.Russian)) {
         val job = SupervisorJob()
         val scope = CoroutineScope(job + StandardTestDispatcher(scheduler))
-        val store = if (storage == null) PreferenceDataStoreFactory.create(scope = scope, produceFile = { file })
-            else PreferenceDataStoreFactory.create(storage = storage, scope = scope)
+        val store = PreferenceDataStoreFactory.create(storage = storage ?: testSettingsStorage(file), scope = scope)
         val repository = PreferencesLastGameSettingsRepository(store, languages)
         suspend fun close() = job.cancelAndJoin()
     }
@@ -199,7 +198,7 @@ class SettingsRepositoryTest {
     private class FailingStorage(file: File) : Storage<Preferences> {
         var failRead = false
         var failWrite = false
-        private val actual = FileStorage(PreferencesFileSerializer, produceFile = { file })
+        private val actual = testSettingsStorage(file)
         override fun createConnection(): StorageConnection<Preferences> {
             val connection = actual.createConnection()
             return object : StorageConnection<Preferences> by connection {
