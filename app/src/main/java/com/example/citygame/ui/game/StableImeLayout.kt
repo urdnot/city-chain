@@ -17,6 +17,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
+import com.example.citygame.data.settings.PortraitWindow
 import com.example.citygame.data.settings.ImeLayoutCachePort
 import kotlin.math.roundToInt
 import kotlin.math.ceil
@@ -87,6 +88,7 @@ internal fun StableImeLayout(controller: StableImeController, viewport: Int,
     val navigation = WindowInsets.navigationBars
     val cache by controller.cache.imeCache.collectAsState()
     val scroll = rememberScrollState()
+    var closedWindow by remember(controller) { mutableStateOf<PortraitWindow?>(null) }
     val render = remember(controller) { Presentation() }
     var measured by remember { mutableStateOf<Pair<Int, ImePlacement>?>(null) }
     LaunchedEffect(render.revision) {
@@ -102,7 +104,9 @@ internal fun StableImeLayout(controller: StableImeController, viewport: Int,
             val observation = controller.policy.observation(token, viewport)
             if (observation != null || controller.policy.phase == ImePhase.Closed) {
                 val scale = controller.displayedScale.takeIf { observation?.second != null || controller.policy.phase == ImePhase.Closed }
-                controller.cache.observePortraitLayout(observation?.first, observation?.second, scale)
+                val confirmedWindow = controller.policy.window
+                controller.cache.observePortraitLayout(observation?.first, observation?.second?.takeIf { confirmedWindow != null },
+                    scale, confirmedWindow)
             }
         }
     }
@@ -125,15 +129,21 @@ internal fun StableImeLayout(controller: StableImeController, viewport: Int,
         val ordinary = measureSections(width).map { it.height }
         // Read insets in measure, the same phase in which imePadding applies them.
         val motion = motionOverride ?: ImeMotion(current.getBottom(density), source.getBottom(density), target.getBottom(density))
-        if (motion.phase == ImePhase.Closed) controller.closedHeight = viewport
+        val dpi = (density.density * 160).roundToInt()
+        if (motion.phase == ImePhase.Closed && width > 0) {
+            controller.closedHeight = viewport
+            closedWindow = PortraitWindow(width, viewport, dpi)
+        }
+        val window = closedWindow?.takeIf { it.widthPx == width && it.densityDpi == dpi }
         val h0 = controller.closedHeight.takeIf { it > 0 }
             ?: (viewport + (motion.current - navigation.getBottom(density)).coerceAtLeast(0))
         val minimum = 8.dp.roundToPx()
         val original = controller.policy.measure(h0, viewport, ordinary,
-            minimum, cache.heights.baseAvailableHeightPx, motion,
+            minimum, controller.cache.restoredBase(cache, window), motion,
             // The closed safe body already excludes navigation. Only subtract IME overlap once.
             targetAvailable = if (motionOverride == null && motion.target > 0)
-                (h0 - (motion.target-navigation.getBottom(density)).coerceAtLeast(0)).coerceAtLeast(1) else null)
+                (h0 - (motion.target-navigation.getBottom(density)).coerceAtLeast(0)).coerceAtLeast(1) else null,
+            portraitWindow = window)
         val contentWidth = when {
             original.scenario == ImeScenario.B || original.scenario == ImeScenario.C || width == 0 -> width
             motion.phase == ImePhase.Opening || motion.phase == ImePhase.Closing ->

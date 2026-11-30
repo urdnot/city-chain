@@ -167,16 +167,22 @@ internal fun GameContent(
                             val messageStyle = MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp, lineHeight = 24.sp)
                             if (state.statusMessage.isNotEmpty()) Text(state.statusMessage, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = messageStyle,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
-                            if (state.hint != null) {
-                                Text(strings.text(R.string.city_hint, state.hint), Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("game-hint")
+                            val twoLines = labelMeasurer.measure("A\nA", messageStyle).size.height
+                            val hint = state.hint
+                            val hintAction = if (hint == null) Modifier else Modifier.clickable(
+                                enabled = state.canEdit, onClickLabel = strings.text(R.string.apply_hint)
+                            ) { retainFocus(); onHint() }
+                            Text(
+                                text = hint?.let { strings.text(R.string.city_hint, it) } ?: state.message,
+                                modifier = Modifier.fillMaxWidth()
+                                    .testTag(if (hint == null) "game-message" else "game-hint")
                                     .semantics { liveRegion = LiveRegionMode.Polite }
-                                    .clickable(enabled = state.canEdit, onClickLabel = strings.text(R.string.apply_hint)) { retainFocus(); onHint() }
-                                    .padding(vertical = 9.6.dp), style = messageStyle, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
-                            } else {
-                                Text(state.message, Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("game-message")
-                                    .semantics { liveRegion = LiveRegionMode.Polite }
-                                    .padding(vertical = 9.6.dp), style = messageStyle, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
-                            }
+                                    .then(hintAction)
+                                    .heightIn(min = maxOf(48.dp, with(density) { twoLines.toDp() }))
+                                    .wrapContentHeight(Alignment.CenterVertically),
+                                style = messageStyle, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                textAlign = TextAlign.Center,
+                            )
                             if (state.showRetry || state.canRetry) TextButton(onClick = onRetry, enabled = state.canRetry, modifier = Modifier.heightIn(min = 48.dp)) { Text(strings.text(R.string.retry_action)) }
                         }
                         Row(Modifier.fillMaxWidth().testTag("game-input-row"), horizontalArrangement = Arrangement.spacedBy(8.dp),

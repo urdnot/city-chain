@@ -136,7 +136,7 @@ class LandscapeGamePresentationTest {
         ui.waitForIdle(); geometry(); capture(s, "landscape-long-A")
         val longCity = "Петропавловск-Камчатский-Сан-Хосе-де-лос-Арройос"
         ui.runOnIdle { state = state.copy(history = state.history.dropLast(1) + PlayedCity(longCity,
-            com.example.citygame.domain.model.LetterRange(longCity.lastIndex, longCity.length), "Южная Георгия и Южные Сандвичевы о-ва")) }
+            com.example.citygame.domain.model.LetterRange(longCity.lastIndex, longCity.length), "Соединённое Королевство Великобритании и Северной Ирландии")) }
         val cityLayout = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
         node("move-name-${state.history.lastIndex}").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult) { it(cityLayout) }
         assertTrue(cityLayout.single().lineCount > 1)

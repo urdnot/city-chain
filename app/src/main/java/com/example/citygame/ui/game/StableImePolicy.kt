@@ -1,5 +1,7 @@
 package com.example.citygame.ui.game
 
+import com.example.citygame.data.settings.PortraitWindow
+
 /** Source/target are supplied by Compose's existing IME animation observer, not a second listener. */
 internal data class ImeMotion(val current: Int, val source: Int, val target: Int) {
     val phase get() = when {
@@ -13,6 +15,10 @@ internal enum class ImePhase { Closed, Opening, Opened, Closing }
 
 /** Pure transition policy. Extra room never expands a fitting accepted placement. */
 internal class StableImePolicy {
+    var window: PortraitWindow? = null
+        private set
+    private var lastCachedBase: Int? = null
+    private var confirmedBase: Int? = null
     var phase = ImePhase.Closed; private set
     var generation = 0; private set
     var baseline: ImePlacement? = null; private set
@@ -25,15 +31,19 @@ internal class StableImePolicy {
     private var uncertainGrowth = false
 
     fun measure(closedHeight: Int, available: Int, heights: List<Int>, minimum: Int,
-        cachedBase: Int?, motion: ImeMotion, targetAvailable: Int? = null): ImePlacement {
+        cachedBase: Int?, motion: ImeMotion, targetAvailable: Int? = null, portraitWindow: PortraitWindow? = null): ImePlacement {
         val nextPhase = motion.phase
-        if (nextPhase != phase || previousTarget != motion.target) generation++
+        val windowChanged = closed != closedHeight || window != portraitWindow
+        val cacheArrived = cachedBase != null && cachedBase != lastCachedBase
+        if (nextPhase != phase || previousTarget != motion.target || windowChanged || cacheArrived) generation++
+        if (windowChanged || cacheArrived) confirmedBase = cachedBase
+        lastCachedBase = cachedBase
+        window = portraitWindow
         val oldPhase = phase
         phase = nextPhase
-        val changedGeometry = geometry != heights || closed != closedHeight
+        val changedGeometry = geometry != heights || windowChanged || cacheArrived
         if (baseline == null || changedGeometry) {
-            baseline = imePlacement(closedHeight, closedHeight, false, heights, minimum,
-                baseline?.targetHeight ?: cachedBase)
+            baseline = imePlacement(closedHeight, closedHeight, false, heights, minimum, confirmedBase)
             geometry = heights.toList(); closed = closedHeight
         }
         val base = requireNotNull(baseline)
@@ -51,7 +61,8 @@ internal class StableImePolicy {
             else -> imePlacement(closedHeight, fittingAvailable, true, heights, minimum, base.targetHeight)
         }
         // A becomes the next closed base only at confirmed completion, never on a progress frame.
-        if (phase == ImePhase.Opened && next.scenario == ImeScenario.A) {
+        if (phase == ImePhase.Opened && next.scenario == ImeScenario.A && !uncertainGrowth) {
+            confirmedBase = next.targetHeight
             baseline = next.copy(scenario = ImeScenario.Baseline)
         }
         placement = next

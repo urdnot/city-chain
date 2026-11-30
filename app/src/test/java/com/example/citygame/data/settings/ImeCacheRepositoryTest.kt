@@ -22,6 +22,7 @@ class ImeCacheRepositoryTest {
     @Test fun decodeIsIndependentAndRealStoreReopensTwoValues() = runTest {
         assertEquals(ImeLayoutCache(), SettingsPreferences.decodeIme(emptyPreferences()))
         assertNull(SettingsPreferences.decodeScale(emptyPreferences()))
+        assertNull(SettingsPreferences.decodeWindow(mutablePreferencesOf(SettingsPreferences.baseHeight to 1000)))
         assertNull(SettingsPreferences.decodeScale(mutablePreferencesOf(SettingsPreferences.portraitScale to Float.NaN)))
         val malformed = mutablePreferencesOf(stringPreferencesKey("imeAvailableHeightPx") to "bad",
             SettingsPreferences.baseHeight to 900)
@@ -32,7 +33,9 @@ class ImeCacheRepositoryTest {
         val owner = testSettingsRepository(path, CoroutineScope(job + StandardTestDispatcher(testScheduler)))
         owner.read(); owner.setDifficulty(Difficulty.Hard)
         owner.observePortraitLayout(900, 900, 1.25f)
-        owner.observeImeHeight(1100, 1000)
+        val window = PortraitWindow(1100, 1800, 240)
+        owner.observePortraitLayout(1100, 1000, 1.25f, window)
+        owner.observePortraitLayout(null, null, 1.5f, window.copy(widthPx = 800))
         advanceUntilIdle()
         assertFalse(owner.imeCache.value.pending)
         owner.imeCache.value.error?.let { throw AssertionError("IME cache write failed", it) }
@@ -42,7 +45,12 @@ class ImeCacheRepositoryTest {
             val fresh = testSettingsRepository(path, CoroutineScope(nextJob + StandardTestDispatcher(testScheduler)))
             assertEquals(Difficulty.Hard, fresh.read().difficulty)
             assertEquals(ImeLayoutCache(1100, 1000), fresh.imeCache.value.heights)
-            assertEquals(1.25f, fresh.imeCache.first { it.ready }.portraitScale)
+            assertEquals(1.5f, fresh.imeCache.first { it.ready }.portraitScale)
+            val restored = fresh.imeCache.value
+            assertEquals(1000, restored.baseFor(window))
+            assertNull(restored.baseFor(null))
+            assertNull(restored.baseFor(window.copy(widthPx = 800)))
+            assertNull(restored.baseFor(window.copy(densityDpi = 320)))
         } finally { nextJob.cancelAndJoin() }
     }
 

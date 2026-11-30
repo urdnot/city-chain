@@ -1,5 +1,6 @@
 package com.example.citygame.ui.game
 
+import com.example.citygame.data.settings.PortraitWindow
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -9,6 +10,24 @@ class StableImePolicyTest {
     private fun StableImePolicy.at(available: Int, motion: ImeMotion = closed,
         base: Int? = null, heights: List<Int> = sizes) = measure(1500, available, heights, 8, base, motion)
     private fun opened(height: Int) = ImeMotion(height, height, height)
+
+    @Test fun closedWindowRecomputesProvisionalBaseAndRestoresOnlyMatchingGeometry() {
+        val p = StableImePolicy()
+        val full = PortraitWindow(1100, 1800, 240)
+        fun measure(w: PortraitWindow, base: Int? = null) =
+            p.measure(w.heightPx, w.heightPx, sizes, 8, base, closed, portraitWindow = w).targetHeight
+        assertEquals(600, measure(full.copy(heightPx = 900)))
+        assertEquals(1200, measure(full))
+        assertEquals(1020, measure(full, 1020)) // DataStore finished loading after first placement.
+        val open = opened(800)
+        p.measure(1800, 1000, sizes, 8, 1020, open, portraitWindow = full)
+        val token = p.generation
+        assertEquals(1000 to 1000, p.observation(token, 1000))
+        p.measure(1800, 1000, sizes, 8, null, open, portraitWindow = full.copy(widthPx = 900))
+        assertNull(p.observation(token, 1000))
+        assertEquals(1200, measure(full.copy(densityDpi = 320)))
+        assertEquals(1000, measure(full, 1000))
+    }
 
     @Test fun firstPlacementUsesCachedOrTwoThirdsWithoutProvisionalPose() {
         assertEquals(1000, StableImePolicy().at(1500).targetHeight)

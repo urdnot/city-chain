@@ -30,12 +30,23 @@ import kotlinx.coroutines.flow.MutableStateFlow
 internal class PreviewImeCache : ImeLayoutCachePort {
     override val imeCache = MutableStateFlow(ImeCacheState(ready = true))
     val writes = mutableListOf<ImeLayoutCache>()
+    var fixtureBase: Int? = null
+    private var fixtureWindow: PortraitWindow? = null
+
+    override fun restoredBase(snapshot: ImeCacheState, window: PortraitWindow?): Int? {
+        // The prototype intent seeds a height for the first portrait window of this fixture.
+        if (window != null && fixtureWindow == null) fixtureWindow = window
+        return snapshot.baseFor(window) ?: fixtureBase?.takeIf {
+            snapshot.baseWindow == null && window != null && window == fixtureWindow
+        }
+    }
     override fun observeImeHeight(heightPx: Int, acceptedBaseHeightPx: Int?) {
         val next = ImeLayoutCache(heightPx, acceptedBaseHeightPx ?: imeCache.value.heights.baseAvailableHeightPx)
         if (next != imeCache.value.heights) { writes.add(next); imeCache.value = imeCache.value.copy(heights = next) }
     }
-    override fun observePortraitLayout(heightPx: Int?, acceptedBaseHeightPx: Int?, scale: Float?) {
-        super.observePortraitLayout(heightPx, acceptedBaseHeightPx, scale)
+    override fun observePortraitLayout(heightPx: Int?, acceptedBaseHeightPx: Int?, scale: Float?, window: PortraitWindow?) {
+        super.observePortraitLayout(heightPx, acceptedBaseHeightPx, scale, window)
+        if (acceptedBaseHeightPx != null) imeCache.value = imeCache.value.copy(baseWindow = window)
         if (scale != null) imeCache.value = imeCache.value.copy(portraitScale = scale)
     }
 }
@@ -113,6 +124,7 @@ class GamePrototypeActivity : ComponentActivity() {
             }
             if (savedInstanceState == null) {
                 val base = intent.getIntExtra("baseHeight", 0).takeIf { it > 0 }
+                resizeModel!!.cache.fixtureBase = base
                 resizeModel!!.cache.imeCache.value = ImeCacheState(true, ImeLayoutCache(base, base))
                 resizeModel!!.controller.closedHeight = intent.getIntExtra("closedHeight", 0)
             }

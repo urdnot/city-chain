@@ -81,7 +81,7 @@ class ImeCacheIntegrationTest {
             val first = owner()
             runBlocking { first.read(); first.setDifficulty(Difficulty.Hard) }
             val seededBase = 1000
-            first.observeImeHeight(seededBase, seededBase)
+            // The on-device window is available only after the first closed measurement.
             ui.waitUntil(10000) { !first.imeCache.value.pending }
             MenuTestHost.factory = factory(first)
             lateinit var closedBounds: androidx.compose.ui.geometry.Rect
@@ -96,6 +96,19 @@ class ImeCacheIntegrationTest {
                 val token = model.state.value.actionToken
                 val session = model.state.value.session
                 val closed = awaitLayout { it.height > 0 }
+                val window = PortraitWindow(ui.onNodeWithTag("game-body").fetchSemanticsNode().size.width,
+                    closed.height, instrumentation.targetContext.resources.displayMetrics.densityDpi)
+                // Some keyboards first report their previous landscape height on first show.
+                // Establish the portrait keyboard configuration before seeding the cache under test.
+                ui.onNodeWithTag("city-input").performClick()
+                awaitKeyboard(true)
+                awaitLayout { it.height < closed.height }
+                shell("input keyevent KEYCODE_BACK")
+                awaitKeyboard(false)
+                awaitLayout { it.height == closed.height }
+                ui.waitUntil(10000) { !first.imeCache.value.pending }
+                first.observePortraitLayout(seededBase, seededBase, null, window)
+                ui.waitForIdle()
                 ui.onNodeWithTag("city-input").performClick()
                 awaitKeyboard(true)
                 val opened = awaitLayout { it.height < closed.height }

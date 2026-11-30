@@ -1,6 +1,9 @@
 package com.example.citygame.session
 
 import android.graphics.Bitmap
+import android.os.SystemClock
+import android.util.Log
+import androidx.compose.ui.geometry.Rect
 import android.content.pm.ActivityInfo
 import android.content.res.Configuration
 import androidx.compose.ui.semantics.SemanticsActions
@@ -18,6 +21,12 @@ import com.example.citygame.MainActivity
 import com.example.citygame.data.settings.SettingsStorage
 import com.example.citygame.domain.model.GameLanguage
 import com.example.citygame.ui.game.portraitReference
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancelAndJoin
+import org.junit.Assume.assumeTrue
+import java.util.UUID
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.*
 import org.junit.Rule
@@ -32,6 +41,87 @@ class PortraitTypographyTest {
     @Test fun russian() = verify(GameLanguage.Russian)
     @Test fun english() = verify(GameLanguage.English)
     @Test fun ukrainian() = verify(GameLanguage.Ukrainian)
+
+    @Test fun tabletRestoresRenderedSizesAfterRotation() {
+        assumeTrue(ins.targetContext.resources.configuration.smallestScreenWidthDp >= 600)
+        val file = File(ins.targetContext.cacheDir, "rotation-${UUID.randomUUID()}.preferences_pb")
+        val job = SupervisorJob()
+        val settings = SettingsStorage.create(file, CoroutineScope(job + Dispatchers.IO))
+        try {
+            MenuTestHost.factory = GameViewModelFactory(settings, TestScores, { AndroidGameRuntimeFactory(ins.targetContext) })
+            ActivityScenario.launch(MenuTestHost::class.java).use { activity ->
+                fun rotate(landscape: Boolean) {
+                    activity.onActivity { it.requestedOrientation = if (landscape) ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+                        else ActivityInfo.SCREEN_ORIENTATION_PORTRAIT }
+                    val orientation = if (landscape) Configuration.ORIENTATION_LANDSCAPE else Configuration.ORIENTATION_PORTRAIT
+                    ui.waitUntil(10000) { ins.targetContext.resources.configuration.orientation == orientation }
+                }
+                rotate(false)
+                lateinit var model: GameViewModel
+                activity.onActivity { model = it.model }
+                ui.waitUntil(30000) { model.state.value.canStart }
+                node("menu-start").performScrollTo().performClick()
+                ui.waitUntil(30000) { model.state.value.canSubmit }
+                val session = model.state.value.session
+                fun imeVisible(): Boolean {
+                    var visible = false
+                    activity.onActivity { visible = ViewCompat.getRootWindowInsets(it.window.decorView)
+                        ?.isVisible(WindowInsetsCompat.Type.ime()) == true }
+                    return visible
+                }
+                data class Sample(val viewport: Rect, val text: String, val scale: Float,
+                    val line: Float, val width: Float, val height: Float)
+                fun sample(): Sample {
+                    val city = node("move-name-0").fetchSemanticsNode()
+                    val layouts = mutableListOf<TextLayoutResult>()
+                    node("move-name-0").performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+                    val layout = layouts.single()
+                    val scale = city.boundsInRoot.height / city.size.height
+                    val input = node("city-input").fetchSemanticsNode().boundsInRoot
+                    return Sample(node("game-viewport").fetchSemanticsNode().boundsInRoot,
+                        layout.layoutInput.text.text, scale, (layout.getLineBottom(0) - layout.getLineTop(0)) * scale,
+                        input.width, input.height)
+                }
+                fun settledPortrait(): Sample {
+                    ui.waitUntil(10000) { node("game-body").isDisplayed() && !imeVisible() }
+                    var last = sample()
+                    var since = SystemClock.uptimeMillis()
+                    ui.waitUntil(10000) {
+                        val current = sample()
+                        if (current != last) since = SystemClock.uptimeMillis()
+                        last = current
+                        SystemClock.uptimeMillis() - since >= 300
+                    }
+                    return last
+                }
+                assertNull(settings.imeCache.value.baseWindow)
+                for (confirmed in listOf(false, true)) {
+                    if (confirmed) {
+                        node("city-input").performClick()
+                        ui.waitUntil(10000) { imeVisible() && settings.imeCache.value.let { it.baseWindow != null && !it.pending } }
+                        Espresso.pressBack()
+                    }
+                    val before = settledPortrait()
+                    assertTrue("Fixture must start enlarged: $before", before.scale > 1f)
+                    rotate(true)
+                    ui.waitUntil(10000) { node("landscape-game-body").isDisplayed() }
+                    rotate(false)
+                    val after = settledPortrait()
+                    Log.i("PortraitRotation", "confirmed=$confirmed before=$before after=$after")
+                    assertSame(session, model.state.value.session)
+                    assertEquals(before.viewport, after.viewport)
+                    assertEquals(before.text, after.text)
+                    assertEquals(before.line, after.line, 1f)
+                    assertEquals(before.width, after.width, 1f)
+                    assertEquals(before.height, after.height, 1f)
+                }
+            }
+        } finally {
+            MenuTestHost.factory = null
+            runBlocking { job.cancelAndJoin() }
+            file.delete()
+        }
+    }
 
     private fun verify(language: GameLanguage) {
         val settings = SettingsStorage.get(ins.targetContext)

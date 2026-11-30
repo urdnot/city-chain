@@ -1,5 +1,6 @@
 package com.example.citygame.data.settings
 
+import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
@@ -18,6 +19,29 @@ internal object SettingsPreferences {
     val imeHeight = intPreferencesKey("imeAvailableHeightPx")
     val baseHeight = intPreferencesKey("baseAvailableHeightPx")
     val portraitScale = floatPreferencesKey("portraitGameScale")
+
+    private val width = intPreferencesKey("portraitClosedWidthPx")
+    private val height = intPreferencesKey("portraitClosedHeightPx")
+    private val density = intPreferencesKey("portraitDensityDpi")
+
+    fun decodeWindow(preferences: Preferences): PortraitWindow? {
+        val values = preferences.asMap()
+        fun positive(key: Preferences.Key<Int>) = (values[key] as? Int)?.takeIf { it > 0 }
+        return PortraitWindow(positive(width) ?: return null, positive(height) ?: return null,
+            positive(density) ?: return null)
+    }
+
+    fun writeWindow(prefs: MutablePreferences, window: PortraitWindow?) {
+        if (window == null) {
+            prefs.remove(width)
+            prefs.remove(height)
+            prefs.remove(density)
+        } else {
+            prefs[width] = window.widthPx
+            prefs[height] = window.heightPx
+            prefs[density] = window.densityDpi
+        }
+    }
 
     fun decodeScale(preferences: Preferences) =
         (preferences.asMap()[portraitScale] as? Float)?.takeIf { it.isFinite() && it >= 1f }
