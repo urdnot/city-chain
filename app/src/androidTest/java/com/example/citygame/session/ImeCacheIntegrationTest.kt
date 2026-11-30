@@ -13,6 +13,7 @@ import com.example.citygame.data.settings.*
 import com.example.citygame.domain.model.Difficulty
 import com.example.citygame.ui.game.ImeScenario
 import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.first
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
@@ -118,12 +119,23 @@ class ImeCacheIntegrationTest {
                 ui.waitUntil(10000) { model.state.value.completion == null }
             }
             workers.forEach { it.awaitClosed() }; workers.clear()
+            val expectedHeights = ImeLayoutCache(500, expectedBase)
+            fun assertCompletedCache(stage: String, settings: SharedSettingsRepository) {
+                val state = runBlocking {
+                    withTimeoutOrNull(10_000) {
+                        settings.imeCache.first { it.error != null || (it.ready && !it.pending) }
+                    }
+                } ?: throw AssertionError("$stage timed out: expected=$expectedHeights state=${settings.imeCache.value}")
+                val details = "$stage expected=$expectedHeights state=$state"
+                assertNull(details, state.error)
+                assertEquals(details, expectedHeights, state.heights)
+            }
             first.observeImeHeight(500, null)
-            ui.waitUntil(10000) { !first.imeCache.value.pending }
+            assertCompletedCache("write", first)
             runBlocking { jobs.last().cancelAndJoin() }
             val fresh = owner()
             assertEquals(Difficulty.Hard, runBlocking { fresh.read() }.difficulty)
-            assertEquals(ImeLayoutCache(500, expectedBase), fresh.imeCache.value.heights)
+            assertCompletedCache("reload", fresh)
             MenuTestHost.factory = factory(fresh)
             ActivityScenario.launch(MenuTestHost::class.java).use { scenario ->
                 lateinit var model: GameViewModel

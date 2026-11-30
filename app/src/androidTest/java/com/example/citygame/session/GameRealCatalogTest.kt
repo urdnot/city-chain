@@ -1,6 +1,7 @@
 package com.example.citygame.session
 
 import androidx.compose.ui.test.*
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
@@ -89,9 +90,20 @@ class GameRealCatalogTest {
             ui.onNodeWithTag("city-input").assertIsFocused()
             ui.onNodeWithTag("game-score").assertTextEquals(snapshot.humanScore.toString())
             ui.onNodeWithText("Молодец!").assertExists()
-            ui.onNodeWithTag("game-history").performScrollToIndex(0)
-            ui.onNodeWithTag("move-0").assertIsDisplayed()
-            ui.onNodeWithTag("move-caption-0", useUnmergedTree = true).assertTextEquals(country(0)!!).assertIsDisplayed()
+            val history = ui.onNodeWithTag("game-history")
+            val lastInList = hasTestTag("move-2") and hasAnyAncestor(hasTestTag("game-history") and hasScrollToIndexAction())
+            ui.waitUntil(10_000) { ui.onAllNodes(lastInList).fetchSemanticsNodes().size == 1 }
+            history.performScrollTo().performScrollToIndex(0)
+            try {
+                ui.onNodeWithTag("move-0").assertIsDisplayed()
+                ui.onNodeWithTag("move-caption-0", useUnmergedTree = true).assertTextEquals(country(0)!!).assertIsDisplayed()
+            } catch (failure: AssertionError) {
+                val scroll = ui.onNodeWithTag("game-body").fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange]
+                val bounds = listOf("game-viewport", "game-history", "move-0", "move-1", "move-2").associateWith { tag ->
+                    ui.onAllNodesWithTag(tag).fetchSemanticsNodes().map { it.boundsInRoot }
+                }
+                throw AssertionError("History after scrolling to 0: outer=${scroll.value()}/${scroll.maxValue()} bounds=$bounds", failure)
+            }
             ui.onNodeWithTag("game-history").performScrollToIndex(1)
             ui.onNodeWithTag("move-caption-1", useUnmergedTree = true)
                 .assertTextEquals(snapshot.history.moves[1].city.countryNames.getValue("ru")).assertIsDisplayed()
