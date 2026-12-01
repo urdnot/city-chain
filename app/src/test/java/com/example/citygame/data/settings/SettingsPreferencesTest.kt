@@ -14,21 +14,21 @@ class SettingsPreferencesTest {
                 SettingsPreferences.difficulty to "hard", SettingsPreferences.imeHeight to 500,
                 SettingsPreferences.baseHeight to 1000)
             val before = prefs.asMap().toMap()
-            assertEquals(if (language in com.example.citygame.domain.language.GameLanguageProfiles.production.languages) language else GameLanguage.Russian,
+            assertEquals(if (language in com.example.citygame.domain.language.GameLanguageProfiles.production.languages) language else GameLanguage.English,
                 SettingsPreferences.decode(prefs).language)
             assertEquals(language, SettingsPreferences.decode(prefs, GameLanguage.entries).language)
             assertEquals(Difficulty.Hard, SettingsPreferences.decode(prefs).difficulty)
             assertEquals(ImeLayoutCache(500, 1000), SettingsPreferences.decodeIme(prefs))
             assertEquals(before, prefs.asMap())
         }
-        assertEquals(GameLanguage.Russian, SettingsPreferences.decode(
+        assertEquals(GameLanguage.English, SettingsPreferences.decode(
             preferencesOf(SettingsPreferences.language to "unknown"), GameLanguage.entries).language)
     }
     @Test fun defaultsAndEachMissingField() {
-        assertEquals(LastGameSettings(), SettingsPreferences.decode(emptyPreferences()))
+        assertEquals(LastGameSettings(Difficulty.Easy, GameLanguage.English), SettingsPreferences.decode(emptyPreferences()))
         assertEquals(LastGameSettings(Difficulty.Hard), SettingsPreferences.decode(
             preferencesOf(SettingsPreferences.difficulty to "hard")))
-        assertEquals(LastGameSettings(), SettingsPreferences.decode(
+        assertEquals(LastGameSettings(Difficulty.Easy, GameLanguage.Russian), SettingsPreferences.decode(
             preferencesOf(SettingsPreferences.language to "ru")))
     }
 
@@ -36,7 +36,7 @@ class SettingsPreferencesTest {
         val expected = listOf("easy", "medium", "hard", "expert")
         Difficulty.entries.zip(expected).forEach { (difficulty, code) ->
             assertEquals(code, SettingsPreferences.code(difficulty))
-            assertEquals(LastGameSettings(difficulty), SettingsPreferences.decode(preferencesOf(
+            assertEquals(LastGameSettings(difficulty, GameLanguage.Russian), SettingsPreferences.decode(preferencesOf(
                 SettingsPreferences.difficulty to code, SettingsPreferences.language to "ru")))
         }
         assertEquals("ru", SettingsPreferences.code(GameLanguage.Russian))
@@ -45,7 +45,7 @@ class SettingsPreferencesTest {
     @Test fun unknownCodesAndWrongTypesFallbackPerFieldWithoutMutation() {
         for (code in listOf("", "EASY", "impossible")) {
             val preferences = preferencesOf(SettingsPreferences.difficulty to code, SettingsPreferences.language to "ru")
-            assertEquals(LastGameSettings(), SettingsPreferences.decode(preferences))
+            assertEquals(LastGameSettings(Difficulty.Easy, GameLanguage.Russian), SettingsPreferences.decode(preferences))
             assertEquals(code, preferences[SettingsPreferences.difficulty])
         }
         for (preferences in listOf(

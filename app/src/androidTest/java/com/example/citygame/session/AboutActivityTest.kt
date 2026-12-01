@@ -88,7 +88,7 @@ class AboutActivityTest {
                     val expected = ins.targetContext.assets.open("about/about-${language.code}.md").bufferedReader().use { it.readText() }
                     val document = com.example.citygame.ui.about.parseAboutMarkdown(expected)
                     node("about-paragraph-0").assertTextEquals(document.paragraphs.first().text)
-                    node("about-paragraph-3").assertTextEquals(document.paragraphs.last().text)
+                    node("about-paragraph-4").performScrollTo().assertIsDisplayed().assertTextEquals(document.paragraphs.last().text)
                     back.assertWidthIsAtLeast(48.dp).assertHeightIsAtLeast(48.dp)
                     listOf("theme-toggle", "app-bar-close").forEach { node(it).assertWidthIsAtLeast(48.dp).assertHeightIsAtLeast(48.dp) }
                     if (language == GameLanguage.Russian) {

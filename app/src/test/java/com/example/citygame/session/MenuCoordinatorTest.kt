@@ -13,7 +13,7 @@ import java.io.IOException
 @OptIn(ExperimentalCoroutinesApi::class)
 class MenuCoordinatorTest {
     @Test fun aboutNavigationPreservesSelectionAndRejectsStaleAndStartingActions() = runTest {
-        val f = Fixture(this, listOf(GameLanguage.Russian, GameLanguage.English, GameLanguage.Ukrainian))
+        val f = Fixture(this, listOf(GameLanguage.English, GameLanguage.Russian, GameLanguage.Ukrainian))
         try {
             f.tick()
             f.coordinator.changeLanguage(1, f.state.menuContext)
@@ -41,7 +41,7 @@ class MenuCoordinatorTest {
         } finally { f.close() }
     }
     @Test fun ukrainianSelectionStartsImmediatelyBeforeSaveAndSurvivesWriteFailure() = runTest {
-        val f = Fixture(this, listOf(GameLanguage.Russian,GameLanguage.English,GameLanguage.Ukrainian))
+        val f = Fixture(this, listOf(GameLanguage.English,GameLanguage.Russian,GameLanguage.Ukrainian))
         val release=CompletableDeferred<Unit>()
         try {
             f.settings.writeLanguage = { release.await(); throw IOException("disk") }
@@ -53,7 +53,7 @@ class MenuCoordinatorTest {
             assertEquals(GameLanguage.Ukrainian,f.opened.single().language)
             release.complete(Unit); f.tick()
             assertEquals(GameLanguage.Ukrainian,f.state.displayedSettings!!.language)
-            assertEquals(GameLanguage.Russian,f.settings.read().language)
+            assertEquals(GameLanguage.English,f.settings.read().language)
         } finally { release.complete(Unit); f.close() }
     }
     private class Settings : LastGameSettingsRepository {
@@ -101,7 +101,7 @@ class MenuCoordinatorTest {
     }
 
     @Test fun rapidLanguageChangesUseLatestForStartAndSerializeWrites() = runTest {
-        val f = Fixture(this, listOf(GameLanguage.Russian, GameLanguage.English))
+        val f = Fixture(this, listOf(GameLanguage.English, GameLanguage.Russian))
         val release = CompletableDeferred<Unit>()
         try {
             f.settings.writeLanguage = { release.await(); f.settings.values.value =
@@ -111,32 +111,32 @@ class MenuCoordinatorTest {
             f.coordinator.changeLanguage(1, context); f.coordinator.changeLanguage(-1, context)
             f.coordinator.changeLanguage(1, context); f.coordinator.changeLanguage(1, context)
             f.coordinator.start(context); f.tick()
-            assertEquals(GameLanguage.English, f.state.displayedSettings!!.language)
-            assertEquals(listOf(GameLanguage.English), f.settings.languageWrites)
+            assertEquals(GameLanguage.Russian, f.state.displayedSettings!!.language)
+            assertEquals(listOf(GameLanguage.Russian), f.settings.languageWrites)
             f.worker.queue.removeFirst()(); f.tick()
-            assertEquals(GameLanguage.English, f.opened.single().language)
+            assertEquals(GameLanguage.Russian, f.opened.single().language)
             release.complete(Unit); f.tick()
-            assertEquals(listOf(GameLanguage.English, GameLanguage.Russian, GameLanguage.English), f.settings.languageWrites)
+            assertEquals(listOf(GameLanguage.Russian, GameLanguage.English, GameLanguage.Russian), f.settings.languageWrites)
             assertEquals(1, f.settings.maximum)
-            assertEquals(GameLanguage.English, f.settings.read().language)
+            assertEquals(GameLanguage.Russian, f.settings.read().language)
             f.settings.values.value = Result.success(LastGameSettings()); f.tick()
-            assertEquals(GameLanguage.English, f.state.displayedSettings!!.language)
+            assertEquals(GameLanguage.Russian, f.state.displayedSettings!!.language)
         } finally { release.complete(Unit); f.close() }
     }
 
     @Test fun languageWriteFailureRetainsRamChoiceAcrossMenuButNewOwnerReadsStorage() = runTest {
-        val f = Fixture(this, listOf(GameLanguage.Russian, GameLanguage.English))
+        val f = Fixture(this, listOf(GameLanguage.English, GameLanguage.Russian))
         try {
             f.settings.writeLanguage = { throw IOException("disk") }; f.tick()
             f.coordinator.changeLanguage(1, f.state.menuContext); f.tick()
             assertTrue(f.state.settingsChange is SettingsChange.Failed)
             f.coordinator.openScores(f.state.menuContext); f.tick()
             f.coordinator.backToMenu(f.state.menuContext); f.tick()
-            assertEquals(GameLanguage.English, f.state.displayedSettings!!.language)
+            assertEquals(GameLanguage.Russian, f.state.displayedSettings!!.language)
             assertTrue(f.state.canStart); assertFalse(f.state.canNextLanguage)
-            assertEquals(GameLanguage.Russian, f.settings.read().language)
-            val restored = Fixture(this, listOf(GameLanguage.Russian, GameLanguage.English))
-            try { restored.tick(); assertEquals(GameLanguage.Russian, restored.state.displayedSettings!!.language) }
+            assertEquals(GameLanguage.English, f.settings.read().language)
+            val restored = Fixture(this, listOf(GameLanguage.English, GameLanguage.Russian))
+            try { restored.tick(); assertEquals(GameLanguage.English, restored.state.displayedSettings!!.language) }
             finally { restored.close() }
         } finally { f.close() }
     }

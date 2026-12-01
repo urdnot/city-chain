@@ -65,8 +65,8 @@ class GameInputTest {
         val worker = Worker()
         val parent = SupervisorJob(test.coroutineContext[Job])
         val settings = object : LastGameSettingsRepository {
-            override val settings = flowOf(LastGameSettings(Difficulty.Expert))
-            override suspend fun read() = LastGameSettings(Difficulty.Expert)
+            override val settings = flowOf(LastGameSettings(Difficulty.Expert, GameLanguage.Russian))
+            override suspend fun read() = LastGameSettings(Difficulty.Expert, GameLanguage.Russian)
             override suspend fun setDifficulty(difficulty: Difficulty): Unit = error("No settings writes")
             override suspend fun setLanguage(language: GameLanguage): Unit = error("No language writes")
         }
@@ -90,7 +90,7 @@ class GameInputTest {
     @Test fun rankPolicyPreservesFullExactAndFuzzyOrderAndUnavailableLeader() = runTest {
         for (input in listOf("Анапа", "Анапо")) {
             val factory = Factory()
-            val runtime = factory.open(LastGameSettings(Difficulty.Expert), OperationCancellation())
+            val runtime = factory.open(LastGameSettings(Difficulty.Expert, GameLanguage.Russian), OperationCancellation())
             try {
                 runtime.execute(EngineCommand.Start(CommandHeader("s", "s", 0), runtime.config), OperationCancellation())
                 val result = runtime.execute(EngineCommand.Submit(CommandHeader("m", "s", 1), input), OperationCancellation())

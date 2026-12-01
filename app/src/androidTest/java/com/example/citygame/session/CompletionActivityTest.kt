@@ -35,7 +35,7 @@ class CompletionActivityTest {
     @get:Rule val ui = createEmptyComposeRule()
     private val instrumentation get() = InstrumentationRegistry.getInstrumentation()
     private class Settings(mode: Difficulty) : LastGameSettingsRepository {
-        override val settings = MutableStateFlow(LastGameSettings(mode))
+        override val settings = MutableStateFlow(LastGameSettings(mode, GameLanguage.Russian))
         override suspend fun read() = settings.value
         override suspend fun setDifficulty(difficulty: Difficulty): Unit = error("Continuation must not write settings")
         override suspend fun setLanguage(language: GameLanguage): Unit = error("No language change")

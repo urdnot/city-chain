@@ -3,6 +3,7 @@ package com.example.citygame.session
 import android.os.Looper
 import androidx.test.platform.app.InstrumentationRegistry
 import com.example.citygame.data.catalog.*
+import com.example.citygame.domain.model.GameLanguage
 import com.example.citygame.data.settings.LastGameSettings
 import com.example.citygame.domain.ai.RandomSource
 import com.example.citygame.domain.engine.*
@@ -27,11 +28,11 @@ class AndroidGameRuntimeTest {
         val factory = AndroidGameRuntimeFactory(provider)
         try {
             instrumentation.runOnMainSync {
-                try { factory.open(LastGameSettings(), OperationCancellation()); fail("Main accepted") }
+                try { factory.open(LastGameSettings(language = GameLanguage.Russian), OperationCancellation()); fail("Main accepted") }
                 catch (_: IllegalStateException) { }
             }
             assertNotEquals(Looper.getMainLooper(), Looper.myLooper())
-            val runtime = factory.open(LastGameSettings(), OperationCancellation())
+            val runtime = factory.open(LastGameSettings(language = GameLanguage.Russian), OperationCancellation())
             try {
                 assertEquals("ru-en-uk-stage21-v1", runtime.config.catalogVersion)
                 val result = runtime.execute(EngineCommand.Start(CommandHeader("start", "s", 0), runtime.config), OperationCancellation())
@@ -62,14 +63,14 @@ class AndroidGameRuntimeTest {
     @Test fun failedOpenAndCancellationReleaseOwnedResourcesAndAllowReopen() = withProvider { provider, source, dir ->
         val primed = provider.getOrOpen()
         val broken = AndroidGameRuntimeFactory(provider) { throw IOException("engine factory") }
-        try { broken.open(LastGameSettings(), OperationCancellation()); fail("Failure hidden") }
+        try { broken.open(LastGameSettings(language = GameLanguage.Russian), OperationCancellation()); fail("Failure hidden") }
         catch (_: IOException) { }
         assertTrue(primed.isClosed)
         val factory = AndroidGameRuntimeFactory(provider)
         val cancelled = OperationCancellation().apply { cancel() }
-        try { factory.open(LastGameSettings(), cancelled); fail("Cancellation hidden") }
+        try { factory.open(LastGameSettings(language = GameLanguage.Russian), cancelled); fail("Cancellation hidden") }
         catch (_: CancellationException) { }
-        val runtime = factory.open(LastGameSettings(), OperationCancellation())
+        val runtime = factory.open(LastGameSettings(language = GameLanguage.Russian), OperationCancellation())
         runtime.close()
         assertTrue(dir.listFiles().orEmpty().none { it.name.endsWith(".tmp") })
         assertEquals(1, source.opens.get()) // Reopened the verified installed copy.
@@ -113,7 +114,7 @@ class AndroidGameRuntimeTest {
     }
 
     @Test fun activeRankReadIsCancelledBeforeWorkerCleanup() = withProvider { provider, _, _ ->
-        val runtime = AndroidGameRuntimeFactory(provider).open(LastGameSettings(), OperationCancellation())
+        val runtime = AndroidGameRuntimeFactory(provider).open(LastGameSettings(language = GameLanguage.Russian), OperationCancellation())
         val bundle = provider.getOrOpen()
         val entered = CountDownLatch(1); val release = CountDownLatch(1); val cancelled = CountDownLatch(1)
         val signal = OperationCancellation(); val worker = TrackedWorker()

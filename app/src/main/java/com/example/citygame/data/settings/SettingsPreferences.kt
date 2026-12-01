@@ -64,7 +64,7 @@ internal object SettingsPreferences {
                 else -> Difficulty.Easy
             },
             language = GameLanguage.fromCode(values[language] as? String)
-                ?.takeIf { it in availableLanguages } ?: GameLanguage.Russian,
+                ?.takeIf { it in availableLanguages } ?: if (GameLanguage.English in availableLanguages) GameLanguage.English else GameLanguage.Russian,
         )
     }
 

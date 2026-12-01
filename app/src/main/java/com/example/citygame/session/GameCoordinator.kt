@@ -25,7 +25,7 @@ class GameCoordinator(
     // Enables deterministic delayed-result delivery, without delaying production work.
     private val deliverResult: ((() -> Unit) -> Unit) = { it() },
     private val saveDispatcher: CoroutineDispatcher = Dispatchers.IO,
-    availableLanguages: List<GameLanguage> = com.example.citygame.domain.language.GameLanguageProfiles.production.languages,
+    availableLanguages: List<GameLanguage> = com.example.citygame.ui.localization.GamePresentationProfiles.production.languages,
     private val aiReplyDelay: AiReplyDelay = RandomAiReplyDelay(),
 ) : AutoCloseable {
     private val lifetime = Any()
@@ -176,7 +176,7 @@ class GameCoordinator(
         publish(state.value.copy(settings = SourceState.Loading), false)
         settingsJob = control.launch {
             try { settingsRepository.settings.collect { stored -> post {
-                val value = stored.copy(language = stored.language.takeIf { it in state.value.availableLanguages } ?: GameLanguage.Russian)
+                val value = stored.copy(language = stored.language.takeIf { it in state.value.availableLanguages } ?: state.value.availableLanguages.first())
                 if (attempt == settingsAttempt) {
                     publish(state.value.copy(settings = SourceState.Ready(value),
                         selectedSettings = if (state.value.selectionVersion == 0L) value else state.value.selectedSettings), false)

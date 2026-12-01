@@ -29,7 +29,7 @@ class GameViewModelFactory(
     private val scores: HighScoresRepository,
     private val runtime: () -> GameRuntimeFactory,
     private val availableLanguages: List<com.example.citygame.domain.model.GameLanguage> =
-        com.example.citygame.domain.language.GameLanguageProfiles.production.languages,
+        com.example.citygame.ui.localization.GamePresentationProfiles.production.languages,
 ) : ViewModelProvider.Factory {
     constructor(context: Context) : this(SettingsStorage.get(context.applicationContext),
         HighScoresStorage.get(context.applicationContext), productionRuntime(context), productionLanguages())

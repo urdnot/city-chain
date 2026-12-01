@@ -16,7 +16,6 @@ import com.example.citygame.ui.localization.LocalGameLanguage
 import com.example.citygame.ui.localization.LocalGamePresentation
 import com.example.citygame.ui.localization.GamePresentationRegistry
 import com.example.citygame.ui.localization.GamePresentationProfiles
-import com.example.citygame.domain.model.GameLanguage
 import com.example.citygame.data.settings.ImeLayoutCachePort
 import com.example.citygame.data.settings.MemoryImeLayoutCache
 import com.example.citygame.ui.game.StableImeController
@@ -107,7 +106,7 @@ fun AboutScreen(onBack: () -> Unit, onClose: () -> Unit) {
 fun AppRoot(state: AppSessionState, coordinator: GameCoordinator, onClose: () -> Unit,
     imeLayoutCache: ImeLayoutCachePort? = null,
     presentations: GamePresentationRegistry = GamePresentationProfiles.production) {
-    val language = state.session?.config?.language ?: state.displayedSettings?.language ?: GameLanguage.Russian
+    val language = state.session?.config?.language ?: state.displayedSettings?.language ?: state.availableLanguages.first()
     CompositionLocalProvider(LocalGameLanguage provides language,
         LocalGamePresentation provides presentations.require(language)) {
     val completionIme = remember { CompletionImeMonitor() }

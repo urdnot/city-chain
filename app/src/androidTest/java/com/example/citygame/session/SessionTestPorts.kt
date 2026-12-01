@@ -13,8 +13,8 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 
 internal object TestSettings : LastGameSettingsRepository {
-    override val settings = flowOf(LastGameSettings())
-    override suspend fun read() = LastGameSettings()
+    override val settings = flowOf(LastGameSettings(language = GameLanguage.Russian))
+    override suspend fun read() = LastGameSettings(language = GameLanguage.Russian)
     override suspend fun setDifficulty(difficulty: Difficulty): Unit = error("No writes")
     override suspend fun setLanguage(language: GameLanguage): Unit = error("No writes")
 }

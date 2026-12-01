@@ -44,7 +44,7 @@ class AppTaskExitTest {
             when (mode) {
                 "loading" -> awaitCancellation()
                 "error" -> throw IOException("Test read failure")
-                else -> emit(LastGameSettings(Difficulty.Expert))
+                else -> emit(LastGameSettings(Difficulty.Expert, GameLanguage.Russian))
             }
         }
         override suspend fun read() = settings.first()

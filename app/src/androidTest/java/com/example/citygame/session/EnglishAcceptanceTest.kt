@@ -37,6 +37,18 @@ class EnglishAcceptanceTest {
         bitmap.recycle()
     }
 
+    private fun selectLanguage(model: GameViewModel, target: GameLanguage) {
+        val languages = model.state.value.availableLanguages
+        val targetIndex = languages.indexOf(target)
+        require(targetIndex >= 0)
+        while (model.state.value.displayedSettings!!.language != target) {
+            val current = model.state.value.displayedSettings!!.language
+            val arrow = if (languages.indexOf(current) < targetIndex) R.string.next_language else R.string.previous_language
+            ui.onNodeWithContentDescription(GameStrings(ins.targetContext, current).text(arrow)).performClick()
+            ui.waitUntil(10000) { model.state.value.displayedSettings!!.language != current }
+        }
+    }
+
     @Test fun productionEnglishCatalogPresentationPersistenceAndGame() {
         val catalogFile = File(ins.targetContext.cacheDir, "stage22-inspection.sqlite")
         ins.targetContext.assets.open("catalog/cities-ru.sqlite").use { source -> catalogFile.outputStream().use { source.copyTo(it) } }
@@ -66,13 +78,7 @@ class EnglishAcceptanceTest {
                 scenario.onActivity { model = it.model; it.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT }
                 ui.waitUntil(60000) { model.state.value.canStart }
                 originalLanguage = model.state.value.displayedSettings!!.language
-                if (originalLanguage != GameLanguage.English) {
-                    val languages = model.state.value.availableLanguages
-                    val direction = if (languages.indexOf(originalLanguage) > languages.indexOf(GameLanguage.English))
-                        R.string.previous_language else R.string.next_language
-                    ui.onNodeWithContentDescription(GameStrings(ins.targetContext, originalLanguage).text(direction)).performClick()
-                }
-                ui.waitUntil(10000) { model.state.value.displayedSettings?.language == GameLanguage.English }
+                selectLanguage(model, GameLanguage.English)
                 ui.onNodeWithText("Start").assertIsDisplayed()
                 ui.onNodeWithText("Scores").assertIsDisplayed()
                 capture("english-menu")
@@ -148,8 +154,7 @@ class EnglishAcceptanceTest {
                 ui.waitUntil(30000) { model.state.value.canStart }
                 assertEquals(GameLanguage.English, model.state.value.displayedSettings!!.language)
                 assertNull(model.state.value.session)
-                ui.onNodeWithContentDescription("Previous language").performClick()
-                ui.waitUntil(10000) { model.state.value.displayedSettings!!.language == GameLanguage.Russian }
+                selectLanguage(model, GameLanguage.Russian)
                 ui.onNodeWithText("Старт").assertExists()
                 ui.onNodeWithTag("menu-start").performClick()
                 ui.waitUntil(60000) { model.state.value.canEdit }
@@ -158,13 +163,7 @@ class EnglishAcceptanceTest {
                 ui.waitUntil(20000) { model.state.value.completion != null }
                 ui.runOnIdle { model.coordinator.confirmCompletion(model.state.value.completion!!.id) }
                 ui.waitUntil(10000) { model.state.value.canStart }
-                repeat(model.state.value.availableLanguages.indexOf(originalLanguage)) {
-                    val current = model.state.value.displayedSettings!!.language
-                    ui.onNodeWithContentDescription(GameStrings(ins.targetContext, current).text(R.string.next_language)).performClick()
-                    ui.waitUntil(10000) {
-                        model.state.value.displayedSettings!!.language != current && model.state.value.settingsChange is SettingsChange.Idle
-                    }
-                }
+                selectLanguage(model, originalLanguage)
                 ui.waitUntil(10000) { model.state.value.settingsChange is SettingsChange.Idle }
             }
         } finally { db.close(); catalogFile.delete() }

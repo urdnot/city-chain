@@ -5,20 +5,33 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Assert.*
 import org.junit.Test
 import java.io.IOException
+import javax.xml.parsers.DocumentBuilderFactory
+import javax.xml.xpath.XPathFactory
 
 class AboutDocumentTest {
-    @Test fun suppliedTranslationsPreserveTextStrongAndSourceLink() {
-        for (code in listOf("ru", "en", "uk")) {
+    @Test fun suppliedTranslationsPreserveTextStrongAndAttributionLinks() {
+        val licenseUrl = "https://creativecommons.org/licenses/by/4.0/"
+        val policyUrl = javaClass.getResourceAsStream("/link.xml")!!.use {
+            val xml = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(it)
+            XPathFactory.newInstance().newXPath().evaluate("/resources/string[@name='url_privacy_policy']", xml)
+        }
+        val labels = mapOf("ru" to "Политика конфиденциальности", "en" to "Privacy Policy", "uk" to "Політика конфіденційності")
+        for ((code, label) in labels) {
             val raw = javaClass.getResourceAsStream("/about-$code.md")!!.bufferedReader(Charsets.UTF_8).use { it.readText() }
             val document = parseAboutMarkdown(raw)
-            assertEquals(4, document.paragraphs.size)
+            assertEquals(5, document.paragraphs.size)
+            assertEquals(label, document.paragraphs.last().text)
             val plain = document.paragraphs.joinToString("\n\n") { it.text }
             val expected = raw.replace("\r\n", "\n").trim().replace("**City Chain**", "City Chain")
                 .replace("[GeoNames](https://www.geonames.org/)", "GeoNames")
+                .replace("[CC BY 4.0]($licenseUrl)", "CC BY 4.0")
+                .replace("[$label]($policyUrl)", label)
             assertEquals(expected, plain)
+            assertFalse(plain.contains(licenseUrl))
+            assertFalse(plain.contains(policyUrl))
             assertEquals(AboutSpan(0, 10), document.paragraphs.first().spans.single())
             val links = document.paragraphs.flatMap { p -> p.spans.filter { it.url != null }.map { p.text.substring(it.start, it.endExclusive) to it.url } }
-            assertEquals(listOf("GeoNames" to "https://www.geonames.org/"), links)
+            assertEquals(listOf("GeoNames" to "https://www.geonames.org/", "CC BY 4.0" to licenseUrl, label to policyUrl), links)
         }
     }
 
@@ -39,7 +52,7 @@ class AboutDocumentTest {
             javaClass.getResourceAsStream("/" + path.substringAfter('/'))!!.bufferedReader(Charsets.UTF_8).use { it.readText() }
         }
         for (language in listOf(GameLanguage.Russian, GameLanguage.English, GameLanguage.Ukrainian)) {
-            assertEquals(4, loader.load(language).paragraphs.size)
+            assertEquals(5, loader.load(language).paragraphs.size)
         }
         assertEquals(listOf("about/about-ru.md", "about/about-en.md", "about/about-uk.md"), paths)
     }

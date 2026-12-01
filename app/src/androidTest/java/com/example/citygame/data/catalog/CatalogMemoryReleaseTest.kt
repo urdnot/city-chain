@@ -1,6 +1,7 @@
 package com.example.citygame.data.catalog
 
 import android.os.CancellationSignal
+import com.example.citygame.domain.model.GameLanguage
 import com.example.citygame.data.settings.LastGameSettings
 import com.example.citygame.domain.ai.RandomSource
 import com.example.citygame.domain.catalog.AICandidateQuery
@@ -89,7 +90,7 @@ class CatalogMemoryReleaseTest {
         assertFalse(old.ownsPayload); assertEquals(0, provider.retainedViewCount)
         source.beforeOpen = {}
         val factory = AndroidGameRuntimeFactory(provider) { RandomSource { .999999 } }
-        val runtime = factory.open(LastGameSettings(), OperationCancellation())
+        val runtime = factory.open(LastGameSettings(language = GameLanguage.Russian), OperationCancellation())
         val current = provider.getOrOpen()
         assertEquals(1, provider.retainedViewCount)
         runtime.close(); runtime.close()
@@ -97,7 +98,7 @@ class CatalogMemoryReleaseTest {
         assertThrows(CatalogClosedException::class.java) { runtime.readGameplay(listOf("1"), OperationCancellation()) }
         assertThrows(CatalogClosedException::class.java) { runtime.execute(
             EngineCommand.MakeAiMove(CommandHeader("old-runtime", "old", 0)), OperationCancellation()) }
-        val reopened = factory.open(LastGameSettings(), OperationCancellation())
+        val reopened = factory.open(LastGameSettings(language = GameLanguage.Russian), OperationCancellation())
         assertEquals(runtime.config, reopened.config)
         assertEquals(1, provider.retainedViewCount)
         reopened.close(); assertEquals(0, provider.retainedViewCount)

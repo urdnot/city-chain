@@ -17,7 +17,7 @@ import java.io.IOException
 @OptIn(ExperimentalCoroutinesApi::class)
 class GameCoordinatorTest {
     private class Settings(mode: Difficulty) : LastGameSettingsRepository {
-        val values = MutableStateFlow(Result.success(LastGameSettings(mode)))
+        val values = MutableStateFlow(Result.success(LastGameSettings(mode, GameLanguage.Russian)))
         var custom: Flow<LastGameSettings>? = null
         override val settings get() = custom ?: values.map { it.getOrThrow() }
         override suspend fun read() = settings.first()

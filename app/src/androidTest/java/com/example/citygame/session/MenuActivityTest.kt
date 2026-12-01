@@ -48,7 +48,7 @@ class MenuActivityTest {
     @get:Rule val ui = createEmptyComposeRule()
 
     private class Settings : LastGameSettingsRepository {
-        val values = MutableStateFlow(LastGameSettings())
+        val values = MutableStateFlow(LastGameSettings(language = GameLanguage.Russian))
         val writes = AtomicInteger()
         val history = java.util.concurrent.CopyOnWriteArrayList<Difficulty>()
         val subscriptions = AtomicInteger()

@@ -27,7 +27,7 @@ class SettingsRepositoryTest {
     private fun file() = File(temp.newFolder(), "settings.preferences_pb")
 
     private class Owner(file: File, scheduler: TestCoroutineScheduler, storage: Storage<Preferences>? = null,
-        languages: List<GameLanguage> = listOf(GameLanguage.Russian)) {
+        languages: List<GameLanguage> = listOf(GameLanguage.English, GameLanguage.Russian, GameLanguage.Ukrainian)) {
         val job = SupervisorJob()
         val scope = CoroutineScope(job + StandardTestDispatcher(scheduler))
         val store = PreferenceDataStoreFactory.create(storage = storage ?: testSettingsStorage(file), scope = scope)
@@ -41,9 +41,9 @@ class SettingsRepositoryTest {
         try { first.repository.setLanguage(GameLanguage.English); first.repository.setDifficulty(Difficulty.Hard) }
         finally { first.close() }
         val bytes = path.readBytes()
-        val unavailable = Owner(path, testScheduler)
+        val unavailable = Owner(path, testScheduler, languages = listOf(GameLanguage.Russian))
         try {
-            assertEquals(LastGameSettings(Difficulty.Hard), unavailable.repository.read())
+            assertEquals(LastGameSettings(Difficulty.Hard, GameLanguage.Russian), unavailable.repository.read())
             assertArrayEquals(bytes, path.readBytes())
         } finally { unavailable.close() }
         val reopened = Owner(path, testScheduler, languages = listOf(GameLanguage.Russian, GameLanguage.English))
@@ -60,7 +60,7 @@ class SettingsRepositoryTest {
                 owner.repository.setLanguage(GameLanguage.Russian)
             } finally { owner.close() }
             val reopened = Owner(path, testScheduler)
-            try { assertEquals(LastGameSettings(difficulty), reopened.repository.read()) }
+            try { assertEquals(LastGameSettings(difficulty, GameLanguage.Russian), reopened.repository.read()) }
             finally { reopened.close() }
         }
     }
@@ -69,7 +69,7 @@ class SettingsRepositoryTest {
         val path = file()
         val owner = Owner(path, testScheduler)
         try {
-            assertEquals(LastGameSettings(), owner.repository.read())
+            assertEquals(LastGameSettings(Difficulty.Easy, GameLanguage.English), owner.repository.read())
             for (difficulty in listOf(Difficulty.Medium, Difficulty.Hard, Difficulty.Expert)) {
                 owner.repository.setDifficulty(difficulty)
             }
@@ -78,10 +78,10 @@ class SettingsRepositoryTest {
                 launch { owner.repository.setDifficulty(Difficulty.Hard) }
                 launch { owner.repository.setLanguage(GameLanguage.Russian) }
             }
-            assertEquals(LastGameSettings(Difficulty.Hard), owner.repository.read())
+            assertEquals(LastGameSettings(Difficulty.Hard, GameLanguage.Russian), owner.repository.read())
         } finally { owner.close() }
         val reopened = Owner(path, testScheduler)
-        try { assertEquals(LastGameSettings(Difficulty.Hard), reopened.repository.read()) }
+        try { assertEquals(LastGameSettings(Difficulty.Hard, GameLanguage.Russian), reopened.repository.read()) }
         finally { reopened.close() }
     }
 
@@ -135,9 +135,9 @@ class SettingsRepositoryTest {
             expectFailure<IOException> { owner.repository.read() }
             storage.failRead = true
             expectFailure<IOException> { owner.repository.settings.first() }
-            assertEquals(LastGameSettings(), owner.repository.read())
+            assertEquals(LastGameSettings(Difficulty.Easy, GameLanguage.English), owner.repository.read())
             owner.repository.setDifficulty(Difficulty.Hard)
-            assertEquals(LastGameSettings(Difficulty.Hard), owner.repository.read())
+            assertEquals(LastGameSettings(Difficulty.Hard, GameLanguage.English), owner.repository.read())
         } finally { owner.close() }
     }
 

@@ -77,23 +77,32 @@ class AboutDocumentPresentationTest {
             assertTrue(first.layoutInput.text.spanStyles.any { it.item.fontWeight == FontWeight.Bold })
             node("about-paragraph-0").performTouchInput { click(center) }
             assertTrue(opened.isEmpty())
-            node("about-paragraph-1").performScrollTo().performFirstLinkClick {
-                (it.item as? LinkAnnotation.Url)?.url == "https://www.geonames.org/"
+            val sourceUrl = "https://www.geonames.org/"
+            val licenseUrl = "https://creativecommons.org/licenses/by/4.0/"
+            val policyUrl = "https://urdnot.github.io/citychain-private-policy/"
+            fun clickLink(paragraph: Int, url: String) {
+                node("about-paragraph-$paragraph").performScrollTo().performFirstLinkClick {
+                    (it.item as? LinkAnnotation.Url)?.url == url
+                }
             }
-            ui.runOnIdle { assertEquals(listOf("https://www.geonames.org/"), opened) }
-            node("about-paragraph-3").performScrollTo().assertIsDisplayed()
+            clickLink(1, sourceUrl)
+            clickLink(1, licenseUrl)
+            clickLink(4, policyUrl)
+            ui.runOnIdle { assertEquals(listOf(sourceUrl, licenseUrl, policyUrl), opened) }
+            node("about-paragraph-4").assertIsDisplayed()
             assertEquals(panel, node("app-bar-title").fetchSemanticsNode().boundsInRoot)
             assertEquals(1, reads.get())
             capture("about-landscape-font150-end-light")
             node("theme-toggle").performClick(); ui.waitForIdle()
             assertEquals(1, reads.get())
-            node("about-paragraph-3").assertIsDisplayed()
+            node("about-paragraph-4").assertIsDisplayed()
             assertEquals(panel, node("app-bar-title").fetchSemanticsNode().boundsInRoot)
             capture("about-landscape-font150-end-dark")
             ui.runOnIdle { failHandler = true }
-            node("about-paragraph-1").performScrollTo().performFirstLinkClick()
-            node("about-paragraph-1").assertExists()
-            assertEquals(2, opened.size)
+            clickLink(1, licenseUrl)
+            clickLink(4, policyUrl)
+            node("about-paragraph-4").assertIsDisplayed()
+            ui.runOnIdle { assertEquals(listOf(sourceUrl, licenseUrl, policyUrl, licenseUrl, policyUrl), opened) }
             assertEquals(1, reads.get())
         }
     }

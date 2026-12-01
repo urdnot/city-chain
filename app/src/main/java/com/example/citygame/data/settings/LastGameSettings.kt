@@ -7,7 +7,7 @@ import kotlinx.coroutines.flow.Flow
 /** Preferences for the next game, never a saved game session. */
 data class LastGameSettings(
     val difficulty: Difficulty = Difficulty.Easy,
-    val language: GameLanguage = GameLanguage.Russian,
+    val language: GameLanguage = GameLanguage.English,
 )
 
 interface LastGameSettingsRepository {

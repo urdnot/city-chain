@@ -44,7 +44,7 @@ sealed interface SettingsChange {
 }
 
 data class AppSessionState(
-    val availableLanguages: List<GameLanguage> = com.example.citygame.domain.language.GameLanguageProfiles.production.languages,
+    val availableLanguages: List<GameLanguage> = com.example.citygame.ui.localization.GamePresentationProfiles.production.languages,
     val route: SessionRoute = SessionRoute.Menu,
     val settings: SourceState<LastGameSettings> = SourceState.Loading,
     val selectedSettings: LastGameSettings? = (settings as? SourceState.Ready)?.value,

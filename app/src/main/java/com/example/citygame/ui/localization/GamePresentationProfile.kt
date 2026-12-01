@@ -29,12 +29,12 @@ object GamePresentationProfiles {
         russian.fontFamily)
     val ukrainian = GamePresentationProfile(GameLanguage.Ukrainian, R.string.language_ukrainian,
         russian.fontFamily)
-    val production = GamePresentationRegistry(listOf(russian, english, ukrainian))
+    val production = GamePresentationRegistry(listOf(english, russian, ukrainian))
 
     fun qualifiedLanguages(descriptors: List<com.example.citygame.domain.catalog.CatalogLanguageDescriptor>): List<GameLanguage> {
         val rules = com.example.citygame.domain.language.GameLanguageProfiles.production
-        return rules.languages.filter { language ->
-            language in production.languages && descriptors.any { descriptor -> descriptor.language == language &&
+        return production.languages.filter { language ->
+            descriptors.any { descriptor -> descriptor.language == language &&
                 runCatching { rules.require(language, descriptor.rulesVersion, descriptor.normalizationVersion) }.isSuccess }
         }
     }

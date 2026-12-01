@@ -27,6 +27,7 @@ val generateAboutAssets by tasks.registering(AboutAssetsTask::class) {
 
 android {
     sourceSets.getByName("test").resources.directories.add(rootProject.file("assets/about").absolutePath)
+    sourceSets.getByName("test").resources.directories.add(rootProject.file("assets/private-policy").absolutePath)
     sourceSets.getByName("androidTest") {
         kotlin.srcDir(rootProject.file("test-fixtures/kotlin"))
         assets.srcDir(rootProject.file("test-fixtures/catalog"))

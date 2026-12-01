@@ -11,8 +11,8 @@ class UkrainianReadinessTest {
         val descriptors=listOf(GameLanguageProfiles.russian,GameLanguageProfiles.english,GameLanguageProfiles.ukrainian).map {
             CatalogLanguageDescriptor(it.language,mapOf("letter_rules_version" to it.rulesVersion,"normalization_version" to it.normalizationVersion))
         }
-        assertEquals(listOf(GameLanguage.Russian,GameLanguage.English,GameLanguage.Ukrainian),GamePresentationProfiles.qualifiedLanguages(descriptors))
-        assertEquals(listOf(GameLanguage.Russian,GameLanguage.English),GamePresentationProfiles.qualifiedLanguages(descriptors.dropLast(1)))
+        assertEquals(listOf(GameLanguage.English,GameLanguage.Russian,GameLanguage.Ukrainian),GamePresentationProfiles.qualifiedLanguages(descriptors))
+        assertEquals(listOf(GameLanguage.English,GameLanguage.Russian),GamePresentationProfiles.qualifiedLanguages(descriptors.dropLast(1)))
         val incompatible=descriptors.last().copy(metadata=descriptors.last().metadata+("normalization_version" to "unknown"))
         assertFalse(GameLanguage.Ukrainian in GamePresentationProfiles.qualifiedLanguages(descriptors.dropLast(1)+incompatible))
     }

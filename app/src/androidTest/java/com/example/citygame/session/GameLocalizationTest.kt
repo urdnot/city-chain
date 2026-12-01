@@ -28,7 +28,7 @@ class GameLocalizationTest {
         assertEquals("Очки: 9223372036854775807", strings.text(R.string.score_description, Long.MAX_VALUE.toString()))
         assertEquals("Легкая", strings.difficulty(com.example.citygame.domain.model.Difficulty.Easy))
         assertEquals(original, Locale.getDefault())
-        assertEquals(listOf(GameLanguage.Russian, GameLanguage.English, GameLanguage.Ukrainian), GamePresentationProfiles.production.languages)
+        assertEquals(listOf(GameLanguage.English, GameLanguage.Russian, GameLanguage.Ukrainian), GamePresentationProfiles.production.languages)
     }
 
     @Test fun scopedLanguageAndTypographyCanBeReplacedWithoutMutatingRussianProfile() {
@@ -52,7 +52,7 @@ class GameLocalizationTest {
         ui.runOnIdle {
             assertEquals(GameLanguage.English, seenLanguage)
             assertEquals(FontFamily.SansSerif, seenFont)
-            assertEquals(listOf(GameLanguage.Russian, GameLanguage.English, GameLanguage.Ukrainian), GamePresentationProfiles.production.languages)
+            assertEquals(listOf(GameLanguage.English, GameLanguage.Russian, GameLanguage.Ukrainian), GamePresentationProfiles.production.languages)
         }
     }
 }
