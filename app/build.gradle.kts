@@ -49,7 +49,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.example.citygame"
+        applicationId = "com.cosmicpickle.citychain"
         minSdk = 24
         targetSdk = 36
         versionCode = 1
