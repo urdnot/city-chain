@@ -1,5 +1,7 @@
 package com.example.citygame
 
+import android.app.ActivityManager.TaskDescription
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -23,6 +25,7 @@ open class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        configureTaskIcon()
         model = ViewModelProvider(this, createModelFactory())[GameViewModel::class.java]
         enableEdgeToEdge()
         setContent {
@@ -46,5 +49,17 @@ open class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun configureTaskIcon() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) return
+        val label = getString(R.string.app_name)
+        val description = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            TaskDescription.Builder().setLabel(label).setIcon(R.mipmap.ic_launcher).build()
+        } else {
+            TaskDescription(label, R.mipmap.ic_launcher)
+        }
+        setTaskDescription(description)
     }
 }
