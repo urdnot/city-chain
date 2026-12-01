@@ -3,7 +3,11 @@ package com.example.citygame.ui.game
 import com.example.citygame.data.settings.PortraitWindow
 import org.junit.Assert.*
 import org.junit.Test
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.*
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class StableImePolicyTest {
     private val sizes = listOf(150, 90, 100, 70)
     private val closed = ImeMotion(0, 0, 0)
@@ -27,6 +31,56 @@ class StableImePolicyTest {
         assertNull(p.observation(token, 1000))
         assertEquals(1200, measure(full.copy(densityDpi = 320)))
         assertEquals(1000, measure(full, 1000))
+    }
+
+    @Test fun lateCorrectionAfterAcceptanceUsesOriginalBaseEvenAfterCacheEcho() {
+        val p = StableImePolicy()
+        p.at(1500, base = 1000)
+        p.at(586, opened(1280), base = 1000)
+        p.accept(p.generation, 586)
+        p.at(586, opened(1280), base = 586)
+        assertEquals(1000, p.at(1314, opened(552), base = 586).targetHeight)
+        p.accept(p.generation, 1314)
+        assertEquals(1000, p.at(1500, base = 1000).targetHeight)
+    }
+
+    @Test fun samplerConfirmsAtDeadlinesAndTracksCorrectionsUntilCancelled() = runTest {
+        val samples = mutableListOf<Long>()
+        val commits = mutableListOf<Pair<Long, Int>>()
+        var height = 1352
+        fun start() = backgroundScope.launch {
+            sampleStableIme({ testScheduler.currentTime }, {
+                samples.add(testScheduler.currentTime)
+                height
+            }) { commits.add(testScheduler.currentTime to it) }
+        }
+        val job = start()
+        advanceTimeBy(300)
+        assertTrue(samples.isEmpty())
+        advanceTimeBy(200)
+        assertEquals(listOf(300L, 350L, 400L, 450L), samples)
+        assertTrue(commits.isEmpty())
+        runCurrent()
+        height = 552
+        advanceTimeBy(251)
+        assertEquals(listOf(500L to 1352, 750L to 552), commits)
+        job.cancel()
+        val second = start()
+        val origin = testScheduler.currentTime
+        advanceTimeBy(450)
+        height = 500
+        advanceTimeBy(200)
+        assertEquals(2, commits.size)
+        runCurrent()
+        assertEquals(origin + 650 to 500, commits.last())
+        second.cancel()
+        for (elapsed in listOf(100L, 350L)) {
+            val interrupted = start()
+            advanceTimeBy(elapsed)
+            interrupted.cancel()
+            advanceTimeBy(600)
+            assertEquals(3, commits.size)
+        }
     }
 
     @Test fun firstPlacementUsesCachedOrTwoThirdsWithoutProvisionalPose() {
@@ -59,6 +113,7 @@ class StableImePolicyTest {
             assertNull(p.observation(p.generation, a))
         }
         p.at(800, opened(700)); assertEquals(800 to 800, p.observation(p.generation, 800))
+        p.accept(p.generation, 800)
         assertEquals(last, p.at(1500).offsets)
     }
     @Test fun bAndCFreezeUntilClosedThenRestoreAndKeepBaseline() {
@@ -80,13 +135,13 @@ class StableImePolicyTest {
         assertNull(p.observation(token, 800))
         assertEquals(ImePhase.Opening, p.phase)
         p.at(800, opened(700))
-        val before = p.placement!!.offsets
+        val before = p.baseline!!.offsets
         p.at(900, ImeMotion(600, 700, 500))
         assertEquals(ImePhase.Opening, p.phase)
         assertNull(p.observation(p.generation, 900))
         p.at(1000, opened(500))
         assertEquals(before, p.placement!!.offsets)
-        assertEquals(1000 to 800, p.observation(p.generation, 1000))
+        assertEquals(1000 to 1000, p.observation(p.generation, 1000))
     }
     @Test fun contentGrowthReevaluatesSafetyInsteadOfHoldingStaleGeometry() {
         val p = StableImePolicy(); p.at(1500); p.at(800, opened(700))

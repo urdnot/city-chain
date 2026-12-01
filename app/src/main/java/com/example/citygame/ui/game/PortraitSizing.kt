@@ -11,8 +11,8 @@ internal val GameLanguage.portraitReference: String? get() = when (this) {
 }
 
 /**
- * Measure the sections in their original units at a narrower content width, then enlarge
- * them uniformly to fill the real width. Each integer width is one distinct layout.
+ * Each candidate width represents a density multiplier (available width / candidate).
+ * Validate the physical text and section sizes before selecting the largest fitting multiplier.
  */
 internal fun fittingContentWidth(width: Int, reference: Int, savedScale: Float?, fits: (Int) -> Boolean): Int {
     if (reference !in 1 until width || !fits(width)) return width
@@ -21,6 +21,7 @@ internal fun fittingContentWidth(width: Int, reference: Int, savedScale: Float?,
         val saved = (width / savedScale).roundToInt().coerceIn(reference, width)
         if (fits(saved) && (saved == reference || !fits(saved - 1))) return saved
     }
+    if (fits(reference)) return reference
     var low = reference
     var high = width
     while (low < high) {

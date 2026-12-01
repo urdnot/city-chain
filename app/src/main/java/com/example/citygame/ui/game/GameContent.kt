@@ -25,7 +25,6 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.positionInRoot
@@ -34,6 +33,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.*
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
@@ -44,7 +44,11 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import kotlin.math.roundToInt
 import androidx.compose.ui.unit.sp
 import com.example.citygame.domain.model.LetterRange
 import com.example.citygame.session.DraftCursorRequest
@@ -111,7 +115,6 @@ internal fun GameContent(
     MenuDesignTheme {
         val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
         val density = LocalDensity.current
-        var inputFrameHeight by remember { mutableStateOf(56.dp) }
         var viewportBounds by remember { mutableStateOf(Rect.Zero) }
         var scoreBounds by remember { mutableStateOf(Rect.Zero) }
         var scoreOriginX by remember { mutableFloatStateOf(0f) }
@@ -124,11 +127,35 @@ internal fun GameContent(
         val outlineColor = if (state.awaitingAiReply) inputColor else MaterialTheme.colorScheme.outline
         val captionColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = if (state.awaitingAiReply) .38f else 1f)
         val inputLabelStyle = MaterialTheme.typography.labelMedium
-        val labelMeasurer = rememberTextMeasurer()
-        val labelHeight = remember(inputLabel, inputLabelStyle, density) {
-            labelMeasurer.measure(inputLabel, inputLabelStyle, softWrap = false, maxLines = 1).size.height
+        val labelMeasurer = rememberTextMeasurer(cacheSize = 64)
+        val messageStyle = MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp, lineHeight = 24.sp)
+        val cityStyle = historyCityStyle()
+        val captionStyle = MaterialTheme.typography.bodyMedium
+        val retryStyle = MaterialTheme.typography.labelLarge
+        val message = state.hint?.let { strings.text(R.string.city_hint, it) } ?: state.message
+        val retryText = strings.text(R.string.retry_action)
+        fun textHeight(text: String, style: TextStyle, width: Int, at: Density) =
+            labelMeasurer.measure(text, style, constraints = Constraints(maxWidth = width), density = at).size.height
+        fun labelClearance(at: Density) = textHeight(inputLabel, inputLabelStyle, Constraints.Infinity, at) / 2f
+        fun fieldHeight(at: Density) = with(at) {
+            maxOf(OutlinedTextFieldDefaults.MinHeight.roundToPx(),
+                textHeight("Город", messageStyle, Constraints.Infinity, at) + 2 * 16.dp.roundToPx())
         }
-        val labelHalfHeight = with(density) { labelHeight.toDp() / 2 }
+        fun sectionHeights(width: Int, at: Density): List<Int> = with(at) {
+            val history = 2 * historyPairHeight(labelMeasurer, cityStyle, captionStyle, at)
+            val score = textHeight(state.score.toString(), scoreStyle, width, at)
+            val status = if (state.statusMessage.isEmpty()) 0 else textHeight(state.statusMessage, messageStyle, width, at)
+            val feedback = maxOf(48.dp.roundToPx(), textHeight("A\nA", messageStyle, width, at),
+                textHeight(message, messageStyle, width, at))
+            val retry = if (state.showRetry || state.canRetry) {
+                val padding = ButtonDefaults.TextButtonContentPadding
+                val innerWidth = (width - (padding.calculateLeftPadding(LayoutDirection.Ltr) +
+                    padding.calculateRightPadding(LayoutDirection.Ltr)).roundToPx()).coerceAtLeast(0)
+                maxOf(48.dp.roundToPx(), textHeight(retryText, retryStyle, innerWidth, at) +
+                    padding.calculateTopPadding().roundToPx() + padding.calculateBottomPadding().roundToPx())
+            } else 0
+            listOf(history, score, status + feedback + retry, labelClearance(at).roundToInt() + fieldHeight(at))
+        }
         val ime = imeOverride ?: (WindowInsets.ime.getBottom(density) > 0)
         val focus = remember(state.sessionId) { FocusRequester() }
         var inputFocused by remember { mutableStateOf(false) }
@@ -152,7 +179,11 @@ internal fun GameContent(
             BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().testTag("game-viewport")
                 .onGloballyPositioned { viewportBounds = it.boundsInRoot() }) {
                 val viewport = resizeViewportPx?.coerceIn(1, constraints.maxHeight) ?: constraints.maxHeight
+                val controller = resize ?: remember { StableImeController(com.example.citygame.data.settings.MemoryImeLayoutCache()) }
                 val sections: @Composable () -> Unit = {
+                        val sectionDensity = LocalDensity.current
+                        val labelHalfHeight = with(sectionDensity) { labelClearance(this).toDp() }
+                        val inputFrameHeight = with(sectionDensity) { fieldHeight(this).toDp() }
                         PositionedCityHistory(state.sessionId, state.history, onHistoryFrame)
                         Box(Modifier.fillMaxWidth().onGloballyPositioned {
                             scoreBounds = it.boundsInRoot()
@@ -164,26 +195,25 @@ internal fun GameContent(
                                 onTextLayout = { layout -> scoreLineRight = (0 until layout.lineCount).maxOf { layout.getLineRight(it) } })
                         }
                         Column(Modifier.fillMaxWidth().testTag("game-feedback"), horizontalAlignment = Alignment.CenterHorizontally) {
-                            val messageStyle = MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp, lineHeight = 24.sp)
                             if (state.statusMessage.isNotEmpty()) Text(state.statusMessage, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = messageStyle,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
-                            val twoLines = labelMeasurer.measure("A\nA", messageStyle).size.height
+                            val twoLines = labelMeasurer.measure("A\nA", messageStyle, density = sectionDensity).size.height
                             val hint = state.hint
                             val hintAction = if (hint == null) Modifier else Modifier.clickable(
                                 enabled = state.canEdit, onClickLabel = strings.text(R.string.apply_hint)
                             ) { retainFocus(); onHint() }
                             Text(
-                                text = hint?.let { strings.text(R.string.city_hint, it) } ?: state.message,
+                                text = message,
                                 modifier = Modifier.fillMaxWidth()
                                     .testTag(if (hint == null) "game-message" else "game-hint")
                                     .semantics { liveRegion = LiveRegionMode.Polite }
                                     .then(hintAction)
-                                    .heightIn(min = maxOf(48.dp, with(density) { twoLines.toDp() }))
+                                    .heightIn(min = maxOf(48.dp, with(sectionDensity) { twoLines.toDp() }))
                                     .wrapContentHeight(Alignment.CenterVertically),
                                 style = messageStyle, color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 textAlign = TextAlign.Center,
                             )
-                            if (state.showRetry || state.canRetry) TextButton(onClick = onRetry, enabled = state.canRetry, modifier = Modifier.heightIn(min = 48.dp)) { Text(strings.text(R.string.retry_action)) }
+                            if (state.showRetry || state.canRetry) TextButton(onClick = onRetry, enabled = state.canRetry, modifier = Modifier.heightIn(min = 48.dp)) { Text(retryText) }
                         }
                         Row(Modifier.fillMaxWidth().testTag("game-input-row"), horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalAlignment = Alignment.Top) {
@@ -193,14 +223,13 @@ internal fun GameContent(
                                   editor = value
                                   if (value.text != state.draft) onDraft(value.text)
                               } },
-                                Modifier.fillMaxWidth().padding(top = labelHalfHeight).onSizeChanged {
-                                    inputFrameHeight = with(density) { it.height.toDp() }.coerceAtLeast(48.dp)
-                                }.focusRequester(focus).onFocusChanged { inputFocused = it.isFocused }
+                                Modifier.fillMaxWidth().padding(top = labelHalfHeight).height(inputFrameHeight)
+                                    .focusRequester(focus).onFocusChanged { inputFocused = it.isFocused }
                                     .testTag("city-input").semantics {
                                         contentDescription = inputLabel
                                         stateDescription = if (state.canEdit) strings.text(R.string.editing_city) else strings.text(R.string.editing_city_unavailable)
                                     },
-                                textStyle = MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp, lineHeight = 24.sp),
+                                textStyle = messageStyle,
                                 singleLine = true, shape = LocalCitiesAppearance.current.inputShape,
                                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done,
                                     autoCorrectEnabled = false),
@@ -228,7 +257,7 @@ internal fun GameContent(
                             }
                           }
                         }
-                    }
+                }
                 val bodyModifier = Modifier.fillMaxWidth().padding(horizontal = 28.dp)
                 val motion = motionOverride ?: imeOverride?.let { ImeMotion(if (it) 1 else 0, if (it) 1 else 0, if (it) 1 else 0) }
                 val popupScale = if (landscape) {
@@ -237,13 +266,15 @@ internal fun GameContent(
                     1f
                 }
                 else {
-                    val controller = resize ?: remember { StableImeController(com.example.citygame.data.settings.MemoryImeLayoutCache()) }
                     val reference = strings.language.portraitReference
-                    val cityStyle = historyCityStyle()
                     val referenceWidth = remember(reference, cityStyle, labelMeasurer) {
                         reference?.let { labelMeasurer.measure(it, cityStyle, softWrap = false, maxLines = 1).size.width } ?: 0
                     }
-                    StableImeLayout(controller, viewport, bodyModifier, motion, referenceWidth,
+                    StableImeLayout(controller, viewport, bodyModifier, motion, referenceWidth, ::sectionHeights,
+                        fitsReference = { scale, width ->
+                            reference == null || labelMeasurer.measure(reference, cityStyle, softWrap = false, maxLines = 1,
+                                density = Density(density.density * scale, density.fontScale)).size.width <= width
+                        },
                         onScoreVisibility = { scorePlaced = it }, content = sections)
                     controller.displayedScale
                 }
@@ -252,7 +283,7 @@ internal fun GameContent(
                     onScoreGainFinished, Modifier.matchParentSize(), onFrame = onScorePopupFrame,
                     scoreStyle = scoreStyle.copy(fontSize = scoreStyle.fontSize * popupScale,
                         lineHeight = scoreStyle.lineHeight * popupScale),
-                    numberRight = scoreOriginX + scoreLineRight * popupScale - viewportBounds.left)
+                    numberRight = scoreOriginX + scoreLineRight - viewportBounds.left)
             }
         }
     }

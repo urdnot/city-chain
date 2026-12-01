@@ -19,6 +19,7 @@ internal class StableImePolicy {
         private set
     private var lastCachedBase: Int? = null
     private var confirmedBase: Int? = null
+    private var openingBase: Int? = null
     var phase = ImePhase.Closed; private set
     var generation = 0; private set
     var baseline: ImePlacement? = null; private set
@@ -34,16 +35,20 @@ internal class StableImePolicy {
         cachedBase: Int?, motion: ImeMotion, targetAvailable: Int? = null, portraitWindow: PortraitWindow? = null): ImePlacement {
         val nextPhase = motion.phase
         val windowChanged = closed != closedHeight || window != portraitWindow
-        val cacheArrived = cachedBase != null && cachedBase != lastCachedBase
+        val cacheArrived = cachedBase != null && cachedBase != lastCachedBase && cachedBase != confirmedBase
         if (nextPhase != phase || previousTarget != motion.target || windowChanged || cacheArrived) generation++
         if (windowChanged || cacheArrived) confirmedBase = cachedBase
         lastCachedBase = cachedBase
         window = portraitWindow
         val oldPhase = phase
         phase = nextPhase
-        val changedGeometry = geometry != heights || windowChanged || cacheArrived
+        val startsOpening = (oldPhase == ImePhase.Closed || oldPhase == ImePhase.Closing) &&
+            (phase == ImePhase.Opened || phase == ImePhase.Opening)
+        if (startsOpening || windowChanged || cacheArrived) openingBase = confirmedBase
+        val restoredClosed = phase == ImePhase.Closed && oldPhase != ImePhase.Closed
+        val changedGeometry = restoredClosed || startsOpening || geometry != heights || windowChanged || cacheArrived
         if (baseline == null || changedGeometry) {
-            baseline = imePlacement(closedHeight, closedHeight, false, heights, minimum, confirmedBase)
+            baseline = imePlacement(closedHeight, closedHeight, false, heights, minimum, if (phase == ImePhase.Closed) confirmedBase else openingBase)
             geometry = heights.toList(); closed = closedHeight
         }
         val base = requireNotNull(baseline)
@@ -51,19 +56,14 @@ internal class StableImePolicy {
             minOf(available, targetAvailable ?: available) else available
         val old = placement
         val growingUnknown = available > previousAvailable && previousAvailable > 0 &&
-            motion.target == previousTarget && phase != ImePhase.Closed
+            motion == previousMotion && phase != ImePhase.Closed
         if (motion != previousMotion || phase == ImePhase.Closed) uncertainGrowth = false
-        if (growingUnknown && motion == previousMotion) uncertainGrowth = true
+        if (growingUnknown) uncertainGrowth = true
         val next = when {
             phase == ImePhase.Closed -> base
             !changedGeometry && old != null && (phase == ImePhase.Closing || growingUnknown) -> old
             base.contentHeight <= fittingAvailable -> base.copy(scenario = ImeScenario.A)
             else -> imePlacement(closedHeight, fittingAvailable, true, heights, minimum, base.targetHeight)
-        }
-        // A becomes the next closed base only at confirmed completion, never on a progress frame.
-        if (phase == ImePhase.Opened && next.scenario == ImeScenario.A && !uncertainGrowth) {
-            confirmedBase = next.targetHeight
-            baseline = next.copy(scenario = ImeScenario.Baseline)
         }
         placement = next
         previousAvailable = available
@@ -74,9 +74,13 @@ internal class StableImePolicy {
         return next
     }
 
+    fun accept(token: Int, available: Int) {
+        observation(token, available)?.second?.let { confirmedBase = it }
+    }
+
     /** Token guards deferred observation when a transition was interrupted. */
     fun observation(token: Int, available: Int): Pair<Int, Int?>? =
         if (token == generation && available == previousAvailable && phase == ImePhase.Opened && !uncertainGrowth)
-            available to baseline?.targetHeight?.takeIf { placement?.scenario == ImeScenario.A }
+            available to placement?.targetHeight?.takeIf { placement?.scenario == ImeScenario.A }
         else null
 }

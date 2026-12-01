@@ -15,6 +15,9 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -45,6 +48,13 @@ internal fun historyFrame(items: List<Triple<Int, Int, Int>>, end: Int, distance
 @Composable
 internal fun historyCityStyle() =
     MaterialTheme.typography.headlineSmall.copy(fontSize = 28.8.sp, lineHeight = 36.sp, textAlign = TextAlign.Center)
+
+internal fun historyPairHeight(measurer: TextMeasurer, cityStyle: TextStyle,
+    captionStyle: TextStyle, density: Density): Int {
+    val city = measurer.measure("Город", cityStyle, density = density).size.height
+    val caption = measurer.measure("Страна", captionStyle, density = density).size.height
+    return city + caption + 3 * with(density) { 4.dp.roundToPx() }
+}
 
 @Composable
 internal fun PositionedCityHistory(sessionId: String, history: List<PlayedCity>, onFrame: ((HistoryFrame) -> Unit)?) = key(sessionId) {
@@ -111,13 +121,8 @@ internal fun PositionedCityHistory(sessionId: String, history: List<PlayedCity>,
     val density = LocalDensity.current
     val style = historyCityStyle()
     val measurer = rememberTextMeasurer()
-    val single = remember(style, density) { measurer.measure("Город", style).size.height }
     val captionStyle = MaterialTheme.typography.bodyMedium
-    val captionHeight = remember(captionStyle, density) { measurer.measure("Страна", captionStyle).size.height }
-    val pairGap = with(density) { 4.dp.roundToPx() }
-    // Each pair reserves natural single-line text heights and exactly the padding used below.
-    // Wrapped city names grow their own rows, not the viewport or the user's font scale.
-    val pairHeight = single + captionHeight + pairGap + pairGap * 2
+    val pairHeight = remember(measurer, style, captionStyle, density) { historyPairHeight(measurer, style, captionStyle, density) }
     val height = pairHeight * 2
     val stride = pairHeight
     val viewportHeight = with(density) { height.toDp() }

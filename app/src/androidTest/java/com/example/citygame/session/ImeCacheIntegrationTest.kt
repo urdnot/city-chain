@@ -113,7 +113,7 @@ class ImeCacheIntegrationTest {
                 awaitKeyboard(true)
                 val opened = awaitLayout { it.height < closed.height }
                 expectedBase = if (opened.openScenario == ImeScenario.A) minOf(opened.height, seededBase) else seededBase
-                ui.waitUntil(10000) { !first.imeCache.value.pending }
+                ui.waitUntil(10000) { first.imeCache.value.let { !it.pending && it.heights.imeAvailableHeightPx == opened.height } }
                 val observed = first.imeCache.value.heights
                 assertEquals("scenario=${opened.openScenario} layout=$opened seededBase=$seededBase cache=$observed",
                     ImeLayoutCache(opened.height, expectedBase), observed)

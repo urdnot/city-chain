@@ -24,7 +24,7 @@ class ImeCacheRepositoryTest {
         assertNull(SettingsPreferences.decodeScale(emptyPreferences()))
         assertNull(SettingsPreferences.decodeWindow(mutablePreferencesOf(SettingsPreferences.baseHeight to 1000)))
         assertNull(SettingsPreferences.decodeScale(mutablePreferencesOf(SettingsPreferences.portraitScale to Float.NaN)))
-        val malformed = mutablePreferencesOf(stringPreferencesKey("imeAvailableHeightPx") to "bad",
+        val malformed = mutablePreferencesOf(stringPreferencesKey(SettingsPreferences.imeHeight.name) to "bad",
             SettingsPreferences.baseHeight to 900)
         assertEquals(ImeLayoutCache(null, 900), SettingsPreferences.decodeIme(malformed))
         assertEquals(ImeLayoutCache(), SettingsPreferences.decodeIme(mutablePreferencesOf(SettingsPreferences.imeHeight to -1)))
@@ -66,6 +66,24 @@ class ImeCacheRepositoryTest {
             if (failure) { failure = false; throw IOException("injected") }
             transform(values.value).also { values.value = it }
         }
+    }
+
+    @Test fun previousLayoutVersionCannotRestoreShrunkenBase() = runTest {
+        val store = FakeStore()
+        val record = stringPreferencesKey("record")
+        store.values.value = mutablePreferencesOf(intPreferencesKey("baseAvailableHeightPx") to 586,
+            floatPreferencesKey("portraitGameScale") to 1f, intPreferencesKey("portraitClosedWidthPx") to 1116,
+            intPreferencesKey("portraitClosedHeightPx") to 1794, intPreferencesKey("portraitDensityDpi") to 240,
+            SettingsPreferences.difficulty to "hard", record to "saved")
+        val owner = SharedSettingsRepository(store, backgroundScope)
+        assertEquals(Difficulty.Hard, owner.read().difficulty)
+        assertEquals(ImeLayoutCache(), owner.imeCache.value.heights)
+        assertNull(owner.imeCache.value.portraitScale)
+        assertNull(owner.imeCache.value.baseWindow)
+        owner.observePortraitLayout(1314, 1000, 2f, PortraitWindow(1116, 1794, 240))
+        runCurrent()
+        assertEquals("saved", store.values.value[record])
+        assertEquals(1000, SettingsPreferences.decodeIme(store.values.value).baseAvailableHeightPx)
     }
 
     @Test fun optimisticWritesAreOrderedDeduplicatedAndDoNotEmitGameSettings() = runTest {

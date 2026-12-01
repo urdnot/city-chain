@@ -16,13 +16,13 @@ internal object SettingsPreferences {
 
     val difficulty = stringPreferencesKey("difficulty")
     val language = stringPreferencesKey("language")
-    val imeHeight = intPreferencesKey("imeAvailableHeightPx")
-    val baseHeight = intPreferencesKey("baseAvailableHeightPx")
-    val portraitScale = floatPreferencesKey("portraitGameScale")
+    val imeHeight = intPreferencesKey("imeAvailableHeightPx_v2")
+    val baseHeight = intPreferencesKey("baseAvailableHeightPx_v2")
+    val portraitScale = floatPreferencesKey("portraitGameScale_v2")
 
-    private val width = intPreferencesKey("portraitClosedWidthPx")
-    private val height = intPreferencesKey("portraitClosedHeightPx")
-    private val density = intPreferencesKey("portraitDensityDpi")
+    private val width = intPreferencesKey("portraitClosedWidthPx_v2")
+    private val height = intPreferencesKey("portraitClosedHeightPx_v2")
+    private val density = intPreferencesKey("portraitDensityDpi_v2")
 
     fun decodeWindow(preferences: Preferences): PortraitWindow? {
         val values = preferences.asMap()

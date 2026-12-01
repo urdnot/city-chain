@@ -1,5 +1,7 @@
 package com.example.citygame.ui.game
 
+import android.os.SystemClock
+import kotlinx.coroutines.delay
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.*
@@ -7,8 +9,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.MultiMeasureLayout
-import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.layout.SubcomposeLayout
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
@@ -20,7 +22,6 @@ import androidx.compose.ui.unit.dp
 import com.example.citygame.data.settings.PortraitWindow
 import com.example.citygame.data.settings.ImeLayoutCachePort
 import kotlin.math.roundToInt
-import kotlin.math.ceil
 
 internal data class ImeFrame(val timeNanos: Long, val phase: ImePhase, val scenario: ImeScenario,
     val available: Int, val offsets: List<Int>, val scroll: Int, val generation: Int, val originY: Float,
@@ -37,6 +38,29 @@ internal class StableImeController(val cache: ImeLayoutCachePort) {
     var displayedScale by mutableFloatStateOf(1f)
         internal set
     val placement get() = policy.placement
+}
+
+private data class ImeSample(val generation: Int, val available: Int, val base: Int?, val scale: Float)
+
+// The owner cancels this sampler on hide, window change or disposal.
+internal suspend fun <T : Any> sampleStableIme(now: () -> Long, sample: () -> T?, accept: (T) -> Unit) {
+    delay(300)
+    var previous: T? = null
+    var since = 0L
+    var accepted = false
+    while (true) {
+        val value = sample()
+        val time = now()
+        if (value != previous) {
+            previous = value
+            since = time
+            accepted = false
+        } else if (value != null && !accepted && time - since >= 200) {
+            accept(value)
+            accepted = true
+        }
+        delay(50)
+    }
 }
 
 private data class Pose(val offsets: List<Float>, val score: Float) {
@@ -75,11 +99,10 @@ private class Presentation {
 }
 
 @OptIn(ExperimentalLayoutApi::class)
-@Suppress("DEPRECATION") // The width search measures the same four live sections, preserving their state.
 @Composable
 internal fun StableImeLayout(controller: StableImeController, viewport: Int,
     modifier: Modifier = Modifier, motionOverride: ImeMotion? = null,
-    referenceWidth: Int,
+    referenceWidth: Int, sectionHeights: (Int, Density) -> List<Int>, fitsReference: (Float, Int) -> Boolean,
     onScoreVisibility: (Boolean) -> Unit = {}, content: @Composable () -> Unit) {
     val density = LocalDensity.current
     val current = WindowInsets.ime
@@ -98,17 +121,25 @@ internal fun StableImeLayout(controller: StableImeController, viewport: Int,
             render.progress.animateTo(1f, tween(200))
         }
     }
-    LaunchedEffect(measured, controller.displayedScale, controller.observationsEnabled, cache.ready) {
-        val (token, _) = measured ?: return@LaunchedEffect
-        if (cache.ready && controller.observationsEnabled && token == controller.policy.generation) {
-            val observation = controller.policy.observation(token, viewport)
-            if (observation != null || controller.policy.phase == ImePhase.Closed) {
-                val scale = controller.displayedScale.takeIf { observation?.second != null || controller.policy.phase == ImePhase.Closed }
-                val confirmedWindow = controller.policy.window
-                controller.cache.observePortraitLayout(observation?.first, observation?.second?.takeIf { confirmedWindow != null },
-                    scale, confirmedWindow)
+    val policy = controller.policy
+    val observing = policy.phase == ImePhase.Opening || policy.phase == ImePhase.Opened
+    val latestViewport by rememberUpdatedState(viewport)
+    LaunchedEffect(controller, observing, closedWindow, cache.ready, controller.observationsEnabled) {
+        if (!observing || !cache.ready || !controller.observationsEnabled) return@LaunchedEffect
+        val window = closedWindow ?: return@LaunchedEffect
+        sampleStableIme(SystemClock::uptimeMillis, sample = {
+            val token = policy.generation
+            policy.observation(token, latestViewport)?.takeIf { policy.window == window }?.let { (height, base) ->
+                ImeSample(token, height, base, controller.displayedScale)
             }
+        }) { value ->
+            policy.accept(value.generation, value.available)
+            controller.cache.observePortraitLayout(value.available, value.base, value.scale.takeIf { value.base != null }, window)
         }
+    }
+    LaunchedEffect(measured, controller.displayedScale, controller.observationsEnabled, cache.ready) {
+        if (cache.ready && controller.observationsEnabled && policy.phase == ImePhase.Closed && measured != null)
+            controller.cache.observePortraitLayout(null, null, controller.displayedScale, policy.window)
     }
     LaunchedEffect(measured, controller.observationsEnabled) {
         // C has one scroll translation; growing Closing bounds never reset this offset.
@@ -121,12 +152,18 @@ internal fun StableImeLayout(controller: StableImeController, viewport: Int,
         if (controller.policy.phase == ImePhase.Opening && controller.policy.placement?.scenario == ImeScenario.C)
             scroll.scrollTo(scroll.maxValue)
     }
-    MultiMeasureLayout(modifier.height(with(density) { viewport.toDp() }).verticalScroll(scroll)
+    SubcomposeLayout(modifier.height(with(density) { viewport.toDp() }).verticalScroll(scroll)
         .onPlaced { controller.originY = it.positionInRoot().y }
-        .testTag("game-body").semantics { stateDescription = controller.policy.placement?.scenario?.name.orEmpty() }, content) { children, constraints ->
+        .testTag("game-body").semantics { stateDescription = controller.policy.placement?.scenario?.name.orEmpty() }) { constraints ->
         val width = constraints.maxWidth
-        fun measureSections(atWidth: Int) = children.map { it.measure(Constraints(maxWidth = atWidth)) }
-        val ordinary = measureSections(width).map { it.height }
+        val sectionConstraints = Constraints(maxWidth = width)
+        val probes = mutableMapOf<Int, List<Int>>()
+        fun scaleFor(candidate: Int) = if (candidate == 0) 1f else width.toFloat() / candidate
+        fun probe(candidate: Int): List<Int> = probes.getOrPut(candidate) {
+            val probeDensity = Density(density.density * scaleFor(candidate), density.fontScale)
+            sectionHeights(width, probeDensity)
+        }
+        val ordinary = probe(width)
         // Read insets in measure, the same phase in which imePadding applies them.
         val motion = motionOverride ?: ImeMotion(current.getBottom(density), source.getBottom(density), target.getBottom(density))
         val dpi = (density.density * 160).roundToInt()
@@ -149,29 +186,26 @@ internal fun StableImeLayout(controller: StableImeController, viewport: Int,
             motion.phase == ImePhase.Opening || motion.phase == ImePhase.Closing ->
                 (width / controller.displayedScale).roundToInt().coerceIn(1, width)
             else -> fittingContentWidth(width, referenceWidth, cache.portraitScale) { candidate ->
-                val scale = width.toDouble() / candidate
-                val heights = if (candidate == width) ordinary else measureSections(candidate).map { it.height }
-                heights.sumOf { ceil(it * scale).toInt() } + 5 * minimum <= original.targetHeight
+                fitsReference(scaleFor(candidate), width) && probe(candidate).sum() + 5 * minimum <= original.targetHeight
             }
         }
-        val scale = if (contentWidth == 0) 1f else width.toFloat() / contentWidth
-        val sizes = measureSections(contentWidth)
-        val next = if (scale == 1f) original else placeSections(original.scenario, original.targetHeight,
-            sizes.map { ceil(it.height * scale).toInt() }, minimum)
+        val scale = scaleFor(contentWidth)
+        val sectionDensity = Density(density.density * scale, density.fontScale)
+        val placed = subcompose("game") {
+            CompositionLocalProvider(LocalDensity provides sectionDensity) { content() }
+        }.map { it.measure(sectionConstraints) }
+        val next = placeSections(original.scenario, original.targetHeight, placed.map { it.height }, minimum)
         controller.displayedScale = scale
         val key = controller.policy.generation to next
         if (measured != key) measured = key
         val pose = render.resolve(next, controller.policy.phase)
         val offsets = pose.offsets.map { it.roundToInt() }
         val height = maxOf(viewport + if (controller.policy.phase == ImePhase.Closing) scroll.value else 0,
-            next.contentHeight, offsets.last() + sizes.last().height)
+            next.contentHeight, offsets.last() + placed.last().height)
         layout(constraints.maxWidth, height) {
             onScoreVisibility(next.scoreVisible && pose.score > 0f)
-            sizes.forEachIndexed { index, child ->
+            placed.forEachIndexed { index, child ->
                 if (index != 1 || next.scoreVisible) child.placeWithLayer(0, offsets[index]) {
-                    transformOrigin = TransformOrigin(0f, 0f)
-                    scaleX = scale
-                    scaleY = scale
                     alpha = if (index == 1) pose.score else 1f
                 }
             }

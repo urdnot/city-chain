@@ -78,7 +78,7 @@ class ScoreGainPresentationTest {
             assertTrue(start.progress < .15f)
             assertEquals(Color(0xFFFFD54F), start.color)
             val scoreNode = ui.onNodeWithTag("game-score").fetchSemanticsNode()
-            val gameScale = scoreNode.boundsInRoot.width / scoreNode.size.width
+            val gameScale = scoreNode.layoutInfo.density.density / InstrumentationRegistry.getInstrumentation().targetContext.resources.displayMetrics.density
             assertEquals(35.84f * gameScale, start.fontSize.value, .001f)
             val density = InstrumentationRegistry.getInstrumentation().targetContext.resources.displayMetrics.density
             assertEquals(start.numberRight + 8f * density, start.translationX, 1f)
@@ -86,7 +86,7 @@ class ScoreGainPresentationTest {
             assertEquals(start.anchor.center.y, start.translationY + travel + start.textSize.height / 2f, 1f)
             val layouts = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
             ui.onNodeWithTag("game-score").performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
-            val textRight = scoreNode.boundsInRoot.left + layouts.single().getLineRight(0) * gameScale
+            val textRight = scoreNode.boundsInRoot.left + layouts.single().getLineRight(0)
             val viewportLeft = ui.onNodeWithTag("game-viewport").fetchSemanticsNode().boundsInRoot.left
             assertEquals(textRight - viewportLeft, start.numberRight, 1f)
             capture("game-start-light")
