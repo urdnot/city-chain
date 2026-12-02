@@ -107,18 +107,21 @@ class HighScoresPresentationTest {
             scenario.onActivity { activity -> activity.setContent {
                 val density = LocalDensity.current.density
                 CompositionLocalProvider(LocalDensity provides Density(density, scale)) {
-                    MenuDesignTheme { HighScoresContent(HighScoresFixtures.state("extreme"), {}, {}, {}) }
+                    MenuDesignTheme { HighScoresContent(HighScoresUiState.Ready(List(10) { HighScore("界".repeat(20), Long.MAX_VALUE) }), {}, {}, {}) }
                 }
             } }
             // A new font scale preserves LazyColumn's scroll position; inspect the first row explicitly.
             ui.onNodeWithTag("scores-list").performScrollToIndex(0)
-            node("score-name-0").assertTextEquals("WWWWWWWWWWWW")
+            node("score-name-0").assertTextEquals("界".repeat(20))
             node("score-value-0").assertTextEquals(Long.MAX_VALUE.toString())
             for (tag in listOf("score-name-0", "score-value-0")) {
                 val layouts = mutableListOf<TextLayoutResult>()
                 node(tag).performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
                 assertTrue(layouts.isNotEmpty())
-                assertFalse("Clipped $tag at $scale", layouts.single().hasVisualOverflow)
+                if (tag == "score-name-0") {
+                    assertEquals(1, layouts.single().lineCount)
+                    assertTrue(layouts.single().isLineEllipsized(0))
+                } else assertFalse("Clipped $tag at $scale", layouts.single().hasVisualOverflow)
             }
             val name = node("score-name-0").fetchSemanticsNode().boundsInRoot
             val value = node("score-value-0").fetchSemanticsNode().boundsInRoot
@@ -127,6 +130,19 @@ class HighScoresPresentationTest {
             node("score-9").assertIsDisplayed()
             ui.onNodeWithContentDescription("В главное меню").assertIsDisplayed()
         }
+    }
+
+    @Test fun inlineRowPreservesWideNamesAndScoreAtLargeFont() = withHost { scenario ->
+        scenario.onActivity { activity -> activity.setContent {
+            val density = LocalDensity.current.density
+            CompositionLocalProvider(LocalDensity provides Density(density, 1.3f)) {
+                MenuDesignTheme { HighScoresContent(HighScoresUiState.Ready(listOf(HighScore("李🌻", 88))), {}, {}, {}) }
+            }
+        } }
+        val name = node("score-name-0").assertTextEquals("李🌻").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        val score = node("score-value-0").assertTextEquals("88").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        assertTrue(name.right <= score.left)
+        node("score-place-0").assertTextEquals("1.").assertIsDisplayed()
     }
 
     @Test fun smallHeightAllowsScrollingWithoutMovingAppBar() = withHost { scenario ->

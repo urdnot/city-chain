@@ -2,6 +2,9 @@ package com.example.citygame.ui.completion
 
 import com.example.citygame.ui.theme.LocalCitiesAppearance
 
+import com.example.citygame.data.scores.ScoreInputIssue
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.unit.Constraints
 import com.example.citygame.R
 import com.example.citygame.ui.localization.GameStrings
 import com.example.citygame.ui.localization.gameStrings
@@ -91,12 +94,13 @@ internal fun CompletionDialogPresentation(
                                 CompletionKind.FullWin -> strings.text(R.string.full_win)
                             }, Modifier.fillMaxWidth().semantics { heading() },
                                 style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
-                            NameAndScore(modal, onName)
+                            val issueMessage = modal.nameIssue?.let { strings.text(it.messageId()) }
+                            NameAndScore(modal, onName, issueMessage)
+                            NameFeedback(issueMessage, strings)
                             if (modal.recordSaved) Feedback(strings.text(R.string.record_saved))
                             modal.error?.let { Feedback(strings.text(when (it) {
                                 CompletionError.Finalize -> R.string.finalize_failed
                                 CompletionError.Save -> R.string.save_failed
-                                CompletionError.InvalidName -> R.string.invalid_record_name
                                 CompletionError.Dispose -> R.string.dispose_failed
                                 CompletionError.SaveRetry -> R.string.save_failed_retry
                                 CompletionError.FinalizeRetry -> R.string.finalize_failed_retry
@@ -110,7 +114,7 @@ internal fun CompletionDialogPresentation(
                             if (failed) {
                                 DialogAction(strings.text(R.string.retry), true, onRetry, "completion-retry")
                                 DialogAction(strings.text(R.string.exit), true, onExitAfterFailure, "completion-exit-after-failure", secondary = true)
-                            } else DialogAction(strings.text(R.string.save_exit), modal.canDecide, onConfirm, "completion-confirm")
+                            } else DialogAction(strings.text(if (modal.name.isEmpty()) R.string.exit_without_saving else R.string.save_exit), modal.canDecide, onConfirm, "completion-confirm")
                             if (modal.kind != CompletionKind.FullWin)
                                 DialogAction(if (modal.kind == CompletionKind.LevelWin) strings.text(R.string.continue_game) else strings.text(R.string.cancel),
                                     modal.canDecide, onDismiss, "completion-dismiss", secondary = true)
@@ -123,7 +127,7 @@ internal fun CompletionDialogPresentation(
 }
 
 @Composable
-private fun NameAndScore(modal: CompletionState, onName: (String) -> Unit) {
+private fun NameAndScore(modal: CompletionState, onName: (String) -> Unit, issueMessage: String?) {
     val strings = gameStrings()
     val density = LocalDensity.current
     val measurer = rememberTextMeasurer()
@@ -135,8 +139,11 @@ private fun NameAndScore(modal: CompletionState, onName: (String) -> Unit) {
             with(density) { (144.dp * fontScale).roundToPx() })
         val stacked = widths.stacked
         val name: @Composable (Modifier) -> Unit = { fieldModifier ->
-            OutlinedTextField(modal.name, onName, fieldModifier.heightIn(min = 56.dp).testTag("record-name")
-                .semantics { contentDescription = strings.text(R.string.record_name) }, enabled = modal.canDecide,
+            OutlinedTextField(modal.name, onName, fieldModifier.clipToBounds().heightIn(min = 56.dp).testTag("record-name")
+                .semantics {
+                    contentDescription = strings.text(R.string.record_name)
+                    if (issueMessage != null) error(issueMessage)
+                }, enabled = modal.canDecide, isError = issueMessage != null,
                 singleLine = true, shape = LocalCitiesAppearance.current.inputShape,
                 textStyle = MaterialTheme.typography.titleMedium,
                 placeholder = { Text(strings.text(R.string.enter_name), style = MaterialTheme.typography.titleMedium,
@@ -163,6 +170,30 @@ private fun NameAndScore(modal: CompletionState, onName: (String) -> Unit) {
             name(Modifier.width(with(density) { widths.field.toDp() }))
             Spacer(Modifier.weight(1f).widthIn(min = 16.dp))
             score(Modifier.width(scoreWidth + 2.dp))
+        }
+    }
+}
+
+private fun ScoreInputIssue.messageId() = when (this) {
+    ScoreInputIssue.EmptyName -> R.string.record_name_empty
+    ScoreInputIssue.NameTooLong -> R.string.record_name_long
+    ScoreInputIssue.ExcessDiacritics -> R.string.record_name_marks
+    ScoreInputIssue.InvalidName, ScoreInputIssue.NegativeScore -> R.string.invalid_record_name
+}
+
+@Composable
+private fun NameFeedback(message: String?, strings: GameStrings) {
+    val measurer = rememberTextMeasurer()
+    val style = MaterialTheme.typography.bodyMedium
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val width = constraints.maxWidth
+        val height = remember(measurer, style, strings, width) {
+            ScoreInputIssue.entries.maxOf { issue ->
+                measurer.measure(strings.text(issue.messageId()), style, constraints = Constraints(maxWidth = width)).size.height
+            }
+        }
+        Box(Modifier.heightIn(min = with(LocalDensity.current) { height.toDp() })) {
+            if (message != null) Feedback(message, error = true)
         }
     }
 }

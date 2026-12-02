@@ -446,8 +446,8 @@ class GameCoordinator(
 
     fun changeRecordName(id: String, text: String) = post {
         val modal = state.value.completion ?: return@post
-        if (modal.id == id && modal.canDecide && (text.isEmpty() || HighScoreValidation.validate(text, modal.score) == null))
-            publish(state.value.copy(completion = modal.copy(name = text, error = null)), false)
+        if (modal.id == id && modal.canDecide)
+            publish(state.value.copy(completion = modal.copy(name = text, nameIssue = null, error = null)), false)
     }
     fun dismissCompletion(id: String) = post { dismissCompletionNow(id) }
     private fun dismissCompletionNow(id: String) {
@@ -469,10 +469,15 @@ class GameCoordinator(
             publish(state.value.copy(completion = modal.copy(phase = CompletionPhase.Finalizing, error = null)))
             finalizeCompletion(); return
         }
+        val name = HighScoreValidation.normalized(modal.name)
+        HighScoreValidation.validateNormalized(name, modal.score)?.let { issue ->
+            publish(state.value.copy(completion = modal.copy(phase = CompletionPhase.Ready, nameIssue = issue, error = null)))
+            return
+        }
         val generation = epoch.get()
         publish(state.value.copy(completion = modal.copy(phase = CompletionPhase.Saving, error = null)))
         control.launch(saveDispatcher) {
-            val outcome = try { Result.success(scoresRepository.save(modal.name, modal.score)) }
+            val outcome = try { Result.success(scoresRepository.save(name, modal.score)) }
                 catch (failure: Exception) { Result.failure(failure) }
             // No cancellation check after commit: the owned actor must receive the receipt.
             post {
@@ -483,8 +488,10 @@ class GameCoordinator(
                     publish(state.value.copy(completion = current.copy(phase = CompletionPhase.Finalizing,
                         recordSaved = result == SaveScoreResult.Saved)))
                     finalizeCompletion()
+                } else if (result is SaveScoreResult.InvalidInput) {
+                    publish(state.value.copy(completion = current.copy(phase = CompletionPhase.Ready, nameIssue = result.issue)))
                 } else publish(state.value.copy(completion = current.copy(phase = CompletionPhase.SaveFailed,
-                    error = if (result is SaveScoreResult.InvalidInput) com.example.citygame.session.CompletionError.InvalidName else com.example.citygame.session.CompletionError.Save)))
+                    error = com.example.citygame.session.CompletionError.Save)))
             }
         }
     }

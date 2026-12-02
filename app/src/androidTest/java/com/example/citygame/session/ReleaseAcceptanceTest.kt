@@ -99,7 +99,7 @@ class ReleaseAcceptanceTest {
                     ui.waitUntil(10000) { model.state.value.completion!=null }
                     ui.waitUntil(10000) { ui.onAllNodesWithTag("record-name").fetchSemanticsNodes().isNotEmpty() }
                     ui.onNodeWithTag("record-name").performTextClearance()
-                    ui.onNodeWithText(strings.text(R.string.save_exit)).performScrollTo().performClick()
+                    ui.onNodeWithText(strings.text(R.string.exit_without_saving)).performScrollTo().performClick()
                     ready();capture("$prefix-menu")
                 }
             }

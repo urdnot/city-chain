@@ -66,7 +66,11 @@
     <string name="clear_name">"Очистить имя"</string>
     <string name="finalize_failed">"Не удалось завершить игру"</string>
     <string name="save_failed">"Не удалось сохранить рекорд"</string>
-    <string name="invalid_record_name">"Проверьте имя рекорда"</string>
+    <string name="exit_without_saving">Выйти без сохранения</string>
+    <string name="record_name_empty">Введите видимое имя</string>
+    <string name="record_name_long">Имя слишком длинное</string>
+    <string name="record_name_marks">Слишком много диакритических знаков</string>
+    <string name="invalid_record_name">Недопустимое имя</string>
     <string name="dispose_failed">"Не удалось освободить игру"</string>
     <string name="save_failed_retry">"Не удалось сохранить рекорд. Попробуйте ещё раз."</string>
     <string name="finalize_failed_retry">"Не удалось завершить игру. Повторите действие."</string>

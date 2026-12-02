@@ -143,18 +143,45 @@ class CompletionActivityTest {
         }
     }
 
+    @Test fun correctNameWithKeyboardOpenAndEditEndOfWideDraft() = softIme {
+        val scores = Scores()
+        withGame(scores = scores) { scenario, model, _ ->
+            ui.runOnIdle { model.coordinator.requestExit(ExitTarget.Menu) }
+            waitState(model) { it.completion?.canDecide == true }
+            val field = ui.onNodeWithTag("record-name")
+            val confirm = ui.onNodeWithTag("completion-confirm")
+            field.performScrollTo().performClick()
+            ui.waitUntil(10000) { shell("dumpsys input_method").contains("mInputShown=true") }
+            field.performTextReplacement(" ")
+            confirm.performScrollTo().performClick()
+            waitState(model) { it.completion?.nameIssue == ScoreInputIssue.EmptyName }
+            assertEquals(0, scores.calls.get())
+            val wide = "界".repeat(19)
+            field.performScrollTo().performTextReplacement(wide)
+            field.performTextInputSelection(androidx.compose.ui.text.TextRange(wide.length))
+            field.performTextInput("🌻")
+            waitState(model) { it.completion?.name == wide + "🌻" }
+            scenario.recreate()
+            field.assertTextContains(wide + "🌻")
+            confirm.performScrollTo().performClick()
+            waitState(model) { it.canStart }
+            assertEquals(wide + "🌻", scores.topTen.value.single().playerName)
+            assertEquals(1, scores.calls.get())
+        }
+    }
+
     @Test fun exitPlaceholderFilterCancelAndKeyboardBackPriority() = softIme {
         withGame { scenario, model, _ ->
             ui.onNodeWithContentDescription("В главное меню").performClick()
             waitState(model) { it.completion != null }
             val snapshot = model.state.value.session
             ui.onNodeWithText("Введите имя").assertExists()
-            ui.onNodeWithText("Сохранить и выйти").assertIsEnabled()
+            ui.onNodeWithText("Выйти без сохранения").assertIsEnabled()
             ui.onNodeWithTag("record-name").performTextReplacement("ABCDEFGHIJKL")
             waitState(model) { it.completion?.name == "ABCDEFGHIJKL" }
-            for (invalid in listOf("ABCDEFGHIJKLM", "Москва", "A B", "A1")) {
-                ui.onNodeWithTag("record-name").performTextReplacement(invalid); ui.waitForIdle()
-                assertEquals("ABCDEFGHIJKL", model.state.value.completion!!.name)
+            for (draft in listOf("ABCDEFGHIJKLM", "Москва", "A B", "A1")) {
+                ui.onNodeWithTag("record-name").performTextReplacement(draft); waitState(model) { it.completion?.name == draft }
+                assertEquals(draft, model.state.value.completion!!.name)
             }
             ui.onNodeWithTag("record-name").performClick()
             ui.waitUntil(10000) { shell("dumpsys input_method").contains("mInputShown=true") }
@@ -450,7 +477,7 @@ class CompletionActivityTest {
         withGame(scores = scores) { scenario, model, _ ->
             ui.onNodeWithContentDescription("Закрыть приложение").performClick()
             waitState(model) { it.completion != null }
-            ui.onNodeWithText("Сохранить и выйти").performClick()
+            ui.onNodeWithText("Выйти без сохранения").performClick()
             ui.waitUntil(20000) { scenario.state == Lifecycle.State.DESTROYED }
             assertEquals(0, scores.calls.get())
         }
@@ -474,7 +501,7 @@ class CompletionActivityTest {
                 assertEquals(Difficulty.Easy, runBlocking { settings.read() }.difficulty)
                 ui.onNodeWithContentDescription("В главное меню").performClick()
                 waitState(model) { it.completion != null }
-                ui.onNodeWithText("Сохранить и выйти").performClick(); waitState(model) { it.canStart }
+                ui.onNodeWithText("Выйти без сохранения").performClick(); waitState(model) { it.canStart }
             }
             runBlocking { firstJob.cancelAndJoin() }
             val fresh = SettingsStorage.create(file, CoroutineScope(secondJob + Dispatchers.IO))

@@ -461,7 +461,7 @@ class GameCoordinatorTest {
         } finally { f.close() }
     }
 
-    @Test fun namesAreFilteredAndCancelKeepsOrdinaryGameAndStaleEventsAreIgnored() = runTest {
+    @Test fun namesAreEditableAndCancelKeepsOrdinaryGameAndStaleEventsAreIgnored() = runTest {
         val f = Fixture(this)
         try {
             f.start(); f.coordinator.changeDraft("draft"); f.control()
@@ -470,9 +470,9 @@ class GameCoordinatorTest {
             val modal = f.state.completion!!
             f.coordinator.changeRecordName(modal.id, "ÉABCDEFGHIJK"); f.control()
             assertEquals(12, f.state.completion!!.name.codePointCount(0, f.state.completion!!.name.length))
-            for (invalid in listOf("ABCDEFGHIJKLM", "Ася", "A B", "A1", "A!", "😀", "e\u0301")) {
-                f.coordinator.changeRecordName(modal.id, invalid); f.control()
-                assertEquals("ÉABCDEFGHIJK", f.state.completion!!.name)
+            for (draft in listOf("ABCDEFGHIJKLM", "Ася", "A B", "A1", "A!", "😀", "e\u0301")) {
+                f.coordinator.changeRecordName(modal.id, draft); f.control()
+                assertEquals(draft, f.state.completion!!.name)
             }
             f.coordinator.submit(staleInput); f.control(); assertSame(snapshot, f.state.session)
             f.coordinator.changeRecordName(modal.id, ""); f.control(); assertEquals("", f.state.completion!!.name)
@@ -586,15 +586,31 @@ class GameCoordinatorTest {
         } finally { f.close() }
     }
 
+    @Test fun invalidDraftCanBeCorrectedBeforeSingleSave() = runTest {
+        val f = Fixture(this)
+        try {
+            f.reach(CompletionKind.FullWin)
+            val id = f.state.completion!!.id
+            f.coordinator.changeRecordName(id, "   "); f.control()
+            f.coordinator.dismissCompletion(id); f.pump()
+            assertEquals(ScoreInputIssue.EmptyName, f.state.completion!!.nameIssue)
+            assertTrue(f.scores.saves.isEmpty())
+            f.coordinator.changeRecordName(id, "  E\u0301ля 🌻  "); f.control()
+            assertNull(f.state.completion!!.nameIssue)
+            f.coordinator.confirmCompletion(id); f.pump()
+            assertEquals("Éля 🌻", f.scores.saves.single().playerName)
+        } finally { f.close() }
+    }
+
     @Test fun repositoryValidationFailureCanBeClearedAndOldSaveCannotNavigateNewGame() = runTest {
         val f = Fixture(this)
         try {
             f.reach(CompletionKind.Exit)
             val modal = f.state.completion!!
-            f.scores.result = SaveScoreResult.InvalidInput(ScoreInputIssue.NonLatinName)
+            f.scores.result = SaveScoreResult.InvalidInput(ScoreInputIssue.InvalidName)
             f.coordinator.changeRecordName(modal.id, "ACE"); f.control()
             f.coordinator.confirmCompletion(modal.id); f.pump()
-            assertEquals(CompletionPhase.SaveFailed, f.state.completion!!.phase)
+            assertEquals(ScoreInputIssue.InvalidName, f.state.completion!!.nameIssue)
             f.scores.values.value = Result.failure(IOException("board offline")); f.control()
             f.coordinator.changeRecordName(modal.id, ""); f.control()
             f.coordinator.confirmCompletion(modal.id); f.pump()

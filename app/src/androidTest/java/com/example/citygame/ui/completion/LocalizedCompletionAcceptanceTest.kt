@@ -29,14 +29,18 @@ class LocalizedCompletionAcceptanceTest {
             .bufferedReader().use { it.readText().contains("mInputShown=true") }
         var language by mutableStateOf(GameLanguage.Russian)
         var kind by mutableStateOf(CompletionKind.Exit)
+        var draft by mutableStateOf("")
+        var issue by mutableStateOf<com.example.citygame.data.scores.ScoreInputIssue?>(null)
         ui.setContent {
             CompositionLocalProvider(
                 LocalGameLanguage provides language,
                 LocalGamePresentation provides GamePresentationProfiles.production.require(language),
             ) {
                 CompletionDialogPresentation(
-                    CompletionState("${language.code}-$kind", kind, ExitTarget.Menu, Long.MAX_VALUE),
-                    Difficulty.Expert, {}, {}, {}, {}, {},
+                    CompletionState("${language.code}-$kind", kind, ExitTarget.Menu, Long.MAX_VALUE, name = draft, nameIssue = issue),
+                    Difficulty.Expert, { draft = it; issue = null }, {
+                        issue = com.example.citygame.data.scores.HighScoreValidation.validate(draft, Long.MAX_VALUE)
+                    }, {}, {}, {},
                 )
             }
         }
@@ -58,7 +62,25 @@ class LocalizedCompletionAcceptanceTest {
                 .performScrollTo().assertIsDisplayed()
             ui.onNodeWithTag("record-name", useUnmergedTree = true).performScrollTo().assertIsDisplayed()
             ui.onNodeWithTag("completion-confirm")
-                .performScrollTo().assertIsDisplayed().assertTextEquals(strings.text(R.string.save_exit))
+                .performScrollTo().assertIsDisplayed().assertTextEquals(strings.text(R.string.exit_without_saving))
+            val field = ui.onNodeWithTag("record-name", useUnmergedTree = true)
+            val button = ui.onNodeWithTag("completion-confirm")
+            field.performTextReplacement("李")
+            button.assertTextEquals(strings.text(R.string.save_exit))
+            field.performTextClearance()
+            button.assertTextEquals(strings.text(R.string.exit_without_saving))
+            field.performTextReplacement(" ")
+            button.performScrollTo().assertTextEquals(strings.text(R.string.save_exit))
+            val top = button.fetchSemanticsNode().boundsInRoot.top
+            button.performClick()
+            field.assert(SemanticsMatcher.expectValue(androidx.compose.ui.semantics.SemanticsProperties.Error,
+                strings.text(R.string.record_name_empty)))
+            org.junit.Assert.assertEquals(top, button.fetchSemanticsNode().boundsInRoot.top, 1f)
+            field.performTextReplacement("Анна 🌻")
+            button.performScrollTo().performClick()
+            field.assert(SemanticsMatcher.keyNotDefined(androidx.compose.ui.semantics.SemanticsProperties.Error))
+            ui.onNodeWithTag("record-name-clear", useUnmergedTree = true).performScrollTo().performClick()
+            button.assertTextEquals(strings.text(R.string.exit_without_saving))
             if (withIme) {
                 ui.onNodeWithTag("record-name", useUnmergedTree = true).performScrollTo().performClick()
                 ui.waitUntil(10000) { imeShown() }

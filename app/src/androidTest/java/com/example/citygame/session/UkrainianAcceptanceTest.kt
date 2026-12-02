@@ -125,7 +125,7 @@ class UkrainianAcceptanceTest {
                 showIme()
                 ui.runOnIdle { model.coordinator.requestExit(ExitTarget.Menu) }
                 ui.waitUntil(20000) { model.state.value.completion!=null }
-                ui.onNodeWithText("Зберегти й вийти").assertExists()
+                ui.onNodeWithText("Вийти без збереження").assertExists()
                 showIme("record-name");ui.onNodeWithTag("record-name").performTextReplacement("UkTest")
                 ui.waitUntil(10000) { model.state.value.completion?.name=="UkTest" }
                 capture("uk-dialog-landscape-ime")

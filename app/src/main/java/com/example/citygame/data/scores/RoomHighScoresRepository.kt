@@ -21,15 +21,16 @@ internal class RoomHighScoresRepository(
     }
 
     override suspend fun save(playerName: String, score: Long): SaveScoreResult {
-        HighScoreValidation.validate(playerName, score)?.let { return SaveScoreResult.InvalidInput(it) }
+        val name = HighScoreValidation.normalized(playerName)
+        HighScoreValidation.validateNormalized(name, score)?.let { return SaveScoreResult.InvalidInput(it) }
         return database.withTransaction {
             val users = dao.readAll().map { it.asUserScore() }
             if (!TopTenPolicy.qualifies(users, score)) {
                 SaveScoreResult.NotQualified
             } else {
-                val id = dao.insert(UserScoreEntity(playerName = playerName, score = score))
+                val id = dao.insert(UserScoreEntity(playerName = name, score = score))
                 checkpoint(SavePhase.AfterInsert)
-                val keepIds = TopTenPolicy.ranked(users + UserScore(id, HighScore(playerName, score)))
+                val keepIds = TopTenPolicy.ranked(users + UserScore(id, HighScore(name, score)))
                     .mapNotNull { it.userId }
                 dao.prune(keepIds)
                 checkpoint(SavePhase.AfterPrune)

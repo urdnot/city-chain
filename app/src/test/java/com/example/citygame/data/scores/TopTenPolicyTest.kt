@@ -4,14 +4,14 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class TopTenPolicyTest {
-    @Test fun validatesNamesWithoutTransformingInput() {
+    @Test fun validatesUnicodeNames() {
         for (name in listOf("A", "AbCdEfGhIjKl", "Alex", "Émile")) {
             assertNull(name, HighScoreValidation.validate(name, Long.MAX_VALUE))
         }
         assertEquals(ScoreInputIssue.EmptyName, HighScoreValidation.validate("", 500))
-        assertEquals(ScoreInputIssue.NameTooLong, HighScoreValidation.validate("ABCDEFGHIJKLM", 500))
-        for (name in listOf(" Алекс", "Алекс", " ", "Alex ", "ACE2", "A-B", "A_B", "😀", "E\u0301mile")) {
-            assertEquals(name, ScoreInputIssue.NonLatinName, HighScoreValidation.validate(name, 500))
+        assertEquals(ScoreInputIssue.NameTooLong, HighScoreValidation.validate("A".repeat(21), 500))
+        for (name in listOf(" Алекс", "Алекс", "Alex ", "ACE2", "A-B", "A_B", "😀", "E\u0301mile")) {
+            assertNull(name, HighScoreValidation.validate(name, 500))
         }
         assertEquals(ScoreInputIssue.NegativeScore, HighScoreValidation.validate("ACE", -1))
         assertNull(HighScoreValidation.validate("ACE", 0))

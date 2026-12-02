@@ -66,7 +66,11 @@
     <string name="clear_name">Clear name</string>
     <string name="finalize_failed">Could not finish game</string>
     <string name="save_failed">Could not save score</string>
-    <string name="invalid_record_name">Check your score name</string>
+    <string name="exit_without_saving">Exit without saving</string>
+    <string name="record_name_empty">Enter a visible name</string>
+    <string name="record_name_long">Name is too long</string>
+    <string name="record_name_marks">Too many diacritical marks</string>
+    <string name="invalid_record_name">Invalid name</string>
     <string name="dispose_failed">Could not release game</string>
     <string name="save_failed_retry">Could not save score. Please try again.</string>
     <string name="finalize_failed_retry">Could not finish game. Please try again.</string>

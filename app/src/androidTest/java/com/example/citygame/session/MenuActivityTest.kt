@@ -343,7 +343,7 @@ class MenuActivityTest {
                 assertEquals(Difficulty.Expert, model.state.value.session!!.config.difficulty)
                 ui.onNodeWithContentDescription("В главное меню").performClick()
                 waitState(model) { it.completion?.canDecide == true }
-                ui.onNodeWithText("Сохранить и выйти").performClick()
+                ui.onNodeWithText("Выйти без сохранения").performClick()
                 waitState(model) { it.route == SessionRoute.Menu && it.canStart }
                 assertSame(model, model(scenario))
                 ui.onNodeWithText("Эксперт").assertExists()

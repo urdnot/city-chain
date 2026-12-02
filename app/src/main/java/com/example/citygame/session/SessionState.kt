@@ -1,5 +1,6 @@
 package com.example.citygame.session
 
+import com.example.citygame.data.scores.ScoreInputIssue
 import com.example.citygame.data.scores.HighScore
 import com.example.citygame.data.settings.LastGameSettings
 import com.example.citygame.domain.engine.EngineFailure
@@ -11,7 +12,7 @@ enum class ExitTarget { Menu, CloseApp }
 data class ExitRequest(val target: ExitTarget, val ready: Boolean = false)
 enum class CompletionKind { Exit, LevelWin, FullWin }
 enum class CompletionPhase { Ready, Saving, SaveFailed, Finalizing, FinalizeFailed }
-enum class CompletionError { Finalize, Save, InvalidName, Dispose, SaveRetry, FinalizeRetry }
+enum class CompletionError { Finalize, Save, Dispose, SaveRetry, FinalizeRetry }
 data class CompletionState(
     val id: String,
     val kind: CompletionKind,
@@ -21,6 +22,7 @@ data class CompletionState(
     val phase: CompletionPhase = CompletionPhase.Ready,
     val recordSaved: Boolean = false,
     val error: CompletionError? = null,
+    val nameIssue: ScoreInputIssue? = null,
 ) {
     val canDecide get() = phase == CompletionPhase.Ready || phase == CompletionPhase.SaveFailed
 }

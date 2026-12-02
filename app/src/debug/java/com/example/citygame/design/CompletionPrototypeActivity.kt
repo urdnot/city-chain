@@ -39,13 +39,19 @@ class CompletionPrototypeActivity : ComponentActivity() {
             if (dialogVisible) CompletionDialogHost(modal.id, ime) {
             CompletionDialogPresentation(modal, Difficulty.Easy,
                 onName = { proposed ->
-                    if (modal.canDecide && (proposed.isEmpty() || HighScoreValidation.validate(proposed, modal.score) == null)) {
+                    if (modal.canDecide) {
                         savedName = proposed
-                        snapshot = snapshot.copy(name = proposed)
+                        snapshot = snapshot.copy(name = proposed, nameIssue = null)
                         event("name")
                     }
                 },
-                onConfirm = { if (modal.canDecide) { event("confirm"); dialogVisible = false } },
+                onConfirm = {
+                    if (modal.canDecide) {
+                        val issue = if (modal.name.isEmpty()) null else HighScoreValidation.validate(modal.name, modal.score)
+                        if (issue != null) snapshot = snapshot.copy(nameIssue = issue)
+                        else { event("confirm"); dialogVisible = false }
+                    }
+                },
                 onDismiss = { if (modal.canDecide) { event("dismiss"); dialogVisible = false } },
                 onRetry = { event("retry") },
                 onExitAfterFailure = {

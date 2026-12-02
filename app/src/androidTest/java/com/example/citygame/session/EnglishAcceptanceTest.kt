@@ -129,8 +129,8 @@ class EnglishAcceptanceTest {
                 showIme(); capture("english-game-landscape-ime")
                 ui.runOnIdle { model.coordinator.requestExit(ExitTarget.Menu) }
                 ui.waitUntil(20000) { model.state.value.completion != null }
-                ui.waitUntil(20000) { ui.onAllNodesWithText("Save and exit").fetchSemanticsNodes().isNotEmpty() }
-                ui.onNodeWithText("Save and exit").assertExists()
+                ui.waitUntil(20000) { ui.onAllNodesWithText("Exit without saving").fetchSemanticsNodes().isNotEmpty() }
+                ui.onNodeWithText("Exit without saving").assertExists()
                 showIme("record-name"); ui.onNodeWithTag("record-name").performTextReplacement("EnglishTest")
                 ui.waitUntil(10000) { model.state.value.completion?.name == "EnglishTest" }
                 capture("english-dialog-landscape-ime")

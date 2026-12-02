@@ -28,6 +28,21 @@ class HighScoresStorageTest {
         }
     }
 
+    @Test fun unicodeBoundariesOnDevice() {
+        val family = "👨‍👩‍👦"
+        fun issue(name: String) = HighScoreValidation.validate(name, 42)
+        assertNull(issue(family.repeat(20))) // 20 clusters, 100 code points
+        assertEquals(ScoreInputIssue.NameTooLong, issue(family.repeat(20) + "\uFE0F"))
+        assertEquals(ScoreInputIssue.NameTooLong, issue("李".repeat(21)))
+        assertNull(issue("é" + "\u0301".repeat(3)))
+        assertEquals(ScoreInputIssue.ExcessDiacritics, issue("é" + "\u0301".repeat(4)))
+        for (name in listOf("☕️", "می‌روم", "🇺🇦", "1️⃣", "नमस्ते", "👩🏽‍🚀")) assertNull(name, issue(name))
+        for (name in listOf("\uDC00", "\uD800", "A\tB", "A\n", "\u202EЯ", "A\u200B", "A\uFEFF")) {
+            assertEquals(name, ScoreInputIssue.InvalidName, issue(name))
+        }
+        for (name in listOf(" ", "\u200C\u200D", "\uFE0F", "\u2800")) assertEquals(ScoreInputIssue.EmptyName, issue(name))
+    }
+
     @Test fun schemaEmptyTableAndSqlConstraints() = runBlocking {
         withDatabase { db, _ ->
             val repo = RoomHighScoresRepository(db)
@@ -64,8 +79,8 @@ class HighScoresStorageTest {
             val repo = RoomHighScoresRepository(db)
             assertFalse(repo.qualifies(299)); assertTrue(repo.qualifies(300)); assertTrue(repo.qualifies(301))
             assertTrue(db.scores().readAll().isEmpty())
-            for ((name, score) in listOf("" to 4000L, "ACE2" to 4000L, "Иван" to 4000L,
-                "ABCDEFGHIJKLM" to 4000L, "ACE" to -1L)) {
+            for ((name, score) in listOf("" to 4000L, "\t" to 4000L, "\u202EА" to 4000L,
+                "Я".repeat(21) to 4000L, "ACE" to -1L)) {
                 assertTrue(repo.save(name, score) is SaveScoreResult.InvalidInput)
             }
             expectFailure<IllegalArgumentException> { repo.qualifies(-1) }
@@ -188,7 +203,8 @@ class HighScoresStorageTest {
             val largestId = old.maxOf { it.id }
             // Delete the largest ID in this isolated fixture to prove AUTOINCREMENT, not MAX(id)+1.
             db.scores().prune(listOf(old.first().id))
-            repo.save("Gamma", 4000)
+            repo.save("  E\u0301ва 李🌻  ", 4000)
+            assertEquals("Éва 李🌻", db.scores().readAll().last().playerName)
             assertTrue(db.scores().readAll().last().id > largestId)
             val expected = repo.readTopTen()
             val expectedRows = db.scores().readAll()
@@ -197,7 +213,7 @@ class HighScoresStorageTest {
             try {
                 assertEquals(expectedRows, reopened.scores().readAll())
                 assertEquals(expected, RoomHighScoresRepository(reopened).readTopTen())
-                assertEquals(listOf("Alfa", "Gamma"), expected.take(2).map { it.playerName })
+                assertEquals(listOf("Alfa", "Éва 李🌻"), expected.take(2).map { it.playerName })
             } finally { reopened.close() }
         }
     }

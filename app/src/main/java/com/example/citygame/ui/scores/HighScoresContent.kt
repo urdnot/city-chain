@@ -13,6 +13,8 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.platform.LocalDensity
@@ -84,12 +86,14 @@ private fun ScoreList(rows: List<HighScore>, modifier: Modifier = Modifier) {
                     Spacer(Modifier.width(12.dp))
                     if (stacked) {
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Text(score.playerName, style = valueStyle, modifier = Modifier.fillMaxWidth().testTag("score-name-$index"))
+                            Text(score.playerName, style = valueStyle, maxLines = 1, softWrap = false,
+                            overflow = TextOverflow.Ellipsis, modifier = Modifier.clipToBounds().fillMaxWidth().testTag("score-name-$index"))
                             Text(score.score.toString(), style = valueStyle, textAlign = TextAlign.End,
                                 modifier = Modifier.fillMaxWidth().testTag("score-value-$index"))
                         }
                     } else {
-                        Text(score.playerName, style = valueStyle, modifier = Modifier.weight(1f).testTag("score-name-$index"))
+                        Text(score.playerName, style = valueStyle, maxLines = 1, softWrap = false,
+                            overflow = TextOverflow.Ellipsis, modifier = Modifier.clipToBounds().weight(1f).testTag("score-name-$index"))
                         Spacer(Modifier.width(12.dp))
                         Text(score.score.toString(), style = valueStyle, textAlign = TextAlign.End,
                             modifier = Modifier.width(scoreWidth).testTag("score-value-$index"))
