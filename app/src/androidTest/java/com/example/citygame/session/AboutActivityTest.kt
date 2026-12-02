@@ -1,7 +1,5 @@
 package com.example.citygame.session
 
-import android.app.ActivityManager
-import android.content.Context
 import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.content.res.Configuration
@@ -15,7 +13,6 @@ import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.test.core.app.ActivityScenario
@@ -90,7 +87,7 @@ class AboutActivityTest {
                     node("about-paragraph-0").assertTextEquals(document.paragraphs.first().text)
                     node("about-paragraph-4").performScrollTo().assertIsDisplayed().assertTextEquals(document.paragraphs.last().text)
                     back.assertWidthIsAtLeast(48.dp).assertHeightIsAtLeast(48.dp)
-                    listOf("theme-toggle", "app-bar-close").forEach { node(it).assertWidthIsAtLeast(48.dp).assertHeightIsAtLeast(48.dp) }
+                    node("theme-toggle").assertWidthIsAtLeast(48.dp).assertHeightIsAtLeast(48.dp)
                     if (language == GameLanguage.Russian) {
                         capture("about-portrait-light")
                         node("theme-toggle").performClick()
@@ -129,34 +126,12 @@ class AboutActivityTest {
         }
     }
 
-    @Test fun aboutCrossRemovesApplicationTaskWithoutDialog() {
-        val factory = Factory(GameLanguage.Russian); MenuTestHost.factory = factory
-        try {
-            val intent = Intent(Intent.ACTION_MAIN).setClass(ins.targetContext, MenuTestHost::class.java)
-                .addCategory(Intent.CATEGORY_LAUNCHER).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_MULTIPLE_TASK)
-            ActivityScenario.launch<MenuTestHost>(intent).use { scenario ->
-                lateinit var model: GameViewModel; var id = -1
-                scenario.onActivity { model = it.model; id = it.taskId; assertTrue(it.isTaskRoot) }
-                ui.waitUntil(10000) { model.state.value.canStart }
-                node("menu-about").performClick()
-                ui.waitUntil(10000) { model.state.value.route == SessionRoute.About }
-                val manager = ins.targetContext.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
-                @Suppress("DEPRECATION")
-                fun present() = manager.appTasks.any { if (Build.VERSION.SDK_INT >= 29) it.taskInfo.taskId == id else it.taskInfo.persistentId == id }
-                assertTrue(present())
-                node("app-bar-close").performClick()
-                ui.waitUntil(10000) { scenario.state == Lifecycle.State.DESTROYED && !present() }
-                assertNull(model.state.value.completion)
-            }
-        } finally { MenuTestHost.factory = null; factory.workers.forEach { it.awaitClosed() } }
-    }
-
     @Test fun largeFontKeepsNewActionReachable() {
         ActivityScenario.launch(MainMenuPrototypeActivity::class.java).use { scenario ->
             scenario.onActivity { it.setContent {
                 val density = LocalDensity.current
                 CompositionLocalProvider(LocalDensity provides Density(density.density, 1.5f)) {
-                    CityGameTheme { MainMenuContent("Легкая", false, true, true, true, {}, {}, {}, {}, {}, {}) }
+                    CityGameTheme { MainMenuContent("Легкая", false, true, true, true, {}, {}, {}, {}, {}) }
                 }
             } }
             node("menu-about").performScrollTo().assertIsDisplayed().assertHeightIsAtLeast(48.dp)

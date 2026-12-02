@@ -35,7 +35,7 @@ class CompletionPrototypeActivity : ComponentActivity() {
             Box(Modifier.fillMaxSize()) {
             CompletionImeObserver(ime, Modifier.matchParentSize())
             GameContent(GameFixtures.state("ready"), {}, {}, {}, {},
-                { dialogVisible = true }, { dialogVisible = true })
+                { dialogVisible = true })
             if (dialogVisible) CompletionDialogHost(modal.id, ime) {
             CompletionDialogPresentation(modal, Difficulty.Easy,
                 onName = { proposed ->
@@ -76,8 +76,7 @@ class CompletionPrototypeActivity : ComponentActivity() {
                 "full" -> CompletionKind.FullWin
                 else -> CompletionKind.Exit
             }
-            val base = CompletionState("prototype", kind,
-                if (name.startsWith("exit-close")) ExitTarget.CloseApp else ExitTarget.Menu, 2500)
+            val base = CompletionState("prototype", kind, 2500)
             return when (name.substringAfter(':', "ready")) {
                 "named" -> base.copy(name = "Alex")
                 "long" -> base.copy(name = "AlexanderMax", score = Long.MAX_VALUE)

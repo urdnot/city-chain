@@ -11,7 +11,6 @@
     <string name="difficulty_hard">Hard</string>
     <string name="difficulty_expert">Expert</string>
     <string name="back_menu">Back to menu</string>
-    <string name="close_app">Close app</string>
     <string name="previous_difficulty">Previous difficulty</string>
     <string name="next_difficulty">Next difficulty</string>
     <string name="previous_language">Previous language</string>

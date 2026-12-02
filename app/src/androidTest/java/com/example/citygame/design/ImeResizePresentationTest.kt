@@ -183,7 +183,7 @@ class ImeResizePresentationTest {
             activity.setContent {
                 val density = LocalDensity.current
                 CompositionLocalProvider(LocalDensity provides Density(density.density, 2f)) {
-                    GameContent(activity.snapshot, {}, {}, {}, {}, {}, {}, resize = activity.resizeModel!!.controller)
+                    GameContent(activity.snapshot, {}, {}, {}, {}, {}, resize = activity.resizeModel!!.controller)
                 }
             }
         }

@@ -64,7 +64,7 @@ class AboutDocumentPresentationTest {
                 val density = LocalDensity.current
                 CompositionLocalProvider(LocalGameLanguage provides GameLanguage.Russian, LocalUriHandler provides handler,
                     LocalDensity provides Density(density.density, 1.5f)) {
-                    CityGameTheme(mode.value, { mode.value = mode.value.next() }) { AboutDocumentScreen({}, {}, loader) }
+                    CityGameTheme(mode.value, { mode.value = mode.value.next() }) { AboutDocumentScreen({}, loader) }
                 }
             } }
             ready(); ui.waitForIdle()
@@ -120,7 +120,7 @@ class AboutDocumentPresentationTest {
             ActivityScenario.launch(MainMenuPrototypeActivity::class.java).use { scenario ->
                 scenario.onActivity { it.setContent {
                     CompositionLocalProvider(LocalGameLanguage provides language.value) {
-                        CityGameTheme { AboutDocumentScreen({}, {}, loader) }
+                        CityGameTheme { AboutDocumentScreen({}, loader) }
                     }
                 } }
                 ui.waitUntil(10000) { ui.onAllNodesWithText("Повторить действие").fetchSemanticsNodes().isNotEmpty() }

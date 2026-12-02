@@ -49,7 +49,7 @@ class GameFeedbackAccessibilityTest {
         lateinit var view: android.view.View
         ui.setContent {
             view = LocalView.current
-            GameContent(state, {}, {}, { applied = true }, {}, {}, {})
+            GameContent(state, {}, {}, { applied = true }, {}, {})
         }
         for (open in listOf(false, true)) {
             ui.runOnIdle { state = state.copy(message = "", hint = null) }
@@ -103,7 +103,7 @@ class GameFeedbackAccessibilityTest {
         var message by mutableStateOf("Да")
         ui.setContent {
             CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, 2f)) {
-                GameContent(GameContentState("large-font", emptyList(), 0, message = message), {}, {}, {}, {}, {}, {})
+                GameContent(GameContentState("large-font", emptyList(), 0, message = message), {}, {}, {}, {}, {})
             }
         }
         val initial = node("game-feedback").fetchSemanticsNode().size.height
@@ -121,7 +121,7 @@ class GameFeedbackAccessibilityTest {
             "feedback-accessibility", listOf(PlayedCity("Москва", LetterRange(5, 6), "Россия")),
             0, requiredLetter = "а", message = "Сорри, нет такого города(",
         ))
-        ui.setContent { GameContent(state, {}, {}, {}, {}, {}, {}) }
+        ui.setContent { GameContent(state, {}, {}, {}, {}, {}) }
         val polite = SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite)
         for ((message, hint, visibleText) in listOf(
             Triple("Сорри, нет такого города(", null, "Сорри, нет такого города("),

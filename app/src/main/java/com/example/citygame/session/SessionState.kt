@@ -8,15 +8,13 @@ import com.example.citygame.domain.engine.EngineRejection
 import com.example.citygame.domain.model.*
 
 enum class SessionRoute { Menu, Game, Scores, About }
-enum class ExitTarget { Menu, CloseApp }
-data class ExitRequest(val target: ExitTarget, val ready: Boolean = false)
+data class ExitRequest(val ready: Boolean = false)
 enum class CompletionKind { Exit, LevelWin, FullWin }
 enum class CompletionPhase { Ready, Saving, SaveFailed, Finalizing, FinalizeFailed }
 enum class CompletionError { Finalize, Save, Dispose, SaveRetry, FinalizeRetry }
 data class CompletionState(
     val id: String,
     val kind: CompletionKind,
-    val target: ExitTarget,
     val score: Long,
     val name: String = "",
     val phase: CompletionPhase = CompletionPhase.Ready,
@@ -64,16 +62,15 @@ data class AppSessionState(
     val problem: SessionProblem? = null,
     val exitRequest: ExitRequest? = null,
     val completion: CompletionState? = null,
-    val closeEffect: String? = null,
     val game: GamePresentation = GamePresentation(),
     val scoreGains: List<ScoreGainEvent> = emptyList(),
 ) {
     val inputContext: InputContext? get() = session?.let { InputContext(generation, it.sessionId, it.revision, draftVersion, actionToken) }
-    val canNavigateMenu get() = closeEffect == null && session == null && operation != OperationPhase.Starting && operation != OperationPhase.Executing && operation != OperationPhase.Disposing
+    val canNavigateMenu get() = session == null && operation != OperationPhase.Starting && operation != OperationPhase.Executing && operation != OperationPhase.Disposing
     val canOpenScores get() = route == SessionRoute.Menu && canNavigateMenu
     val canOpenAbout get() = route == SessionRoute.Menu && canNavigateMenu
     val canReturnToMenu get() = route in setOf(SessionRoute.Scores, SessionRoute.About) && canNavigateMenu
-    val canStart get() = closeEffect == null && route == SessionRoute.Menu && operation == OperationPhase.Idle && session == null && selectedSettings != null
+    val canStart get() = route == SessionRoute.Menu && operation == OperationPhase.Idle && session == null && selectedSettings != null
     val canChangeDifficulty get() = canStart
     val displayedSettings get() = selectedSettings
     val canPreviousDifficulty get() = canChangeDifficulty && displayedSettings?.difficulty != Difficulty.Easy

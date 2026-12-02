@@ -11,7 +11,6 @@
     <string name="difficulty_hard">"Сложная"</string>
     <string name="difficulty_expert">"Эксперт"</string>
     <string name="back_menu">"В главное меню"</string>
-    <string name="close_app">"Закрыть приложение"</string>
     <string name="previous_difficulty">"Предыдущая сложность"</string>
     <string name="next_difficulty">"Следующая сложность"</string>
     <string name="previous_language">"Предыдущий язык"</string>

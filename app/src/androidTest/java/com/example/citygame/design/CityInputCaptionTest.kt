@@ -52,7 +52,7 @@ class CityInputCaptionTest {
                             singleLineHeight = with(LocalDensity.current) { MaterialTheme.typography.labelMedium.lineHeight.toPx() }
                             Box(Modifier.width(360.dp)) {
                                 GameContent(GameContentState("caption", emptyList(), 0, draft = "Wamba", requiredLetter = "o"),
-                                    {}, {}, {}, {}, {}, {}, imeOverride = false)
+                                    {}, {}, {}, {}, {}, imeOverride = false)
                             }
                         }
                     }

@@ -123,7 +123,7 @@ class UkrainianAcceptanceTest {
                 showIme();capture("uk-game-landscape-ime")
                 hideIme();capture("uk-game-landscape")
                 showIme()
-                ui.runOnIdle { model.coordinator.requestExit(ExitTarget.Menu) }
+                ui.runOnIdle { model.coordinator.requestExit() }
                 ui.waitUntil(20000) { model.state.value.completion!=null }
                 ui.onNodeWithText("Вийти без збереження").assertExists()
                 showIme("record-name");ui.onNodeWithTag("record-name").performTextReplacement("UkTest")

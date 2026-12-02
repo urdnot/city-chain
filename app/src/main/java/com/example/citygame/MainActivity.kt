@@ -21,8 +21,6 @@ open class MainActivity : ComponentActivity() {
 
     protected open fun createModelFactory(): ViewModelProvider.Factory = GameViewModelFactory(applicationContext)
 
-    private fun closeApplicationTask() = finishAndRemoveTask()
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         configureTaskIcon()
@@ -37,15 +35,9 @@ open class MainActivity : ComponentActivity() {
             LaunchedEffect(model, lifecycle) {
                 lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { model.state.collect { state = it } }
             }
-            val closeEffect = state.closeEffect
-            LaunchedEffect(closeEffect, lifecycle) {
-                if (closeEffect != null) lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                    if (model.coordinator.consumeCloseEffect(closeEffect)) closeApplicationTask()
-                }
-            }
             theme?.let { mode ->
                 CityGameTheme(mode, model::toggleTheme) {
-                    AppRoot(state, model.coordinator, ::closeApplicationTask, model.imeLayoutCache)
+                    AppRoot(state, model.coordinator, model.imeLayoutCache)
                 }
             }
         }

@@ -41,15 +41,15 @@ class ThemeFrameSynchronizationTest {
             scenario.onActivity { activity -> activity.setContent {
                 CityGameTheme(mode.value) {
                     when (screen) {
-                        "menu" -> MainMenuContent("Легкая", false, true, true, true, {}, {}, {}, {}, {}, {})
-                        "scores" -> HighScoresContent(HighScoresFixtures.state("ready"), {}, {}, {})
-                        else -> GameContent(GameFixtures.state("ready"), {}, {}, {}, {}, {}, {})
+                        "menu" -> MainMenuContent("Легкая", false, true, true, true, {}, {}, {}, {}, {})
+                        "scores" -> HighScoresContent(HighScoresFixtures.state("ready"), {}, {})
+                        else -> GameContent(GameFixtures.state("ready"), {}, {}, {}, {}, {})
                     }
                 }
             } }
             ui.waitForIdle()
             ui.mainClock.autoAdvance = false
-            val tags = listOf("app-bar-title", "theme-toggle", "app-bar-close")
+            val tags = listOf("app-bar-title", "theme-toggle")
             fun bounds() = tags.associateWith { ui.onNodeWithTag(it).fetchSemanticsNode().boundsInWindow }
             var originalBounds = bounds()
 

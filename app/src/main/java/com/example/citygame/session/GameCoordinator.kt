@@ -54,7 +54,6 @@ class GameCoordinator(
     private val scheduledAi = mutableSetOf<Pair<Long, Long>>()
     // Accessed only by the FIFO worker, never through engine.snapshot() on Main.
     private var runtime: GameRuntime? = null
-    private val closeDelivery = AtomicReference<String?>()
     private var scoreGainHost: Any? = null
 
     fun startScoreGainHost(host: Any, sessionId: String) = post {
@@ -419,9 +418,9 @@ class GameCoordinator(
             launch(work.copy(attempt = ++sequence))
         }
     }
-    fun requestExit(target: ExitTarget) = post {
+    fun requestExit() = post {
         if (state.value.completion == null && state.value.exitRequest == null && (state.value.session != null || state.value.operation == OperationPhase.Starting)) {
-            publish(state.value.copy(exitRequest = ExitRequest(target)))
+            publish(state.value.copy(exitRequest = ExitRequest()))
             readyExit()
         }
     }
@@ -436,7 +435,7 @@ class GameCoordinator(
             else -> return
         }
         publish(current.copy(exitRequest = current.exitRequest?.copy(ready = true), completion = CompletionState(
-            newId(), kind, current.exitRequest?.target ?: ExitTarget.Menu, session.humanScore)))
+            newId(), kind, session.humanScore)))
     }
     fun cancelExit() = post {
         val modal = state.value.completion
@@ -524,20 +523,18 @@ class GameCoordinator(
             runtime = null
             try { abandoned?.close() } catch (_: Exception) { /* User explicitly chose to leave despite the failure. */ }
             post {
-                if (epoch.get() == generation && state.value.completion?.id == id) leaveCompletion(modal)
+                if (epoch.get() == generation && state.value.completion?.id == id) leaveCompletion()
             }
         }
     }
 
-    private fun leaveCompletion(modal: CompletionState) {
+    private fun leaveCompletion() {
         cancelAiWait()
         active = null; retry = null; scheduledAi.clear()
-        val effect = if (modal.target == ExitTarget.CloseApp) newId() else null
-        closeDelivery.set(effect)
         publish(state.value.copy(route = SessionRoute.Menu, menuContext = state.value.menuContext + 1,
             session = null, draft = "", draftVersion = 0, generation = epoch.incrementAndGet(),
             operation = OperationPhase.Idle, operationId = null, problem = null, exitRequest = null,
-            completion = null, closeEffect = effect, game = GamePresentation()))
+            completion = null, game = GamePresentation()))
     }
 
     private fun cleanupCompletion() {
@@ -553,17 +550,11 @@ class GameCoordinator(
                     publish(state.value.copy(operation = OperationPhase.Failed, completion = modal.copy(
                         phase = CompletionPhase.FinalizeFailed, error = com.example.citygame.session.CompletionError.Dispose)))
                 } else {
-                    leaveCompletion(modal)
+                    leaveCompletion()
                 }
             }
         }
     }
-    fun consumeCloseEffect(id: String): Boolean {
-        val claimed = !closed.get() && closeDelivery.compareAndSet(id, null)
-        if (claimed) post { if (state.value.closeEffect == id) publish(state.value.copy(closeEffect = null), false) }
-        return claimed
-    }
-
     /** Technical release, not a user-facing exit/confirmation action. */
     fun releaseSession() = post {
         if (state.value.operation == OperationPhase.Disposing) return@post

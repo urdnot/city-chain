@@ -39,7 +39,7 @@ fun Difficulty.label(): String = gameStrings().difficulty(this)
 @Composable
 fun MenuScreen(
     state: AppSessionState,
-    onStart: () -> Unit, onScores: () -> Unit, onClose: () -> Unit,
+    onStart: () -> Unit, onScores: () -> Unit,
     onPrevious: () -> Unit, onNext: () -> Unit, onRetrySettings: () -> Unit,
     onRetryStart: () -> Unit,
     onPreviousLanguage: () -> Unit = {}, onNextLanguage: () -> Unit = {},
@@ -66,7 +66,7 @@ fun MenuScreen(
             canPrevious = state.canPreviousDifficulty, canNext = state.canNextDifficulty,
             canStart = state.canStart, canOpenScores = state.canOpenScores,
             onPrevious = onPrevious, onNext = onNext, onStart = onStart,
-            onScores = onScores, onClose = onClose,
+            onScores = onScores,
             onRetry = { when (it) {
                 MenuRetry.ReadSettings -> onRetrySettings()
                 MenuRetry.WriteSettings -> Unit // Used only by standalone debug fixtures.
@@ -82,13 +82,13 @@ fun MenuScreen(
 }
 
 @Composable
-fun HighScoresScreen(state: AppSessionState, onBack: () -> Unit, onClose: () -> Unit, onRetry: () -> Unit) {
+fun HighScoresScreen(state: AppSessionState, onBack: () -> Unit, onRetry: () -> Unit) {
     val scores = when (val source = state.highScores) {
         SourceState.Loading -> HighScoresUiState.Loading
         is SourceState.Error -> HighScoresUiState.Error
         is SourceState.Ready -> HighScoresUiState.Ready(source.value)
     }
-    MenuDesignTheme { HighScoresContent(scores, onBack, onClose, onRetry) }
+    MenuDesignTheme { HighScoresContent(scores, onBack, onRetry) }
 }
 
 @Composable
@@ -98,12 +98,12 @@ fun ScoresBackHandler(state: AppSessionState, onBack: () -> Unit) {
 }
 
 @Composable
-fun AboutScreen(onBack: () -> Unit, onClose: () -> Unit) {
-    MenuDesignTheme { AboutDocumentScreen(onBack, onClose) }
+fun AboutScreen(onBack: () -> Unit) {
+    MenuDesignTheme { AboutDocumentScreen(onBack) }
 }
 
 @Composable
-fun AppRoot(state: AppSessionState, coordinator: GameCoordinator, onClose: () -> Unit,
+fun AppRoot(state: AppSessionState, coordinator: GameCoordinator,
     imeLayoutCache: ImeLayoutCachePort? = null,
     presentations: GamePresentationRegistry = GamePresentationProfiles.production) {
     val language = state.session?.config?.language ?: state.displayedSettings?.language ?: state.availableLanguages.first()
@@ -118,15 +118,15 @@ fun AppRoot(state: AppSessionState, coordinator: GameCoordinator, onClose: () ->
         ScoresBackHandler(state) { coordinator.backToMenu(state.menuContext) }
         when (state.route) {
             SessionRoute.Menu -> MenuScreen(state,
-                onStart = { coordinator.start(state.menuContext) }, onScores = { coordinator.openScores(state.menuContext) }, onClose = onClose,
+                onStart = { coordinator.start(state.menuContext) }, onScores = { coordinator.openScores(state.menuContext) },
                 onPrevious = { coordinator.changeDifficulty(-1, state.menuContext) }, onNext = { coordinator.changeDifficulty(1, state.menuContext) },
                 onPreviousLanguage = { coordinator.changeLanguage(-1, state.menuContext) },
                 onNextLanguage = { coordinator.changeLanguage(1, state.menuContext) },
                 onRetrySettings = coordinator::retrySettings,
                 onRetryStart = { state.operationId?.let(coordinator::retryOperation) },
                 onAbout = { coordinator.openAbout(state.menuContext) })
-            SessionRoute.Scores -> HighScoresScreen(state, { coordinator.backToMenu(state.menuContext) }, onClose, coordinator::retryScores)
-            SessionRoute.About -> AboutScreen({ coordinator.backToMenu(state.menuContext) }, onClose)
+            SessionRoute.Scores -> HighScoresScreen(state, { coordinator.backToMenu(state.menuContext) }, coordinator::retryScores)
+            SessionRoute.About -> AboutScreen({ coordinator.backToMenu(state.menuContext) })
             SessionRoute.Game -> GameScreen(state, coordinator::changeDraft,
                 { state.inputContext?.let(coordinator::submit) }, coordinator::tapHint,
                 { state.operationId?.let(coordinator::retryOperation) }, coordinator::requestExit, resize, coordinator)

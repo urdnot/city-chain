@@ -57,7 +57,7 @@ class HighScoresPresentationTest {
         node("score-place-1").assertTextEquals("2.")
         val rows = listOf(HighScore("LOW", 1), HighScore("HIGH", Long.MAX_VALUE), HighScore("LOW", 1))
         scenario.onActivity { it.setContent {
-            MenuDesignTheme { HighScoresContent(HighScoresUiState.Ready(rows), {}, {}, {}) }
+            MenuDesignTheme { HighScoresContent(HighScoresUiState.Ready(rows), {}, {}) }
         } }
         node("score-name-0").assertTextEquals("LOW")
         node("score-value-1").assertTextEquals(Long.MAX_VALUE.toString())
@@ -78,28 +78,21 @@ class HighScoresPresentationTest {
         ui.onNodeWithText("Загрузка рекордов…").assertExists()
         ui.onNodeWithTag("scores-list").assertDoesNotExist()
         ui.onNodeWithContentDescription("В главное меню").assertIsEnabled()
-        ui.onNodeWithContentDescription("Закрыть приложение").assertIsEnabled()
     }
 
     @Test fun headerAndRowsHaveAccessibleSemantics() = withHost { _ ->
         ui.onNodeWithText("Рекорды").assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
-        for (description in listOf("В главное меню", "Закрыть приложение")) {
-            ui.onNodeWithContentDescription(description).assertWidthIsAtLeast(48.dp).assertHeightIsAtLeast(48.dp)
-        }
+        ui.onNodeWithContentDescription("В главное меню").assertWidthIsAtLeast(48.dp).assertHeightIsAtLeast(48.dp)
         ui.onNodeWithTag("score-0").assert(hasText("1.")).assert(hasText("ACE")).assert(hasText("3500"))
             .assert(SemanticsMatcher.keyNotDefined(SemanticsActions.OnClick))
     }
 
-    @Test fun backAndCloseHaveDistinctEvents() {
-        for ((description, event) in listOf("В главное меню" to "Back", "Закрыть приложение" to "Close")) {
-            withHost { scenario ->
-                lateinit var host: HighScoresPrototypeActivity
-                scenario.onActivity { host = it }
-                ui.onNodeWithContentDescription(description).performClick()
-                ui.waitUntil(5000) { host.isFinishing }
-                assertEquals(event, host.lastEvent)
-            }
-        }
+    @Test fun backInvokesNavigation() = withHost { scenario ->
+        lateinit var host: HighScoresPrototypeActivity
+        scenario.onActivity { host = it }
+        ui.onNodeWithContentDescription("В главное меню").performClick()
+        ui.waitUntil(5000) { host.isFinishing }
+        assertEquals("Back", host.lastEvent)
     }
 
     @Test fun largeFontPreservesFullExtremeValuesAndLastRow() = withHost { scenario ->
@@ -107,7 +100,7 @@ class HighScoresPresentationTest {
             scenario.onActivity { activity -> activity.setContent {
                 val density = LocalDensity.current.density
                 CompositionLocalProvider(LocalDensity provides Density(density, scale)) {
-                    MenuDesignTheme { HighScoresContent(HighScoresUiState.Ready(List(10) { HighScore("界".repeat(20), Long.MAX_VALUE) }), {}, {}, {}) }
+                    MenuDesignTheme { HighScoresContent(HighScoresUiState.Ready(List(10) { HighScore("界".repeat(20), Long.MAX_VALUE) }), {}, {}) }
                 }
             } }
             // A new font scale preserves LazyColumn's scroll position; inspect the first row explicitly.
@@ -136,7 +129,7 @@ class HighScoresPresentationTest {
         scenario.onActivity { activity -> activity.setContent {
             val density = LocalDensity.current.density
             CompositionLocalProvider(LocalDensity provides Density(density, 1.3f)) {
-                MenuDesignTheme { HighScoresContent(HighScoresUiState.Ready(listOf(HighScore("李🌻", 88))), {}, {}, {}) }
+                MenuDesignTheme { HighScoresContent(HighScoresUiState.Ready(listOf(HighScore("李🌻", 88))), {}, {}) }
             }
         } }
         val name = node("score-name-0").assertTextEquals("李🌻").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
@@ -149,7 +142,7 @@ class HighScoresPresentationTest {
         scenario.onActivity { activity -> activity.setContent {
             MenuDesignTheme {
                 Box(Modifier.fillMaxWidth().height(300.dp)) {
-                    HighScoresContent(HighScoresFixtures.state("ready"), {}, {}, {})
+                    HighScoresContent(HighScoresFixtures.state("ready"), {}, {})
                 }
             }
         } }

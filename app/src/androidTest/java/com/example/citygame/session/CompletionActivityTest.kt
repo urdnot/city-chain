@@ -34,7 +34,7 @@ import java.util.concurrent.atomic.AtomicInteger
 class CompletionActivityTest {
     @get:Rule val ui = createEmptyComposeRule()
     private val instrumentation get() = InstrumentationRegistry.getInstrumentation()
-    private class Settings(mode: Difficulty) : LastGameSettingsRepository {
+    internal class Settings(mode: Difficulty) : LastGameSettingsRepository {
         override val settings = MutableStateFlow(LastGameSettings(mode, GameLanguage.Russian))
         override suspend fun read() = settings.value
         override suspend fun setDifficulty(difficulty: Difficulty): Unit = error("Continuation must not write settings")
@@ -146,7 +146,7 @@ class CompletionActivityTest {
     @Test fun correctNameWithKeyboardOpenAndEditEndOfWideDraft() = softIme {
         val scores = Scores()
         withGame(scores = scores) { scenario, model, _ ->
-            ui.runOnIdle { model.coordinator.requestExit(ExitTarget.Menu) }
+            ui.runOnIdle { model.coordinator.requestExit() }
             waitState(model) { it.completion?.canDecide == true }
             val field = ui.onNodeWithTag("record-name")
             val confirm = ui.onNodeWithTag("completion-confirm")
@@ -190,7 +190,7 @@ class CompletionActivityTest {
             ui.waitUntil(10000) { !shell("dumpsys input_method").contains("mInputShown=true") }
             Espresso.pressBack(); waitState(model) { it.completion == null }
             assertSame(snapshot, model.state.value.session)
-            Espresso.pressBack(); waitState(model) { it.completion?.target == ExitTarget.Menu }
+            Espresso.pressBack(); waitState(model) { it.completion?.kind == CompletionKind.Exit }
             scenario.recreate(); scenario.onActivity { assertSame(model, it.model) }
             ui.onNodeWithText("Введите имя").assertExists()
             ui.onNodeWithText("Отмена").performClick(); waitState(model) { it.completion == null }
@@ -302,7 +302,7 @@ class CompletionActivityTest {
         try {
             withGame(scores = scores, runtime = runtime) { scenario, model, _ ->
                 runtime.before = { if (it is EngineCommand.Surrender) { entered.countDown(); check(release.await(20, TimeUnit.SECONDS)) } }
-                ui.onNodeWithContentDescription("Закрыть приложение").performClick()
+                ui.onNodeWithContentDescription("В главное меню").performClick()
                 waitState(model) { it.completion != null }
                 ui.onNodeWithTag("record-name").performTextReplacement("ACE")
                 waitState(model) { it.completion?.name == "ACE" }
@@ -314,7 +314,7 @@ class CompletionActivityTest {
                 waitState(model) { it.completion?.recordSaved == true }
                 scenario.recreate(); scenario.onActivity { assertSame(model, it.model) }
                 assertEquals(1, scores.calls.get()); release.countDown()
-                ui.waitUntil(20000) { scenario.state == Lifecycle.State.DESTROYED }
+                waitState(model) { it.canStart }
                 assertEquals(1, runtime.closes.get())
             }
         } finally { save.complete(Unit); release.countDown() }
@@ -391,7 +391,7 @@ class CompletionActivityTest {
             waitState(model) { it.draft == "Другой" }
         }
     }
-    @Test fun handoffFromRealEditorClosesImeBeforeAllKindsAndKeepsFirstTarget() = softIme {
+    @Test fun handoffFromRealEditorClosesImeBeforeAllKinds() = softIme {
         val trace = CopyOnWriteArrayList<String>()
         com.example.citygame.ui.completion.CompletionHandoffTrace.sink = { trace.add(it); android.util.Log.i("DialogHandoffTest", it) }
         val directory = File(instrumentation.targetContext.getExternalFilesDir(null), "dialog-handoff").apply { mkdirs() }
@@ -401,8 +401,7 @@ class CompletionActivityTest {
             }
         }
         try {
-            for (landscape in listOf(false, true)) for (kind in CompletionKind.entries)
-                for (target in if (kind == CompletionKind.Exit) ExitTarget.entries else listOf(ExitTarget.Menu)) {
+            for (landscape in listOf(false, true)) for (kind in CompletionKind.entries) {
                 withGame(if (kind == CompletionKind.LevelWin) Difficulty.Easy else Difficulty.Expert) { scenario, model, _ ->
                     scenario.onActivity { it.requestedOrientation = if (landscape)
                         android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE else android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT }
@@ -435,12 +434,11 @@ class CompletionActivityTest {
                     ui.waitUntil(10000) { shell("dumpsys input_method").contains("mInputShown=true") }
                     ui.waitForIdle(); SystemClock.sleep(250) // Test capture only; no product delay.
                     trace.clear()
-                    val label = "${kind.name}-${target.name}-${if (landscape) "landscape" else "portrait"}"
+                    val label = "${kind.name}-${if (landscape) "landscape" else "portrait"}"
                     capture("$label-before")
                     when (kind) {
                         CompletionKind.Exit -> {
-                            ui.onNodeWithContentDescription(if (target == ExitTarget.Menu) "В главное меню" else "Закрыть приложение").performClick()
-                            model.coordinator.requestExit(if (target == ExitTarget.Menu) ExitTarget.CloseApp else ExitTarget.Menu)
+                            ui.onNodeWithContentDescription("В главное меню").performClick()
                         }
                         CompletionKind.LevelWin -> submit(model, "Аба")
                         CompletionKind.FullWin -> submit(model, "Ата")
@@ -448,7 +446,6 @@ class CompletionActivityTest {
                     ui.waitUntil(10000) { ui.onAllNodesWithTag("completion-dialog").fetchSemanticsNodes().size == 1 }
                     ui.waitForIdle()
                     assertEquals(kind, model.state.value.completion!!.kind)
-                    assertEquals(target, model.state.value.completion!!.target)
                     ui.onNodeWithTag("record-name").assertIsNotFocused()
                     assertFalse(shell("dumpsys input_method").contains("mInputShown=true"))
                     val events = trace.toList()
@@ -472,13 +469,13 @@ class CompletionActivityTest {
             com.example.citygame.ui.completion.CompletionHandoffTrace.sink = null
         }
     }
-    @Test fun emptyNameCloseSkipsStorageAndDestroysActivity() {
+    @Test fun emptyNameReturnsToMenuWithoutSaving() {
         val scores = Scores()
         withGame(scores = scores) { scenario, model, _ ->
-            ui.onNodeWithContentDescription("Закрыть приложение").performClick()
+            ui.onNodeWithContentDescription("В главное меню").performClick()
             waitState(model) { it.completion != null }
             ui.onNodeWithText("Выйти без сохранения").performClick()
-            ui.waitUntil(20000) { scenario.state == Lifecycle.State.DESTROYED }
+            waitState(model) { it.canStart }
             assertEquals(0, scores.calls.get())
         }
     }

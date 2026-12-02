@@ -38,12 +38,12 @@ internal fun AboutParagraph.annotated(linkColor: Color, onOpenLink: (String) -> 
 
 /** Stateless presentation with local scroll position; no file or network IO. */
 @Composable
-internal fun AboutContent(onBack: () -> Unit, onClose: () -> Unit, modifier: Modifier = Modifier,
+internal fun AboutContent(onBack: () -> Unit, modifier: Modifier = Modifier,
     state: AboutUiState = AboutUiState.Loading, onRetry: () -> Unit = {}, onOpenLink: (String) -> Unit = {}) {
     val strings = gameStrings()
     Scaffold(modifier.fillMaxSize().citiesScreenBackground().safeDrawingPadding(),
         containerColor = androidx.compose.ui.graphics.Color.Transparent,
-        topBar = { CitiesTopAppBar(gameStrings().text(R.string.about), onClose, onBack = onBack) },
+        topBar = { CitiesTopAppBar(gameStrings().text(R.string.about), onBack = onBack) },
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).testTag("about-body")) {
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).testTag("about-scroll")
@@ -68,11 +68,11 @@ internal fun AboutContent(onBack: () -> Unit, onClose: () -> Unit, modifier: Mod
 
 @Preview(showBackground = true)
 @Composable
-private fun AboutLightPreview() { CityGameTheme { AboutContent({}, {}, state = previewDocument()) } }
+private fun AboutLightPreview() { CityGameTheme { AboutContent({}, state = previewDocument()) } }
 
 @Preview(showBackground = true)
 @Composable
-private fun AboutDarkPreview() { CityGameTheme(AppThemeMode.Dark) { AboutContent({}, {}, state = previewDocument()) } }
+private fun AboutDarkPreview() { CityGameTheme(AppThemeMode.Dark) { AboutContent({}, state = previewDocument()) } }
 
 private fun previewDocument() = AboutUiState.Ready(parseAboutMarkdown(
     "**City Chain** — игра в города, которая работает офлайн.\n\nКаталог подготовлен на основе [GeoNames](https://www.geonames.org/)."))

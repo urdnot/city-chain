@@ -35,7 +35,7 @@ private fun EngineRejection.message(strings: GameStrings): String = when (this) 
 /** Maps the live session to the approved presentation without owning commands or data. */
 @Composable
 internal fun GameScreen(state: AppSessionState, onDraft: (String) -> Unit, onSubmit: () -> Unit, onHint: (GameHint) -> Unit, onRetry: () -> Unit,
-    onExit: (ExitTarget) -> Unit = {}, resize: StableImeController? = null,
+    onExit: () -> Unit = {}, resize: StableImeController? = null,
     scoreFeedback: GameCoordinator? = null,
     onScorePopupFrame: ((ScorePopupFrame) -> Unit)? = null) {
     val strings = gameStrings()
@@ -65,7 +65,7 @@ internal fun GameScreen(state: AppSessionState, onDraft: (String) -> Unit, onSub
         }
     }
     val imeVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
-    BackHandler(enabled = !imeVisible && state.completion == null) { onExit(ExitTarget.Menu) }
+    BackHandler(enabled = !imeVisible && state.completion == null) { onExit() }
     val failed = state.operation == OperationPhase.Failed || state.operation == OperationPhase.Cancelled
     val hint = state.game.hint
     val message = when {
@@ -93,7 +93,7 @@ internal fun GameScreen(state: AppSessionState, onDraft: (String) -> Unit, onSub
         canRetry = failed && state.operationId != null, showRetry = failed, statusMessage = status,
         cursorRequest = state.game.cursorRequest?.takeIf { it.draftVersion == state.draftVersion },
     ), onDraft, onSubmit, { hint?.let(onHint) }, onRetry,
-        onBack = { onExit(ExitTarget.Menu) }, onClose = { onExit(ExitTarget.CloseApp) },
+        onBack = onExit,
         resize = resize, scoreGains = popups,
         onScoreGainFinished = { event -> popups.removeAll { it.id == event.id } },
         onScorePopupFrame = onScorePopupFrame)

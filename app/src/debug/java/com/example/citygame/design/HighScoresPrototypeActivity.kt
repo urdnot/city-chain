@@ -55,7 +55,6 @@ class HighScoresPrototypeActivity : ComponentActivity() {
             MenuDesignTheme {
                 HighScoresContent(HighScoresFixtures.state(fixture),
                     onBack = { event("Back"); finish() },
-                    onClose = { event("Close"); finish() },
                     onRetry = { event("Retry"); fixture = "loading"; retrying = true })
             }
         }
@@ -65,11 +64,11 @@ class HighScoresPrototypeActivity : ComponentActivity() {
 @Preview(showBackground = true)
 @Composable
 private fun HighScoresReadyPreview() {
-    MenuDesignTheme { HighScoresContent(HighScoresFixtures.state("ready"), {}, {}, {}) }
+    MenuDesignTheme { HighScoresContent(HighScoresFixtures.state("ready"), {}, {}) }
 }
 
 @Preview(showBackground = true, fontScale = 2f)
 @Composable
 private fun HighScoresExtremePreview() {
-    MenuDesignTheme { HighScoresContent(HighScoresFixtures.state("extreme"), {}, {}, {}) }
+    MenuDesignTheme { HighScoresContent(HighScoresFixtures.state("extreme"), {}, {}) }
 }

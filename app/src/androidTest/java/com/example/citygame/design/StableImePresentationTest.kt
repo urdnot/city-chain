@@ -196,7 +196,7 @@ class StableImePresentationTest {
         s.onActivity { a -> a.setContent {
             val d = LocalDensity.current
             CompositionLocalProvider(LocalDensity provides Density(d.density, 2f)) {
-                GameContent(a.snapshot, {}, {}, {}, {}, {}, {}, resize = a.resizeModel!!.controller,
+                GameContent(a.snapshot, {}, {}, {}, {}, {}, resize = a.resizeModel!!.controller,
                     resizeViewportPx = 500, motionOverride = ImeMotion(1000,1000,1000))
             }
         } }

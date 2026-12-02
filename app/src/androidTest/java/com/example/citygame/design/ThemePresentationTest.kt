@@ -34,7 +34,7 @@ class ThemePresentationTest {
                         LocalGamePresentation provides GamePresentationProfiles.production.require(language),
                         LocalDensity provides Density(density.density, 1.5f)) {
                         CityGameTheme(mode, { mode = mode.next() }) {
-                            GameContent(GameFixtures.state("history-scroll"), {}, {}, {}, {}, {}, {},
+                            GameContent(GameFixtures.state("history-scroll"), {}, {}, {}, {}, {},
                                 onHistoryFrame = { frame = it })
                         }
                     }
@@ -43,7 +43,7 @@ class ThemePresentationTest {
                 ui.onNodeWithTag("game-history").performTouchInput { swipeDown() }
                 ui.waitForIdle()
                 val before = frame
-                val tags = listOf("game-history", "app-bar-title", "app-bar-close", "theme-toggle")
+                val tags = listOf("game-history", "app-bar-title", "theme-toggle")
                 fun bounds() = tags.map { ui.onNodeWithTag(it).fetchSemanticsNode().boundsInRoot }
                 val positions = bounds()
                 val title = positions[1]; val toggle = positions[3]

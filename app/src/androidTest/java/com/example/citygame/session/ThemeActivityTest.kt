@@ -71,8 +71,41 @@ class ThemeActivityTest {
         return shown
     }
 
+    @Test fun trailingPaletteKeepsRouteAndGameOnEveryScreen() = host { _, model ->
+        fun checkHeader(route: SessionRoute) {
+            ui.waitUntil(10000) { model.state.value.route == route }
+            ui.waitForIdle()
+            val root = ui.onRoot().getUnclippedBoundsInRoot()
+            val palette = ui.onNodeWithTag("theme-toggle").assertIsDisplayed()
+                .assertWidthIsEqualTo(48.dp).assertHeightIsEqualTo(48.dp)
+            val button = palette.getUnclippedBoundsInRoot()
+            val title = ui.onNodeWithTag("app-bar-title").getUnclippedBoundsInRoot()
+            assertTrue(root.right - button.right in 0.dp..8.dp)
+            assertEquals((root.left.value + root.right.value) / 2, (title.left.value + title.right.value) / 2, 1f)
+            assertTrue(title.right <= button.left)
+            val back = ui.onNodeWithContentDescription("В главное меню")
+            if (route == SessionRoute.Menu) back.assertDoesNotExist()
+            else back.assertIsDisplayed().assertHasClickAction()
+            val session = model.state.value.session
+            val next = requireNotNull(model.theme.value).next()
+            palette.performClick()
+            ui.waitUntil(10000) { model.theme.value == next }
+            assertEquals(route, model.state.value.route)
+            assertSame(session, model.state.value.session)
+        }
+        checkHeader(SessionRoute.Menu)
+        ui.onNodeWithText("Об игре").performClick()
+        checkHeader(SessionRoute.About)
+        ui.onNodeWithContentDescription("В главное меню").performClick()
+        ui.onNodeWithText("Рекорды").performClick()
+        checkHeader(SessionRoute.Scores)
+        ui.onNodeWithContentDescription("В главное меню").performClick()
+        ui.onNodeWithText("Старт").performClick()
+        checkHeader(SessionRoute.Game)
+    }
+
     @Test fun allScreensKeepBoundsAndDialogInheritsAppearance() = host { scenario, model ->
-        val tags = listOf("menu-start", "menu-difficulty", "menu-language", "menu-scores", "app-bar-title", "app-bar-close", "theme-toggle")
+        val tags = listOf("menu-start", "menu-difficulty", "menu-language", "menu-scores", "app-bar-title", "theme-toggle")
         val light = bounds(tags)
         screenshot("menu-light")
         ui.onNodeWithTag("theme-toggle").assertWidthIsAtLeast(48.dp).assertHeightIsAtLeast(48.dp)
@@ -93,13 +126,13 @@ class ThemeActivityTest {
         ui.onNodeWithText("Рекорды").performClick()
         ui.waitUntil(10000) { model.state.value.route == SessionRoute.Scores }
         screenshot("scores-notebook")
-        val scores = bounds(listOf("app-bar-title", "app-bar-close", "theme-toggle"))
+        val scores = bounds(listOf("app-bar-title", "theme-toggle"))
         toggle(); assertEquals(scores, bounds(scores.keys.toList())); screenshot("scores-light")
         ui.onNodeWithContentDescription("В главное меню").performClick()
         ui.onNodeWithText("Старт").performClick()
         ui.waitUntil(20000) { model.state.value.canSubmit }; ui.waitForIdle()
         val before = model.state.value
-        val gameTags = listOf("game-history", "city-input", "app-bar-title", "app-bar-close", "theme-toggle")
+        val gameTags = listOf("game-history", "city-input", "app-bar-title", "theme-toggle")
         val game = bounds(gameTags)
         screenshot("game-light")
         toggle(); assertEquals(game, bounds(gameTags)); assertSame(before, model.state.value)
@@ -164,7 +197,7 @@ class ThemeActivityTest {
     @Test fun landscapeAppBarKeepsTitleAndControlsInPlace() = host { scenario, _ ->
         scenario.onActivity { it.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE }
         ui.waitForIdle(); Thread.sleep(500)
-        val tags = listOf("app-bar-title", "app-bar-close", "theme-toggle", "menu-difficulty", "menu-language")
+        val tags = listOf("app-bar-title", "theme-toggle", "menu-difficulty", "menu-language")
         val before = bounds(tags); screenshot("menu-landscape-light")
         toggle(); assertEquals(before, bounds(tags)); screenshot("menu-landscape-dark")
         toggle(); assertEquals(before, bounds(tags)); screenshot("menu-landscape-notebook")

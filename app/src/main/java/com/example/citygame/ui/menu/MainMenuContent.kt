@@ -57,7 +57,6 @@ internal fun MainMenuContent(
     onNext: () -> Unit,
     onStart: () -> Unit,
     onScores: () -> Unit,
-    onClose: () -> Unit,
     onRetry: (MenuRetry) -> Unit,
     modifier: Modifier = Modifier,
     notices: List<MenuNotice> = emptyList(),
@@ -74,7 +73,7 @@ internal fun MainMenuContent(
     Scaffold(
         modifier = modifier.fillMaxSize().citiesScreenBackground().safeDrawingPadding(),
         containerColor = Color.Transparent,
-        topBar = { CitiesTopAppBar(strings.text(R.string.game_title), onClose) },
+        topBar = { CitiesTopAppBar(strings.text(R.string.game_title)) },
     ) { padding ->
         BoxWithConstraints(Modifier.fillMaxSize().padding(padding)) {
             val availableHeight = maxHeight

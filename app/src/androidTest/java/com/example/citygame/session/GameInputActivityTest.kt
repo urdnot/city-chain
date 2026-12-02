@@ -415,9 +415,8 @@ class GameInputActivityTest {
             assertEquals(SessionRoute.Game, model.state.value.route)
             assertEquals(Lifecycle.State.RESUMED, scenario.state)
             assertEquals(1, model.state.value.session!!.history.moves.size)
-            ui.onNodeWithContentDescription("Закрыть приложение").assertExists()
             waitState(model) { it.completion?.kind == CompletionKind.Exit }
-            assertEquals(ExitTarget.Menu, model.state.value.completion!!.target)
+            assertEquals(CompletionKind.Exit, model.state.value.completion!!.kind)
             ui.onNodeWithText("Отмена").performClick()
             waitState(model) { it.completion == null }
         }

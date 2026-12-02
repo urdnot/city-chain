@@ -37,7 +37,6 @@ internal sealed interface HighScoresUiState {
 internal fun HighScoresContent(
     state: HighScoresUiState,
     onBack: () -> Unit,
-    onClose: () -> Unit,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -45,7 +44,7 @@ internal fun HighScoresContent(
     Scaffold(
         modifier = modifier.fillMaxSize().citiesScreenBackground().safeDrawingPadding(),
         containerColor = androidx.compose.ui.graphics.Color.Transparent,
-        topBar = { CitiesTopAppBar(strings.text(R.string.scores), onClose, onBack = onBack) },
+        topBar = { CitiesTopAppBar(strings.text(R.string.scores), onBack = onBack) },
     ) { padding ->
         when (state) {
             HighScoresUiState.Loading -> Column(Modifier.fillMaxSize().padding(padding).padding(28.dp)) {

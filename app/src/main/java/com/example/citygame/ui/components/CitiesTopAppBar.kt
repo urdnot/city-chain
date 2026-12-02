@@ -1,7 +1,6 @@
 package com.example.citygame.ui.components
 
 import com.example.citygame.R
-import com.example.citygame.ui.localization.GameStrings
 import com.example.citygame.ui.localization.gameStrings
 
 import androidx.compose.foundation.Canvas
@@ -10,7 +9,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
@@ -36,7 +34,6 @@ import androidx.compose.ui.unit.dp
 @Composable
 internal fun CitiesTopAppBar(
     title: String,
-    onClose: () -> Unit,
     modifier: Modifier = Modifier,
     onBack: (() -> Unit)? = null,
     onToggleTheme: () -> Unit = LocalThemeToggle.current,
@@ -44,7 +41,7 @@ internal fun CitiesTopAppBar(
     val strings = gameStrings()
     val mode = LocalAppTheme.current
     BoxWithConstraints(modifier) {
-      val titleWidth = (maxWidth - 208.dp).coerceAtLeast(0.dp)
+      val titleWidth = (maxWidth - 112.dp).coerceAtLeast(0.dp)
       Column {
         CenterAlignedTopAppBar(
             // Material animates containerColor changes. Paint the theme background directly
@@ -81,14 +78,6 @@ internal fun CitiesTopAppBar(
                         modifier = Modifier.size(24.dp).testTag("theme-palette-icon"),
                         tint = MaterialTheme.colorScheme.onSurface)
                 }
-                IconButton(onClick = onClose, modifier = Modifier.size(48.dp)
-                    .testTag("app-bar-close").semantics { contentDescription = strings.text(R.string.close_app) }) {
-                    val color = MaterialTheme.colorScheme.onSurface
-                    Canvas(Modifier.size(16.dp)) {
-                        drawLine(color, Offset(2.dp.toPx(), 2.dp.toPx()), Offset(size.width - 2.dp.toPx(), size.height - 2.dp.toPx()), 1.6.dp.toPx(), StrokeCap.Square)
-                        drawLine(color, Offset(size.width - 2.dp.toPx(), 2.dp.toPx()), Offset(2.dp.toPx(), size.height - 2.dp.toPx()), 1.6.dp.toPx(), StrokeCap.Square)
-                    }
-                }
             },
             colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent,
                 scrolledContainerColor = Color.Transparent,
@@ -105,8 +94,8 @@ internal fun CitiesTopAppBar(
 
 @Preview(showBackground = true, widthDp = 411)
 @Composable
-private fun TopBarLightPreview() { CityGameTheme { CitiesTopAppBar("Города", {}) } }
+private fun TopBarLightPreview() { CityGameTheme { CitiesTopAppBar("Города") } }
 
 @Preview(showBackground = true, widthDp = 411)
 @Composable
-private fun TopBarDarkPreview() { CityGameTheme(AppThemeMode.Dark) { CitiesTopAppBar("Города", {}) } }
+private fun TopBarDarkPreview() { CityGameTheme(AppThemeMode.Dark) { CitiesTopAppBar("Города") } }

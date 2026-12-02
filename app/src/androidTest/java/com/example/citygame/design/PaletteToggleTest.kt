@@ -27,7 +27,7 @@ class PaletteToggleTest {
             scenario.onActivity { activity -> activity.setContent {
                 var mode by remember { mutableStateOf(AppThemeMode.Light) }
                 CityGameTheme(mode, { mode = mode.next() }) {
-                    MainMenuContent("Легкая", false, true, true, true, {}, {}, {}, {}, {}, {})
+                    MainMenuContent("Легкая", false, true, true, true, {}, {}, {}, {}, {})
                 }
             } }
             ui.waitForIdle()
@@ -38,7 +38,7 @@ class PaletteToggleTest {
             ui.onAllNodesWithText("T", useUnmergedTree = true).assertCountEquals(0)
             ui.onAllNodes(hasClickAction() and hasAnyAncestor(hasTestTag("theme-toggle")), useUnmergedTree = true)
                 .assertCountEquals(0)
-            val tags = listOf("theme-toggle", "app-bar-close", "app-bar-title", "menu-start", "menu-difficulty", "menu-language", "menu-scores")
+            val tags = listOf("theme-toggle", "app-bar-title", "menu-start", "menu-difficulty", "menu-language", "menu-scores")
             fun bounds() = tags.map { ui.onNodeWithTag(it).fetchSemanticsNode().boundsInWindow }
             val initial = bounds()
             val ins = InstrumentationRegistry.getInstrumentation()

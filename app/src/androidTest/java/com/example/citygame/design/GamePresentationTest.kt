@@ -89,7 +89,7 @@ class GamePresentationTest {
         val message = node("game-message").fetchSemanticsNode().boundsInRoot
         val input = node("city-input").fetchSemanticsNode().boundsInRoot
         assertTrue(history.bottom <= score.top && score.bottom <= message.top && message.bottom <= input.top)
-        listOf("В главное меню", "Закрыть приложение", "Подтвердить город").forEach {
+        listOf("В главное меню", "Подтвердить город").forEach {
             ui.onNodeWithContentDescription(it).assertHeightIsAtLeast(48.dp).assertWidthIsAtLeast(48.dp)
         }
         node("city-input").performTextReplacement("Тест")
@@ -99,8 +99,6 @@ class GamePresentationTest {
         labelStaysOnOutline()
         ui.onNodeWithContentDescription("В главное меню").performClick()
         scenario.onActivity { assertEquals("Back", it.lastEvent) }
-        ui.onNodeWithContentDescription("Закрыть приложение").performClick()
-        scenario.onActivity { assertEquals("Close", it.lastEvent) }
     }
 
     @Test fun historyEmptyOneTwoAppendAndReflowKeepFullNames() = host { scenario ->
@@ -214,7 +212,7 @@ class GamePresentationTest {
                 val original = LocalDensity.current
                 CompositionLocalProvider(LocalDensity provides Density(original.density, scale)) {
                     var draft by remember { mutableStateOf("Черновик") }
-                    GameContent(GameFixtures.state("long-content").copy(draft = draft), { draft = it }, {}, {}, {}, {}, {})
+                    GameContent(GameFixtures.state("long-content").copy(draft = draft), { draft = it }, {}, {}, {}, {})
                 }
             } }
             lateinit var probe: Frames

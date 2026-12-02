@@ -167,7 +167,7 @@ class GamePrototypeActivity : ComponentActivity() {
                     event("Hint"); draft = snapshot.hint.orEmpty()
                     cursorRequest = DraftCursorRequest(++cursorSequence, snapshot.sessionId, 0, draft)
                 } },
-                onRetry = { event("Retry") }, onBack = { event("Back") }, onClose = { event("Close") },
+                onRetry = { event("Retry") }, onBack = { event("Back") },
                 onHistoryFrame = { historyFrame = it; Log.i("GameCorrectionHistory", it.toString()) },
                 onEditorInfo = { inputType, options -> editorFlags = inputType to options; Log.i("GameCorrectionInput", "inputType=$inputType imeOptions=$options") },
                 resize = resizeModel?.controller, resizeViewportPx = resizeHeightPx, imeOverride = resizeIme,

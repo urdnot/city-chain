@@ -62,7 +62,7 @@ class ScoreGainPresentationTest {
               val fontScale = InstrumentationRegistry.getArguments().getString("scoreGainFontScale")?.toFloatOrNull() ?: 1f
               CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale)) {
                 CityGameTheme(mode.value, { mode.value = mode.value.next() }) {
-                    GameContent(GameFixtures.state("ready").copy(score = displayedScore.longValue), {}, {}, {}, {}, {}, {}, imeOverride = false,
+                    GameContent(GameFixtures.state("ready").copy(score = displayedScore.longValue), {}, {}, {}, {}, {}, imeOverride = false,
                         scoreGains = events, onScoreGainFinished = { event -> events.removeAll { it.id == event.id } },
                         onScorePopupFrame = { frame -> frames[frame.id] = frame })
                 }
@@ -175,7 +175,7 @@ class ScoreGainPresentationTest {
                 controller = activity.resizeModel!!.controller
                 activity.setContent {
                     CityGameTheme {
-                        GameContent(GameFixtures.state("ready"), {}, {}, {}, {}, {}, {},
+                        GameContent(GameFixtures.state("ready"), {}, {}, {}, {}, {},
                             imeOverride = ime.value, resize = controller, resizeViewportPx = viewport.value,
                             scoreGains = events, onScoreGainFinished = { event -> events.removeAll { it.id == event.id } },
                             onScorePopupFrame = { frames[it.id] = it })
@@ -212,7 +212,7 @@ class ScoreGainPresentationTest {
                 CompositionLocalProvider(LocalConfiguration provides config) {
                     CityGameTheme {
                         Box(Modifier.fillMaxWidth().height(300.dp)) {
-                            GameContent(GameFixtures.state("ready"), {}, {}, {}, {}, {}, {}, imeOverride = true,
+                            GameContent(GameFixtures.state("ready"), {}, {}, {}, {}, {}, imeOverride = true,
                                 scoreGains = events, onScoreGainFinished = { event -> events.removeAll { it.id == event.id } },
                                 onScorePopupFrame = { frames[it.id] = it })
                         }

@@ -266,7 +266,7 @@ class GameCoordinatorTest {
                 f.start()
                 f.factory.before = { if (it is EngineCommand.MakeAiMove) throw IOException("AI") }
                 f.submit("Афины")
-                f.coordinator.requestExit(ExitTarget.CloseApp); f.control()
+                f.coordinator.requestExit(); f.control()
                 assertFalse(f.state.exitRequest!!.ready)
                 assertNull(f.state.completion)
                 if (cancelExit) {
@@ -290,7 +290,6 @@ class GameCoordinatorTest {
                 if (cancelExit) assertNull(f.state.completion)
                 else {
                     assertTrue(f.state.exitRequest!!.ready)
-                    assertEquals(ExitTarget.CloseApp, f.state.completion!!.target)
                 }
             } finally { f.close() }
         }
@@ -368,7 +367,7 @@ class GameCoordinatorTest {
             assertTrue(stale.await().isEmpty())
             f.submit(f.factory.humanNames[4])
             assertEquals(1, f.state.scoreGains.size)
-            f.coordinator.requestExit(ExitTarget.Menu); f.pump()
+            f.coordinator.requestExit(); f.pump()
             assertTrue(f.state.scoreGains.isEmpty())
         } finally { f.close() }
     }
@@ -401,27 +400,27 @@ class GameCoordinatorTest {
             assertSame(session,f.state.session);assertEquals(selected,f.state.selectedSettings)
             assertEquals(SettingsChange.Idle,f.state.settingsChange)
             assertEquals(GameLanguage.Russian,f.settings.read().language)
-            f.coordinator.requestExit(ExitTarget.Menu);f.pump()
+            f.coordinator.requestExit();f.pump()
             f.coordinator.changeLanguage(1,f.state.menuContext);f.pump()
             assertEquals(GameLanguage.Russian,f.state.session!!.config.language)
             assertEquals(selected,f.state.selectedSettings)
         } finally { f.close() }
     }
 
-    private fun Fixture.reach(kind: CompletionKind, target: ExitTarget = ExitTarget.Menu) {
+    private fun Fixture.reach(kind: CompletionKind) {
         start()
-        if (kind == CompletionKind.Exit) { coordinator.requestExit(target); pump() }
+        if (kind == CompletionKind.Exit) { coordinator.requestExit(); pump() }
         else { submit("Афины"); submit("Казань") }
         assertEquals(kind, state.completion!!.kind)
     }
 
-    @Test fun completionMatrixOptionalNameQualificationAndTargets() = runTest {
+    @Test fun completionMatrixOptionalNameAndQualification() = runTest {
         for (kind in CompletionKind.entries) for (name in listOf("", "ACE"))
-            for (saved in listOf(true, false)) for (target in ExitTarget.entries) {
+            for (saved in listOf(true, false)) {
                 val f = Fixture(this, if (kind == CompletionKind.LevelWin) Difficulty.Easy else Difficulty.Expert)
                 try {
                     f.scores.result = if (saved) SaveScoreResult.Saved else SaveScoreResult.NotQualified
-                    f.reach(kind, target)
+                    f.reach(kind)
                     val modal = f.state.completion!!
                     assertEquals("", modal.name); assertTrue(modal.canDecide)
                     val score = f.state.session!!.humanScore
@@ -430,11 +429,6 @@ class GameCoordinatorTest {
                     assertNull(f.state.session); assertNull(f.state.completion)
                     assertEquals(if (name.isEmpty()) emptyList<HighScore>() else listOf(HighScore(name, score)), f.scores.saves)
                     assertEquals(1, f.factory.closes)
-                    if (kind == CompletionKind.Exit && target == ExitTarget.CloseApp) {
-                        val effect = f.state.closeEffect!!
-                        assertFalse(f.state.canStart)
-                        assertTrue(f.coordinator.consumeCloseEffect(effect)); assertFalse(f.coordinator.consumeCloseEffect(effect)); f.control()
-                    } else assertNull(f.state.closeEffect)
                     assertTrue(f.state.canStart)
                 } finally { f.close() }
             }
@@ -466,7 +460,7 @@ class GameCoordinatorTest {
         try {
             f.start(); f.coordinator.changeDraft("draft"); f.control()
             val snapshot = f.state.session; val staleInput = f.state.inputContext!!
-            f.coordinator.requestExit(ExitTarget.Menu); f.control()
+            f.coordinator.requestExit(); f.control()
             val modal = f.state.completion!!
             f.coordinator.changeRecordName(modal.id, "ÉABCDEFGHIJK"); f.control()
             assertEquals(12, f.state.completion!!.name.codePointCount(0, f.state.completion!!.name.length))
@@ -478,18 +472,17 @@ class GameCoordinatorTest {
             f.coordinator.changeRecordName(modal.id, ""); f.control(); assertEquals("", f.state.completion!!.name)
             f.coordinator.dismissCompletion(modal.id); f.control()
             assertSame(snapshot, f.state.session); assertEquals("draft", f.state.draft)
-            f.coordinator.requestExit(ExitTarget.CloseApp); f.control()
+            f.coordinator.requestExit(); f.control()
             f.coordinator.confirmCompletion(modal.id); f.coordinator.changeRecordName(modal.id, "OLD"); f.pump()
             assertEquals("", f.state.completion!!.name); assertTrue(f.scores.saves.isEmpty())
         } finally { f.close() }
     }
 
     @Test fun explicitFailureExitSkipsSaveAndCommandsDespitePersistentCleanupFailure() = runTest {
-        for (kind in CompletionKind.entries) for (phase in listOf(CompletionPhase.SaveFailed, CompletionPhase.FinalizeFailed))
-            for (target in ExitTarget.entries) {
+        for (kind in CompletionKind.entries) for (phase in listOf(CompletionPhase.SaveFailed, CompletionPhase.FinalizeFailed)) {
                 val f = Fixture(this, if (kind == CompletionKind.LevelWin) Difficulty.Easy else Difficulty.Expert)
                 try {
-                    f.reach(kind, target)
+                    f.reach(kind)
                     val modal = f.state.completion!!
                     f.coordinator.changeRecordName(modal.id, "Alex"); f.control()
                     if (phase == CompletionPhase.SaveFailed) f.scores.failure = IOException("permanent save failure")
@@ -513,20 +506,12 @@ class GameCoordinatorTest {
                     assertEquals(commands, f.factory.commands.size)
                     assertEquals(closeAttempts + 1, f.factory.closeAttempts)
                     assertEquals("", f.state.draft)
-                    val expectedTarget = if (kind == CompletionKind.Exit) target else ExitTarget.Menu
-                    if (expectedTarget == ExitTarget.CloseApp) {
-                        val effect = f.state.closeEffect!!
-                        assertTrue(f.coordinator.consumeCloseEffect(effect))
-                        assertFalse(f.coordinator.consumeCloseEffect(effect))
-                    } else {
-                        assertNull(f.state.closeEffect)
-                        f.factory.closeFailure = null
-                        f.coordinator.start(f.state.menuContext); f.pump()
-                        assertEquals(SessionRoute.Game, f.state.route)
-                        assertNotNull(f.state.session)
-                        f.coordinator.exitAfterCompletionFailure(modal.id); f.pump()
-                        assertNotNull(f.state.session)
-                    }
+                    f.factory.closeFailure = null
+                    f.coordinator.start(f.state.menuContext); f.pump()
+                    assertEquals(SessionRoute.Game, f.state.route)
+                    assertNotNull(f.state.session)
+                    f.coordinator.exitAfterCompletionFailure(modal.id); f.pump()
+                    assertNotNull(f.state.session)
                 } finally { f.factory.closeFailure = null; f.close() }
             }
     }
@@ -567,7 +552,7 @@ class GameCoordinatorTest {
             assertFalse(f.state.session!!.status is GameStatus.Finished)
             f.coordinator.dismissCompletion(modal.id); f.control(); assertNull(f.state.completion)
             f.scores.failure = null; f.scores.pause = null; f.scores.saves.clear()
-            f.coordinator.requestExit(ExitTarget.Menu); f.control()
+            f.coordinator.requestExit(); f.control()
             val next = f.state.completion!!
             f.coordinator.changeRecordName(next.id, "ACE"); f.control()
             f.factory.before = { if (it is EngineCommand.Surrender) throw IOException("finish") }
@@ -615,7 +600,7 @@ class GameCoordinatorTest {
             f.coordinator.changeRecordName(modal.id, ""); f.control()
             f.coordinator.confirmCompletion(modal.id); f.pump()
             assertTrue(f.state.canStart); assertEquals(1, f.scores.saves.size)
-            f.start(); f.coordinator.requestExit(ExitTarget.CloseApp); f.control()
+            f.start(); f.coordinator.requestExit(); f.control()
             val next = f.state.completion!!
             val gate = CompletableDeferred<Unit>(); f.scores.pause = gate; f.scores.result = SaveScoreResult.Saved
             f.coordinator.changeRecordName(next.id, "ACE"); f.control()
@@ -623,7 +608,7 @@ class GameCoordinatorTest {
             f.coordinator.releaseSession(); f.pump(); f.start()
             val fresh = f.state.session
             gate.complete(Unit); f.pump()
-            assertSame(fresh, f.state.session); assertNull(f.state.completion); assertNull(f.state.closeEffect)
+            assertSame(fresh, f.state.session); assertNull(f.state.completion)
         } finally { f.close() }
     }
 
@@ -740,7 +725,7 @@ class GameCoordinatorTest {
             assertEquals(OperationPhase.Failed, f.state.operation)
             assertEquals(2, f.state.session!!.history.moves.size); assertEquals(30L, f.state.session!!.humanScore)
             val first = f.factory.commands.last().header
-            f.coordinator.requestExit(ExitTarget.CloseApp); f.control()
+            f.coordinator.requestExit(); f.control()
             assertFalse(f.state.exitRequest!!.ready)
             f.factory.before = {}
             f.coordinator.retryOperation(f.state.operationId!!); f.pump()
@@ -752,25 +737,23 @@ class GameCoordinatorTest {
     }
 
     @Test fun exitWaitsForStartAndHumanThenAiAndCoalescesWithoutFinishing() = runTest {
-        for (target in ExitTarget.entries) {
-            val f = Fixture(this)
-            try {
-                f.control(); f.coordinator.start(f.state.menuContext); f.control()
-                f.coordinator.requestExit(target); f.coordinator.requestExit(ExitTarget.CloseApp); f.control()
-                assertFalse(f.state.exitRequest!!.ready)
-                f.pump(); assertTrue(f.state.exitRequest!!.ready); assertEquals(target, f.state.exitRequest!!.target)
-                val start = f.state.session
-                f.coordinator.cancelExit(); f.control(); assertSame(start, f.state.session)
-                f.coordinator.changeDraft("Афины"); f.control()
-                f.coordinator.submit(f.state.inputContext!!); f.control()
-                f.coordinator.requestExit(target); f.control(); f.pump()
-                assertEquals(3, f.state.session!!.history.moves.size); assertTrue(f.state.exitRequest!!.ready)
-                assertFalse(f.state.canSubmit)
-                assertFalse(f.factory.commands.any { it is EngineCommand.Finish || it is EngineCommand.Surrender || it is EngineCommand.Abandon })
-                val game = f.state.session
-                f.coordinator.cancelExit(); f.control(); assertSame(game, f.state.session)
-            } finally { f.close() }
-        }
+        val f = Fixture(this)
+        try {
+            f.control(); f.coordinator.start(f.state.menuContext); f.control()
+            f.coordinator.requestExit(); f.coordinator.requestExit(); f.control()
+            assertFalse(f.state.exitRequest!!.ready)
+            f.pump(); assertTrue(f.state.exitRequest!!.ready)
+            val start = f.state.session
+            f.coordinator.cancelExit(); f.control(); assertSame(start, f.state.session)
+            f.coordinator.changeDraft("Афины"); f.control()
+            f.coordinator.submit(f.state.inputContext!!); f.control()
+            f.coordinator.requestExit(); f.control(); f.pump()
+            assertEquals(3, f.state.session!!.history.moves.size); assertTrue(f.state.exitRequest!!.ready)
+            assertFalse(f.state.canSubmit)
+            assertFalse(f.factory.commands.any { it is EngineCommand.Finish || it is EngineCommand.Surrender || it is EngineCommand.Abandon })
+            val game = f.state.session
+            f.coordinator.cancelExit(); f.control(); assertSame(game, f.state.session)
+        } finally { f.close() }
     }
 
     @Test fun victoryContinueAndFinishPreserveEnginePhasesAndDoNotMakeExtraAiMove() = runTest {

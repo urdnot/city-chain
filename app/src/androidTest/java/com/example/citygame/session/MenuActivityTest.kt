@@ -204,37 +204,11 @@ class MenuActivityTest {
         }
     }
 
-    @Test fun backAndBothCrossesCloseWithoutDialogsOrScoreWrites() {
-        for (scores in listOf(false, true)) {
-            withHost(Factory()) { scenario, model ->
-                if (scores) {
-                    ui.onNodeWithText("Рекорды").performClick(); waitState(model) { it.route == SessionRoute.Scores }
-                    Espresso.pressBack(); waitState(model) { it.route == SessionRoute.Menu }
-                    ui.onNodeWithText("Рекорды").performClick(); waitState(model) { it.route == SessionRoute.Scores }
-                }
-                ui.onNodeWithContentDescription("Закрыть приложение").performClick()
-                ui.waitUntil(10000) { scenario.state == androidx.lifecycle.Lifecycle.State.DESTROYED }
-                assertNull(model.state.value.session); assertNull(model.state.value.exitRequest)
-            }
-        }
+    @Test fun menuBackUsesSystemNavigation() {
         withHost(Factory()) { scenario, _ ->
             Espresso.pressBackUnconditionally()
             ui.waitUntil(10000) { scenario.state != androidx.lifecycle.Lifecycle.State.RESUMED }
         }
-    }
-
-    @Test fun closeDuringStartDoesNotWaitForBlockedWorker() {
-        val runtime = TinyRuntimeFactory().apply { entered = CountDownLatch(1); release = CountDownLatch(1) }
-        try {
-            withHost(Factory(runtime = runtime)) { scenario, model ->
-                ui.onNodeWithText("Старт").performClick(); assertTrue(runtime.entered!!.await(10, TimeUnit.SECONDS))
-                ui.onNodeWithContentDescription("Закрыть приложение").performClick()
-                ui.waitUntil(10000) { scenario.state == androidx.lifecycle.Lifecycle.State.DESTROYED }
-                assertEquals(0, runtime.closes.get()); assertNull(model.state.value.session)
-                runtime.release!!.countDown()
-            }
-        } finally { runtime.release!!.countDown() }
-        assertEquals(1, runtime.closes.get())
     }
 
     @Test fun keyboardConsumesFirstBackBeforeScoresNavigation() {

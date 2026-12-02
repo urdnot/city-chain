@@ -63,11 +63,10 @@ class MainMenuPresentationTest {
         scenario.onActivity { assertEquals("About", it.lastEvent) }
         scenario.recreate()
         ui.onNodeWithText("Эксперт").assertExists()
-        ui.onNodeWithContentDescription("Закрыть приложение").performClick()
     }
 
     @Test fun minimumTouchTargetsAndHeading() = withHost { _ ->
-        listOf("Предыдущая сложность", "Следующая сложность", "Предыдущий язык", "Следующий язык", "Закрыть приложение").forEach {
+        listOf("Предыдущая сложность", "Следующая сложность", "Предыдущий язык", "Следующий язык").forEach {
             ui.onNodeWithContentDescription(it).assertWidthIsAtLeast(48.dp).assertHeightIsAtLeast(48.dp)
         }
         ui.onNodeWithTag("menu-start").assertHeightIsAtLeast(48.dp)
@@ -104,7 +103,7 @@ class MainMenuPresentationTest {
                     val density = LocalDensity.current.density
                     CompositionLocalProvider(LocalDensity provides Density(density, fontScale)) {
                         MenuDesignTheme {
-                            MainMenuContent("Эксперт", true, false, true, true, {}, {}, {}, {}, {}, {})
+                            MainMenuContent("Эксперт", true, false, true, true, {}, {}, {}, {}, {})
                         }
                     }
                 }

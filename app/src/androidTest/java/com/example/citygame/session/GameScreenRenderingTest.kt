@@ -46,7 +46,6 @@ class GameScreenRenderingTest {
         ui.onNodeWithTag("city-input").assertIsEnabled().performTextReplacement("Запрещённая правка")
         assertEquals("", ui.onNodeWithTag("city-input").fetchSemanticsNode().config[SemanticsProperties.EditableText].text)
         ui.onNodeWithContentDescription("Подтвердить город").assertIsNotEnabled()
-        ui.onNodeWithContentDescription("Закрыть приложение").assertExists()
     }
 
     @Test fun compactHistoryWindowScrollsThroughAllAcceptedMoves() {

@@ -87,7 +87,6 @@ internal fun GameContent(
     onHint: () -> Unit,
     onRetry: () -> Unit,
     onBack: () -> Unit,
-    onClose: () -> Unit,
     modifier: Modifier = Modifier,
     imeOverride: Boolean? = null,
     onHistoryFrame: ((HistoryFrame) -> Unit)? = null,
@@ -175,7 +174,7 @@ internal fun GameContent(
         fun retainFocus() { if (ime) focus.requestFocus() }
         fun submit() { if (state.canSubmit) { retainFocus(); onSubmit() } }
         Column(modifier.fillMaxSize().citiesScreenBackground().safeDrawingPadding().imePadding()) {
-            CitiesTopAppBar(strings.text(R.string.game_title), onClose, onBack = onBack)
+            CitiesTopAppBar(strings.text(R.string.game_title), onBack = onBack)
             BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().testTag("game-viewport")
                 .onGloballyPositioned { viewportBounds = it.boundsInRoot() }) {
                 val viewport = resizeViewportPx?.coerceIn(1, constraints.maxHeight) ?: constraints.maxHeight
@@ -292,11 +291,11 @@ internal fun GameContent(
 @Preview(showBackground = true)
 @Composable
 private fun GameReadyPreview() {
-    GameContent(GameContentState("preview", listOf(PlayedCity("Волгоград", LetterRange(8, 9), "Россия"), PlayedCity("Днепр", LetterRange(4, 5), "Украина")), 1000, requiredLetter = "р", message = "Молодец!"), {}, {}, {}, {}, {}, {})
+    GameContent(GameContentState("preview", listOf(PlayedCity("Волгоград", LetterRange(8, 9), "Россия"), PlayedCity("Днепр", LetterRange(4, 5), "Украина")), 1000, requiredLetter = "р", message = "Молодец!"), {}, {}, {}, {}, {})
 }
 
 @Preview(showBackground = true, fontScale = 2f)
 @Composable
 private fun GameLargePreview() {
-    GameContent(GameContentState("preview", emptyList(), Long.MAX_VALUE, hint = "Петропавловск-Камчатский"), {}, {}, {}, {}, {}, {})
+    GameContent(GameContentState("preview", emptyList(), Long.MAX_VALUE, hint = "Петропавловск-Камчатский"), {}, {}, {}, {}, {})
 }

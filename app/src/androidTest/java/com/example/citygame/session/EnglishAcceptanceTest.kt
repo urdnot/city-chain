@@ -127,7 +127,7 @@ class EnglishAcceptanceTest {
                 scenario.onActivity { it.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE }
                 ui.waitUntil(15000) { var landscape = false; scenario.onActivity { landscape = it.resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE }; landscape }
                 showIme(); capture("english-game-landscape-ime")
-                ui.runOnIdle { model.coordinator.requestExit(ExitTarget.Menu) }
+                ui.runOnIdle { model.coordinator.requestExit() }
                 ui.waitUntil(20000) { model.state.value.completion != null }
                 ui.waitUntil(20000) { ui.onAllNodesWithText("Exit without saving").fetchSemanticsNodes().isNotEmpty() }
                 ui.onNodeWithText("Exit without saving").assertExists()
@@ -159,7 +159,7 @@ class EnglishAcceptanceTest {
                 ui.onNodeWithTag("menu-start").performClick()
                 ui.waitUntil(60000) { model.state.value.canEdit }
                 assertEquals(GameLanguage.Russian, model.state.value.session!!.config.language)
-                ui.runOnIdle { model.coordinator.requestExit(ExitTarget.Menu) }
+                ui.runOnIdle { model.coordinator.requestExit() }
                 ui.waitUntil(20000) { model.state.value.completion != null }
                 ui.runOnIdle { model.coordinator.confirmCompletion(model.state.value.completion!!.id) }
                 ui.waitUntil(10000) { model.state.value.canStart }

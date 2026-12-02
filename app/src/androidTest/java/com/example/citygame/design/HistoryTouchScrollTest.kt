@@ -38,7 +38,7 @@ class HistoryTouchScrollTest {
         ActivityScenario.launch<GamePrototypeActivity>(intent).use { activity ->
             if (narrow) activity.onActivity { host ->
                 host.setContent {
-                    GameContent(host.snapshot, {}, {}, {}, {}, {}, {}, modifier = Modifier.width(260.dp),
+                    GameContent(host.snapshot, {}, {}, {}, {}, {}, modifier = Modifier.width(260.dp),
                         resize = host.resizeModel!!.controller, onHistoryFrame = { host.historyFrame = it })
                 }
             }

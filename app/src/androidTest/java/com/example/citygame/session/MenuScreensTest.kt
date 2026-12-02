@@ -18,9 +18,9 @@ class MenuScreensTest {
 
     @Test fun menuShowsAllGatesAndErrorsWithExplicitCallbacks() {
         var state by mutableStateOf(AppSessionState())
-        var next = 0; var previous = 0; var starts = 0; var retries = 0; var closes = 0
+        var next = 0; var previous = 0; var starts = 0; var retries = 0
         ui.setContent {
-            CityGameTheme { MenuScreen(state, { starts++ }, {}, { closes++ }, { previous++ }, { next++ },
+            CityGameTheme { MenuScreen(state, { starts++ }, {}, { previous++ }, { next++ },
                 { retries++ }, { retries++ }) }
         }
         ui.onNodeWithText("Загрузка настроек…").assertExists()
@@ -61,26 +61,24 @@ class MenuScreensTest {
         assertEquals(startBounds, ui.onNodeWithText("Старт").fetchSemanticsNode().boundsInRoot)
         ui.onNodeWithText("Эксперт").assertExists()
         ui.runOnIdle { state = AppSessionState(settings = SourceState.Error(IOException())) }
-        ui.onNodeWithText("Повторить чтение настроек").performClick()
+        ui.onNodeWithText("Повторить чтение настроек").performScrollTo().performClick()
         ui.runOnIdle { state = AppSessionState(operation = OperationPhase.Failed, operationId = 2) }
-        ui.onNodeWithText("Повторить запуск").performClick()
+        ui.onNodeWithText("Повторить запуск").performScrollTo().performClick()
         ui.runOnIdle { state = AppSessionState(operation = OperationPhase.Starting) }
         ui.onNodeWithText("Запуск игры…").assertExists()
         ui.onNodeWithText("Рекорды").assertIsNotEnabled()
-        ui.onNodeWithContentDescription("Закрыть приложение").performClick()
-        ui.runOnIdle { assertEquals(2, retries); assertEquals(1, closes) }
+        ui.runOnIdle { assertEquals(2, retries) }
     }
 
     @Test fun boardRendersSourceOrderDuplicatesLongAndIndependentErrors() {
         var state by mutableStateOf(AppSessionState(route = SessionRoute.Scores))
-        var back = 0; var close = 0; var retry = 0
-        ui.setContent { CityGameTheme { HighScoresScreen(state, { back++ }, { close++ }, { retry++ }) } }
+        var back = 0; var retry = 0
+        ui.setContent { CityGameTheme { HighScoresScreen(state, { back++ }, { retry++ }) } }
         ui.onNodeWithText("Загрузка рекордов…").assertExists()
         ui.runOnIdle { state = state.copy(highScores = SourceState.Error(IOException())) }
         ui.onNodeWithText("Повторить чтение рекордов").performClick()
         ui.onNodeWithContentDescription("В главное меню").performClick()
-        ui.onNodeWithContentDescription("Закрыть приложение").performClick()
-        ui.runOnIdle { assertEquals(1, retry); assertEquals(1, back); assertEquals(1, close)
+        ui.runOnIdle { assertEquals(1, retry); assertEquals(1, back)
             state = state.copy(highScores = SourceState.Ready(TopTenPolicy.starters)) }
         TopTenPolicy.starters.forEachIndexed { index, row ->
             ui.onNodeWithTag("scores-list").performScrollToIndex(index)

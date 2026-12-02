@@ -70,7 +70,7 @@ class NotebookBackgroundTest {
                 CompositionLocalProvider(LocalGameLanguage provides language,
                     LocalGamePresentation provides GamePresentationProfiles.production.require(language)) {
                     CityGameTheme(AppThemeMode.Notebook) {
-                        MainMenuContent("", false, false, false, false, {}, {}, {}, {}, {}, {})
+                        MainMenuContent("", false, false, false, false, {}, {}, {}, {}, {})
                     }
                 }
             } }

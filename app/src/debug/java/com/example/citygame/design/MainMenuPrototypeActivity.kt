@@ -32,14 +32,13 @@ class MainMenuPrototypeActivity : ComponentActivity() {
             PrototypeMenu(currentFixture, difficulty,
                 { difficulty = (difficulty + it).coerceIn(0, 3) },
                 { lastEvent = it; Log.i("MenuPrototype", it) },
-                { finish() },
                 { currentFixture = "ready" })
         }
     }
 }
 
 @Composable
-private fun PrototypeMenu(fixture: String, difficulty: Int, change: (Int) -> Unit, event: (String) -> Unit, close: () -> Unit, retry: () -> Unit) {
+private fun PrototypeMenu(fixture: String, difficulty: Int, change: (Int) -> Unit, event: (String) -> Unit, retry: () -> Unit) {
     val initialUnavailable = fixture == "loading" || fixture == "read-error"
     val starting = fixture == "starting"
     val notices = when (fixture) {
@@ -58,7 +57,7 @@ private fun PrototypeMenu(fixture: String, difficulty: Int, change: (Int) -> Uni
             canNext = !initialUnavailable && !starting && difficulty < 3,
             canStart = !initialUnavailable && !starting, canOpenScores = !starting,
             onPrevious = { change(-1) }, onNext = { change(1) },
-            onStart = { event("Start:$difficulty") }, onScores = { event("Scores") }, onClose = close,
+            onStart = { event("Start:$difficulty") }, onScores = { event("Scores") },
             onRetry = { event("Retry:$it"); retry() }, notices = notices,
             onAbout = { event("About") }, canOpenAbout = !starting,
             languageDisplay = if (fixture == "long-values") "Очень длинное название языка" else "Русский",
@@ -68,8 +67,8 @@ private fun PrototypeMenu(fixture: String, difficulty: Int, change: (Int) -> Uni
 
 @Preview(showBackground = true)
 @Composable
-private fun MainMenuPreview() = PrototypeMenu("ready", 0, {}, {}, {}, {})
+private fun MainMenuPreview() = PrototypeMenu("ready", 0, {}, {}, {})
 
 @Preview(showBackground = true, fontScale = 2f)
 @Composable
-private fun LargeMenuPreview() = PrototypeMenu("write-error", 3, {}, {}, {}, {})
+private fun LargeMenuPreview() = PrototypeMenu("write-error", 3, {}, {}, {})

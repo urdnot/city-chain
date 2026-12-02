@@ -128,7 +128,7 @@ class LandscapeMenuPresentationTest {
             nextWidth = rememberTextMeasurer().measure(fullDifficulty.take(original.length - 3 + 1) + "...",
                 originalLayout.layoutInput.style, softWrap = false).size.width
             CompositionLocalProvider(LocalDensity provides Density(d.density, 2f)) {
-                MenuDesignTheme { MainMenuContent(fullDifficulty, true, true, true, true, {}, {}, {}, {}, {}, {},
+                MenuDesignTheme { MainMenuContent(fullDifficulty, true, true, true, true, {}, {}, {}, {}, {},
                     languageDisplay = fullLanguage) }
             }
         } }
@@ -145,7 +145,7 @@ class LandscapeMenuPresentationTest {
         s.onActivity { a -> a.setContent {
             val d = LocalDensity.current
             CompositionLocalProvider(LocalDensity provides Density(d.density, 2f)) {
-                MenuDesignTheme { MainMenuContent("Эксперт", true, false, true, true, {}, {}, {}, {}, {}, { retries++ },
+                MenuDesignTheme { MainMenuContent("Эксперт", true, false, true, true, {}, {}, {}, {}, { retries++ },
                     notices = listOf(MenuNotice("Не удалось сохранить настройки", MenuRetry.WriteSettings, "Повторить сохранение настроек")),
                     ) }
             }

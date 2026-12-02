@@ -63,7 +63,7 @@ class ScoreGainLifecycleTest {
                 ui.mainClock.advanceTimeBy(160); ui.waitForIdle()
                 assertEquals(stopped, seen.size)
                 assertEquals(score, model.state.value.session!!.humanScore)
-                model.coordinator.requestExit(ExitTarget.Menu)
+                model.coordinator.requestExit()
                 ui.waitUntil(10000) { model.state.value.completion != null }
                 ui.mainClock.advanceTimeBy(160); ui.waitForIdle()
                 assertEquals(stopped, seen.size)

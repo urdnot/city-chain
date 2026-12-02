@@ -36,7 +36,6 @@ class MenuCoordinatorTest {
             assertEquals(SessionRoute.Menu, f.state.route)
             assertEquals(1, f.worker.queue.size)
             assertFalse(f.state.canOpenAbout)
-            assertFalse(AppSessionState(closeEffect = "closing").canOpenAbout)
             assertFalse(AppSessionState(route = SessionRoute.Game).canOpenAbout)
         } finally { f.close() }
     }

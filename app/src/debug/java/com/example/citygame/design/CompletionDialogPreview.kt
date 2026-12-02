@@ -9,6 +9,6 @@ import com.example.citygame.ui.completion.CompletionDialogPresentation
 @Preview(showBackground = true)
 @Composable
 private fun CompletionDialogPreview() {
-    CompletionDialogPresentation(CompletionState("preview", CompletionKind.Exit, ExitTarget.Menu, 2500),
+    CompletionDialogPresentation(CompletionState("preview", CompletionKind.Exit, 2500),
         Difficulty.Easy, {}, {}, {}, {}, {})
 }

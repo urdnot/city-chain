@@ -154,7 +154,7 @@ class GameInputTest {
         try {
             f.start(); f.submit("Анапо")
             val firstHint = f.state.game.hint!!
-            f.coordinator.requestExit(ExitTarget.Menu); f.pump()
+            f.coordinator.requestExit(); f.pump()
             f.coordinator.tapHint(firstHint); f.pump()
             assertNull(f.state.game.cursorRequest); assertEquals("Анапо", f.state.draft)
             f.coordinator.dismissCompletion(f.state.completion!!.id); f.pump()

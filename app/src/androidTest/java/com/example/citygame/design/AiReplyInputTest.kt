@@ -42,7 +42,7 @@ class AiReplyInputTest {
                     CompositionLocalProvider(LocalGameLanguage provides language,
                         LocalGamePresentation provides GamePresentationProfiles.production.require(language),
                         LocalAppTheme provides theme) {
-                        GameContent(state, { state = state.copy(draft = it) }, { submissions++ }, {}, {}, {}, {})
+                        GameContent(state, { state = state.copy(draft = it) }, { submissions++ }, {}, {}, {})
                     }
                 } }
                 fun imeVisible(): Boolean {

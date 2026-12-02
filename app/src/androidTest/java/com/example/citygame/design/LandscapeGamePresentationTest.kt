@@ -129,7 +129,7 @@ class LandscapeGamePresentationTest {
         s.onActivity { a -> a.setContent {
             val d = LocalDensity.current
             CompositionLocalProvider(LocalDensity provides Density(d.density, if (large) 2f else 1f)) {
-                GameContent(state, { state = state.copy(draft = it) }, {}, {}, {}, {}, {}, resize = controller,
+                GameContent(state, { state = state.copy(draft = it) }, {}, {}, {}, {}, resize = controller,
                     resizeViewportPx = if (small) with(d) { 140.dp.roundToPx() } else null)
             }
         } }

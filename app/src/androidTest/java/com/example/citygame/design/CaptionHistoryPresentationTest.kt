@@ -100,7 +100,7 @@ class CaptionHistoryPresentationTest {
         s.onActivity { a -> a.setContent {
             val d=LocalDensity.current
             CompositionLocalProvider(LocalDensity provides Density(d.density,2f)) {
-                GameContent(GameFixtures.state("country-long"),{},{},{},{},{},{},resize=a.resizeModel!!.controller,
+                GameContent(GameFixtures.state("country-long"),{},{},{},{},{},resize=a.resizeModel!!.controller,
                     resizeViewportPx=500,motionOverride=ImeMotion(1000,1000,1000))
             }
         } }
@@ -151,7 +151,7 @@ class CaptionHistoryPresentationTest {
         s.onActivity { a -> a.setContent {
             val d=LocalDensity.current
             CompositionLocalProvider(LocalDensity provides Density(d.density,2f)) {
-                GameContent(GameFixtures.state("long-content"),{},{},{},{},{},{},resize=a.resizeModel!!.controller,
+                GameContent(GameFixtures.state("long-content"),{},{},{},{},{},resize=a.resizeModel!!.controller,
                     resizeViewportPx=500,motionOverride=ImeMotion(1000,1000,1000))
             }
         } }

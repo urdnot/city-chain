@@ -37,7 +37,7 @@ class LocalizedCompletionAcceptanceTest {
                 LocalGamePresentation provides GamePresentationProfiles.production.require(language),
             ) {
                 CompletionDialogPresentation(
-                    CompletionState("${language.code}-$kind", kind, ExitTarget.Menu, Long.MAX_VALUE, name = draft, nameIssue = issue),
+                    CompletionState("${language.code}-$kind", kind, Long.MAX_VALUE, name = draft, nameIssue = issue),
                     Difficulty.Expert, { draft = it; issue = null }, {
                         issue = com.example.citygame.data.scores.HighScoreValidation.validate(draft, Long.MAX_VALUE)
                     }, {}, {}, {},
