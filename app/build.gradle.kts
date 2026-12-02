@@ -52,8 +52,8 @@ android {
         applicationId = "com.cosmicpickle.citychain"
         minSdk = 24
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = providers.gradleProperty("citychainVersionCode").orNull?.toInt() ?: 1
+        versionName = providers.gradleProperty("citychainVersionName").getOrElse("1.0")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         val catalogInfo = groovy.json.JsonSlurper().parseText(providers.fileContents(

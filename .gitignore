@@ -41,6 +41,7 @@ out/
 .externalNativeBuild/
 .cxx/
 captures/
+artifacts/
 .navigation/
 *.apk
 *.aab

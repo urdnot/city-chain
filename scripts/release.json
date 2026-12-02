@@ -1,0 +1,14 @@
+{
+    "versionName": "1.0",
+    "versionCode": 1,
+    "releaseName": "1.0 - Base functionality",
+
+    "build": {
+        "type": "release",
+        "outputDirectory": "artifacts"
+    },
+
+    "distribution": {
+        "track": "internal"
+    }
+}
