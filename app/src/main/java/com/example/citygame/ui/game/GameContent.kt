@@ -10,6 +10,7 @@ import com.example.citygame.ui.localization.gameStrings
 import android.content.res.Configuration
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.KeyboardActions
@@ -32,6 +33,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.AnnotatedString
@@ -128,8 +130,16 @@ internal fun GameContent(
         val outlineColor = if (state.awaitingAiReply) inputColor else MaterialTheme.colorScheme.outline
         val captionColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = if (state.awaitingAiReply) .38f else 1f)
         val inputLabelStyle = MaterialTheme.typography.labelMedium
+        // A wide sample letter keeps the scale stable when the required letter changes.
+        val sizingLabel = strings.text(R.string.city_on_letter, "W")
         val labelMeasurer = rememberTextMeasurer(cacheSize = 64)
         val messageStyle = MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp, lineHeight = 24.sp)
+        val penalty = "−$hintCostPoints"
+        val penaltyStyle = MaterialTheme.typography.labelLarge.copy(fontSize = 16.sp, lineHeight = 18.sp)
+        fun hintWidth(at: Density): Int = with(at) {
+            val text = labelMeasurer.measure(penalty, penaltyStyle, softWrap = false, density = at)
+            maxOf(48.dp.roundToPx(), text.size.width + 12.dp.roundToPx())
+        }
         val cityStyle = historyCityStyle()
         val captionStyle = MaterialTheme.typography.bodyMedium
         val retryStyle = MaterialTheme.typography.labelLarge
@@ -140,7 +150,18 @@ internal fun GameContent(
         fun labelClearance(at: Density) = textHeight(inputLabel, inputLabelStyle, Constraints.Infinity, at) / 2f
         fun fieldHeight(at: Density) = with(at) {
             maxOf(OutlinedTextFieldDefaults.MinHeight.roundToPx(),
+                if (onCityHint == null) 0 else 32.dp.roundToPx() + textHeight(penalty, penaltyStyle, Constraints.Infinity, at),
                 textHeight("Город", messageStyle, Constraints.Infinity, at) + 2 * 16.dp.roundToPx())
+        }
+        // Reserve space for the clear action even with an empty draft so typing cannot change scale.
+        fun editorFits(at: Density, width: Int): Boolean = with(at) {
+            if (onCityHint == null) return true
+            val editor = width - hintWidth(at) - fieldHeight(at) - 2 * 8.dp.roundToPx()
+            val label = labelMeasurer.measure(sizingLabel, inputLabelStyle, softWrap = false, density = at)
+            // Match CityInputCaption's outer and inner padding, allowing for pixel rounding.
+            val captionWidth = label.size.width + 2 * (12.dp.roundToPx() + 4.dp.roundToPx()) + 1
+            // Keep a usable text area beside the clear target and field padding.
+            editor >= maxOf(captionWidth, (48.dp + 48.dp + 32.dp).roundToPx())
         }
         fun sectionHeights(width: Int, at: Density): List<Int> = with(at) {
             val history = 2 * historyPairHeight(labelMeasurer, cityStyle, captionStyle, at)
@@ -176,8 +197,7 @@ internal fun GameContent(
         fun retainFocus() { if (ime) focus.requestFocus() }
         fun submit() { if (state.canSubmit) { retainFocus(); onSubmit() } }
         Column(modifier.fillMaxSize().citiesScreenBackground().safeDrawingPadding().imePadding()) {
-            CitiesTopAppBar(strings.text(R.string.game_title), onBack = onBack, onCityHint = onCityHint,
-                hintEnabled = state.canSubmit, dimHint = state.awaitingAiReply, hintCostPoints = hintCostPoints)
+            CitiesTopAppBar(strings.text(R.string.game_title), onBack = onBack)
             BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().testTag("game-viewport")
                 .onGloballyPositioned { viewportBounds = it.boundsInRoot() }) {
                 val viewport = resizeViewportPx?.coerceIn(1, constraints.maxHeight) ?: constraints.maxHeight
@@ -219,6 +239,21 @@ internal fun GameContent(
                         }
                         Row(Modifier.fillMaxWidth().testTag("game-input-row"), horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalAlignment = Alignment.Top) {
+                          if (onCityHint != null) {
+                              val description = strings.text(R.string.city_hint_cost, hintCostPoints)
+                              Box(Modifier.padding(top = labelHalfHeight)
+                                  .width(with(sectionDensity) { hintWidth(this).toDp() }).height(inputFrameHeight)
+                                  .background(LocalCitiesAppearance.current.controlContainer)
+                                  .border(1.dp, inputColor, RectangleShape)
+                                  .testTag("city-hint").semantics { contentDescription = description }
+                                  .clickable(enabled = state.canSubmit, role = Role.Button, onClick = onCityHint),
+                                  contentAlignment = Alignment.Center) {
+                                  Column(Modifier.clearAndSetSemantics {}, horizontalAlignment = Alignment.CenterHorizontally) {
+                                      Icon(painterResource(R.drawable.ic_hint_bulb), null, Modifier.size(24.dp), tint = inputColor)
+                                      Text(penalty, color = inputColor, style = penaltyStyle, maxLines = 1, softWrap = false)
+                                  }
+                              }
+                          }
                           CityKeyboardPolicy(true, onEditorInfo, canEdit = state.canEdit) {
                             Box(Modifier.weight(1f)) {
                               OutlinedTextField(fieldValue, { value -> if (state.canEdit) {
@@ -281,8 +316,9 @@ internal fun GameContent(
                     }
                     StableImeLayout(controller, viewport, bodyModifier, motion, referenceWidth, ::sectionHeights,
                         fitsReference = { scale, width ->
-                            reference == null || labelMeasurer.measure(reference, cityStyle, softWrap = false, maxLines = 1,
-                                density = Density(density.density * scale, density.fontScale)).size.width <= width
+                            val at = Density(density.density * scale, density.fontScale)
+                            editorFits(at, width) && (reference == null || labelMeasurer.measure(reference, cityStyle,
+                                softWrap = false, maxLines = 1, density = at).size.width <= width)
                         },
                         onScoreVisibility = { scorePlaced = it }, content = sections)
                     controller.displayedScale

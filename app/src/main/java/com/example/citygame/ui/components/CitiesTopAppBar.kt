@@ -36,16 +36,12 @@ internal fun CitiesTopAppBar(
     title: String,
     modifier: Modifier = Modifier,
     onBack: (() -> Unit)? = null,
-    onCityHint: (() -> Unit)? = null,
-    hintEnabled: Boolean = false,
-    hintCostPoints: Int = 0,
-    dimHint: Boolean = false,
     onToggleTheme: () -> Unit = LocalThemeToggle.current,
 ) {
     val strings = gameStrings()
     val mode = LocalAppTheme.current
     BoxWithConstraints(modifier) {
-      val titleWidth = (maxWidth - (if (onCityHint == null) 112.dp else 208.dp)).coerceAtLeast(0.dp)
+      val titleWidth = (maxWidth - 112.dp).coerceAtLeast(0.dp)
       Column {
         CenterAlignedTopAppBar(
             // Material animates containerColor changes. Paint the theme background directly
@@ -73,17 +69,6 @@ internal fun CitiesTopAppBar(
                 }
             },
             actions = {
-                if (onCityHint != null) {
-                    IconButton(onClick = onCityHint, enabled = hintEnabled,
-                        modifier = Modifier.size(48.dp).testTag("city-hint")) {
-                        val colors = MaterialTheme.colorScheme
-                        Box(Modifier.size(30.dp).background(if (!dimHint) colors.primary else colors.onSurface.copy(alpha = .12f)),
-                            contentAlignment = androidx.compose.ui.Alignment.Center) {
-                            Icon(painterResource(R.drawable.ic_hint_bulb), strings.text(R.string.city_hint_cost, hintCostPoints),
-                                modifier = Modifier.size(24.dp), tint = if (!dimHint) colors.onPrimary else colors.onSurface.copy(alpha = .38f))
-                        }
-                    }
-                }
                 IconButton(onClick = onToggleTheme, modifier = Modifier.size(48.dp).testTag("theme-toggle")
                     .semantics {
                         contentDescription = strings.text(when (mode.next()) { AppThemeMode.Light -> R.string.enable_light_theme; AppThemeMode.Dark -> R.string.enable_dark_theme; AppThemeMode.Notebook -> R.string.enable_notebook_theme })

@@ -88,9 +88,13 @@ class ThemeActivityTest {
             else back.assertIsDisplayed().assertHasClickAction()
             val hint = ui.onNodeWithTag("city-hint")
             if (route == SessionRoute.Game) {
-                val area = hint.assertIsDisplayed().assertIsEnabled().assertWidthIsEqualTo(48.dp)
-                    .assertHeightIsEqualTo(48.dp).getUnclippedBoundsInRoot()
-                assertTrue(title.right <= area.left && area.right <= button.left)
+                val area = hint.assertIsDisplayed().assertIsEnabled().assertWidthIsAtLeast(48.dp)
+                    .assertHeightIsAtLeast(48.dp).getUnclippedBoundsInRoot()
+                val input = ui.onNodeWithTag("city-input").getUnclippedBoundsInRoot()
+                val submit = ui.onNodeWithTag("city-submit").getUnclippedBoundsInRoot()
+                assertTrue(area.left < input.left && area.right <= input.left && input.right <= submit.left)
+                assertEquals(input.top.value, area.top.value, 1f)
+                assertEquals(input.bottom.value, area.bottom.value, 1f)
             } else hint.assertDoesNotExist()
             val session = model.state.value.session
             val next = requireNotNull(model.theme.value).next()
@@ -164,10 +168,13 @@ class ThemeActivityTest {
         ui.onNodeWithTag("city-input").performTextInputSelection(androidx.compose.ui.text.TextRange(1, 3))
         ui.waitUntil(10000) { ime(scenario) }; ui.waitForIdle()
         // Wait for the ordinary IME entrance and cache write to settle before comparing themes.
-        Thread.sleep(600); ui.waitForIdle()
+        ui.waitUntil(10000) {
+            model.imeLayoutCache.imeCache.value.let { !it.pending && it.heights.imeAvailableHeightPx != null }
+        }
+        ui.waitForIdle()
         val state = model.state.value
         val heights = model.imeLayoutCache.imeCache.value.heights
-        val tags = listOf("game-history", "city-input", "app-bar-title", "theme-toggle")
+        val tags = listOf("game-history", "city-hint", "city-input", "app-bar-title", "theme-toggle")
         val positions = bounds(tags)
         val editor = ui.onNodeWithTag("city-input").fetchSemanticsNode().config[SemanticsProperties.TextSelectionRange]
         screenshot("game-ime-light")

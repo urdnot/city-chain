@@ -1,5 +1,11 @@
 package com.example.citygame.session
 
+import android.graphics.Bitmap
+import android.os.SystemClock
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.test.espresso.Espresso
+import java.io.File
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.test.core.app.ActivityScenario
@@ -7,6 +13,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.example.citygame.R
 import com.example.citygame.data.settings.LastGameSettings
 import com.example.citygame.domain.model.GameLanguage
+import com.example.citygame.ui.game.portraitReference
 import com.example.citygame.ui.localization.GameStrings
 import kotlinx.coroutines.flow.flowOf
 import org.junit.Assert.*
@@ -15,6 +22,48 @@ import org.junit.Test
 
 class PaidHintCatalogTest {
     @get:Rule val ui = createEmptyComposeRule()
+
+    private fun captureRow(activity: ActivityScenario<MenuTestHost>, language: GameLanguage) {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        fun keyboard(): Boolean {
+            var visible = false
+            activity.onActivity {
+                visible = ViewCompat.getRootWindowInsets(it.window.decorView)
+                    ?.isVisible(WindowInsetsCompat.Type.ime()) == true
+            }
+            return visible
+        }
+        fun capture(open: Boolean) {
+            ui.waitUntil(10000) { keyboard() == open }
+            SystemClock.sleep(900) // Allow IME measurement and layout to settle.
+            val bulb = ui.onNodeWithTag("city-hint").performScrollTo().assertIsDisplayed()
+            ui.waitForIdle()
+            // UiAutomation captures the composed display, which can lag the semantics scroll.
+            instrumentation.uiAutomation.waitForIdle(300, 5000)
+            val node = bulb.fetchSemanticsNode()
+            assertEquals(node.size.height.toFloat(), node.boundsInWindow.height, 1f)
+            val visible = android.graphics.Rect()
+            activity.onActivity { it.window.decorView.getWindowVisibleDisplayFrame(visible) }
+            assertTrue("Hint must stay above the IME", node.boundsInWindow.bottom <= visible.bottom + 1)
+            assertEquals(open, keyboard())
+            val image = instrumentation.uiAutomation.takeScreenshot()
+            val orientation = if (image.width > image.height) "landscape" else "portrait"
+            val suffix = if (open) "open" else "closed"
+            val dir = File(instrumentation.targetContext.getExternalFilesDir(null), "inline-hint").apply { mkdirs() }
+            try {
+                File(dir, "$language-$orientation-$suffix.png").outputStream().use {
+                    check(image.compress(Bitmap.CompressFormat.PNG, 100, it))
+                }
+            } finally { image.recycle() }
+        }
+        val field = ui.onNodeWithTag("city-input")
+        field.performClick()
+        field.performTextReplacement((requireNotNull(language.portraitReference) + " ").repeat(3))
+        capture(true)
+        field.performTextClearance()
+        Espresso.pressBack()
+        capture(false)
+    }
 
     @Test fun bundledCatalogsProvideEditableHintsUsingConfiguredPrice() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
@@ -38,8 +87,20 @@ class PaidHintCatalogTest {
                     val before = model.state.value.session!!
                     assertEquals(language, before.config.language)
                     assertEquals(price, before.config.hintCostPoints)
+                    if (InstrumentationRegistry.getArguments().getString("captureInlineHint") == "true") {
+                        val toggles = when (language) {
+                            GameLanguage.Russian -> 1
+                            GameLanguage.Ukrainian -> 2
+                            else -> 0
+                        }
+                        repeat(toggles) { ui.onNodeWithTag("theme-toggle").performClick(); ui.waitForIdle() }
+                        captureRow(activity, language)
+                    }
                     val description = GameStrings(context, language).text(R.string.city_hint_cost, price)
-                    ui.onNodeWithTag("city-hint").assertContentDescriptionEquals(description).performClick()
+                    val bulb = ui.onNodeWithTag("city-hint").assertContentDescriptionEquals(description)
+                    bulb.performScrollTo().assert(hasAnyAncestor(hasTestTag("game-input-row")))
+                    ui.onNodeWithText("−$price", useUnmergedTree = true).assertIsDisplayed()
+                    bulb.performClick()
                     ui.waitUntil(30000) { model.state.value.session?.paidHint != null }
                     val hint = model.state.value.session!!.paidHint!!
                     assertFalse(hint.cityId in before.usedCityIds)

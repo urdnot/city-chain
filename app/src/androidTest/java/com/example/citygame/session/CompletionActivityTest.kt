@@ -151,12 +151,14 @@ class CompletionActivityTest {
         val scores = Scores()
         withGame(scores = scores, runtime = Runtime(hintCost = 35)) { _, model, _ ->
             val bulb = ui.onNodeWithTag("city-hint").assertContentDescriptionEquals("Подсказка за 35 очков")
+            ui.onNodeWithText("−35", useUnmergedTree = true).assertIsDisplayed()
             val input = ui.onNodeWithTag("city-input")
             input.performClick()
             ui.waitUntil(10000) { shell("dumpsys input_method").contains("mInputShown=true") }
             bulb.performClick()
             waitState(model) { it.draft.isNotEmpty() && it.canSubmit }
             val first = model.state.value.draft
+            ui.onNodeWithText("−35", useUnmergedTree = true).assertIsDisplayed()
             input.assertIsFocused()
             assertEquals(androidx.compose.ui.text.TextRange(first.length),
                 input.fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsProperties.TextSelectionRange])
@@ -208,7 +210,7 @@ class CompletionActivityTest {
         }
     }
 
-    @Test fun paidHintHeaderInCompactConfigurations() {
+    @Test fun paidHintRowInCompactConfigurations() {
         val configuredCost = instrumentation.targetContext.resources.getInteger(com.example.citygame.R.integer.city_hint_cost_points)
         withGame(runtime = Runtime(hintCost = configuredCost)) { scenario, model, _ ->
             // Earn points first so the same layout can be inspected with a real debit.
@@ -230,8 +232,10 @@ class CompletionActivityTest {
                     .assertContentDescriptionEquals("Подсказка за $configuredCost очков")
                 val bounds = bulb.fetchSemanticsNode().boundsInRoot
                 val palette = ui.onNodeWithTag("theme-toggle")
-                assertTrue(ui.onNodeWithTag("app-bar-title").fetchSemanticsNode().boundsInRoot.right <= bounds.left)
-                assertTrue(bounds.right <= palette.fetchSemanticsNode().boundsInRoot.left)
+                val editor = ui.onNodeWithTag("city-input").fetchSemanticsNode().boundsInRoot
+                assertTrue(bounds.right <= editor.left)
+                assertEquals(editor.top, bounds.top, 1f)
+                assertEquals(editor.bottom, bounds.bottom, 1f)
                 val before = model.state.value.session
                 palette.performClick()
                 assertSame(before, model.state.value.session)

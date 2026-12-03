@@ -174,14 +174,34 @@ class GameInputActivityTest {
         val image = InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot()
         return try {
             areas.mapValues { (_, rect) ->
-                // Exclude transparent touch padding, which can show the notebook pattern.
-                val size = (minOf(rect.width, rect.height) / 2).toInt()
-                IntArray(size * size).also {
-                    image.getPixels(it, 0, size, rect.center.x.toInt() - size / 2,
-                        rect.center.y.toInt() - size / 2, size, size)
+                // Include the outline, bulb and price as well as the submit icon.
+                val width = rect.width.toInt()
+                val height = rect.height.toInt()
+                IntArray(width * height).also {
+                    image.getPixels(it, 0, width, rect.left.toInt(), rect.top.toInt(), width, height)
                 }.toList()
             }
         } finally { image.recycle() }
+    }
+
+    @Test fun paidLookupKeepsOutlineBulbAndPriceWhileBlockingDuplicateRequests() {
+        val runtime = InputRuntimeFactory()
+        withGame(runtime) { _, model ->
+            val release = CountDownLatch(1)
+            runtime.before = { if (it is EngineCommand.RequestCityHint) check(release.await(20, TimeUnit.SECONDS)) }
+            val bulb = ui.onNodeWithTag("city-hint")
+            val before = buttonPixels().getValue("city-hint")
+            try {
+                bulb.performSemanticsAction(SemanticsActions.OnClick) { it() }
+                waitState(model) { !it.canSubmit }
+                bulb.assertIsNotEnabled()
+                assertTrue("Hint changed during lookup", before == buttonPixels().getValue("city-hint"))
+                bulb.performTouchInput { click() }
+            } finally { release.countDown() }
+            waitState(model) { it.canSubmit && it.session!!.paidHint != null }
+            assertEquals(1, runtime.commands.count { it is EngineCommand.RequestCityHint })
+            assertTrue("Hint changed after lookup", before == buttonPixels().getValue("city-hint"))
+        }
     }
 
     @Test fun correctionKeepsButtonsBrightAndEditorActive() = withSoftIme {
@@ -439,12 +459,14 @@ class GameInputActivityTest {
             val available = viewportBounds.height.toInt()
             ui.waitUntil(10000) { cache.imeCache.value.heights.imeAvailableHeightPx == available }
             val portraitPair = cache.imeCache.value.heights
-            val viewportLayout = ui.onNodeWithTag("game-viewport").getUnclippedBoundsInRoot()
+            // Adaptive sections use a different LocalDensity from the viewport.
+            // Compare unclipped geometry in the same physical pixel coordinates.
             val allFit = listOf("game-history", "game-score", "game-feedback", "game-input-row").all { tag ->
                 val node = ui.onNodeWithTag(tag)
                 if (!node.isDisplayed()) false else {
-                    val bounds = node.getUnclippedBoundsInRoot()
-                    bounds.top >= viewportLayout.top && bounds.bottom <= viewportLayout.bottom
+                    val section = node.fetchSemanticsNode()
+                    val top = section.positionInRoot.y
+                    top >= viewportBounds.top && top + section.size.height <= viewportBounds.bottom
                 }
             }
             assertEquals(if (allFit) available else pair.baseAvailableHeightPx, portraitPair.baseAvailableHeightPx)
