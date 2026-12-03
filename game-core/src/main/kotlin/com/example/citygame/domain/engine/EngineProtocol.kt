@@ -18,6 +18,7 @@ sealed interface EngineCommand {
     data class Submit(override val header: CommandHeader, val input: String) : EngineCommand
     data class Confirm(override val header: CommandHeader, val token: ChoiceToken, val cityId: String) : EngineCommand
     data class CancelChoice(override val header: CommandHeader, val token: ChoiceToken) : EngineCommand
+    data class RequestCityHint(override val header: CommandHeader) : EngineCommand
     data class MakeAiMove(override val header: CommandHeader) : EngineCommand
     data class Continue(override val header: CommandHeader) : EngineCommand
     data class Finish(override val header: CommandHeader) : EngineCommand

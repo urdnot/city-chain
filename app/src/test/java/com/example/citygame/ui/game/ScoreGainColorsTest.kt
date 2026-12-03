@@ -14,6 +14,9 @@ class ScoreGainColorsTest {
             val token = citiesSemanticColors(mode).scoreGain
             // The explicitly chosen decorative yellow is not an AA text color on white.
             assertEquals(Color(0xFFFFD54F), token)
+            val penalty = citiesSemanticColors(mode).hintPenalty
+            assertTrue(penalty.red > penalty.green && penalty.red > penalty.blue)
+            assertNotEquals(token, penalty)
             assertNotEquals(scheme.primary, token)
             assertNotEquals(scheme.error, token)
         }

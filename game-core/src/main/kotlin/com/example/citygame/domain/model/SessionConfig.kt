@@ -15,10 +15,12 @@ data class SessionConfig(
     val rulesVersion: String,
     val catalogVersion: String,
     val scoringVersion: Int = 1,
+    val hintCostPoints: Int = 0,
 ) {
     init {
         require(rulesVersion.isNotBlank()) { "rulesVersion must not be blank" }
         require(catalogVersion.isNotBlank()) { "catalogVersion must not be blank" }
+        require(hintCostPoints >= 0)
         require(scoringVersion > 0) { "scoringVersion must be positive" }
     }
 }

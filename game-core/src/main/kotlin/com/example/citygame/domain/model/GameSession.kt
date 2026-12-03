@@ -1,5 +1,7 @@
 package com.example.citygame.domain.model
 
+data class PaidCityHint(val cityId: String, val name: String)
+
 /** Immutable accepted data. Commands and catalog validation belong to GameEngine. */
 class GameSession private constructor(
     val sessionId: String,
@@ -11,8 +13,10 @@ class GameSession private constructor(
     val continuedAfterVictory: Boolean = false,
     val pendingChoice: GameChoice? = null,
     val completionReason: CompletionReason? = null,
+    val paidHint: PaidCityHint? = null,
+    val hintSpend: Long = 0,
 ) {
-    val humanScore: Long get() = history.humanScore
+    val humanScore: Long get() = history.humanScore - hintSpend
     val humanCorrectMoves: Int get() = history.humanCorrectMoves
     val usedCityIds: Set<String> get() = history.usedCityIds
     val requiredFirstLetter: Char? get() = history.moves.lastOrNull()?.gameLetter
@@ -25,6 +29,7 @@ class GameSession private constructor(
 
     init {
         requireSessionId(sessionId)
+        require(hintSpend in 0..history.humanScore)
         require(revision >= 0) { "revision must be nonnegative" }
         require(history.language == config.language) { "history must use session language" }
         require(!continuedAfterVictory || continuableVictory)
@@ -66,6 +71,7 @@ class GameSession private constructor(
 
     internal fun sameAcceptedContext(other: GameSession): Boolean =
         sessionId == other.sessionId && config == other.config && history.moves == other.history.moves &&
+            hintSpend == other.hintSpend && paidHint == other.paidHint &&
             humanVictory == other.humanVictory && continuedAfterVictory == other.continuedAfterVictory
 
     private fun checkedHistory(moves: List<Move>): CitiesHistory {
@@ -93,7 +99,8 @@ class GameSession private constructor(
         require(humanVictory == null || victory == humanVictory) { "achieved victory cannot change" }
         val reason = if (result == GameResult.Abandoned) CompletionReason.Abandoned else final?.let(::reasonFor)
         return GameSession(sessionId, config, nextHistory, final?.let(GameStatus::Finished) ?: active,
-            revision, victory, continuedAfterVictory, completionReason = reason)
+            revision, victory, continuedAfterVictory, completionReason = reason, hintSpend = hintSpend,
+            paidHint = paidHint.takeIf { final == null && nextHistory.moves.size == history.moves.size })
     }
 
     /** Engine-only snapshot transition; never adopts mutable input or reopens Finished. */
@@ -104,6 +111,8 @@ class GameSession private constructor(
         continuedAfterVictory: Boolean = this.continuedAfterVictory,
         pendingChoice: GameChoice? = null,
         completionReason: CompletionReason? = null,
+        hintSpend: Long = this.hintSpend,
+        paidHint: PaidCityHint? = this.paidHint.takeIf { status == GameStatus.HumanTurn || status == GameStatus.AwaitingChoice },
     ): GameSession {
         require(this.status !is GameStatus.Finished) { "finished session cannot continue" }
         require(revision < Long.MAX_VALUE) { "revision overflows Long" }
@@ -114,7 +123,7 @@ class GameSession private constructor(
             require(this.humanVictory != null) { "human-turn completion requires a previously achieved victory" }
         }
         return GameSession(sessionId, config, nextHistory, status, revision + 1, humanVictory,
-            continuedAfterVictory, pendingChoice, completionReason)
+            continuedAfterVictory, pendingChoice, completionReason, paidHint, hintSpend)
     }
 
     companion object {

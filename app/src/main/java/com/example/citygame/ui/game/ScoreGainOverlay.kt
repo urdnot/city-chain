@@ -47,11 +47,16 @@ internal fun ScoreGainOverlay(events: List<ScoreGainEvent>, anchor: Rect,
     onFinished: (ScoreGainEvent) -> Unit, modifier: Modifier = Modifier,
     onFrame: ((ScorePopupFrame) -> Unit)? = null,
     scoreStyle: TextStyle = scoreTextStyle(MaterialTheme.typography.headlineSmall),
-    numberRight: Float = anchor.right) {
+    numberRight: Float = anchor.right,
+    visibleViewport: Rect = Rect.Zero) {
     Box(modifier.clipToBounds().clearAndSetSemantics { }) {
         events.forEach { event -> key(event.id) {
-            ScorePopupAnimation(event, anchor, onFinished, onFrame = onFrame,
-                scoreStyle = scoreStyle, numberRight = numberRight)
+            // With a landscape IME the input may occupy the entire viewport.
+            // Keep a newly purchased hint's debit visible even when the score is scrolled out.
+            val detached = event.points < 0 && (anchor.width <= 0f || anchor.height <= 0f)
+            ScorePopupAnimation(event, if (detached) visibleViewport else anchor, onFinished, onFrame = onFrame,
+                scoreStyle = scoreStyle, numberRight = if (detached) visibleViewport.center.x else numberRight,
+                keepInside = if (detached) visibleViewport else null)
         } }
     }
 }
@@ -61,7 +66,7 @@ internal fun ScorePopupAnimation(event: ScoreGainEvent, anchor: Rect,
     onFinished: (ScoreGainEvent) -> Unit, modifier: Modifier = Modifier,
     onFrame: ((ScorePopupFrame) -> Unit)? = null,
     scoreStyle: TextStyle = scoreTextStyle(MaterialTheme.typography.headlineSmall),
-    numberRight: Float = anchor.right) {
+    numberRight: Float = anchor.right, keepInside: Rect? = null) {
     val progress = remember(event.id) { Animatable(0f) }
     val finish by rememberUpdatedState(onFinished)
     val visible = anchor.width > 0 && anchor.height > 0
@@ -88,16 +93,17 @@ internal fun ScorePopupAnimation(event: ScoreGainEvent, anchor: Rect,
     }
     if (!visible || scale == 0f) return
     val observer by rememberUpdatedState(onFrame)
-    val color = LocalCitiesSemanticColors.current.scoreGain
-    Text("+${event.points}", modifier.onSizeChanged { size = it }.clearAndSetSemantics { }
+    val color = if (event.points < 0) LocalCitiesSemanticColors.current.hintPenalty else LocalCitiesSemanticColors.current.scoreGain
+    Text(event.label, modifier.onSizeChanged { size = it }.clearAndSetSemantics { }
         .graphicsLayer {
             val p = progress.value
-            val position = scorePopupPosition(anchor, numberRight, size.height, gap, rise, p)
+            val travel = keepInside?.let { minOf(rise, ((it.height - size.height) / 2f).coerceAtLeast(0f)) } ?: rise
+            val position = scorePopupPosition(anchor, numberRight, size.height, gap, travel, p)
             alpha = 1f - p
             scaleX = .9f + .15f * (p * 6f).coerceAtMost(1f)
             scaleY = scaleX
             transformOrigin = TransformOrigin(0f, .5f)
-            translationX = position.x
+            translationX = keepInside?.let { position.x.coerceIn(0f, (it.width - size.width * scaleX).coerceAtLeast(0f)) } ?: position.x
             translationY = position.y
             observer?.invoke(ScorePopupFrame(event.id, p, alpha, scaleX, translationY, color,
                 translationX, anchor, size, popupStyle.fontSize, numberRight))

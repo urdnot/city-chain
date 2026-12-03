@@ -51,7 +51,7 @@ class CompletionActivityTest {
             calls.incrementAndGet(); gate?.await(); failure?.let { throw it }; topTen.value = listOf(HighScore(playerName, score)); return SaveScoreResult.Saved
         }
     }
-    internal class Runtime : GameRuntimeFactory {
+    internal class Runtime(private val hintCost: Int = 0, private val emptyHints: Boolean = false) : GameRuntimeFactory {
         val commands = CopyOnWriteArrayList<EngineCommand>()
         val closes = AtomicInteger()
         var before: (EngineCommand) -> Unit = {}
@@ -62,8 +62,10 @@ class CompletionActivityTest {
                 listOf("Ава", "Ага", "Ада").mapIndexed { i, name -> candidate("app-$i", name, 4) } +
                 listOf("Аба", "Ана", "Аса", "Ата").mapIndexed { i, name -> candidate("human-$i", name, 4) }
             val memory = InMemoryAICitiesStore(entries, "completion")
+            var searchingHint = false
             val ai = object : AICitiesStore by memory {
                 override fun visitCandidates(query: AICandidateQuery, consume: (AICandidate) -> Unit) {
+                    if (searchingHint && emptyHints) return
                     memory.visitCandidates(query) {
                         if (if (query.requiredFirstLetter == null) it.cityId == "start" else it.cityId.startsWith("app-")) consume(it)
                     }
@@ -71,9 +73,11 @@ class CompletionActivityTest {
             }
             val engine = GameEngine(InMemoryPlayerCitiesLookup(entries.map { City(it.cityId, mapOf(settings.language to CityNames(it.canonicalName))) }, "completion"), memory, ai, RandomSource { .99 }, "rules", com.example.citygame.domain.language.GameLanguageProfiles.russian.copy(rulesVersion = "rules"))
             return object : GameRuntime {
-                override val config = SessionConfig(settings.language, settings.difficulty, "rules", "completion")
+                override val config = SessionConfig(settings.language, settings.difficulty, "rules", "completion", hintCostPoints = hintCost)
                 override fun execute(command: EngineCommand, cancellation: OperationCancellation): EngineResult {
-                    commands.add(command); before(command); cancellation.throwIfCancelled(); return engine.execute(command)
+                    commands.add(command); before(command); cancellation.throwIfCancelled()
+                    searchingHint = command is EngineCommand.RequestCityHint
+                    return engine.execute(command)
                 }
                 override fun readGameplay(cityIds: List<String>, cancellation: OperationCancellation) = cityIds.map { id -> memory.find(id)!! }
                 override fun close() { closes.incrementAndGet() }
@@ -141,6 +145,119 @@ class CompletionActivityTest {
             shell(if (previous == "null") "settings delete secure show_ime_with_hard_keyboard" else "settings put secure show_ime_with_hard_keyboard $previous")
             assertEquals(previous, shell("settings get secure show_ime_with_hard_keyboard"))
         }
+    }
+
+    @Test fun paidHintRestoresFieldAndChargesActualPriceBeforeManualConfirmation() = softIme {
+        val scores = Scores()
+        withGame(scores = scores, runtime = Runtime(hintCost = 35)) { _, model, _ ->
+            val bulb = ui.onNodeWithTag("city-hint").assertContentDescriptionEquals("Подсказка за 35 очков")
+            val input = ui.onNodeWithTag("city-input")
+            input.performClick()
+            ui.waitUntil(10000) { shell("dumpsys input_method").contains("mInputShown=true") }
+            bulb.performClick()
+            waitState(model) { it.draft.isNotEmpty() && it.canSubmit }
+            val first = model.state.value.draft
+            input.assertIsFocused()
+            assertEquals(androidx.compose.ui.text.TextRange(first.length),
+                input.fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsProperties.TextSelectionRange])
+            assertTrue(shell("dumpsys input_method").contains("mInputShown=true"))
+            assertEquals(0L, model.state.value.session!!.hintSpend)
+            ui.onNodeWithTag("city-submit").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+            waitState(model) { it.canSubmit && it.session!!.humanCorrectMoves == 1 }
+            assertEquals(0L, model.state.value.session!!.humanScore)
+            input.performTextReplacement("Аба")
+            waitState(model) { it.draft == "Аба" }
+            ui.onNodeWithTag("city-submit").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+            waitState(model) { it.canSubmit && it.session!!.humanScore == 100L }
+        }
+        withGame(scores = scores, runtime = Runtime(hintCost = 35)) { scenario, model, _ ->
+            submit(model, "Аба")
+            waitState(model) { it.canSubmit && it.session!!.humanScore == 100L }
+            val bulb = ui.onNodeWithTag("city-hint")
+            bulb.performClick()
+            waitState(model) { it.session!!.humanScore == 65L }
+            val city = model.state.value.draft
+            scenario.recreate()
+            val input = ui.onNodeWithTag("city-input")
+            input.performClick().performTextReplacement("Черновик")
+            waitState(model) { it.draft == "Черновик" }
+            bulb.performClick()
+            waitState(model) { it.draft == city }
+            assertEquals(65L, model.state.value.session!!.humanScore)
+            submit(model, "Ана")
+            waitState(model) { it.canSubmit && it.session!!.humanScore == 165L }
+            ui.onNodeWithContentDescription("В главное меню").performClick()
+            waitState(model) { it.completion?.score == 165L }
+            ui.onNodeWithTag("record-name").performClick().performTextReplacement("ACE")
+            ui.onNodeWithTag("completion-confirm").performScrollTo().performClick()
+            waitState(model) { it.canStart }
+            assertEquals(165L, scores.topTen.value.single().score)
+        }
+    }
+
+    @Test fun exhaustedHintPreservesDraftAndSession() {
+        withGame(runtime = Runtime(hintCost = 50, emptyHints = true)) { _, model, _ ->
+            ui.onNodeWithTag("city-input").performClick().performTextReplacement("Черновик")
+            waitState(model) { it.draft == "Черновик" }
+            val original = model.state.value.session
+            ui.onNodeWithTag("city-hint").performClick()
+            waitState(model) { it.game.message == GameMessage.HintExhausted }
+            ui.onNodeWithTag("game-message").assertTextEquals("Города на букву 'А' исчерпаны")
+            assertEquals("Черновик", model.state.value.draft)
+            assertSame(original, model.state.value.session)
+        }
+    }
+
+    @Test fun paidHintHeaderInCompactConfigurations() {
+        val configuredCost = instrumentation.targetContext.resources.getInteger(com.example.citygame.R.integer.city_hint_cost_points)
+        withGame(runtime = Runtime(hintCost = configuredCost)) { scenario, model, _ ->
+            // Earn points first so the same layout can be inspected with a real debit.
+            submit(model, "Аба")
+            waitState(model) { it.canSubmit && it.session!!.humanScore == 100L }
+            for ((orientation, label) in listOf(
+                android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT to "portrait",
+                android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE to "landscape")) {
+                scenario.onActivity { it.requestedOrientation = orientation }
+                val expected = if (label == "portrait") android.content.res.Configuration.ORIENTATION_PORTRAIT
+                    else android.content.res.Configuration.ORIENTATION_LANDSCAPE
+                ui.waitUntil(10000) {
+                    var matches = false
+                    scenario.onActivity { matches = it.resources.configuration.orientation == expected }
+                    matches
+                }
+                ui.waitForIdle()
+                val bulb = ui.onNodeWithTag("city-hint").assertIsDisplayed()
+                    .assertContentDescriptionEquals("Подсказка за $configuredCost очков")
+                val bounds = bulb.fetchSemanticsNode().boundsInRoot
+                val palette = ui.onNodeWithTag("theme-toggle")
+                assertTrue(ui.onNodeWithTag("app-bar-title").fetchSemanticsNode().boundsInRoot.right <= bounds.left)
+                assertTrue(bounds.right <= palette.fetchSemanticsNode().boundsInRoot.left)
+                val before = model.state.value.session
+                palette.performClick()
+                assertSame(before, model.state.value.session)
+                val directory = File(instrumentation.targetContext.getExternalFilesDir(null), "paid-city-hint").apply { mkdirs() }
+                val config = instrumentation.targetContext.resources.configuration
+                ui.waitForIdle()
+                if (label == "landscape") {
+                    ui.mainClock.autoAdvance = false
+                    try {
+                        bulb.performClick()
+                        ui.waitUntil(10000) { model.state.value.session!!.hintSpend > 0 }
+                        ui.mainClock.advanceTimeBy(160)
+                        ui.waitForIdle()
+                        saveHintPreview(directory, label + "-debit", config)
+                    } finally { ui.mainClock.autoAdvance = true }
+                }
+                saveHintPreview(directory, label, config)
+            }
+        }
+    }
+
+    private fun saveHintPreview(directory: File, label: String, config: android.content.res.Configuration) {
+        val frame = instrumentation.uiAutomation.takeScreenshot()
+        File(directory, "$label-${frame.width}x${frame.height}-${config.densityDpi}dpi-font${config.fontScale}-01.png")
+            .outputStream().use { frame.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+        frame.recycle()
     }
 
     @Test fun correctNameWithKeyboardOpenAndEditEndOfWideDraft() = softIme {
@@ -490,7 +607,10 @@ class CompletionActivityTest {
         val database = HighScoresStorage.openDatabase(context, scoresFile)
         try {
             val settings = SettingsStorage.create(file, CoroutineScope(firstJob + Dispatchers.IO))
-            runBlocking { settings.setDifficulty(Difficulty.Easy) }
+            runBlocking {
+                settings.setLanguage(GameLanguage.Russian)
+                settings.setDifficulty(Difficulty.Easy)
+            }
             withGame(scores = RoomHighScoresRepository(database), settings = settings) { _, model, _ ->
                 submit(model, "Аба"); waitState(model) { it.completion?.kind == CompletionKind.LevelWin }
                 ui.onNodeWithText("Продолжить").performClick(); waitState(model) { it.canSubmit }

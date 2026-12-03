@@ -129,7 +129,8 @@ fun AppRoot(state: AppSessionState, coordinator: GameCoordinator,
             SessionRoute.About -> AboutScreen({ coordinator.backToMenu(state.menuContext) })
             SessionRoute.Game -> GameScreen(state, coordinator::changeDraft,
                 { state.inputContext?.let(coordinator::submit) }, coordinator::tapHint,
-                { state.operationId?.let(coordinator::retryOperation) }, coordinator::requestExit, resize, coordinator)
+                { state.operationId?.let(coordinator::retryOperation) }, coordinator::requestExit, resize, coordinator,
+                onCityHint = { state.inputContext?.let(coordinator::requestCityHint) })
         }
         state.completion?.let { modal -> CompletionDialog(modal, state.session?.config?.difficulty,
             { coordinator.changeRecordName(modal.id, it) }, { coordinator.confirmCompletion(modal.id) },

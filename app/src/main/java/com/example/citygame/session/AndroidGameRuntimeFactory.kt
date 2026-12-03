@@ -13,9 +13,11 @@ import com.example.citygame.domain.catalog.CityGameplayData
 
 class AndroidGameRuntimeFactory internal constructor(
     private val provider: AndroidCatalogProvider,
+    private val hintCostPoints: Int = 0,
     private val random: () -> RandomSource = { KotlinRandomSource() },
 ) : GameRuntimeFactory {
-    constructor(context: Context) : this(AndroidCatalogProvider(context.applicationContext))
+    constructor(context: Context, random: () -> RandomSource = { KotlinRandomSource() }) : this(
+        AndroidCatalogProvider(context.applicationContext), context.resources.getInteger(com.example.citygame.R.integer.city_hint_cost_points), random)
 
     override fun open(settings: LastGameSettings, cancellation: OperationCancellation): GameRuntime {
         val signal = cancellation.signal()
@@ -23,7 +25,7 @@ class AndroidGameRuntimeFactory internal constructor(
         try {
             return bundle.read(signal) {
                 require(settings.language == bundle.playerLookup.language) { "Unsupported game language" }
-                val sessionConfig = StartupProfiling.measure("runtime.session_config") { bundle.sessionConfig(settings.difficulty) }
+                val sessionConfig = StartupProfiling.measure("runtime.session_config") { bundle.sessionConfig(settings.difficulty).copy(hintCostPoints = hintCostPoints) }
                 val engine = StartupProfiling.measure("runtime.engine_create") { bundle.newEngine(random()) }
                 object : GameRuntime {
                     override val config = sessionConfig

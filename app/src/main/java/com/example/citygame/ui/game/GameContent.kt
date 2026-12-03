@@ -97,6 +97,8 @@ internal fun GameContent(
     scoreGains: List<com.example.citygame.session.ScoreGainEvent> = emptyList(),
     onScoreGainFinished: (com.example.citygame.session.ScoreGainEvent) -> Unit = {},
     onScorePopupFrame: ((ScorePopupFrame) -> Unit)? = null,
+    onCityHint: (() -> Unit)? = null,
+    hintCostPoints: Int = 0,
 ) {
     val strings = gameStrings()
     if (com.example.citygame.diagnostics.StartupProfiling.enabled) LaunchedEffect(state.sessionId) {
@@ -174,7 +176,8 @@ internal fun GameContent(
         fun retainFocus() { if (ime) focus.requestFocus() }
         fun submit() { if (state.canSubmit) { retainFocus(); onSubmit() } }
         Column(modifier.fillMaxSize().citiesScreenBackground().safeDrawingPadding().imePadding()) {
-            CitiesTopAppBar(strings.text(R.string.game_title), onBack = onBack)
+            CitiesTopAppBar(strings.text(R.string.game_title), onBack = onBack, onCityHint = onCityHint,
+                hintEnabled = state.canSubmit, hintCostPoints = hintCostPoints)
             BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().testTag("game-viewport")
                 .onGloballyPositioned { viewportBounds = it.boundsInRoot() }) {
                 val viewport = resizeViewportPx?.coerceIn(1, constraints.maxHeight) ?: constraints.maxHeight
@@ -282,7 +285,8 @@ internal fun GameContent(
                     onScoreGainFinished, Modifier.matchParentSize(), onFrame = onScorePopupFrame,
                     scoreStyle = scoreStyle.copy(fontSize = scoreStyle.fontSize * popupScale,
                         lineHeight = scoreStyle.lineHeight * popupScale),
-                    numberRight = scoreOriginX + scoreLineRight - viewportBounds.left)
+                    numberRight = scoreOriginX + scoreLineRight - viewportBounds.left,
+                    visibleViewport = viewportBounds.translate(-viewportBounds.left, -viewportBounds.top))
             }
         }
     }

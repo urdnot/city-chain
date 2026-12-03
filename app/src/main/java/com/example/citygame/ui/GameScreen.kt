@@ -37,6 +37,7 @@ private fun EngineRejection.message(strings: GameStrings): String = when (this) 
 internal fun GameScreen(state: AppSessionState, onDraft: (String) -> Unit, onSubmit: () -> Unit, onHint: (GameHint) -> Unit, onRetry: () -> Unit,
     onExit: () -> Unit = {}, resize: StableImeController? = null,
     scoreFeedback: GameCoordinator? = null,
+    onCityHint: (() -> Unit)? = null,
     onScorePopupFrame: ((ScorePopupFrame) -> Unit)? = null) {
     val strings = gameStrings()
     val session = state.session ?: return
@@ -72,6 +73,7 @@ internal fun GameScreen(state: AppSessionState, onDraft: (String) -> Unit, onSub
         failed -> if (state.operation == OperationPhase.Cancelled) strings.text(R.string.operation_cancelled) else strings.text(R.string.operation_failed)
         state.operation == OperationPhase.Executing -> if (state.game.step == GameStep.Ranking) strings.text(R.string.ranking_candidates) else strings.text(R.string.wait)
         else -> when (val feedback = state.game.message) {
+            GameMessage.HintExhausted -> strings.text(R.string.city_hint_exhausted, session.requiredFirstLetter?.uppercaseChar().toString())
             GameMessage.Praise -> strings.text(R.string.praise)
             is GameMessage.Rejected -> feedback.reason.message(strings)
             null -> ""
@@ -93,7 +95,8 @@ internal fun GameScreen(state: AppSessionState, onDraft: (String) -> Unit, onSub
         canRetry = failed && state.operationId != null, showRetry = failed, statusMessage = status,
         cursorRequest = state.game.cursorRequest?.takeIf { it.draftVersion == state.draftVersion },
     ), onDraft, onSubmit, { hint?.let(onHint) }, onRetry,
-        onBack = onExit,
+        onBack = onExit, onCityHint = onCityHint,
+        hintCostPoints = session.config.hintCostPoints,
         resize = resize, scoreGains = popups,
         onScoreGainFinished = { event -> popups.removeAll { it.id == event.id } },
         onScorePopupFrame = onScorePopupFrame)

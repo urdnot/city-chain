@@ -23,7 +23,7 @@ class GameInputTest {
         override fun close() { closes++ }
         fun next() = queue.removeFirst()()
     }
-    private class Factory : GameRuntimeFactory {
+    private class Factory(private val hintCost: Int = 0) : GameRuntimeFactory {
         var startId = "start"
         var rankFailure = false
         var rankReads = 0
@@ -45,7 +45,7 @@ class GameInputTest {
             }
             val engine = GameEngine(InMemoryPlayerCitiesLookup(cities, "fixture"), memory, ai, RandomSource { 0.99 }, "rules", com.example.citygame.domain.language.GameLanguageProfiles.russian.copy(rulesVersion = "rules"))
             return object : GameRuntime {
-                override val config = SessionConfig(settings.language, settings.difficulty, "rules", "fixture")
+                override val config = SessionConfig(settings.language, settings.difficulty, "rules", "fixture", hintCostPoints = hintCost)
                 override fun execute(command: EngineCommand, cancellation: OperationCancellation): EngineResult {
                     commands.add(command)
                     if (failCommand(command)) throw IOException("command fixture")
@@ -85,6 +85,77 @@ class GameInputTest {
         fun start() { tick(); coordinator.start(state.menuContext); pump() }
         fun submit(text: String) { coordinator.changeDraft(text); pump(); coordinator.submit(state.inputContext!!); pump() }
         fun close() { coordinator.close(); pump(); parent.cancel() }
+    }
+
+    @Test fun paidHintRejectsStaleRequestsAndRestoresWithoutChargingAgain() = runTest {
+        val f = Fixture(this)
+        try {
+            f.start()
+            val context = f.state.inputContext!!
+            f.factory.failCommand = { it is EngineCommand.RequestCityHint }
+            f.coordinator.requestCityHint(context); f.pump()
+            assertEquals(OperationPhase.Failed, f.state.operation)
+            assertNull(f.state.session!!.paidHint)
+            assertEquals(0L, f.state.session!!.hintSpend)
+            f.factory.failCommand = { false }
+            f.coordinator.retryOperation(f.state.operationId!!); f.pump()
+            val name = f.state.session!!.paidHint!!.name
+            assertEquals(name, f.state.draft)
+            f.coordinator.changeDraft("черновик"); f.pump()
+            f.coordinator.requestCityHint(context); f.pump()
+            assertEquals("черновик", f.state.draft)
+            val fresh = f.state.inputContext!!
+            val count = f.factory.commands.size
+            repeat(2) { f.coordinator.requestCityHint(fresh) }; f.pump()
+            assertEquals(count + 1, f.factory.commands.size)
+            assertEquals(name, f.state.draft)
+            assertEquals(name, f.state.game.cursorRequest!!.text)
+        } finally { f.close() }
+    }
+
+    @Test fun partialDebitHasOneNegativeEventAndHintedMoveHasNoAward() = runTest {
+        val f = Fixture(this, Factory(hintCost = 500))
+        try {
+            f.start()
+            f.submit("Афины")
+            val before = f.state.session!!
+            assertTrue(before.humanScore in 1..499)
+            val host = Any()
+            f.coordinator.startScoreGainHost(host, before.sessionId); f.tick()
+            f.coordinator.requestCityHint(f.state.inputContext!!); f.pump()
+            val event = f.coordinator.claimScoreGains(host).single()
+            assertEquals(-before.humanScore, event.points)
+            assertEquals("−" + before.humanScore, event.label)
+            assertNotEquals(ScoreGainEvent(before.sessionId, event.moveIndex, 10).id, event.id)
+            assertEquals(0L, f.state.session!!.humanScore)
+            f.coordinator.requestCityHint(f.state.inputContext!!); f.pump()
+            val city = f.state.draft
+            f.submit(city)
+            assertEquals(2, f.state.session!!.humanCorrectMoves)
+            assertTrue(f.coordinator.claimScoreGains(host).isEmpty())
+        } finally { f.close() }
+    }
+
+    @Test fun releaseDropsDelayedHintDeliveryFromPreviousSession() = runTest {
+        var hold = false
+        var pending: (() -> Unit)? = null
+        val f = Fixture(this, Factory(hintCost = 10)) { if (hold) pending = it else it() }
+        try {
+            f.start(); f.submit("Афины")
+            hold = true
+            f.coordinator.requestCityHint(f.state.inputContext!!); f.pump()
+            assertNotNull(pending)
+            f.coordinator.releaseSession(); f.pump()
+            hold = false
+            f.start()
+            val fresh = f.state.session!!
+            pending!!.invoke(); f.pump()
+            assertSame(fresh, f.state.session)
+            assertNull(fresh.paidHint)
+            assertEquals(0L, fresh.hintSpend)
+            assertEquals("", f.state.draft)
+            assertTrue(f.state.scoreGains.isEmpty())
+        } finally { f.close() }
     }
 
     @Test fun rankPolicyPreservesFullExactAndFuzzyOrderAndUnavailableLeader() = runTest {

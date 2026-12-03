@@ -61,6 +61,7 @@ class GameEngine(
         try {
             val result = when (command) {
                 is EngineCommand.Start -> start(command)
+                is EngineCommand.RequestCityHint -> requestCityHint()
                 is EngineCommand.Submit -> submit(command)
                 is EngineCommand.Confirm -> confirm(command)
                 is EngineCommand.CancelChoice -> cancelChoice(command)
@@ -128,6 +129,27 @@ class GameEngine(
         return EngineResult.Applied(initial.transition(GameStatus.HumanTurn, listOf(move)), listOf(EngineEvent.MoveAccepted(move)))
     }
 
+    private fun requestCityHint(): EngineResult {
+        val session = requireNotNull(current)
+        if (session.status != GameStatus.HumanTurn && session.status != GameStatus.AwaitingChoice)
+            return rejected(EngineRejection.WrongPhase)
+        checkConfiguration(session.config)
+        val cached = session.paidHint
+        if (cached != null) {
+            val next = if (session.pendingChoice == null) session else session.transition(GameStatus.HumanTurn)
+            return EngineResult.Applied(next, emptyList())
+        }
+        val levels = Difficulty.entries
+        val first = (session.effectiveAiDifficulty.ordinal + 1).coerceAtMost(levels.lastIndex)
+        for (index in first..levels.lastIndex) {
+            val move = selectAiMove(session, levels[index]) ?: continue
+            val debit = minOf(session.config.hintCostPoints.toLong(), session.humanScore)
+            return EngineResult.Applied(session.transition(GameStatus.HumanTurn,
+                hintSpend = session.hintSpend + debit, paidHint = PaidCityHint(move.cityId, move.canonicalName)), emptyList())
+        }
+        return EngineResult.Applied(session, emptyList())
+    }
+
     private fun submit(command: EngineCommand.Submit): EngineResult {
         val session = requireNotNull(current)
         if (session.status != GameStatus.HumanTurn) return rejected(EngineRejection.WrongPhase)
@@ -143,7 +165,8 @@ class GameEngine(
     private fun acceptHuman(session: GameSession, candidate: ValidatedCandidate): EngineResult.Applied {
         val data = indicators(session, candidate.cityId)
         val move = Move(Player.Human, candidate.city, session.config.language, candidate.nextLetter, candidate.letterRange,
-            PlayerScoreCalculator.calculatePoints(data.familiarityRank), candidate.playedName)
+            if (candidate.cityId == session.paidHint?.cityId) 0 else PlayerScoreCalculator.calculatePoints(data.familiarityRank),
+            candidate.playedName)
         val next = session.transition(GameStatus.AppTurn, session.history.moves + move)
         return EngineResult.Applied(next, listOf(EngineEvent.MoveAccepted(move)))
     }

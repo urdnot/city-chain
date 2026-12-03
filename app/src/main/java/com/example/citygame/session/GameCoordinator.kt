@@ -241,6 +241,10 @@ class GameCoordinator(
         launch(Work(epoch.get(), ++sequence, header, command = EngineCommand.CancelChoice(header, snapshot.pendingChoice!!.token),
             step = GameStep.CancellingChoice, continuation = continuation))
     }
+    fun requestCityHint(context: InputContext) = post {
+        if (matches(context) && state.value.canSubmit) command { EngineCommand.RequestCityHint(it) }
+    }
+
     fun submit(context: InputContext) = post {
         if (matches(context) && state.value.canSubmit) {
             publish(state.value.copy(game = state.value.game.copy(hint = null, message = null)))
@@ -376,16 +380,23 @@ class GameCoordinator(
         val previous = state.value.session
         val snapshot = result.snapshot ?: state.value.session
         val acceptedHuman = snapshot?.history?.moves?.drop(previous?.history?.moves?.size ?: 0)?.any { it.player == Player.Human } == true
+        val hintResult = work.command is EngineCommand.RequestCityHint &&
+            (result is EngineResult.Applied || result is EngineResult.AlreadyApplied)
+        val suggestedName = if (hintResult) snapshot?.paidHint?.name else null
+        val draft = suggestedName ?: if (acceptedHuman) "" else state.value.draft
+        val draftVersion = state.value.draftVersion + if (suggestedName != null || acceptedHuman) 1 else 0
         publish(state.value.copy(session = snapshot, route = if (snapshot != null) SessionRoute.Game else SessionRoute.Menu,
             scoreGains = state.value.scoreGains + if (scoreGainHost != null &&
                 (result is EngineResult.Applied || result is EngineResult.AlreadyApplied)) newScoreGains(previous, snapshot) else emptyList(),
             operation = OperationPhase.Idle, operationId = null,
             problem = if (result is EngineResult.Rejected) SessionProblem.Rejected(result.reason) else null,
-            draft = if (acceptedHuman) "" else state.value.draft,
-            draftVersion = state.value.draftVersion + if (acceptedHuman) 1 else 0,
+            draft = draft, draftVersion = draftVersion,
             game = state.value.game.copy(step = GameStep.Idle, hint = null,
+                cursorRequest = if (suggestedName != null) DraftCursorRequest(++sequence, requireNotNull(snapshot).sessionId, draftVersion, draft)
+                    else state.value.game.cursorRequest,
                 lastPlayerLetter = if (acceptedHuman) previous?.requiredFirstLetter else state.value.game.lastPlayerLetter,
                 message = if (result is EngineResult.Rejected) GameMessage.Rejected(result.reason)
+                    else if (hintResult) { if (suggestedName == null) GameMessage.HintExhausted else null }
                     else if (acceptedHuman) GameMessage.Praise else state.value.game.message)))
         if (work.finishing) {
             if (result is EngineResult.Applied || result is EngineResult.AlreadyApplied) cleanupCompletion()

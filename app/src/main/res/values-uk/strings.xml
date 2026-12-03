@@ -87,4 +87,6 @@
     <string name="about">Про гру</string>
     <string name="notebook_theme">Зошит у клітинку</string>
     <string name="enable_notebook_theme">Увімкнути тему «Зошит у клітинку»</string>
+    <string name="city_hint_cost">Підказка за %1$d очок</string>
+    <string name="city_hint_exhausted">"Міста на літеру '%1$s' вичерпано"</string>
 </resources>

@@ -87,4 +87,6 @@
     <string name="about">About</string>
     <string name="notebook_theme">Grid notebook</string>
     <string name="enable_notebook_theme">Switch to Grid notebook theme</string>
+    <string name="city_hint_cost">City hint for %1$d points</string>
+    <string name="city_hint_exhausted">"No cities left starting with %1$s"</string>
 </resources>

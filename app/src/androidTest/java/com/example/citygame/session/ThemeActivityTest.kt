@@ -86,6 +86,12 @@ class ThemeActivityTest {
             val back = ui.onNodeWithContentDescription("В главное меню")
             if (route == SessionRoute.Menu) back.assertDoesNotExist()
             else back.assertIsDisplayed().assertHasClickAction()
+            val hint = ui.onNodeWithTag("city-hint")
+            if (route == SessionRoute.Game) {
+                val area = hint.assertIsDisplayed().assertIsEnabled().assertWidthIsEqualTo(48.dp)
+                    .assertHeightIsEqualTo(48.dp).getUnclippedBoundsInRoot()
+                assertTrue(title.right <= area.left && area.right <= button.left)
+            } else hint.assertDoesNotExist()
             val session = model.state.value.session
             val next = requireNotNull(model.theme.value).next()
             palette.performClick()

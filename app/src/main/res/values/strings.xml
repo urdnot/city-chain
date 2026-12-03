@@ -87,4 +87,6 @@
     <string name="about">Об игре</string>
     <string name="notebook_theme">Тетрадь в клетку</string>
     <string name="enable_notebook_theme">Включить тему «Тетрадь в клетку»</string>
+    <string name="city_hint_cost">Подсказка за %1$d очков</string>
+    <string name="city_hint_exhausted">"Города на букву '%1$s' исчерпаны"</string>
 </resources>

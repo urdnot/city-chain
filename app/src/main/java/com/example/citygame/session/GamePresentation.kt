@@ -5,6 +5,7 @@ import com.example.citygame.domain.engine.EngineRejection
 
 enum class GameStep { Idle, Engine, Ranking, AutoConfirm, CancellingChoice, WaitingForAi }
 sealed interface GameMessage {
+    data object HintExhausted : GameMessage
     data object Praise : GameMessage
     data class Rejected(val reason: EngineRejection) : GameMessage
 }
