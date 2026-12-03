@@ -133,6 +133,32 @@ class MenuActivityTest {
         }
     }
 
+    @Test fun personalPageSurvivesThemeAndRecreationButNewVisitsStartOnOverall() {
+        withHost(Factory(Settings())) { scenario, model ->
+            fun open() {
+                ui.onNodeWithText("Рекорды").performClick()
+                waitState(model) { it.route == SessionRoute.Scores }
+                ui.onNodeWithTag("scores-page-0").assertIsSelected()
+                ui.onNodeWithTag("scores-page-1").performClick()
+            }
+            open()
+            ui.onNodeWithTag("theme-toggle").performClick()
+            ui.onNodeWithText("Личные").assertIsDisplayed()
+            rotateMenu(scenario, true)
+            ui.onNodeWithTag("scores-page-1").assertIsSelected()
+            rotateMenu(scenario, false)
+            scenario.recreate()
+            ui.onNodeWithTag("scores-page-1").assertIsSelected()
+            Espresso.pressBack()
+            waitState(model) { it.route == SessionRoute.Menu }
+            open()
+            ui.onNodeWithContentDescription("В главное меню").performClick()
+            waitState(model) { it.route == SessionRoute.Menu }
+            ui.onNodeWithText("Рекорды").performClick()
+            ui.onNodeWithTag("scores-page-0").assertIsSelected()
+        }
+    }
+
     @Test fun allModesUseConfirmedSelectionAndRetainOwnerAcrossMenuScoresAndGame() {
         for (mode in Difficulty.entries) {
             val settings = Settings(); val runtime = TinyRuntimeFactory(); val factory = Factory(settings, runtime = runtime)

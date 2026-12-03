@@ -2,6 +2,9 @@
     <string name="app_name">City Chain</string>
     <string name="game_title">"Города"</string>
     <string name="scores">"Рекорды"</string>
+    <string name="scores_overall">Общие</string>
+    <string name="scores_personal">Личные</string>
+    <string name="scores_page">%1$s, страница %2$d из %3$d</string>
     <string name="start">"Старт"</string>
     <string name="difficulty">"Сложность"</string>
     <string name="language">"Язык"</string>

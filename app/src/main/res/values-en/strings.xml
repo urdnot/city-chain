@@ -2,6 +2,9 @@
     <string name="app_name">City Chain</string>
     <string name="game_title">Cities</string>
     <string name="scores">Scores</string>
+    <string name="scores_overall">Overall</string>
+    <string name="scores_personal">Personal</string>
+    <string name="scores_page">%1$s, page %2$d of %3$d</string>
     <string name="start">Start</string>
     <string name="difficulty">Difficulty</string>
     <string name="language">Language</string>

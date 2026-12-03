@@ -18,6 +18,11 @@ import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
 import com.example.citygame.data.scores.HighScore
+import com.example.citygame.data.settings.AppThemeMode
+import com.example.citygame.domain.model.GameLanguage
+import com.example.citygame.ui.localization.LocalGameLanguage
+import com.example.citygame.ui.theme.LocalAppTheme
+import java.io.File
 import com.example.citygame.ui.menu.MenuDesignTheme
 import com.example.citygame.ui.scores.*
 import org.junit.Assert.*
@@ -37,6 +42,78 @@ class HighScoresPresentationTest {
     }
 
     private fun node(tag: String) = ui.onNodeWithTag(tag, useUnmergedTree = true)
+
+    @Test fun swipeBothWaysAndSelectAccessibleDots() = withHost { _ ->
+        val first = node("scores-page-0")
+        val second = node("scores-page-1")
+        first.assertIsSelected().assertContentDescriptionEquals("Общие, страница 1 из 2")
+        second.assertIsNotSelected().assertContentDescriptionEquals("Личные, страница 2 из 2")
+        for (dot in listOf(first, second)) {
+            dot.assertWidthIsAtLeast(48.dp).assertHeightIsAtLeast(48.dp).assertHasClickAction()
+        }
+        val bounds = first.fetchSemanticsNode().boundsInRoot
+        assertTrue(bounds.right <= second.fetchSemanticsNode().boundsInRoot.left)
+        node("scores-pager").performTouchInput { swipeLeft() }
+        second.assertIsSelected()
+        ui.onNodeWithText("Личные").assertIsDisplayed()
+            .assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
+        node("scores-list").assertIsNotDisplayed()
+        node("scores-pager").performTouchInput { swipeRight() }
+        first.assertIsSelected()
+        ui.onNodeWithText("Общие").assertIsDisplayed()
+        assertEquals(bounds, first.fetchSemanticsNode().boundsInRoot)
+        // A hardware Tab leaves touch mode so the selectable control can take focus.
+        val input = InstrumentationRegistry.getInstrumentation()
+        input.sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_TAB)
+        second.performSemanticsAction(SemanticsActions.RequestFocus).assertIsFocused()
+        input.sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_ENTER)
+        second.assertIsSelected()
+        first.performTouchInput { click() }
+        first.assertIsSelected()
+    }
+
+    @Test fun localizedPagesAndThemes() = withHost { scenario ->
+        val cases = listOf(
+            Triple(GameLanguage.English, AppThemeMode.Light, listOf("Overall", "Personal")),
+            Triple(GameLanguage.Russian, AppThemeMode.Dark, listOf("Общие", "Личные")),
+            Triple(GameLanguage.Ukrainian, AppThemeMode.Notebook, listOf("Загальні", "Особисті")),
+        )
+        for ((language, theme, titles) in cases) {
+            scenario.onActivity { activity -> activity.setContent {
+                CompositionLocalProvider(LocalGameLanguage provides language, LocalAppTheme provides theme) {
+                    MenuDesignTheme { HighScoresContent(HighScoresFixtures.state("ready"), {}, {}) }
+                }
+            } }
+            titles.forEachIndexed { index, title ->
+                val dot = node("scores-page-$index")
+                dot.performClick()
+                dot.assertIsSelected()
+                val heading = ui.onNodeWithText(title).assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+                val pager = node("scores-pager").fetchSemanticsNode().boundsInRoot
+                assertEquals(pager.center.x, heading.center.x, 1f)
+                if (index == 0) {
+                    node("scores-list").performScrollToIndex(9)
+                    val last = node("score-9").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+                    assertTrue(last.bottom <= dot.fetchSemanticsNode().boundsInRoot.top)
+                    node("scores-list").performScrollToIndex(0)
+                } else node("scores-list").assertIsNotDisplayed()
+                if (InstrumentationRegistry.getArguments().getString("captureScores") == "true") {
+                    ui.waitForIdle()
+                    val instrumentation = InstrumentationRegistry.getInstrumentation()
+                    val dir = File(instrumentation.targetContext.getExternalFilesDir(null), "score-pages")
+                    dir.mkdirs()
+                    // Allow the pressed indication to finish before capturing the rendered frame.
+                    android.os.SystemClock.sleep(450)
+                    val capture = instrumentation.uiAutomation.executeShellCommand("screencap -p")
+                    android.os.ParcelFileDescriptor.AutoCloseInputStream(capture).use { source ->
+                        File(dir, "${language.code}-$index.png").outputStream().use { target ->
+                            check(source.copyTo(target) > 0)
+                        }
+                    }
+                }
+            }
+        }
+    }
 
     @Test fun tenRowsFitAndColumnsAlign() = withHost { _ ->
         val names = (0..9).map { node("score-name-$it").assertIsDisplayed().fetchSemanticsNode().boundsInRoot }
@@ -67,6 +144,10 @@ class HighScoresPresentationTest {
 
     @Test fun errorAndLoadingAreExplicitAndRetryIsLocal() = withHost("error") { scenario ->
         ui.onNodeWithText("Не удалось прочитать рекорды").assertExists()
+        node("scores-page-1").performClick()
+        ui.onNodeWithText("Повторить чтение рекордов").assertIsNotDisplayed()
+        node("scores-page-0").performClick()
+        ui.onNodeWithText("Повторить чтение рекордов").performScrollTo().assertIsDisplayed()
         ui.onNodeWithTag("scores-list").assertDoesNotExist()
         ui.onNodeWithText("Повторить чтение рекордов").assertHeightIsAtLeast(48.dp).performClick()
         ui.waitUntil(5000) { ui.onAllNodesWithTag("scores-list").fetchSemanticsNodes().isNotEmpty() }
@@ -76,6 +157,9 @@ class HighScoresPresentationTest {
 
     @Test fun loadingHasNavigationWithoutAFakeBoard() = withHost("loading") { _ ->
         ui.onNodeWithText("Загрузка рекордов…").assertExists()
+        node("scores-page-1").performClick()
+        ui.onNodeWithText("Личные").assertIsDisplayed()
+        ui.onNodeWithText("Загрузка рекордов…").assertIsNotDisplayed()
         ui.onNodeWithTag("scores-list").assertDoesNotExist()
         ui.onNodeWithContentDescription("В главное меню").assertIsEnabled()
     }
@@ -149,6 +233,10 @@ class HighScoresPresentationTest {
         val top = ui.onNodeWithContentDescription("В главное меню").fetchSemanticsNode().boundsInRoot
         ui.onNodeWithTag("scores-list").performScrollToIndex(9)
         node("score-9").assertIsDisplayed()
+        val last = node("score-9").fetchSemanticsNode().boundsInRoot
+        node("scores-page-1").performClick()
+        node("scores-page-0").performClick()
+        assertEquals(last, node("score-9").fetchSemanticsNode().boundsInRoot)
         assertEquals(top, ui.onNodeWithContentDescription("В главное меню").fetchSemanticsNode().boundsInRoot)
     }
 }
