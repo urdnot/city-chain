@@ -23,7 +23,7 @@ internal fun thresholdFixture(mode: Difficulty, humanMoves: Int, humanRank: Doub
     val fixture = EngineFixture(entries)
     assertTrue(fixture.start(fixture.config.copy(difficulty = mode, hintCostPoints = hintCostPoints)) is EngineResult.Applied)
     repeat(humanMoves) { index ->
-        assertTrue(fixture.submit(entries.first { it.cityId == "human-$index" }.canonicalName) is EngineResult.Applied)
+        assertTrue(fixture.submit(entries.first { it.cityId == "human-$index" }.canonicalName, multiplier = 6) is EngineResult.Applied)
         if (index < humanMoves - 1) assertTrue(fixture.aiMove() is EngineResult.Applied)
     }
     return fixture

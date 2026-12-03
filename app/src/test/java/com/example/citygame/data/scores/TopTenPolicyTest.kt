@@ -4,6 +4,22 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class TopTenPolicyTest {
+    private val general = TopTenPolicy(testStarters)
+    @Test fun invalidStarterResourcesAreRejectedBeforePairing() {
+        val names = Array(10) { "Name" }
+        val scores = IntArray(10) { 1 }
+        fun invalid(resource: String, labels: Array<String>, values: IntArray) {
+            val error = assertThrows(IllegalArgumentException::class.java) {
+                HighScoresStorage.starterRecords(labels, values)
+            }
+            assertTrue(error.message.orEmpty().contains(resource))
+        }
+        invalid("general_record_names", names.take(9).toTypedArray(), scores)
+        invalid("general_record_names", names.clone().apply { this[3] = " " }, scores)
+        invalid("general_record_scores", names, scores.copyOf(11))
+        invalid("general_record_scores", names, scores.clone().apply { this[5] = 0 })
+    }
+
     @Test fun validatesUnicodeNames() {
         for (name in listOf("A", "AbCdEfGhIjKl", "Alex", "Émile")) {
             assertNull(name, HighScoreValidation.validate(name, Long.MAX_VALUE))
@@ -18,49 +34,49 @@ class TopTenPolicyTest {
     }
 
     @Test fun exactStartersAndQualificationBoundary() {
-        val expected = listOf("ACE" to 3500L, "GEO" to 3000L, "MAX" to 2600L, "ATLAS" to 2200L,
-            "NOVA" to 1800L, "FOX" to 1500L, "SKY" to 1200L, "ZEN" to 900L, "BOT" to 600L, "ROO" to 300L)
-        assertEquals(expected.map { HighScore(it.first, it.second) }, TopTenPolicy.board(emptyList()))
-        assertFalse(TopTenPolicy.qualifies(emptyList(), 299))
-        assertTrue(TopTenPolicy.qualifies(emptyList(), 300))
-        assertTrue(TopTenPolicy.qualifies(emptyList(), 301))
-        assertThrows(IllegalArgumentException::class.java) { TopTenPolicy.qualifies(emptyList(), -1) }
-        assertThrows(UnsupportedOperationException::class.java) { (TopTenPolicy.starters as MutableList).clear() }
+        val expected = listOf("ACE" to 21000L, "GEO" to 18000L, "MAX" to 15600L, "ATLAS" to 13200L,
+            "NOVA" to 10800L, "FOX" to 9000L, "SKY" to 7200L, "ZEN" to 5400L, "BOT" to 3600L, "ROO" to 1800L)
+        assertEquals(expected.map { HighScore(it.first, it.second) }, general.board(emptyList()))
+        assertFalse(general.qualifies(emptyList(), 1799))
+        assertTrue(general.qualifies(emptyList(), 1800))
+        assertTrue(general.qualifies(emptyList(), 1801))
+        assertThrows(IllegalArgumentException::class.java) { general.qualifies(emptyList(), -1) }
+        assertThrows(UnsupportedOperationException::class.java) { (testStarters as MutableList).clear() }
     }
 
     @Test fun userBeforeSeedAndOlderUserFirstWithoutNameDeduplication() {
-        val users = listOf(UserScore(2, HighScore("BETA", 3500)), UserScore(1, HighScore("ALFA", 3500)),
-            UserScore(3, HighScore("ALFA", 3500)))
+        val users = listOf(UserScore(2, HighScore("BETA", 21000)), UserScore(1, HighScore("ALFA", 21000)),
+            UserScore(3, HighScore("ALFA", 21000)))
         val before = users.toList()
-        assertEquals(listOf("ALFA", "BETA", "ALFA", "ACE"), TopTenPolicy.board(users).take(4).map { it.playerName })
-        assertEquals(listOf(1L, 2L, 3L, null), TopTenPolicy.ranked(users).take(4).map { it.userId })
+        assertEquals(listOf("ALFA", "BETA", "ALFA", "ACE"), general.board(users).take(4).map { it.playerName })
+        assertEquals(listOf(1L, 2L, 3L, null), general.ranked(users).take(4).map { it.userId })
         assertEquals(before, users)
-        assertEquals("ALEX", TopTenPolicy.board(listOf(UserScore(4, HighScore("ALEX", 300)))).last().playerName)
+        assertEquals("ALEX", general.board(listOf(UserScore(4, HighScore("ALEX", 1800)))).last().playerName)
     }
 
     @Test fun fullUserBoardRejectsEqualAndLongComparisonDoesNotOverflow() {
-        val users = (1L..10).map { UserScore(it, HighScore("ACE", 4000)) }
-        assertFalse(TopTenPolicy.qualifies(users, 4000))
-        assertTrue(TopTenPolicy.qualifies(users, 4001))
-        assertTrue(TopTenPolicy.qualifies(users, Long.MAX_VALUE))
+        val users = (1L..10).map { UserScore(it, HighScore("ACE", 24000)) }
+        assertFalse(general.qualifies(users, 24000))
+        assertTrue(general.qualifies(users, 24001))
+        assertTrue(general.qualifies(users, Long.MAX_VALUE))
         val high = UserScore(Long.MAX_VALUE, HighScore("MAX", Long.MAX_VALUE))
-        assertEquals(high.record, TopTenPolicy.board(users + high).first())
-        assertFalse(TopTenPolicy.qualifies(List(10) { UserScore(it + 1L, HighScore("MAX", Long.MAX_VALUE)) }, Long.MAX_VALUE))
+        assertEquals(high.record, general.board(users + high).first())
+        assertFalse(general.qualifies(List(10) { UserScore(it + 1L, HighScore("MAX", Long.MAX_VALUE)) }, Long.MAX_VALUE))
     }
 
     @Test fun personalUsesOnlyPositiveUserScoresAndKeepsOlderTies() {
-        val seeds = emptyList<HighScore>()
-        assertFalse(TopTenPolicy.qualifies(emptyList(), 0, seeds))
-        assertTrue(TopTenPolicy.qualifies(emptyList(), 1, seeds))
-        val users = (1L..10).map { UserScore(it, HighScore("Same", 299)) }
-        assertFalse(TopTenPolicy.qualifies(users, 299, seeds))
-        assertTrue(TopTenPolicy.qualifies(users, 300, seeds))
-        val ranked = TopTenPolicy.ranked(users.reversed() + UserScore(11, HighScore("Best", Long.MAX_VALUE)), seeds)
+        val personal = TopTenPolicy(emptyList())
+        assertFalse(personal.qualifies(emptyList(), 0))
+        assertTrue(personal.qualifies(emptyList(), 1))
+        val users = (1L..10).map { UserScore(it, HighScore("Same", 1799)) }
+        assertFalse(personal.qualifies(users, 1799))
+        assertTrue(personal.qualifies(users, 1800))
+        val ranked = personal.ranked(users.reversed() + UserScore(11, HighScore("Best", Long.MAX_VALUE)))
         assertEquals(listOf(11L) + (1L..9L), ranked.map { it.userId })
     }
 
     @Test fun invalidStoredRowsFailInsteadOfDisappearing() {
-        assertThrows(IllegalStateException::class.java) { TopTenPolicy.board(listOf(UserScore(1, HighScore("", 4000)))) }
-        assertThrows(IllegalStateException::class.java) { TopTenPolicy.board(listOf(UserScore(1, HighScore("ACE", -1)))) }
+        assertThrows(IllegalStateException::class.java) { general.board(listOf(UserScore(1, HighScore("", 24000)))) }
+        assertThrows(IllegalStateException::class.java) { general.board(listOf(UserScore(1, HighScore("ACE", -1)))) }
     }
 }

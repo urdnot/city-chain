@@ -1,5 +1,6 @@
 package com.example.citygame.domain.engine
 
+import com.example.citygame.domain.ai.testSurrender
 import com.example.citygame.domain.model.*
 import com.example.citygame.domain.search.*
 import com.example.citygame.domain.ai.RandomSource
@@ -108,7 +109,7 @@ class EngineInvariantsTest {
         val broken = object : PlayerCitiesLookup by fuzzy.names {
             override fun findSimilar(normalizedKey: String, maxDistance: Int, requiredFirstLetter: Char?): List<CityNameMatch> = error("fuzzy source failed")
         }
-        val engine = GameEngine(broken, fuzzy.data, fuzzy.ai, RandomSource { Math.nextDown(1.0) }, fuzzy.config.rulesVersion,
+        val engine = GameEngine(testSurrender, broken, fuzzy.data, fuzzy.ai, RandomSource { Math.nextDown(1.0) }, fuzzy.config.rulesVersion,
             com.example.citygame.domain.language.GameLanguageProfiles.russian.copy(rulesVersion = fuzzy.config.rulesVersion))
         val started = engine.startSession(CommandHeader("start", "s", 0), fuzzy.config) as EngineResult.Applied
         assertTrue(engine.submitHumanMove(CommandHeader("typo", "s", 1), "Афини") is EngineResult.Failed)

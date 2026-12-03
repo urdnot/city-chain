@@ -1,5 +1,6 @@
 package com.example.citygame.session
 
+import com.example.citygame.data.scores.testStarters
 import com.example.citygame.data.settings.*
 import com.example.citygame.data.scores.*
 import com.example.citygame.domain.model.*
@@ -130,7 +131,7 @@ class MenuCoordinatorTest {
     @Test fun personalFailureAndRetryPreserveGeneralSnapshot() = runTest {
         val f = Fixture(this)
         try {
-            f.scores.values.value = Result.success(TopTenPolicy.starters)
+            f.scores.values.value = Result.success(testStarters)
             f.scores.personal.value = Result.failure(IllegalStateException("personal"))
             f.tick()
             val general = f.state.highScores

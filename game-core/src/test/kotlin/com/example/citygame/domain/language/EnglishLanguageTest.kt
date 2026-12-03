@@ -1,5 +1,6 @@
 package com.example.citygame.domain.language
 
+import com.example.citygame.domain.ai.testSurrender
 import com.example.citygame.domain.model.*
 import com.example.citygame.domain.search.*
 import com.example.citygame.domain.catalog.*
@@ -41,7 +42,7 @@ class EnglishLanguageTest {
         assertTrue(resolver.resolve("Ankra", 'a') is NameResolution.Fuzzy)
         assertSame(NameResolution.NoMatch, resolver.resolve("Ankra", 'b'))
         val data = InMemoryAICitiesStore(cities.map { AICandidate(it, CityGameplayData(it.id, language, if (it.id == "3") 4 else 1, .9)) }, "en-test", language, profile)
-        val engine = GameEngine(lookup, data, data, RandomSource { .999999 }, profile.rulesVersion, profile)
+        val engine = GameEngine(testSurrender, lookup, data, data, RandomSource { .999999 }, profile.rulesVersion, profile)
         val started = engine.startSession(CommandHeader("s", "en-test", 0), SessionConfig(language, Difficulty.Easy, profile.rulesVersion, "en-test")) as EngineResult.Applied
         assertEquals("1", started.snapshot.history.moves.single().city.id)
         val move = engine.submitHumanMove(CommandHeader("h", "en-test", started.snapshot.revision), "Ankara") as EngineResult.Applied

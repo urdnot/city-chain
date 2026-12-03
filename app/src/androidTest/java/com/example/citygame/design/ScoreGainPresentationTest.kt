@@ -1,10 +1,12 @@
 package com.example.citygame.design
 
 import android.graphics.Bitmap
+import androidx.compose.ui.layout.boundsInWindow
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -22,6 +24,9 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
 import com.example.citygame.data.settings.AppThemeMode
 import com.example.citygame.session.ScoreGainEvent
+import com.example.citygame.domain.scoring.ScoreBooster
+import com.example.citygame.domain.model.GameLanguage
+import com.example.citygame.ui.localization.LocalGameLanguage
 import com.example.citygame.ui.game.*
 import com.example.citygame.ui.theme.CityGameTheme
 import org.junit.Assert.*
@@ -51,6 +56,167 @@ class ScoreGainPresentationTest {
             .put("composeTimeMs", ui.mainClock.currentTime).put("fixture", name).toString(2))
     }
 
+    @Test fun reserveFramesStayLocalAndStopAtZero() {
+        val time = java.util.concurrent.atomic.AtomicLong(1_000_000_000L)
+        val reads = java.util.concurrent.atomic.AtomicInteger()
+        val compositions = java.util.concurrent.atomic.AtomicInteger()
+        val clock = { reads.incrementAndGet(); time.get() }
+        val booster = ScoreBooster().reward(0).active(true, 0)
+        ActivityScenario.launch(GamePrototypeActivity::class.java).use { scenario ->
+            scenario.onActivity { it.setContent {
+                CityGameTheme {
+                    SideEffect { compositions.incrementAndGet() }
+                    GameContent(GameFixtures.state("ready"), {}, {}, {}, {}, {},
+                        imeOverride = false, booster = booster, boosterClock = clock)
+                }
+            } }
+            ui.onNodeWithTag("score-booster").assertIsDisplayed()
+            val initial = compositions.get()
+            val start = reads.get()
+            ui.waitUntil(5000) { reads.get() >= start + 5 }
+            assertEquals(initial, compositions.get())
+            // Advance beyond the entire reserve. No further draw frames should sample the clock.
+            time.set(40_000_000_000L)
+            ui.onNodeWithTag("score-booster").let { ring ->
+                ui.waitUntil(5000) {
+                    ring.fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsProperties.ContentDescription]
+                        .single().endsWith("×1")
+                }
+            }
+            ui.waitForIdle()
+            val stopped = reads.get()
+            android.os.SystemClock.sleep(250)
+            assertEquals(stopped, reads.get())
+        }
+    }
+
+    @Test fun popupNeverErasesRingPixels() {
+        val ins = InstrumentationRegistry.getInstrumentation()
+        val prefix = InstrumentationRegistry.getArguments().getString("boosterCapture")
+        val events = mutableStateListOf<ScoreGainEvent>()
+        val reserve = ScoreBooster().reward(0)
+        ActivityScenario.launch(GamePrototypeActivity::class.java).use { scenario ->
+            scenario.onActivity { it.setContent {
+                CityGameTheme(AppThemeMode.Light, {}) {
+                    GameContent(GameFixtures.state("ready").copy(score = 1000), {}, {}, {}, {}, {},
+                        modifier = Modifier.widthIn(max = 360.dp), imeOverride = false,
+                        booster = reserve, boosterClock = { 1_000_000_000L },
+                        scoreGains = events, onScoreGainFinished = { e -> events.removeAll { it.id == e.id } })
+                }
+            } }
+            ui.waitForIdle()
+            val ring = ui.onNodeWithTag("score-booster").assertIsDisplayed()
+            val rect = ring.fetchSemanticsNode().layoutInfo.coordinates.boundsInWindow()
+            val width = rect.width.toInt()
+            val height = rect.height.toInt()
+            fun pixels(label: String): IntArray {
+                if (prefix != null) capture("$prefix-$label")
+                // Compose's test clock freezes the popup, but API 24 captures the last
+                // presented system frame. Wait for the window to settle even without export.
+                if (prefix == null) android.os.SystemClock.sleep(500)
+                ins.waitForIdleSync()
+                val image = ins.uiAutomation.takeScreenshot()
+                return IntArray(width * height).also {
+                    image.getPixels(it, 0, width, rect.left.toInt(), rect.top.toInt(), width, height)
+                    image.recycle()
+                }
+            }
+            val before = pixels("idle")
+            assertTrue(before.any { it == android.graphics.Color.BLACK })
+            val failures = mutableListOf<String>()
+            ui.mainClock.autoAdvance = false
+            try {
+                for (points in listOf(900L, -50L)) {
+                    ui.runOnUiThread { events.add(ScoreGainEvent("prototype", 1, points)) }
+                    step(96)
+                    val during = pixels("during-$points")
+                    // In the light theme the label, track and arc are neutral. Ignore only
+                    // pixels tinted by the yellow/red popup, including its antialiased edges.
+                    var tinted = 0
+                    var erased = 0
+                    for (i in before.indices) {
+                        val pixel = during[i]
+                        val r = android.graphics.Color.red(pixel)
+                        val g = android.graphics.Color.green(pixel)
+                        val b = android.graphics.Color.blue(pixel)
+                        if (maxOf(r, g, b) - minOf(r, g, b) > 2) tinted++
+                        else if (kotlin.math.abs(r - android.graphics.Color.red(before[i])) > 8) erased++
+                    }
+                    val config = ins.targetContext.resources.configuration
+                    if (config.orientation == android.content.res.Configuration.ORIENTATION_PORTRAIT &&
+                        config.screenWidthDp == 360 && config.fontScale == 1f) {
+                        assertTrue("Compact must exercise overlap for $points", tinted > 0)
+                    }
+                    if (erased > 0) failures.add("$points erased $erased pixels")
+                    step(2000)
+                    assertArrayEquals(before, pixels("after-$points"))
+                }
+                assertTrue(failures.toString(), failures.isEmpty())
+            } finally { ui.mainClock.autoAdvance = true }
+        }
+    }
+
+    @Test fun boosterLevelsThemesAndPopupAnchors() {
+        val args = InstrumentationRegistry.getArguments()
+        val prefix = args.getString("boosterCapture")
+        val scale = args.getString("scoreGainFontScale")?.toFloat() ?: 1f
+        val mode = mutableStateOf(AppThemeMode.Light)
+        val language = mutableStateOf(GameLanguage.Russian)
+        val score = mutableLongStateOf(1000)
+        val reserve = mutableStateOf(ScoreBooster())
+        val events = mutableStateListOf<ScoreGainEvent>()
+        val frames = mutableMapOf<String, ScorePopupFrame>()
+        ActivityScenario.launch(GamePrototypeActivity::class.java).use { scenario ->
+            scenario.onActivity { it.setContent {
+                CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, scale),
+                    LocalGameLanguage provides language.value) {
+                    CityGameTheme(mode.value, {}) {
+                        GameContent(GameFixtures.state("ready").copy(score = score.longValue), {}, {}, {}, {}, {},
+                            imeOverride = false, booster = reserve.value, boosterClock = { 1_000_000_000L },
+                            scoreGains = events, onScoreGainFinished = { e -> events.removeAll { it.id == e.id } },
+                            onScorePopupFrame = { f -> frames[f.id] = f })
+                    }
+                }
+            } }
+            ui.waitForIdle()
+            val ring = ui.onNodeWithTag("score-booster")
+            fun checkLevel(description: String, label: String) {
+                if (!ring.isDisplayed()) ring.performScrollTo()
+                ring.assertIsDisplayed().assertContentDescriptionEquals(description)
+                if (prefix != null) capture("$prefix-$label")
+            }
+            checkLevel("Множитель очков ×1", "light")
+            ui.runOnIdle {
+                mode.value = AppThemeMode.Dark
+                language.value = GameLanguage.English
+                reserve.value = reserve.value.reward(0)
+            }
+            checkLevel("Score multiplier ×2", "dark")
+            ui.runOnIdle {
+                mode.value = AppThemeMode.Notebook
+                language.value = GameLanguage.Ukrainian
+                repeat(60) { reserve.value = reserve.value.reward(0) }
+            }
+            checkLevel("Множник очок ×9", "notebook")
+            val original = ring.fetchSemanticsNode().boundsInRoot
+            ui.mainClock.autoAdvance = false
+            for (points in listOf(900L, -50L)) {
+                val event = ScoreGainEvent("prototype", events.size, points)
+                ui.runOnUiThread { events.add(event) }
+                step(96)
+                val frame = frames.getValue(event.id)
+                val gap = 8f * InstrumentationRegistry.getInstrumentation().targetContext.resources.displayMetrics.density
+                assertEquals(frame.numberRight + gap, frame.translationX, 1f)
+                assertEquals(original, ring.fetchSemanticsNode().boundsInRoot)
+                if (prefix != null) capture("$prefix-$points")
+                step(2000)
+            }
+            ui.mainClock.autoAdvance = true
+            ui.runOnIdle { score.longValue = Long.MAX_VALUE }
+            checkLevel("Множник очок ×9", "long")
+        }
+    }
+
     @Test fun gameOverlayMovesFadesKeepsGeometryFocusAndThemeWithoutRestart() {
         val events = mutableStateListOf<ScoreGainEvent>()
         val frames = mutableMapOf<String, ScorePopupFrame>()
@@ -62,7 +228,9 @@ class ScoreGainPresentationTest {
               val fontScale = InstrumentationRegistry.getArguments().getString("scoreGainFontScale")?.toFloatOrNull() ?: 1f
               CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale)) {
                 CityGameTheme(mode.value, { mode.value = mode.value.next() }) {
+                    val reserve = remember { ScoreBooster().reward(0) }
                     GameContent(GameFixtures.state("ready").copy(score = displayedScore.longValue), {}, {}, {}, {}, {}, imeOverride = false,
+                        booster = reserve, boosterClock = { 1_000_000_000L },
                         scoreGains = events, onScoreGainFinished = { event -> events.removeAll { it.id == event.id } },
                         onScorePopupFrame = { frame -> frames[frame.id] = frame })
                 }
@@ -104,6 +272,7 @@ class ScoreGainPresentationTest {
             assertEquals(before, bounds())
             // Decorative text is absent from both accessibility trees.
             ui.onAllNodesWithText("+50", useUnmergedTree = true).assertCountEquals(0)
+            ui.onNodeWithTag("score-booster").assertIsDisplayed().assertHasNoClickAction()
             capture("game-middle-dark")
             step(1100)
             assertTrue(events.isEmpty())

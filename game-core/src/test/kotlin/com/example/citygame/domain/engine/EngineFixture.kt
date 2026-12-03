@@ -1,5 +1,6 @@
 package com.example.citygame.domain.engine
 
+import com.example.citygame.domain.ai.testSurrender
 import com.example.citygame.domain.ai.RandomSource
 import com.example.citygame.domain.catalog.*
 import com.example.citygame.domain.model.*
@@ -67,7 +68,7 @@ internal class EngineFixture(val entries: List<AICandidate> = listOf(
             sourceFailure?.let { throw it }
         }
     }
-    val engine = GameEngine(names, data, ai, RandomSource {
+    val engine = GameEngine(testSurrender, names, data, ai, RandomSource {
         draws++
         randomFailure?.let { throw it }
         randomValue
@@ -76,6 +77,6 @@ internal class EngineFixture(val entries: List<AICandidate> = listOf(
     fun header(id: String = "command-${++sequence}", revision: Long = engine.snapshot()?.revision ?: 0, sessionId: String = "s") =
         CommandHeader(id, sessionId, revision)
     fun start(settings: SessionConfig = config) = engine.execute(EngineCommand.Start(header("start", 0), settings))
-    fun submit(input: String) = engine.execute(EngineCommand.Submit(header(), input))
+    fun submit(input: String, multiplier: Int = 1) = engine.execute(EngineCommand.Submit(header(), input, multiplier))
     fun aiMove() = engine.execute(EngineCommand.MakeAiMove(header()))
 }

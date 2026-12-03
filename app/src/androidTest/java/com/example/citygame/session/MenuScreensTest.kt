@@ -1,5 +1,6 @@
 package com.example.citygame.session
 
+import com.example.citygame.data.scores.configuredStarters
 import androidx.compose.runtime.*
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -79,13 +80,13 @@ class MenuScreensTest {
         ui.onNodeWithText("Повторить чтение рекордов").performClick()
         ui.onNodeWithContentDescription("В главное меню").performClick()
         ui.runOnIdle { assertEquals(1, retry); assertEquals(1, back)
-            state = state.copy(highScores = SourceState.Ready(TopTenPolicy.starters)) }
-        TopTenPolicy.starters.forEachIndexed { index, row ->
+            state = state.copy(highScores = SourceState.Ready(configuredStarters)) }
+        configuredStarters.forEachIndexed { index, row ->
             ui.onNodeWithTag("scores-list").performScrollToIndex(index)
             ui.onNodeWithTag("score-$index").assert(hasText("${index + 1}.")).assert(hasText(row.playerName))
             ui.onNodeWithText(row.score.toString()).assertExists()
         }
-        val rows = listOf(HighScore("SAME", 5), HighScore("SAME", 5), HighScore("LONG", Long.MAX_VALUE)) + TopTenPolicy.starters.take(7)
+        val rows = listOf(HighScore("SAME", 5), HighScore("SAME", 5), HighScore("LONG", Long.MAX_VALUE)) + configuredStarters.take(7)
         ui.runOnIdle { state = state.copy(highScores = SourceState.Ready(rows)) }
         rows.forEachIndexed { index, row ->
             ui.onNodeWithTag("scores-list").performScrollToIndex(index)

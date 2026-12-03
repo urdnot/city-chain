@@ -29,7 +29,7 @@ class Stage5PolicySimulationTest {
 
     private fun runExperiments(): String = buildString {
         appendLine("City Scoring v1 / AI policy model, not a full game")
-        appendLine("Human model: constant F, at most 200 accepted human moves; no AI moves counted.")
+        appendLine("Human model: constant F, at most 1000 accepted human moves; no AI moves counted.")
         appendLine("mode | F | points/move | surrender move | score at stop")
         for (mode in Difficulty.entries) {
             for (rank in listOf(1.0, 0.5, 0.0)) {
@@ -37,16 +37,16 @@ class Stage5PolicySimulationTest {
                 var score = 0L
                 var moves = 0
                 var surrendered = false
-                while (moves < 200 && !surrendered) {
+                while (moves < 1000 && !surrendered) {
                     moves++
                     score += points
-                    surrendered = AISurrenderPolicy.shouldSurrender(mode, score, moves, true)
+                    surrendered = testSurrender.shouldSurrender(mode, score, moves, true)
                 }
                 if (mode == Difficulty.Expert) assertFalse(surrendered) else assertTrue(surrendered)
                 if (surrendered) {
-                    assertFalse(AISurrenderPolicy.shouldSurrender(mode, score - points, moves - 1, true))
+                    assertFalse(testSurrender.shouldSurrender(mode, score - points, moves - 1, true))
                 }
-                appendLine("$mode | $rank | $points | ${if (surrendered) moves.toString() else "none/200"} | $score")
+                appendLine("$mode | $rank | $points | ${if (surrendered) moves.toString() else "none/1000"} | $score")
             }
         }
 

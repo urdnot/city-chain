@@ -27,6 +27,7 @@ class GameCoordinator(
     private val saveDispatcher: CoroutineDispatcher = Dispatchers.IO,
     availableLanguages: List<GameLanguage> = com.example.citygame.ui.localization.GamePresentationProfiles.production.languages,
     private val aiReplyDelay: AiReplyDelay = RandomAiReplyDelay(),
+    internal val nanoTime: () -> Long = System::nanoTime,
 ) : AutoCloseable {
     private val lifetime = Any()
     private val closed = AtomicBoolean()
@@ -123,12 +124,44 @@ class GameCoordinator(
         }
     }
 
-    private fun post(action: () -> Unit) { if (!closed.get()) messages.trySend(action) }
+    private val boosterRules = runtimeFactory.boosterRules()
+    private var foreground = true
+    private var eventTime = Long.MIN_VALUE
+
+    // Capture the input instant before waiting in the actor queue. Chained work stays paused.
+    private fun post(action: () -> Unit) {
+        val at = nanoTime()
+        if (!closed.get()) messages.trySend {
+            eventTime = maxOf(eventTime, at)
+            action()
+        }
+    }
+
+    fun setForeground(visible: Boolean) = post {
+        foreground = visible
+        publish(state.value, false)
+    }
+
+    private fun multiplier() = state.value.booster?.level(eventTime) ?: 1
     private fun publish(value: AppSessionState, invalidateActions: Boolean = true) {
         val next = if (value.route != SessionRoute.Game || value.completion != null || value.exitRequest != null)
             value.copy(scoreGains = emptyList()) else value
         if (next.session?.sessionId != state.value.session?.sessionId) scoreGainHost = null
-        if (!closed.get()) mutableState.value = if (invalidateActions) next.copy(actionToken = ++sequence) else next
+        val booster = next.session?.let { session ->
+            val previous = state.value.session
+            var clock = if (previous?.sessionId == session.sessionId) next.booster else null
+            if (clock == null) clock = com.example.citygame.domain.scoring.ScoreBooster(boosterRules)
+            if (previous?.sessionId == session.sessionId && previous !== session) {
+                if (previous.paidHint == null && session.paidHint != null) clock = clock.penalize(eventTime)
+                if (session.history.moves.size > previous.history.moves.size &&
+                    session.history.moves.last().let { it.player == Player.Human && it.points > 0 }) {
+                    clock = clock.reward(eventTime)
+                }
+            }
+            clock.active(foreground && next.route == SessionRoute.Game && next.canSubmit, eventTime)
+        }
+        if (!closed.get()) mutableState.value = next.copy(booster = booster,
+            actionToken = if (invalidateActions) ++sequence else next.actionToken)
     }
     private fun matches(context: InputContext) = state.value.inputContext == context
 
@@ -269,12 +302,12 @@ class GameCoordinator(
     fun submit(context: InputContext) = post {
         if (matches(context) && state.value.canSubmit) {
             if (state.value.session?.pendingChoice != null) cancelPending(context)
-            else command { EngineCommand.Submit(it, state.value.draft) }
+            else command { EngineCommand.Submit(it, state.value.draft, multiplier()) }
         }
     }
     fun confirm(context: InputContext, token: ChoiceToken, cityId: String) = post {
         if (matches(context) && state.value.canConfirm && state.value.session?.pendingChoice?.token == token) {
-            command { EngineCommand.Confirm(it, token, cityId) }
+            command { EngineCommand.Confirm(it, token, cityId, multiplier()) }
         }
     }
     fun cancelChoice(context: InputContext, token: ChoiceToken) = post {
@@ -388,7 +421,7 @@ class GameCoordinator(
             if (choice.matchKind == MatchKind.Exact) {
                 val snapshot = requireNotNull(state.value.session)
                 val header = CommandHeader(newId(), snapshot.sessionId, snapshot.revision)
-                launch(Work(epoch.get(), ++sequence, header, command = EngineCommand.Confirm(header, choice.token, chosen.cityId), step = GameStep.AutoConfirm))
+                launch(Work(epoch.get(), ++sequence, header, command = EngineCommand.Confirm(header, choice.token, chosen.cityId, multiplier()), step = GameStep.AutoConfirm))
             } else {
                 publish(state.value.copy(checkingCity = false, operation = OperationPhase.Idle, operationId = null,
                     game = state.value.game.copy(step = GameStep.Idle, hint = GameHint(work.generation, choice.token,
@@ -432,7 +465,7 @@ class GameCoordinator(
             val context = work.continuation
             if (context != null && context.generation == epoch.get() && context.draftVersion == resolved.draftVersion &&
                 context.sessionId == snapshot?.sessionId && snapshot.status == GameStatus.HumanTurn) {
-                command(resolved) { EngineCommand.Submit(it, resolved.draft) }; return
+                command(resolved) { EngineCommand.Submit(it, resolved.draft, multiplier()) }; return
             }
         }
         if ((result is EngineResult.Applied || result is EngineResult.AlreadyApplied) &&

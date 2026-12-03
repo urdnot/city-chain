@@ -11,7 +11,8 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.tooling.preview.Preview
 import com.example.citygame.data.scores.HighScore
-import com.example.citygame.data.scores.TopTenPolicy
+import com.example.citygame.data.scores.HighScoresStorage
+import androidx.compose.ui.platform.LocalContext
 import com.example.citygame.ui.menu.MenuDesignTheme
 import com.example.citygame.ui.scores.*
 import kotlinx.coroutines.delay
@@ -27,14 +28,21 @@ internal object HighScoresFixtures {
             .zip(listOf(2950L, 2400L, 1750L, 1750L, 980L, 810L, 600L, 320L, 150L, 1L), ::HighScore)
     )
 
-    fun state(fixture: String): HighScoresUiState = when (fixture) {
+    @Composable
+    fun state(fixture: String): HighScoresUiState {
+        val resources = LocalContext.current.resources
+        val starters = remember(resources) { HighScoresStorage.starters(resources) }
+        return snapshot(fixture, starters)
+    }
+
+    private fun snapshot(fixture: String, starters: List<HighScore>): HighScoresUiState = when (fixture) {
         "mixed" -> mixed
         "loading" -> HighScoresUiState.Loading
         "error" -> HighScoresUiState.Error
-        "duplicates" -> HighScoresUiState.Ready(listOf(HighScore("SAME", 4000), HighScore("SAME", 4000)) + TopTenPolicy.starters.take(8))
-        "extreme" -> HighScoresUiState.Ready(listOf(HighScore("WWWWWWWWWWWW", Long.MAX_VALUE)) + TopTenPolicy.starters.take(9))
-        "updated" -> HighScoresUiState.Ready(listOf(HighScore("HUMAN", 4000)) + TopTenPolicy.starters.take(9))
-        else -> HighScoresUiState.Ready(TopTenPolicy.starters)
+        "duplicates" -> HighScoresUiState.Ready(listOf(HighScore("SAME", 24000), HighScore("SAME", 24000)) + starters.take(8))
+        "extreme" -> HighScoresUiState.Ready(listOf(HighScore("WWWWWWWWWWWW", Long.MAX_VALUE)) + starters.take(9))
+        "updated" -> HighScoresUiState.Ready(listOf(HighScore("HUMAN", 24000)) + starters.take(9))
+        else -> HighScoresUiState.Ready(starters)
     }
 }
 

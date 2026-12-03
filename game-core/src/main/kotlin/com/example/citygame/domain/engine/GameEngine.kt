@@ -12,6 +12,7 @@ import java.util.concurrent.CancellationException
 
 /** One in-memory session owner. Sources are synchronous and must not retain callbacks. */
 class GameEngine(
+    private val surrender: AISurrenderPolicy,
     private val playerLookup: PlayerCitiesLookup,
     private val gameplayLookup: CityGameplayLookup,
     private val aiStore: AICitiesStore,
@@ -155,17 +156,19 @@ class GameEngine(
         if (session.status != GameStatus.HumanTurn) return rejected(EngineRejection.WrongPhase)
         checkConfiguration(session.config)
         return when (val result = validator.validate(command.input, ValidationContext(session, session.revision))) {
-            is ValidationResult.AcceptedCandidate -> acceptHuman(session, result.candidate)
+            is ValidationResult.AcceptedCandidate -> acceptHuman(session, result.candidate, command.multiplier)
             is ValidationResult.Rejected -> rejected(EngineRejection.InvalidMove(result.reason))
             is ValidationResult.Suggestions -> openChoice(session, result.pending)
             is ValidationResult.Ambiguous -> openChoice(session, result.pending)
         }
     }
 
-    private fun acceptHuman(session: GameSession, candidate: ValidatedCandidate): EngineResult.Applied {
+    private fun acceptHuman(session: GameSession, candidate: ValidatedCandidate, multiplier: Int): EngineResult.Applied {
+        require(multiplier > 0)
         val data = indicators(session, candidate.cityId)
         val move = Move(Player.Human, candidate.city, session.config.language, candidate.nextLetter, candidate.letterRange,
-            if (candidate.cityId == session.paidHint?.cityId) 0 else PlayerScoreCalculator.calculatePoints(data.familiarityRank),
+            if (candidate.cityId == session.paidHint?.cityId) 0 else
+                Math.multiplyExact(PlayerScoreCalculator.calculatePoints(data.familiarityRank), multiplier.toLong()),
             candidate.playedName)
         val next = session.transition(GameStatus.AppTurn, session.history.moves + move)
         return EngineResult.Applied(next, listOf(EngineEvent.MoveAccepted(move)))
@@ -187,7 +190,7 @@ class GameEngine(
         checkConfiguration(session.config)
         // Opening the choice changed only phase/revision, not accepted gameplay data.
         return when (val result = validator.confirm(choice.selection, command.cityId, choice.selection.context)) {
-            is ValidationResult.AcceptedCandidate -> acceptHuman(session, result.candidate)
+            is ValidationResult.AcceptedCandidate -> acceptHuman(session, result.candidate, command.multiplier)
             is ValidationResult.Rejected -> rejected(EngineRejection.InvalidMove(result.reason))
             else -> error("Confirmation must resolve or reject the chosen candidate")
         }
@@ -204,7 +207,7 @@ class GameEngine(
         val session = requireNotNull(current)
         if (session.status != GameStatus.AppTurn) return rejected(EngineRejection.WrongPhase)
         checkConfiguration(session.config)
-        if (session.humanVictory == null && AISurrenderPolicy.shouldSurrender(
+        if (session.humanVictory == null && surrender.shouldSurrender(
                 session.config.difficulty, session.humanScore, session.humanCorrectMoves, true)) {
             val next = session.transition(GameStatus.AwaitingFinishOrContinue, humanVictory = AiDefeatReason.AiVoluntarySurrender)
             return EngineResult.Applied(next, listOf(EngineEvent.HumanVictoryAchieved(AiDefeatReason.AiVoluntarySurrender)))

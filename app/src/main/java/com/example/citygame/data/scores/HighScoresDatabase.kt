@@ -6,10 +6,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 import kotlinx.coroutines.flow.Flow
 
 internal enum class ScoreBoard(val key: String) {
-    General("general"), Personal("personal");
-
-    val starters: List<HighScore>
-        get() = if (this == General) TopTenPolicy.starters else emptyList()
+    General("general"), Personal("personal")
 }
 
 @Entity(tableName = "high_scores")

@@ -82,7 +82,7 @@ class GameCoordinatorTest {
                     }
                 }
             }
-            val engine = GameEngine(InMemoryPlayerCitiesLookup(cities, "fixture"), memory, ai, RandomSource { 0.99999 }, "rules", com.example.citygame.domain.language.GameLanguageProfiles.russian.copy(rulesVersion = "rules"))
+            val engine = GameEngine(testSurrender, InMemoryPlayerCitiesLookup(cities, "fixture"), memory, ai, RandomSource { 0.99999 }, "rules", com.example.citygame.domain.language.GameLanguageProfiles.russian.copy(rulesVersion = "rules"))
             return object : GameRuntime {
                 override val config = SessionConfig(settings.language, settings.difficulty, "rules", "fixture")
                 override fun readGameplay(cityIds: List<String>, cancellation: OperationCancellation) = cityIds.map { id ->
@@ -111,8 +111,9 @@ class GameCoordinatorTest {
         val factory = RuntimeFactory(threshold)
         var id = 0
         val parent = SupervisorJob(test.coroutineContext[Job])
+        var now = 0L
         val coordinator = GameCoordinator(CoroutineScope(test.coroutineContext + parent), settings, scores, factory,
-            worker, { "id-${++id}" }, deliver, StandardTestDispatcher(test.testScheduler), languages, aiDelay)
+            worker, { "id-${++id}" }, deliver, StandardTestDispatcher(test.testScheduler), languages, aiDelay, nanoTime = { now })
         val state get() = coordinator.state.value
         fun control() = test.testScheduler.runCurrent()
         fun pump() {
@@ -126,6 +127,57 @@ class GameCoordinatorTest {
         fun start() { control(); coordinator.start(state.menuContext); pump() }
         fun submit(text: String) { coordinator.changeDraft(text); control(); coordinator.submit(state.inputContext!!); pump() }
         fun close() { coordinator.close(); pump(); parent.cancel() }
+    }
+
+    @Test fun correctionUsesFinalChoiceTimeAndNeverChargesAnError() = runTest {
+        val f = Fixture(this)
+        try {
+            f.start()
+            f.submit("Афины")
+            val first = f.state.session!!.humanScore
+            f.submit("Казаньь")
+            val choice = requireNotNull(f.state.session!!.pendingChoice)
+            assertEquals(2, f.state.booster!!.level(f.now))
+            f.now += 11_000_000_000L
+            f.coordinator.confirm(f.state.inputContext!!, choice.token, choice.candidates.first().cityId)
+            f.pump()
+            assertEquals(1, f.factory.commands.filterIsInstance<EngineCommand.Confirm>().last().multiplier)
+            assertEquals(first * 2, f.state.session!!.humanScore)
+            assertEquals(112, f.state.booster!!.value(f.now))
+        } finally { f.close() }
+    }
+
+    @Test fun boosterUsesPressTimeAcrossValidationAndOverlappingPauses() = runTest {
+        val f = Fixture(this, threshold = true)
+        val second = 1_000_000_000L
+        try {
+            f.start()
+            f.submit(f.factory.humanNames[0])
+            f.now = 3 * second
+            f.coordinator.requestExit(); f.control()
+            f.coordinator.setForeground(false); f.control()
+            f.now += 40 * second
+            f.coordinator.cancelExit(); f.control()
+            f.now += 40 * second
+            f.coordinator.setForeground(true); f.control()
+            f.now += 4 * second
+            assertEquals(50, f.state.booster!!.value(f.now))
+            f.coordinator.changeDraft(f.factory.humanNames[1]); f.control()
+            f.coordinator.submit(f.state.inputContext!!)
+            f.now += 30 * second
+            f.pump()
+            assertEquals(300L, f.state.session!!.humanScore)
+            assertEquals(120, f.state.booster!!.value(f.now))
+            f.submit("Не существует")
+            assertEquals(120, f.state.booster!!.value(f.now))
+            f.coordinator.requestCityHint(f.state.inputContext!!); f.pump()
+            assertEquals(70, f.state.booster!!.value(f.now))
+            f.coordinator.requestCityHint(f.state.inputContext!!); f.pump()
+            assertEquals(70, f.state.booster!!.value(f.now))
+            f.submit(f.state.draft)
+            assertEquals(300L, f.state.session!!.humanScore)
+            assertEquals(70, f.state.booster!!.value(f.now))
+        } finally { f.close() }
     }
 
     @Test fun acceptedMovesPublishBeforeOneDelayIncludingAutoConfirmAndFuzzyConfirm() = runTest {
@@ -351,7 +403,7 @@ class GameCoordinatorTest {
             assertEquals(3, gains.size)
             assertEquals(3, gains.map { it.id }.distinct().size)
             assertTrue(gains.all { it.points > 0 })
-            assertEquals(1, gains.map { it.points }.distinct().size)
+            assertEquals(listOf(100L, 200L, 300L), gains.map { it.points })
             assertEquals(f.state.session!!.humanScore, gains.sumOf { it.points })
             val receipt = async { f.coordinator.claimScoreGains(host) }; f.control()
             assertEquals(gains, receipt.await())

@@ -65,6 +65,7 @@ data class AppSessionState(
     val exitRequest: ExitRequest? = null,
     val completion: CompletionState? = null,
     val game: GamePresentation = GamePresentation(),
+    val booster: com.example.citygame.domain.scoring.ScoreBooster? = null,
     val scoreGains: List<ScoreGainEvent> = emptyList(),
 ) {
     val inputContext: InputContext? get() = session?.let { InputContext(generation, it.sessionId, it.revision, draftVersion, actionToken) }

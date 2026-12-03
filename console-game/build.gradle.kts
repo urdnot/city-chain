@@ -30,3 +30,6 @@ tasks.test {
     workingDir = rootProject.projectDir
     systemProperty("file.encoding", "UTF-8")
 }
+
+// Package the same balance settings used by Android.
+tasks.processResources { from(rootProject.file("app/src/main/res/values/game_rules.xml")) }

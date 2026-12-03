@@ -1,5 +1,6 @@
 package com.example.citygame.data.catalog
 
+import com.example.citygame.domain.ai.testSurrender
 import androidx.test.platform.app.InstrumentationRegistry
 import com.example.citygame.domain.model.*
 import com.example.citygame.domain.catalog.AICandidateQuery
@@ -45,7 +46,7 @@ class MultilanguageCatalogTest {
             other.aiStore.visitCandidates(AICandidateQuery(null,4)) { ids.add(it.cityId); assertEquals(GameLanguage.English,it.data.language) }
             assertEquals(setOf("2","3"),ids.toSet())
             assertEquals(GameLanguage.English,other.sessionConfig(Difficulty.Easy).language)
-            val engine=other.newEngine(com.example.citygame.domain.ai.RandomSource { 0.999999 })
+            val engine=other.newEngine(testSurrender, com.example.citygame.domain.ai.RandomSource { 0.999999 })
             assertTrue(engine.startSession(com.example.citygame.domain.engine.CommandHeader("mixed-start","mixed-session",0),
                 other.sessionConfig(Difficulty.Easy)) is com.example.citygame.domain.engine.EngineResult.Applied)
             assertEquals(GameLanguage.English,engine.snapshot()!!.config.language)

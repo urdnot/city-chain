@@ -1,5 +1,6 @@
 package com.example.citygame.session
 
+import com.example.citygame.data.scores.configuredStarters
 import android.graphics.Bitmap
 import android.os.ParcelFileDescriptor
 import android.os.SystemClock
@@ -9,7 +10,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
-import com.example.citygame.data.scores.TopTenPolicy
 import com.example.citygame.domain.catalog.CityGameplayData
 import com.example.citygame.domain.engine.*
 import com.example.citygame.domain.model.*
@@ -31,8 +31,8 @@ class GameApprovedSnapshotTest {
     @Test fun approvedPositionThroughProductionWiring() {
         val workers = mutableListOf<TrackedWorker>()
         val scores = object : com.example.citygame.data.scores.HighScoresRepository by TestScores {
-            override val topTen = flowOf(TopTenPolicy.starters)
-            override suspend fun readTopTen() = TopTenPolicy.starters
+            override val topTen = flowOf(configuredStarters)
+            override suspend fun readTopTen() = configuredStarters
         }
         var starts = 0
         val runtime = GameRuntimeFactory { settings, _ -> object : GameRuntime {

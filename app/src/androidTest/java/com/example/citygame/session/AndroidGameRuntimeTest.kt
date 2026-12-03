@@ -1,6 +1,9 @@
 package com.example.citygame.session
 
+import com.example.citygame.domain.ai.testSurrender
 import android.os.Looper
+import com.example.citygame.domain.model.Difficulty
+import com.example.citygame.domain.ai.SurrenderThresholds
 import androidx.test.platform.app.InstrumentationRegistry
 import com.example.citygame.data.catalog.*
 import com.example.citygame.domain.model.GameLanguage
@@ -21,11 +24,48 @@ import java.util.concurrent.TimeUnit
 class AndroidGameRuntimeTest {
     private val instrumentation get() = InstrumentationRegistry.getInstrumentation()
 
+    @Test fun configuredVictoryThresholds() {
+        val alternate = InstrumentationRegistry.getArguments().getString("alternateBalance") == "true"
+        val policy = AndroidGameRuntimeFactory(instrumentation.targetContext).surrender
+        val expected = mapOf(
+            Difficulty.Easy to if (alternate) SurrenderThresholds(7000, 18) else SurrenderThresholds(6600, 17),
+            Difficulty.Medium to SurrenderThresholds(9900, 25),
+            Difficulty.Hard to SurrenderThresholds(16500, 41),
+        )
+        for ((mode, pair) in expected) {
+            assertEquals(pair, policy.thresholdsFor(mode))
+            assertTrue(policy.shouldSurrender(mode, pair.score, pair.correctMoves, true))
+            assertFalse(policy.shouldSurrender(mode, pair.score - 1, pair.correctMoves, true))
+            assertFalse(policy.shouldSurrender(mode, pair.score, pair.correctMoves - 1, true))
+        }
+        assertNull(policy.thresholdsFor(Difficulty.Expert))
+    }
+
+    @Test fun configuredBoosterUsesExactLevelTables() {
+        val context = instrumentation.targetContext
+        val rules = AndroidGameRuntimeFactory(context).boosterRules()
+        val capacities = intArrayOf(50, 70, 98, 137, 192, 269, 376, 527, 738)
+        val rates = intArrayOf(2, 3, 4, 5, 8, 11, 15, 21, 30)
+        assertArrayEquals(capacities, context.resources.getIntArray(com.example.citygame.R.array.booster_capacities))
+        assertArrayEquals(rates, context.resources.getIntArray(com.example.citygame.R.array.booster_decay_rates))
+        assertEquals(2457, rules.cap)
+        assertEquals(70, rules.bonus)
+        assertEquals(50, rules.hintPenalty)
+        var full = com.example.citygame.domain.scoring.ScoreBooster(rules)
+        repeat(36) { full = full.reward(0) }
+        var upper = 0
+        for (i in capacities.indices) {
+            upper += capacities[i]
+            val clock = full.penalize(0, rules.cap - upper).active(true, 0)
+            assertEquals(upper - rates[i], clock.value(1_000_000_000L))
+        }
+    }
+
     @Test fun realAssetStartsOnWorkerAndMainThreadGuardRemains() {
         val context = instrumentation.targetContext
         val directory = File(context.cacheDir, "runtime-${UUID.randomUUID()}")
         val provider = AndroidCatalogProvider(CatalogInstaller(directory, BundledCatalogSource(context)))
-        val factory = AndroidGameRuntimeFactory(provider)
+        val factory = AndroidGameRuntimeFactory(provider, testSurrender)
         try {
             instrumentation.runOnMainSync {
                 try { factory.open(LastGameSettings(language = GameLanguage.Russian), OperationCancellation()); fail("Main accepted") }
@@ -62,11 +102,11 @@ class AndroidGameRuntimeTest {
 
     @Test fun failedOpenAndCancellationReleaseOwnedResourcesAndAllowReopen() = withProvider { provider, source, dir ->
         val primed = provider.getOrOpen()
-        val broken = AndroidGameRuntimeFactory(provider) { throw IOException("engine factory") }
+        val broken = AndroidGameRuntimeFactory(provider, testSurrender) { throw IOException("engine factory") }
         try { broken.open(LastGameSettings(language = GameLanguage.Russian), OperationCancellation()); fail("Failure hidden") }
         catch (_: IOException) { }
         assertTrue(primed.isClosed)
-        val factory = AndroidGameRuntimeFactory(provider)
+        val factory = AndroidGameRuntimeFactory(provider, testSurrender)
         val cancelled = OperationCancellation().apply { cancel() }
         try { factory.open(LastGameSettings(language = GameLanguage.Russian), cancelled); fail("Cancellation hidden") }
         catch (_: CancellationException) { }
@@ -96,7 +136,7 @@ class AndroidGameRuntimeTest {
         val release = CountDownLatch(1)
         val worker = TrackedWorker()
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
-        val factory = AndroidGameRuntimeFactory(provider) {
+        val factory = AndroidGameRuntimeFactory(provider, testSurrender) {
             RandomSource { entered.countDown(); check(release.await(20, TimeUnit.SECONDS)); 0.9 }
         }
         val coordinator = GameCoordinator(scope, TestSettings, TestScores, factory, worker)
@@ -114,7 +154,7 @@ class AndroidGameRuntimeTest {
     }
 
     @Test fun activeRankReadIsCancelledBeforeWorkerCleanup() = withProvider { provider, _, _ ->
-        val runtime = AndroidGameRuntimeFactory(provider).open(LastGameSettings(language = GameLanguage.Russian), OperationCancellation())
+        val runtime = AndroidGameRuntimeFactory(provider, testSurrender).open(LastGameSettings(language = GameLanguage.Russian), OperationCancellation())
         val bundle = provider.getOrOpen()
         val entered = CountDownLatch(1); val release = CountDownLatch(1); val cancelled = CountDownLatch(1)
         val signal = OperationCancellation(); val worker = TrackedWorker()

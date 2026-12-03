@@ -1,5 +1,6 @@
 package com.example.citygame.data.catalog
 
+import com.example.citygame.domain.ai.testSurrender
 import android.database.CursorWrapper
 import android.database.sqlite.SQLiteDatabase
 import android.os.CancellationSignal
@@ -23,7 +24,7 @@ class CatalogRepositoryTest {
         val provider = AndroidCatalogProvider(InstrumentationRegistry.getInstrumentation().targetContext)
         provider.getOrOpen(GameLanguage.English).use { owner ->
             assertEquals(0L, owner.repository.stats.nameRows.get())
-            val engine = owner.newEngine(RandomSource { .99 })
+            val engine = owner.newEngine(testSurrender, RandomSource { .99 })
             val result = owner.execute(engine, EngineCommand.Start(CommandHeader("expert", "s", 0), owner.sessionConfig(Difficulty.Expert)))
             assertTrue(result is EngineResult.Applied)
             assertEquals(owner.metadata.getValue("language.en.count.canonical").toLong(), owner.repository.stats.aiCandidates.get())
@@ -43,7 +44,7 @@ class CatalogRepositoryTest {
                     owner.aiStore.visitCandidates(query) { if (it.cityId == "1") consume(it) }
                 }
             }
-            val engine = GameEngine(owner.playerLookup, owner.gameplayLookup, startOnly, RandomSource { .99 }, owner.rulesVersion, owner.profile)
+            val engine = GameEngine(testSurrender, owner.playerLookup, owner.gameplayLookup, startOnly, RandomSource { .99 }, owner.rulesVersion, owner.profile)
             owner.execute(engine, EngineCommand.Start(CommandHeader("start", "s", 0), owner.sessionConfig(Difficulty.Easy)))
             val suggested = owner.execute(engine, EngineCommand.Submit(CommandHeader("input", "s", 1), "Афина")) as EngineResult.Applied
             val choice = requireNotNull(suggested.snapshot.pendingChoice)
@@ -71,7 +72,7 @@ class CatalogRepositoryTest {
             owner.aiStore.visitCandidates(AICandidateQuery(null, 4)) { assertTrue(it.canonicalName.isNotBlank()) }
             assertEquals(0L, owner.repository.stats.nameRows.get())
             assertEquals(0L, owner.repository.stats.cityModels.get())
-            val engine = owner.newEngine(RandomSource { .99 })
+            val engine = owner.newEngine(testSurrender, RandomSource { .99 })
             val result = owner.execute(engine, EngineCommand.Start(CommandHeader("start", "s", 0), owner.sessionConfig(Difficulty.Expert)))
             assertTrue(result is EngineResult.Applied)
             assertEquals(1L, owner.repository.stats.cityModels.get())

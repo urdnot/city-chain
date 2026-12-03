@@ -1,5 +1,6 @@
 package com.example.citygame.data.catalog
 
+import com.example.citygame.domain.ai.testSurrender
 import android.os.CancellationSignal
 import com.example.citygame.domain.model.GameLanguage
 import com.example.citygame.data.settings.LastGameSettings
@@ -20,7 +21,7 @@ class CatalogMemoryReleaseTest {
     @Test fun closeDropsPayloadEvenWhenShellAndAdaptersStayReferenced() = withProvider { provider, _, _ ->
         val owner = provider.getOrOpen()
         val player = owner.playerLookup; val gameplay = owner.gameplayLookup; val ai = owner.aiStore
-        val engine = owner.newEngine()
+        val engine = owner.newEngine(testSurrender)
         val file = owner.databaseFile; val version = owner.catalogVersion; val hash = owner.catalogSha256
         val rules = owner.rulesVersion; val language = owner.language; val timings = owner.preparationTimingsNanos
         owner.read {
@@ -89,7 +90,7 @@ class CatalogMemoryReleaseTest {
         assertThrows(CancellationException::class.java) { provider.getOrOpen(signal) }
         assertFalse(old.ownsPayload); assertEquals(0, provider.retainedViewCount)
         source.beforeOpen = {}
-        val factory = AndroidGameRuntimeFactory(provider) { RandomSource { .999999 } }
+        val factory = AndroidGameRuntimeFactory(provider, testSurrender) { RandomSource { .999999 } }
         val runtime = factory.open(LastGameSettings(language = GameLanguage.Russian), OperationCancellation())
         val current = provider.getOrOpen()
         assertEquals(1, provider.retainedViewCount)

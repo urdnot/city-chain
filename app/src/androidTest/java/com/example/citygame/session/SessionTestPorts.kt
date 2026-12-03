@@ -1,5 +1,6 @@
 package com.example.citygame.session
 
+import com.example.citygame.domain.ai.testSurrender
 import com.example.citygame.data.scores.*
 import com.example.citygame.data.settings.*
 import com.example.citygame.domain.ai.RandomSource
@@ -20,8 +21,8 @@ internal object TestSettings : LastGameSettingsRepository {
 }
 internal object TestScores : HighScoresRepository {
     override val personalTopTen = flowOf(emptyList<HighScore>())
-    override val topTen = flowOf(listOf(HighScore("ACE", 3500)))
-    override suspend fun readTopTen() = listOf(HighScore("ACE", 3500))
+    override val topTen = flowOf(listOf(HighScore("ACE", 21000)))
+    override suspend fun readTopTen() = listOf(HighScore("ACE", 21000))
     override suspend fun qualifies(score: Long): Boolean = error("No eligibility")
     override suspend fun save(playerName: String, score: Long): SaveScoreResult = error("No writes")
 }
@@ -42,7 +43,7 @@ internal class TinyRuntimeFactory : GameRuntimeFactory {
         opens.incrementAndGet()
         val city = City("1", mapOf(GameLanguage.Russian to CityNames("Москва")))
         val memory = InMemoryAICitiesStore(listOf(AICandidate(city, CityGameplayData("1", GameLanguage.Russian, 1, 0.8))), "v1")
-        val engine = GameEngine(InMemoryPlayerCitiesLookup(listOf(city), "v1"), memory, memory, RandomSource { 0.9 }, "rules", com.example.citygame.domain.language.GameLanguageProfiles.russian.copy(rulesVersion = "rules"))
+        val engine = GameEngine(testSurrender, InMemoryPlayerCitiesLookup(listOf(city), "v1"), memory, memory, RandomSource { 0.9 }, "rules", com.example.citygame.domain.language.GameLanguageProfiles.russian.copy(rulesVersion = "rules"))
         return object : GameRuntime {
             override val config = SessionConfig(settings.language, settings.difficulty, "rules", "v1")
             override fun readGameplay(cityIds: List<String>, cancellation: OperationCancellation) = cityIds.map {

@@ -3,6 +3,8 @@ package com.example.citygame.design
 import android.content.Intent
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
@@ -221,7 +223,33 @@ class HighScoresPresentationTest {
         node("score-name-0").assertTextEquals("ACE")
     }
 
-    @Test fun tenRowsFitAndColumnsAlign() = withHost { _ ->
+    @Test fun configuredScoresRemainReadableWhenScrolling() = withHost { _ ->
+        val capture = InstrumentationRegistry.getArguments().getString("captureScores") == "true"
+        val expected = listOf(21000, 18000, 15600, 13200, 10800, 9000, 7200, 5400, 3600, 1800)
+        expected.forEachIndexed { index, points ->
+            node("scores-list").performScrollToIndex(index)
+            val tag = "score-value-$index"
+            node(tag).assertIsDisplayed().assertTextEquals(points.toString())
+            assertFalse(layout(tag).hasVisualOverflow)
+            if (capture && (index == 0 || index == expected.lastIndex)) capturePage("thresholds-$index.png")
+        }
+        node("scores-page-1").performClick()
+        node("personal-score-0").assertDoesNotExist()
+    }
+
+    @Test fun tenRowsFitAndColumnsAlign() = withHost { scenario ->
+        // This assertion needs the Standard viewport. The scrolling test above uses
+        // the actual device dimensions, including screens shorter than ten rows.
+        scenario.onActivity { activity -> activity.setContent {
+            BoxWithConstraints {
+                val density = minOf(constraints.maxWidth / 393f, constraints.maxHeight / 852f)
+                CompositionLocalProvider(LocalDensity provides Density(density, 1f)) {
+                    MenuDesignTheme {
+                        HighScoresContent(HighScoresFixtures.state("ready"), {}, {}, Modifier.size(393.dp, 852.dp))
+                    }
+                }
+            }
+        } }
         val names = (0..9).map { node("score-name-$it").assertIsDisplayed().fetchSemanticsNode().boundsInRoot }
         val scores = (0..9).map { node("score-value-$it").assertIsDisplayed().fetchSemanticsNode().boundsInRoot }
         names.forEach { assertEquals(names[0].left, it.left, .5f) }
@@ -273,7 +301,7 @@ class HighScoresPresentationTest {
     @Test fun headerAndRowsHaveAccessibleSemantics() = withHost { _ ->
         ui.onNodeWithText("Рекорды").assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
         ui.onNodeWithContentDescription("В главное меню").assertWidthIsAtLeast(48.dp).assertHeightIsAtLeast(48.dp)
-        ui.onNodeWithTag("score-0").assert(hasText("1.")).assert(hasText("ACE")).assert(hasText("3500"))
+        ui.onNodeWithTag("score-0").assert(hasText("1.")).assert(hasText("ACE")).assert(hasText("21000"))
             .assert(SemanticsMatcher.keyNotDefined(SemanticsActions.OnClick))
     }
 

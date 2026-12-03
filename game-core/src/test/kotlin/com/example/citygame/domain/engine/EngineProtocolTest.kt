@@ -1,5 +1,6 @@
 package com.example.citygame.domain.engine
 
+import com.example.citygame.domain.ai.testSurrender
 import com.example.citygame.domain.ai.RandomSource
 import com.example.citygame.domain.catalog.InMemoryAICitiesStore
 import com.example.citygame.domain.search.InMemoryPlayerCitiesLookup
@@ -15,7 +16,7 @@ class EngineProtocolTest {
 
     @Test fun freshEngineHasNoSessionAndRejectsCommandsWithoutSources() {
         val store = InMemoryAICitiesStore(emptyList(), "v1")
-        val engine = GameEngine(InMemoryPlayerCitiesLookup(emptyList(), "v1"), store, store,
+        val engine = GameEngine(testSurrender, InMemoryPlayerCitiesLookup(emptyList(), "v1"), store, store,
             RandomSource { error("No random call") }, "rules")
         assertNull(engine.snapshot())
         val result = engine.execute(EngineCommand.Submit(CommandHeader("input", "s", 0), "Москва")) as EngineResult.Rejected

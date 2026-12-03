@@ -101,6 +101,8 @@ internal fun GameContent(
     onScorePopupFrame: ((ScorePopupFrame) -> Unit)? = null,
     onCityHint: (() -> Unit)? = null,
     hintCostPoints: Int = 0,
+    booster: com.example.citygame.domain.scoring.ScoreBooster? = null,
+    boosterClock: () -> Long = System::nanoTime,
 ) {
     val strings = gameStrings()
     if (com.example.citygame.diagnostics.StartupProfiling.enabled) LaunchedEffect(state.sessionId) {
@@ -157,9 +159,15 @@ internal fun GameContent(
             // Keep a usable text area beside the clear target and field padding.
             editor >= maxOf(captionWidth, (48.dp + 48.dp + 32.dp).roundToPx())
         }
+        fun ringBelow(width: Int, at: Density): Boolean = with(at) {
+            if (booster == null) return false
+            val number = labelMeasurer.measure(state.score.toString(), scoreStyle, softWrap = false, density = at)
+            return number.size.width + 2 * (scoreStyle.lineHeight.roundToPx() + 4.dp.roundToPx()) > width
+        }
         fun sectionHeights(width: Int, at: Density): List<Int> = with(at) {
             val history = 2 * historyPairHeight(labelMeasurer, cityStyle, captionStyle, at)
-            val score = textHeight(state.score.toString(), scoreStyle, width, at)
+            val score = textHeight(state.score.toString(), scoreStyle, width, at) +
+                if (ringBelow(width, at)) scoreStyle.lineHeight.roundToPx() else 0
             val status = if (state.statusMessage.isEmpty()) 0 else textHeight(state.statusMessage, messageStyle, width, at)
             val feedback = maxOf(48.dp.roundToPx(), textHeight("A\nA", messageStyle, width, at),
                 textHeight(message, messageStyle, width, at))
@@ -201,14 +209,22 @@ internal fun GameContent(
                         val labelHalfHeight = with(sectionDensity) { labelClearance(this).toDp() }
                         val inputFrameHeight = with(sectionDensity) { fieldHeight(this).toDp() }
                         PositionedCityHistory(state.sessionId, state.history, onHistoryFrame)
-                        Box(Modifier.fillMaxWidth().onGloballyPositioned {
-                            scoreBounds = it.boundsInRoot()
-                            scoreOriginX = it.positionInRoot().x
-                        }) {
-                            Text(state.score.toString(), Modifier.fillMaxWidth().testTag("game-score").semantics {
-                                contentDescription = strings.text(R.string.score_description, state.score.toString())
-                            }, style = scoreStyle, textAlign = TextAlign.Center,
-                                onTextLayout = { layout -> scoreLineRight = (0 until layout.lineCount).maxOf { layout.getLineRight(it) } })
+                        BoxWithConstraints(Modifier.fillMaxWidth()) {
+                            val below = ringBelow(constraints.maxWidth, sectionDensity)
+                            val diameter = with(sectionDensity) { scoreStyle.lineHeight.toDp() }
+                            Box(Modifier.fillMaxWidth().padding(bottom = if (below) diameter else 0.dp)) {
+                                Text(state.score.toString(), Modifier.fillMaxWidth().onGloballyPositioned {
+                                    scoreBounds = it.boundsInRoot()
+                                    scoreOriginX = it.positionInRoot().x
+                                }.testTag("game-score").semantics {
+                                    contentDescription = strings.text(R.string.score_description, state.score.toString())
+                                }, style = scoreStyle, textAlign = TextAlign.Center,
+                                    onTextLayout = { layout -> scoreLineRight = (0 until layout.lineCount).maxOf { layout.getLineRight(it) } })
+                            }
+                            if (booster != null) {
+                                BoosterRing(booster, boosterClock, scoreStyle,
+                                    Modifier.align(if (below) Alignment.BottomEnd else Alignment.CenterEnd).size(diameter))
+                            }
                         }
                         Column(Modifier.fillMaxWidth().testTag("game-feedback"), horizontalAlignment = Alignment.CenterHorizontally) {
                             if (state.statusMessage.isNotEmpty()) Text(state.statusMessage, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = messageStyle,

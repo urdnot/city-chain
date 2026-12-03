@@ -1,6 +1,10 @@
 package com.example.citygame.session
 
 import android.content.Context
+import com.example.citygame.domain.ai.AISurrenderPolicy
+import com.example.citygame.domain.ai.SurrenderThresholds
+import com.example.citygame.R
+import com.example.citygame.domain.scoring.BoosterRules
 import com.example.citygame.diagnostics.StartupProfiling
 import android.os.CancellationSignal
 import com.example.citygame.data.catalog.AndroidCatalogProvider
@@ -13,11 +17,30 @@ import com.example.citygame.domain.catalog.CityGameplayData
 
 class AndroidGameRuntimeFactory internal constructor(
     private val provider: AndroidCatalogProvider,
+    internal val surrender: AISurrenderPolicy,
     private val hintCostPoints: Int = 0,
+    private val rules: BoosterRules = BoosterRules(),
     private val random: () -> RandomSource = { KotlinRandomSource() },
 ) : GameRuntimeFactory {
     constructor(context: Context, random: () -> RandomSource = { KotlinRandomSource() }) : this(
-        AndroidCatalogProvider(context.applicationContext), context.resources.getInteger(com.example.citygame.R.integer.city_hint_cost_points), random)
+        AndroidCatalogProvider(context.applicationContext),
+        with(context.resources) {
+            fun pair(score: Int, moves: Int) = SurrenderThresholds(getInteger(score).toLong(), getInteger(moves))
+            AISurrenderPolicy(
+                pair(R.integer.victory_easy_score, R.integer.victory_easy_moves),
+                pair(R.integer.victory_medium_score, R.integer.victory_medium_moves),
+                pair(R.integer.victory_hard_score, R.integer.victory_hard_moves),
+            )
+        },
+        context.resources.getInteger(R.integer.city_hint_cost_points),
+        with(context.resources) { BoosterRules(
+            bonus = getInteger(R.integer.booster_bonus), hintPenalty = getInteger(R.integer.booster_hint_penalty),
+            capacities = getIntArray(R.array.booster_capacities),
+            decayRates = getIntArray(R.array.booster_decay_rates),
+            transitionMs = getInteger(R.integer.booster_transition_ms),
+        ) }, random)
+
+    override fun boosterRules() = rules
 
     override fun open(settings: LastGameSettings, cancellation: OperationCancellation): GameRuntime {
         val signal = cancellation.signal()
@@ -26,7 +49,7 @@ class AndroidGameRuntimeFactory internal constructor(
             return bundle.read(signal) {
                 require(settings.language == bundle.playerLookup.language) { "Unsupported game language" }
                 val sessionConfig = StartupProfiling.measure("runtime.session_config") { bundle.sessionConfig(settings.difficulty).copy(hintCostPoints = hintCostPoints) }
-                val engine = StartupProfiling.measure("runtime.engine_create") { bundle.newEngine(random()) }
+                val engine = StartupProfiling.measure("runtime.engine_create") { bundle.newEngine(surrender, random()) }
                 object : GameRuntime {
                     override val config = sessionConfig
                     override fun readGameplay(cityIds: List<String>, cancellation: OperationCancellation): List<CityGameplayData> =

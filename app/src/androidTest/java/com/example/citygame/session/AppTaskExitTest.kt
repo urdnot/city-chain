@@ -1,5 +1,6 @@
 package com.example.citygame.session
 
+import com.example.citygame.data.scores.configuredStarters
 import android.app.ActivityManager
 import android.content.Context
 import android.content.Intent
@@ -201,7 +202,7 @@ class AppTaskExitTest {
         val job = SupervisorJob()
         val settings = SettingsStorage.create(File(directory, "settings.preferences_pb"), CoroutineScope(job + Dispatchers.IO))
         val db = HighScoresStorage.openDatabase(context, File(directory, "scores.sqlite"))
-        val scores = RoomHighScoresRepository(db)
+        val scores = RoomHighScoresRepository(db, configuredStarters)
         lateinit var old: GameViewModel
         try {
             runBlocking {

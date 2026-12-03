@@ -34,6 +34,7 @@ interface GameRuntime {
     fun close()
 }
 fun interface GameRuntimeFactory {
+    fun boosterRules() = com.example.citygame.domain.scoring.BoosterRules()
     fun open(settings: LastGameSettings, cancellation: OperationCancellation): GameRuntime
 }
 

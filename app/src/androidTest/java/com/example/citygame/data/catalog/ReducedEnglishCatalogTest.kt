@@ -1,5 +1,6 @@
 package com.example.citygame.data.catalog
 
+import com.example.citygame.domain.ai.testSurrender
 import android.os.Build
 import android.os.SystemClock
 import androidx.test.platform.app.InstrumentationRegistry
@@ -30,7 +31,7 @@ class ReducedEnglishCatalogTest {
         fun save() = reportFile.writeText(report.toString(2))
         fun used() = heap.totalMemory() - heap.freeMemory()
         val provider = AndroidCatalogProvider(context)
-        val factory = AndroidGameRuntimeFactory(provider) { RandomSource { .999999 } }
+        val factory = AndroidGameRuntimeFactory(provider, testSurrender) { RandomSource { .999999 } }
         save()
         for (language in listOf(GameLanguage.English, GameLanguage.Russian)) {
             assertEquals(0, provider.retainedViewCount)

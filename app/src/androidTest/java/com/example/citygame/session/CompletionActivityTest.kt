@@ -1,5 +1,7 @@
 package com.example.citygame.session
 
+import com.example.citygame.domain.ai.testSurrender
+
 import android.os.ParcelFileDescriptor
 import android.os.SystemClock
 import android.view.MotionEvent
@@ -52,7 +54,9 @@ class CompletionActivityTest {
             calls.incrementAndGet(); gate?.await(); failure?.let { throw it }; topTen.value = listOf(HighScore(playerName, score)); return SaveScoreResult.Saved
         }
     }
-    internal class Runtime(private val hintCost: Int = 0, private val emptyHints: Boolean = false) : GameRuntimeFactory {
+    internal class Runtime(private val hintCost: Int = 0, private val emptyHints: Boolean = false,
+        // Freeze active time unless a test explicitly advances it.
+        val clock: () -> Long = { 0L }) : GameRuntimeFactory {
         val commands = CopyOnWriteArrayList<EngineCommand>()
         val closes = AtomicInteger()
         var before: (EngineCommand) -> Unit = {}
@@ -72,7 +76,7 @@ class CompletionActivityTest {
                     }
                 }
             }
-            val engine = GameEngine(InMemoryPlayerCitiesLookup(entries.map { City(it.cityId, mapOf(settings.language to CityNames(it.canonicalName))) }, "completion"), memory, ai, RandomSource { .99 }, "rules", com.example.citygame.domain.language.GameLanguageProfiles.russian.copy(rulesVersion = "rules"))
+            val engine = GameEngine(testSurrender, InMemoryPlayerCitiesLookup(entries.map { City(it.cityId, mapOf(settings.language to CityNames(it.canonicalName))) }, "completion"), memory, ai, RandomSource { .99 }, "rules", com.example.citygame.domain.language.GameLanguageProfiles.russian.copy(rulesVersion = "rules"))
             return object : GameRuntime {
                 override val config = SessionConfig(settings.language, settings.difficulty, "rules", "completion", hintCostPoints = hintCost)
                 override fun execute(command: EngineCommand, cancellation: OperationCancellation): EngineResult {
@@ -90,7 +94,7 @@ class CompletionActivityTest {
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
             val worker = TrackedWorker().also { workers.add(it) }
             @Suppress("UNCHECKED_CAST")
-            return GameViewModel { GameCoordinator(it, settings, scores, runtime, worker) } as T
+            return GameViewModel { GameCoordinator(it, settings, scores, runtime, worker, nanoTime = runtime.clock) } as T
         }
     }
     private fun waitState(model: GameViewModel, predicate: (AppSessionState) -> Boolean) {
@@ -114,6 +118,10 @@ class CompletionActivityTest {
         } finally { MenuTestHost.factory = null; factory.workers.forEach { it.awaitClosed() } }
     }
     private fun submit(model: GameViewModel, name: String) {
+        // The previous operation can be idle before the AI hands input back to the player.
+        ui.waitUntil(10000) {
+            ui.onAllNodes(hasTestTag("city-input") and isEnabled()).fetchSemanticsNodes().size == 1
+        }
         ui.onNodeWithTag("city-input").performTextReplacement(name)
         waitState(model) { it.draft == name }
         ui.onNodeWithContentDescription("Подтвердить город").performClick()
@@ -122,7 +130,7 @@ class CompletionActivityTest {
     private fun fullWin(model: GameViewModel) {
         for (name in listOf("Аба", "Ана", "Аса", "Ата")) submit(model, name)
         waitState(model) { it.completion?.kind == CompletionKind.FullWin }
-        assertEquals(400L, model.state.value.session!!.humanScore)
+        assertEquals(900L, model.state.value.session!!.humanScore) // 100 × (1 + 2 + 3 + 3)
     }
     private fun outside() {
         // mInputShown is set before the native IME/window transition has settled.
@@ -145,6 +153,72 @@ class CompletionActivityTest {
         finally {
             shell(if (previous == "null") "settings delete secure show_ime_with_hard_keyboard" else "settings put secure show_ime_with_hard_keyboard $previous")
             assertEquals(previous, shell("settings get secure show_ime_with_hard_keyboard"))
+        }
+    }
+
+    @Test fun boosterTracksActiveTimeAcrossBackgroundRotationAndKeyboard() = softIme {
+        val time = java.util.concurrent.atomic.AtomicLong()
+        val second = 1_000_000_000L
+        withGame(runtime = Runtime(clock = time::get)) { scenario, model, _ ->
+            submit(model, "Аба")
+            waitState(model) { it.canSubmit }
+            fun reserve() = model.state.value.booster!!.value(time.get())
+            fun expectLevel(level: Int) {
+                ui.waitUntil(10000) {
+                    ui.onAllNodesWithContentDescription("Множитель очков ×$level").fetchSemanticsNodes().size == 1
+                }
+            }
+            time.set(3 * second)
+            expectLevel(2)
+            assertEquals(61, reserve())
+            scenario.moveToState(Lifecycle.State.CREATED)
+            ui.waitUntil(10000) { !model.state.value.booster!!.running }
+            time.addAndGet(60 * second)
+            scenario.moveToState(Lifecycle.State.RESUMED)
+            waitState(model) { it.booster?.running == true }
+            assertEquals(61, reserve())
+            for (landscape in listOf(true, false)) {
+                scenario.onActivity { it.requestedOrientation = if (landscape)
+                    android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+                    else android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT }
+                // Configuration changes before the replacement window is ready. Waiting
+                // for Compose idle here can wait for a frame on the detached root.
+                ui.waitUntil(10000) {
+                    var ready = false
+                    scenario.onActivity {
+                        val view = it.window.decorView
+                        ready = view.hasWindowFocus() && view.width > 0 && view.height > 0 &&
+                            (view.width > view.height) == landscape
+                    }
+                    ready && model.state.value.booster?.running == true
+                }
+                assertEquals(61, reserve())
+            }
+            ui.onNodeWithTag("city-input").performClick()
+            fun keyboardVisible(): Boolean {
+                var visible = false
+                scenario.onActivity {
+                    visible = androidx.core.view.ViewCompat.getRootWindowInsets(it.window.decorView)
+                        ?.isVisible(androidx.core.view.WindowInsetsCompat.Type.ime()) == true
+                }
+                return visible
+            }
+            ui.waitUntil(10000) { keyboardVisible() }
+            time.addAndGet(8 * second)
+            assertEquals(42, reserve())
+            scenario.onActivity {
+                androidx.core.view.WindowCompat.getInsetsController(it.window, it.window.decorView)
+                    .hide(androidx.core.view.WindowInsetsCompat.Type.ime())
+            }
+            ui.waitUntil(10000) { !keyboardVisible() }
+            expectLevel(1)
+            submit(model, "Ана")
+            waitState(model) { it.canSubmit }
+            assertEquals(200L, model.state.value.session!!.humanScore)
+            assertEquals(112, reserve())
+            time.addAndGet(60 * second)
+            expectLevel(1)
+            assertFalse(model.state.value.booster!!.needsFrame(time.get()))
         }
     }
 
@@ -187,6 +261,7 @@ class CompletionActivityTest {
             bulb.performClick()
             waitState(model) { it.draft == city }
             assertEquals(65L, model.state.value.session!!.humanScore)
+            assertEquals(20, model.state.value.booster!!.value(0L))
             submit(model, "Ана")
             waitState(model) { it.canSubmit && it.session!!.humanScore == 165L }
             ui.onNodeWithContentDescription("В главное меню").performClick()
@@ -225,15 +300,22 @@ class CompletionActivityTest {
                     else android.content.res.Configuration.ORIENTATION_LANDSCAPE
                 ui.waitUntil(10000) {
                     var matches = false
-                    scenario.onActivity { matches = it.resources.configuration.orientation == expected }
+                    scenario.onActivity {
+                        val view = it.window.decorView
+                        matches = it.resources.configuration.orientation == expected &&
+                            view.hasWindowFocus() && view.width > 0 && view.height > 0 &&
+                            (view.width > view.height) == (label == "landscape")
+                    }
                     matches
                 }
                 ui.waitForIdle()
                 val bulb = ui.onNodeWithTag("city-hint").assertIsDisplayed()
                     .assertContentDescriptionEquals("Подсказка за $configuredCost очков")
-                val bounds = bulb.fetchSemanticsNode().boundsInRoot
                 val palette = ui.onNodeWithTag("theme-toggle")
-                val editor = ui.onNodeWithTag("city-input").fetchSemanticsNode().boundsInRoot
+                val hintNode = bulb.fetchSemanticsNode()
+                val inputNode = ui.onNodeWithTag("city-input").fetchSemanticsNode()
+                // The IME can move both controls between separate semantics queries.
+                val (bounds, editor) = ui.runOnUiThread { hintNode.boundsInRoot to inputNode.boundsInRoot }
                 assertTrue(bounds.right <= editor.left)
                 assertEquals(editor.top, bounds.top, 1f)
                 assertEquals(editor.bottom, bounds.bottom, 1f)
@@ -348,9 +430,9 @@ class CompletionActivityTest {
         val name = "personal-${UUID.randomUUID()}.db"
         val db = Room.databaseBuilder(context, HighScoresDatabase::class.java, name).build()
         try {
-            withGame(scores = RoomHighScoresRepository(db)) { _, model, _ ->
+            withGame(scores = RoomHighScoresRepository(db, configuredStarters)) { _, model, _ ->
                 submit(model, "Аба")
-                waitState(model) { it.canSubmit && it.session!!.humanScore in 1L..299L }
+                waitState(model) { it.canSubmit && it.session!!.humanScore in 1L..1799L }
                 val score = model.state.value.session!!.humanScore
                 model.coordinator.requestExit()
                 waitState(model) { it.completion?.canDecide == true }
@@ -358,8 +440,12 @@ class CompletionActivityTest {
                 ui.onNodeWithText("Сохранить и выйти").performClick()
                 waitState(model) { it.canStart && (it.personalScores as? SourceState.Ready)?.value == listOf(HighScore("Тест", score)) }
                 ui.onNodeWithText("Рекорды").performClick()
+                waitState(model) { it.route == SessionRoute.Scores && it.highScores is SourceState.Ready }
+                ui.waitUntil(10000) { ui.onAllNodesWithTag("score-0").fetchSemanticsNodes().size == 1 }
                 ui.onNodeWithTag("score-name-0", true).assertTextEquals("ACE")
+                ui.onNodeWithTag("score-value-0", true).assertTextEquals("21000")
                 ui.onNodeWithTag("scores-page-1").performClick()
+                ui.waitUntil(10000) { ui.onAllNodesWithTag("personal-score-0").fetchSemanticsNodes().size == 1 }
                 ui.onNodeWithTag("personal-score-0").assert(hasText("Тест")).assert(hasText(score.toString()))
             }
         } finally { db.close(); context.deleteDatabase(name) }
@@ -371,11 +457,11 @@ class CompletionActivityTest {
         val database = Room.databaseBuilder(context, HighScoresDatabase::class.java, name)
             .addCallback(HighScoresDatabase.constraints).build()
         try {
-            val scores = RoomHighScoresRepository(database)
-            runBlocking { assertEquals(SaveScoreResult.Saved, scores.save("OLD", 300)) }
+            val scores = RoomHighScoresRepository(database, configuredStarters)
+            runBlocking { assertEquals(SaveScoreResult.Saved, scores.save("OLD", 1800)) }
             val before = runBlocking { scores.readTopTen() }
-            assertTrue(before.contains(HighScore("OLD", 300)))
-            assertFalse(before.contains(HighScore("ROO", 300)))
+            assertTrue(before.contains(HighScore("OLD", 1800)))
+            assertFalse(before.contains(HighScore("ROO", 1800)))
             withGame(scores = scores) { _, model, _ ->
                 ui.onNodeWithContentDescription("В главное меню").performClick()
                 waitState(model) { it.completion != null }
@@ -384,7 +470,7 @@ class CompletionActivityTest {
                 ui.onNodeWithText("Сохранить и выйти").performClick()
                 waitState(model) { it.canStart }
                 assertEquals(before, runBlocking { scores.readTopTen() })
-                assertEquals(listOf(HighScore("OLD", 300)), runBlocking { scores.readPersonalTopTen() })
+                assertEquals(listOf(HighScore("OLD", 1800)), runBlocking { scores.readPersonalTopTen() })
             }
             withGame(scores = scores) { _, model, _ ->
                 fullWin(model)
@@ -399,13 +485,13 @@ class CompletionActivityTest {
             database.close()
             val reopened = Room.databaseBuilder(context, HighScoresDatabase::class.java, name).build()
             try {
-                val fresh = RoomHighScoresRepository(reopened)
+                val fresh = RoomHighScoresRepository(reopened, configuredStarters)
                 val board = runBlocking { fresh.readTopTen() }
-                assertFalse(board.contains(HighScore("OLD", 300)))
-                assertTrue(board.contains(HighScore("WIN", 400)))
-                assertEquals(listOf(HighScore("WIN", 400), HighScore("OLD", 300)), runBlocking { fresh.readPersonalTopTen() })
-                repeat(2) { assertEquals(SaveScoreResult.Saved, runBlocking { fresh.save("WIN", 1000) }) }
-                assertEquals(2, runBlocking { fresh.readTopTen() }.count { it == HighScore("WIN", 1000) })
+                assertTrue(board.contains(HighScore("OLD", 1800)))
+                assertFalse(board.contains(HighScore("WIN", 900)))
+                assertEquals(listOf(HighScore("OLD", 1800), HighScore("WIN", 900)), runBlocking { fresh.readPersonalTopTen() })
+                repeat(2) { assertEquals(SaveScoreResult.Saved, runBlocking { fresh.save("WIN", 24000) }) }
+                assertEquals(2, runBlocking { fresh.readTopTen() }.count { it == HighScore("WIN", 24000) })
             } finally { reopened.close() }
         } finally { database.close(); context.deleteDatabase(name) }
     }
@@ -421,7 +507,7 @@ class CompletionActivityTest {
             Espresso.pressBack(); ui.waitForIdle(); assertNotNull(model.state.value.completion)
             ui.waitUntil(10000) { !shell("dumpsys input_method").contains("mInputShown=true") }
             Espresso.pressBack(); waitState(model) { it.canStart }
-            assertEquals(listOf(HighScore("ACE", 400)), scores.topTen.value)
+            assertEquals(listOf(HighScore("ACE", 900)), scores.topTen.value)
         }
     }
 
@@ -640,7 +726,7 @@ class CompletionActivityTest {
                 settings.setLanguage(GameLanguage.Russian)
                 settings.setDifficulty(Difficulty.Easy)
             }
-            withGame(scores = RoomHighScoresRepository(database), settings = settings) { _, model, _ ->
+            withGame(scores = RoomHighScoresRepository(database, configuredStarters), settings = settings) { _, model, _ ->
                 submit(model, "Аба"); waitState(model) { it.completion?.kind == CompletionKind.LevelWin }
                 ui.onNodeWithText("Продолжить").performClick(); waitState(model) { it.canSubmit }
                 assertEquals(Difficulty.Expert, model.state.value.session!!.effectiveAiDifficulty)
@@ -652,7 +738,7 @@ class CompletionActivityTest {
             runBlocking { firstJob.cancelAndJoin() }
             val fresh = SettingsStorage.create(file, CoroutineScope(secondJob + Dispatchers.IO))
             assertEquals(Difficulty.Easy, runBlocking { fresh.read() }.difficulty)
-            withGame(scores = RoomHighScoresRepository(database), settings = fresh) { _, model, _ ->
+            withGame(scores = RoomHighScoresRepository(database, configuredStarters), settings = fresh) { _, model, _ ->
                 assertEquals(Difficulty.Easy, model.state.value.session!!.effectiveAiDifficulty)
                 assertFalse(model.state.value.session!!.continuedAfterVictory)
             }

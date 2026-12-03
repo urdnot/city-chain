@@ -1,5 +1,6 @@
 package com.example.citygame.console
 
+
 import com.example.citygame.domain.ai.RandomSource
 import com.example.citygame.domain.catalog.*
 import com.example.citygame.domain.engine.GameEngine
@@ -32,7 +33,7 @@ private class Dialogue(cities: List<City> = listOf(city("1", "Москва"), ci
             ai.visitCandidates(query, consume)
         }
     }
-    val engine = GameEngine(lookup, ai, source, RandomSource { 0.999999 }, com.example.citygame.domain.language.GameLanguageProfiles.RUSSIAN_VERSION)
+    val engine = GameEngine(consoleSurrender, lookup, ai, source, RandomSource { 0.999999 }, com.example.citygame.domain.language.GameLanguageProfiles.RUSSIAN_VERSION)
     val config = SessionConfig(GameLanguage.Russian, difficulty, com.example.citygame.domain.language.GameLanguageProfiles.RUSSIAN_VERSION, "fixture", PlayerScoreCalculator.VERSION)
     val snapshots = mutableListOf<GameSession>()
     val output = FlushedWriter()
@@ -136,16 +137,16 @@ class ConsoleGameTest {
 
     @Test fun voluntarySurrenderFinishesWithoutContinue() {
         val alphabet = "бвгджзклмнпрстфхцчшщ"
-        val names = (0 until 40).map { "А${alphabet[it / alphabet.length]}${alphabet[it % alphabet.length]}а" }
+        val names = (0 until 140).map { "А${alphabet[it / alphabet.length]}${alphabet[it % alphabet.length]}а" }
         val cities = listOf(city("1", "Москва")) + names.mapIndexed { index, name -> city((index + 2).toString(), name) }
         val dialogue = Dialogue(cities, Difficulty.Easy, rank = 0.0)
-        // AI selects the first unused entry, so human chooses even entries; 17 human moves satisfy both thresholds.
-        assertEquals(0, dialogue.run(*(0 until 17).map { names[it * 2] }.toTypedArray()))
+        // AI selects the first unused entry, so human chooses even entries; 66 human moves satisfy both thresholds.
+        assertEquals(0, dialogue.run(*(0 until 66).map { names[it * 2] }.toTypedArray()))
         val result = dialogue.engine.snapshot()!!
         assertEquals(GameResult.HumanWon(AiDefeatReason.AiVoluntarySurrender), result.result)
         assertFalse(result.continuedAfterVictory)
-        assertEquals(17, result.humanCorrectMoves)
-        assertEquals(1700L, result.humanScore)
+        assertEquals(66, result.humanCorrectMoves)
+        assertEquals(6600L, result.humanScore)
         assertTrue(dialogue.output.toString().contains("Компьютер сдался."))
     }
 

@@ -76,10 +76,10 @@ class PaidCityHintTest {
     }
 
     @Test fun netBalanceControlsVictoryAndContinuationUsesExpert() {
-        val f = thresholdFixture(Difficulty.Easy, 16, hintCostPoints = 1000)
+        val f = thresholdFixture(Difficulty.Easy, 16, hintCostPoints = 4000)
         f.aiMove()
         val state = f.hint()
-        assertEquals(600L, state.humanScore)
+        assertEquals(5600L, state.humanScore)
         f.submit(state.paidHint!!.name)
         assertEquals(17, f.engine.snapshot()!!.humanCorrectMoves)
         assertEquals(GameStatus.HumanTurn, f.aiMove().snapshot!!.status)

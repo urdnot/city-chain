@@ -11,6 +11,7 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
 import com.example.citygame.data.settings.*
 import com.example.citygame.domain.model.Difficulty
+import com.example.citygame.domain.model.GameLanguage
 import com.example.citygame.ui.game.ImeScenario
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.first
@@ -79,7 +80,10 @@ class ImeCacheIntegrationTest {
         try {
             shell("settings put secure show_ime_with_hard_keyboard 1")
             val first = owner()
-            runBlocking { first.read(); first.setDifficulty(Difficulty.Hard) }
+            runBlocking {
+                first.setLanguage(GameLanguage.Russian)
+                first.setDifficulty(Difficulty.Hard)
+            }
             val seededBase = 1000
             // The on-device window is available only after the first closed measurement.
             ui.waitUntil(10000) { !first.imeCache.value.pending }
@@ -112,6 +116,7 @@ class ImeCacheIntegrationTest {
                 ui.onNodeWithTag("city-input").performClick()
                 awaitKeyboard(true)
                 val opened = awaitLayout { it.height < closed.height }
+                assertEquals(opened.scoreVisible, ui.onNodeWithTag("score-booster").isDisplayed())
                 expectedBase = if (opened.openScenario == ImeScenario.A) minOf(opened.height, seededBase) else seededBase
                 ui.waitUntil(10000) { first.imeCache.value.let { !it.pending && it.heights.imeAvailableHeightPx == opened.height } }
                 val observed = first.imeCache.value.heights

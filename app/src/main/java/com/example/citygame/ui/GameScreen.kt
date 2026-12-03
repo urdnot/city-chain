@@ -48,6 +48,7 @@ internal fun GameScreen(state: AppSessionState, onDraft: (String) -> Unit, onSub
     val unobstructed = state.completion == null && state.exitRequest == null
     DisposableEffect(owner, host, unobstructed, scoreFeedback) {
         fun update() {
+            scoreFeedback?.setForeground(owner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED))
             started = unobstructed && owner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
             if (started) scoreFeedback?.startScoreGainHost(host, session.sessionId)
             else { popups.clear(); scoreFeedback?.stopScoreGainHost(host) }
@@ -97,6 +98,7 @@ internal fun GameScreen(state: AppSessionState, onDraft: (String) -> Unit, onSub
     ), onDraft, onSubmit, { hint?.let(onHint) }, onRetry,
         onBack = onExit, onCityHint = onCityHint,
         hintCostPoints = session.config.hintCostPoints,
+        booster = state.booster, boosterClock = scoreFeedback?.nanoTime ?: System::nanoTime,
         resize = resize, scoreGains = popups,
         onScoreGainFinished = { event -> popups.removeAll { it.id == event.id } },
         onScorePopupFrame = onScorePopupFrame)
