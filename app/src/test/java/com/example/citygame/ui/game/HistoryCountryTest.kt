@@ -7,21 +7,27 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class HistoryCountryTest {
-    @Test fun tallerPopulationUsesExistingPaddingBeforeGrowingTheViewport() {
-        val normal = CaptionSpace(country = 20, population = 25, padding = 4)
-        assertEquals(28, normal.total)
-        assertEquals(8, normal.outerPadding(false))
-        assertEquals(3, normal.outerPadding(true))
-        val enlarged = CaptionSpace(country = 40, population = 51, padding = 4)
-        assertEquals(51, enlarged.total)
-        assertEquals(0, enlarged.outerPadding(true))
-    }
+    private fun lines(name: String, width: Int, prefix: Int = 0, suffix: Int = 20) =
+        historyLineEnds(name, width, prefix, suffix) { a, b -> name.substring(a, b).trim().length * 10 }
 
     @Test fun exactFitAndOnePixelOverflow() {
-        assertEquals(PopulationLine.Name, populationLine(180, 100, 30, 80))
-        assertEquals(PopulationLine.Country, populationLine(179, 100, 30, 80))
-        assertEquals(PopulationLine.Country, populationLine(110, 100, 30, 80))
-        assertEquals(PopulationLine.Separate, populationLine(109, 100, 30, 80))
+        assertEquals(listOf(4), lines("Вена", 70, 10))
+        assertEquals(listOf(2, 4), lines("Вена", 69, 10))
+        assertEquals(listOf(4), lines("Вена", 50, 10, 0))
+    }
+
+    @Test fun naturalBreaksAndGraphemes() {
+        assertEquals(listOf(4, 8), lines("Нью-Йорк", 60))
+        assertEquals(listOf(4, 8), lines("New York", 60))
+        assertEquals(listOf(2, 5), lines("Вен\u0301а", 69))
+        assertEquals(listOf(2, 4), lines("Вена", 59))
+    }
+
+    @Test fun narrowRowsKeepAsMuchOfTheNameAsFits() {
+        assertEquals(listOf(1, 2), lines("Яя", 35))
+        assertEquals(listOf(1, 1), lines("Я", 25))
+        assertEquals(listOf(2, 4, 4), lines("Вена", 25))
+        assertEquals(listOf(4), lines("Вена", 60))
     }
 
     @Test fun metadataBelongsToTheSelectedCityEvenForSharedAliases() {

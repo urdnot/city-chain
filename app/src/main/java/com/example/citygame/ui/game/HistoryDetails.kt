@@ -11,6 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import com.example.citygame.ui.localization.gameStrings
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.AnnotatedString
@@ -21,105 +22,87 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.example.citygame.R
 
-private val gap = 4.dp
-private val spacing = Arrangement.spacedBy(gap, Alignment.CenterHorizontally)
-private const val PopulationScale = .55f
+internal val historyGap = 4.dp
+private val spacing = Arrangement.spacedBy(historyGap, Alignment.CenterHorizontally)
+private const val PopulationScale = .4f
 
 private fun TextStyle.populationStyle() =
     copy(fontSize = fontSize * PopulationScale, lineHeight = lineHeight * PopulationScale)
 
-// A taller second line can use the row's outer padding before it affects portrait scaling.
-internal data class CaptionSpace(val country: Int, val population: Int, val padding: Int) {
-    val total = maxOf(country + 2 * padding, population)
-    fun outerPadding(inline: Boolean) = total - if (inline) maxOf(country, population) else country
+internal data class HistoryMarks(val status: Int, val number: Int, val people: Int, val gap: Int) {
+    val prefix get() = if (status > 0) status + gap else 0
+    val suffix get() = if (people > 0) number + people + 2 * gap else 0
 }
 
-internal fun captionSpace(measurer: TextMeasurer, city: TextStyle, caption: TextStyle, density: Density) =
-    CaptionSpace(
-        measurer.measure("Страна", caption, density = density).size.height,
-        measurer.measure("1.2M", city.populationStyle(), density = density).size.height,
-        with(density) { gap.roundToPx() },
+internal fun TextMeasurer.historyMarks(
+    style: TextStyle, density: Density, hasStatus: Boolean, population: String?,
+): HistoryMarks = with(density) {
+    val small = style.populationStyle()
+    HistoryMarks(
+        if (hasStatus) (style.fontSize * .5f).roundToPx() else 0,
+        population?.let { measure(it, small, softWrap = false, density = density).size.width } ?: 0,
+        if (population != null) small.fontSize.roundToPx() else 0,
+        historyGap.roundToPx(),
     )
-
-internal enum class PopulationLine { Name, Country, Separate }
-
-internal fun populationLine(width: Int, nameWithStatus: Int, minimumCaption: Int, extra: Int) = when {
-    nameWithStatus + extra <= width -> PopulationLine.Name
-    minimumCaption + extra <= width -> PopulationLine.Country
-    else -> PopulationLine.Separate
 }
 
 @Composable
 internal fun HistoryDetails(city: PlayedCity, style: TextStyle, tag: (String) -> Modifier) {
     val colors = MaterialTheme.colorScheme
     val strings = gameStrings()
-    val muted = colors.onSurfaceVariant
     val density = LocalDensity.current
-    val caption = MaterialTheme.typography.bodyMedium
-    val small = style.populationStyle()
     val measurer = rememberTextMeasurer()
     val compact = remember(city.population) { compactPopulation(city.population) }
     val name = playedText(city, colors.error)
-    val icon = with(density) { style.fontSize.toDp() }
-    val people = with(density) { small.fontSize.toDp() }
-    val numberWidth = remember(compact, small, measurer) {
-        compact?.let { measurer.measure(it, small, softWrap = false).size.width } ?: 0
-    }
-    val spaceForCaption = remember(measurer, style, caption, density) {
-        captionSpace(measurer, style, caption, density)
+    val marks = remember(style, density, city.status, compact, measurer) {
+        measurer.historyMarks(style, density, city.status != null, compact)
     }
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val width = constraints.maxWidth
-        val line = remember(width, city, style, caption, density, measurer) {
-            if (compact == null) null else with(density) {
-                val space = gap.roundToPx()
-                val prefix = if (city.status == null) 0 else icon.roundToPx() + space
-                val nameWidth = measurer.measure(name, style, softWrap = false).size.width
-                val minimum = minOf(measurer.measure(city.countryName, caption, softWrap = false).size.width,
-                    measurer.measure("...", caption, softWrap = false).size.width)
-                val suffix = numberWidth + people.roundToPx() + 2 * space
-                populationLine(width, prefix + nameWidth, minimum, suffix)
+        val ends = remember(width, name, marks, style, density, measurer) {
+            if (marks.prefix == 0 && marks.suffix == 0) listOf(name.length)
+            else historyLineEnds(name.text, width, marks.prefix, marks.suffix) { start, end ->
+                measurer.measure(name.subSequence(start, end).trimEdges(), style, softWrap = false).size.width
             }
         }
-        val population: @Composable () -> Unit = {
-            if (compact != null) {
-                val spoken = strings.text(R.string.history_population, city.population.toString())
+        Column(Modifier.fillMaxWidth().padding(vertical = historyGap),
+            horizontalAlignment = Alignment.CenterHorizontally) {
+            ends.forEachIndexed { index, end ->
+                val start = if (index == 0) 0 else ends[index - 1]
+                val part = name.subSequence(start, end).trimEdges()
                 Row(horizontalArrangement = spacing, verticalAlignment = Alignment.CenterVertically) {
-                    Text(compact, tag("population").width(with(density) { numberWidth.toDp() })
-                        .semantics { text = AnnotatedString(spoken) },
-                        style = small, color = muted, maxLines = 1)
-                    Icon(painterResource(R.drawable.ic_population), null,
-                        tag("people").size(people), tint = muted)
+                    if (index == 0) city.status?.let {
+                        val capital = it == CityStatus.Capital
+                        val label = strings.text(if (capital) R.string.history_capital else R.string.history_region)
+                        Icon(painterResource(if (capital) R.drawable.ic_capital else R.drawable.ic_regional_center),
+                            null, tag("status").size(with(density) { marks.status.toDp() })
+                                .semantics { text = AnnotatedString(label) }, tint = colors.onSurface)
+                    }
+                    if (part.isNotEmpty()) {
+                        // Announce the complete original name once, regardless of visual line breaks.
+                        val modifier = when {
+                            ends.size == 1 -> tag("name")
+                            index == 0 -> tag("name").semantics { text = name }
+                            else -> tag("name-line-$index").clearAndSetSemantics {}
+                        }
+                        Text(part, modifier.weight(1f, fill = false), style = style, color = colors.onSurface)
+                    }
+                    if (index == ends.lastIndex && compact != null) {
+                        val spoken = strings.text(R.string.history_population, city.population.toString())
+                        Text(compact, tag("population").width(with(density) { marks.number.toDp() })
+                            .semantics { text = AnnotatedString(spoken) },
+                            style = style.populationStyle(), color = colors.onSurfaceVariant, maxLines = 1)
+                        Icon(painterResource(R.drawable.ic_population), null,
+                            tag("people").size(with(density) { marks.people.toDp() }), tint = colors.onSurfaceVariant)
+                    }
                 }
             }
-        }
-        val padding = spaceForCaption.outerPadding(line == PopulationLine.Country)
-        val outer = with(density) {
-            Modifier.padding(top = (padding / 2).toDp(), bottom = (padding - padding / 2).toDp())
-        }
-        Column(Modifier.fillMaxWidth().then(outer), horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(gap)) {
-            Row(horizontalArrangement = spacing, verticalAlignment = Alignment.CenterVertically) {
-                city.status?.let {
-                    val capital = it == CityStatus.Capital
-                    val label = strings.text(if (capital) R.string.history_capital else R.string.history_region)
-                    Icon(painterResource(if (capital) R.drawable.ic_capital else R.drawable.ic_regional_center),
-                        null, Modifier.align(Alignment.Top)
-                            .padding(top = with(density) { (style.lineHeight.toDp() - icon) / 2 })
-                            .then(tag("status")).size(icon).semantics { text = AnnotatedString(label) },
-                        tint = colors.onSurface)
-                }
-                Text(name, tag("name").weight(1f, fill = false), style = style, color = colors.onSurface)
-                if (line == PopulationLine.Name) population()
-            }
-            Row(horizontalArrangement = spacing,
-                verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.weight(1f, fill = false)) {
-                    CountryCaption(city.countryName, tag("caption"), inline = line == PopulationLine.Country)
-                }
-                if (line == PopulationLine.Country) population()
-            }
-            if (line == PopulationLine.Separate) population()
+            Box(Modifier.padding(top = historyGap)) { CountryCaption(city.countryName, tag("caption")) }
         }
     }
+}
+
+private fun AnnotatedString.trimEdges(): AnnotatedString {
+    val start = text.indexOfFirst { !it.isWhitespace() }
+    return if (start < 0) AnnotatedString("") else subSequence(start, text.indexOfLast { !it.isWhitespace() } + 1)
 }

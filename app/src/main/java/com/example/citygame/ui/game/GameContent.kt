@@ -330,14 +330,13 @@ internal fun GameContent(
                 }
                 else {
                     val reference = strings.language.portraitReference
-                    val referenceWidth = remember(reference, cityStyle, labelMeasurer) {
-                        reference?.let { labelMeasurer.measure(it, cityStyle, softWrap = false, maxLines = 1).size.width } ?: 0
+                    val referenceWidth = remember(reference, cityStyle, labelMeasurer, density) {
+                        reference?.let { labelMeasurer.portraitReferenceWidth(it, cityStyle, density) } ?: 0
                     }
                     StableImeLayout(controller, viewport, bodyModifier, motion, referenceWidth, ::sectionHeights,
                         fitsReference = { scale, width ->
                             val at = Density(density.density * scale, density.fontScale)
-                            editorFits(at, width) && (reference == null || labelMeasurer.measure(reference, cityStyle,
-                                softWrap = false, maxLines = 1, density = at).size.width <= width)
+                            editorFits(at, width) && (reference == null || labelMeasurer.portraitReferenceWidth(reference, cityStyle, at) <= width)
                         },
                         onScoreVisibility = { scorePlaced = it }, content = sections)
                     controller.displayedScale

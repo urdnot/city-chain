@@ -72,10 +72,10 @@ class CaptionHistoryPresentationTest {
                 name, "UA", res.getString(com.example.citygame.R.string.history_population, "999999"))
             val number = layout("move-population-0")
             val cityStyle = layout("move-name-0").layoutInput.style
-            assertEquals(cityStyle.fontSize.value * .55f, number.layoutInput.style.fontSize.value, .001f)
-            assertEquals(cityStyle.lineHeight.value * .55f, number.layoutInput.style.lineHeight.value, .001f)
+            assertEquals(cityStyle.fontSize.value * .4f, number.layoutInput.style.fontSize.value, .001f)
+            assertEquals(cityStyle.lineHeight.value * .4f, number.layoutInput.style.lineHeight.value, .001f)
             with(number.layoutInput.density) {
-                for ((part, size) in listOf("status" to cityStyle.fontSize, "people" to number.layoutInput.style.fontSize)) {
+                for ((part, size) in listOf("status" to (cityStyle.fontSize * .5f), "people" to (cityStyle.fontSize * .4f))) {
                     val icon = node("move-$part-0").fetchSemanticsNode().size
                     assertEquals(size.roundToPx(), icon.width)
                     assertEquals(icon.width, icon.height)
@@ -125,22 +125,59 @@ class CaptionHistoryPresentationTest {
         checkFirstLine()
         ui.runOnIdle { width.value = with(density) { (exact - 1).toDp() } }
         assertTrue(bounds("population").top >= bounds("name").bottom)
-        assertTrue(bounds("caption").right <= bounds("population").left)
+        assertEquals("Ве", layout("move-name-0").layoutInput.text.text)
+        val tail = bounds("name-line-1")
+        assertTrue(tail.right <= bounds("population").left)
+        assertEquals(tail.center.y, bounds("population").center.y, 1f)
         assertTrue(bounds("population").right <= bounds("people").left)
+        assertTrue(bounds("caption").top >= tail.bottom)
+        ui.onNode(hasText("Вена")).assertTextEquals(status, "Вена", count, "Австрия")
         node("move-caption-0").assertTextEquals("Австрия")
-        // Leave room for the complete population pair, but none for a country prefix.
-        val number = layout("move-population-0")
-        val pairWidth = with(number.layoutInput.density) {
-            number.size.width.toDp() + 4.dp + number.layoutInput.style.fontSize.toDp()
-        }
-        ui.runOnIdle { width.value = pairWidth + 1.dp }
-        assertTrue(bounds("population").top >= bounds("caption").bottom)
-        assertTrue(bounds("population").right <= bounds("people").left)
+        capture("population-wrapped")
         ui.runOnIdle { width.value = 300.dp }
         checkFirstLine()
-        ui.runOnIdle { city.value = city.value.copy(status = null, population = null) }
+        val longName = "Петропавловск-Камчатский"
+        ui.runOnIdle {
+            city.value = city.value.copy(playedName = longName,
+                letterRange = LetterRange(longName.lastIndex, longName.length))
+        }
+        ui.onNode(hasText(longName)).assertTextEquals(status, longName, count, "Австрия")
+        assertTrue(bounds("population").top >= bounds("name").bottom)
+        assertTrue(bounds("caption").top >= bounds("population").bottom)
+        capture("population-long-name")
+        ui.runOnIdle {
+            city.value = PlayedCity("Вена", LetterRange(3, 4), "Австрия")
+        }
         listOf("status", "population", "people").forEach { node("move-$it-0").assertDoesNotExist() }
         ui.onNode(hasText("Вена")).assertTextEquals("Вена", "Австрия")
+    }
+
+    @Test fun fullReferenceMatchesRenderedBoundaryInEveryCatalogue() = host { scenario ->
+        val language = mutableStateOf(GameLanguage.Russian)
+        val reduction = mutableStateOf(0)
+        scenario.onActivity { activity -> activity.setContent {
+            MenuDesignTheme {
+                val name = requireNotNull(language.value.portraitReference)
+                val style = historyCityStyle()
+                val density = LocalDensity.current
+                val width = rememberTextMeasurer().portraitReferenceWidth(name, style, density)
+                Box(Modifier.requiredWidth(with(density) { (width - reduction.value).toDp() })) {
+                    HistoryCityPair(0, PlayedCity(name, LetterRange(name.lastIndex, name.length),
+                        "AD", CityStatus.Capital, AndorraPopulation), style, { HistoryFrame(null, 0, emptyList()) })
+                }
+            }
+        } }
+        for (catalogue in listOf(GameLanguage.Russian, GameLanguage.English, GameLanguage.Ukrainian)) {
+            val name = requireNotNull(catalogue.portraitReference)
+            ui.runOnIdle { language.value = catalogue; reduction.value = 0 }
+            assertEquals(name, layout("move-name-0").layoutInput.text.text)
+            assertEquals("20K", layout("move-population-0").layoutInput.text.text)
+            node("move-name-line-1-0").assertDoesNotExist()
+            ui.runOnIdle { reduction.value = 1 }
+            assertEquals(name.dropLast(2), layout("move-name-0").layoutInput.text.text)
+            node("move-name-line-1-0").assertExists()
+            ui.onAllNodes(hasText(name)).assertCountEquals(1)
+        }
     }
 
     @Test fun populationOnNewAndOlderMoves() = host { scenario ->
@@ -159,7 +196,10 @@ class CaptionHistoryPresentationTest {
             }
         }
         node("move-population-0").assertIsDisplayed()
+        val originalDensity = layout("move-name-0").layoutInput.density.density
         scenario.onActivity { it.snapshot = it.snapshot.copy(history = listOf(capital, regional)) }
+        ui.waitForIdle()
+        assertEquals(originalDensity, layout("move-name-1").layoutInput.density.density, .001f)
         for (font in listOf(1f, 1.5f)) for (theme in AppThemeMode.entries) {
             ui.runOnIdle { scale.value = font; mode.value = theme }
             ui.waitForIdle()

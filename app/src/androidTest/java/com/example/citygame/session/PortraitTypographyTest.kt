@@ -23,7 +23,8 @@ import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextMeasurer
-import androidx.compose.ui.unit.Constraints
+import com.example.citygame.ui.game.AndorraPopulation
+import com.example.citygame.ui.game.portraitReferenceWidth
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.test.core.app.ActivityScenario
@@ -49,6 +50,23 @@ class PortraitTypographyTest {
     @get:Rule val ui = createEmptyComposeRule()
     private val ins get() = InstrumentationRegistry.getInstrumentation()
     private fun node(tag: String) = ui.onNodeWithTag(tag, useUnmergedTree = true)
+
+    @Test fun referenceMatchesBundledCapital() {
+        val file = File.createTempFile("andorra", ".sqlite", ins.targetContext.cacheDir)
+        try {
+            ins.targetContext.assets.open("catalog/cities-ru.sqlite").use { source ->
+                file.outputStream().use { source.copyTo(it) }
+            }
+            android.database.sqlite.SQLiteDatabase.openDatabase(file.path, null,
+                android.database.sqlite.SQLiteDatabase.OPEN_READONLY).use { db ->
+                db.rawQuery("SELECT featureCode, population FROM cities WHERE id = 3041563", null).use {
+                    assertTrue(it.moveToFirst())
+                    assertEquals("PPLC", it.getString(0))
+                    assertEquals(AndorraPopulation, it.getLong(1))
+                }
+            }
+        } finally { file.delete() }
+    }
 
     @Test fun russian() = verify(GameLanguage.Russian)
     @Test fun english() = verify(GameLanguage.English)
@@ -213,7 +231,11 @@ class PortraitTypographyTest {
             activity.onActivity { it.requestedOrientation = if (landscape) ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
                 else ActivityInfo.SCREEN_ORIENTATION_PORTRAIT }
             val tag = if (landscape) "landscape-game-body" else "game-body"
-            ui.waitUntil(10000) { node(tag).isDisplayed() }
+            // During recreation the old Compose root can disappear before the new one attaches.
+            ui.waitUntil(10000) {
+                ui.onAllNodesWithTag(tag, useUnmergedTree = true)
+                    .fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty() && node(tag).isDisplayed()
+            }
             Log.i("PortraitRotation", "orientation=$tag cache=${model.imeLayoutCache.imeCache.value}")
             if (keepKeyboardClosed) dismiss()
         }
@@ -364,16 +386,14 @@ class PortraitTypographyTest {
                     val input = cityLayout.layoutInput
                     val measurer = TextMeasurer(input.fontFamilyResolver, input.density, input.layoutDirection)
                     val scale = input.density.density / ins.targetContext.resources.displayMetrics.density
-                    val naturalWidth = measurer.measure(reference, input.style, softWrap = false).size.width
+                    val naturalWidth = measurer.portraitReferenceWidth(reference, input.style, input.density)
                     val cache = model.imeLayoutCache.imeCache
                     val viewport = node("game-viewport").fetchSemanticsNode().boundsInRoot
                     val fits = history.boundsInRoot.height >= history.size.height - 2 &&
                         node("game-score").isDisplayed()
-                    val lines = measurer.measure(reference, input.style,
-                        constraints = Constraints(maxWidth = history.size.width)).lineCount
+                    val referenceFits = naturalWidth <= history.size.width
                     if (fits) {
-                        if (naturalWidth <= history.size.width) assertEquals(1, lines)
-                        else assertEquals("Respect system text sizing when the reference already wraps", 1f, scale, .005f)
+                        if (!referenceFits) assertEquals("Respect system text sizing when the reference already wraps", 1f, scale, .005f)
                         ui.waitUntil(10_000) { cache.value.portraitScale?.let { kotlin.math.abs(it - scale) < .005f } == true && !cache.value.pending }
                         assertNull(cache.value.error)
                         val score = node("game-score").fetchSemanticsNode()
@@ -393,7 +413,7 @@ class PortraitTypographyTest {
                     val dimensions = "linePx=$line fieldPx=${field.boundsInRoot.width}x${field.boundsInRoot.height}"
                     val id = "${language.code}-$phase"
                     File(output, "$id.txt").writeText("basePx=$acceptedBase viewportPx=${viewport.height} scale=$scale " +
-                        "$dimensions reference=$reference referencePx=$naturalWidth lines=$lines cache=${cache.value}\n")
+                        "$dimensions reference=$reference referencePx=$naturalWidth referenceFits=$referenceFits cache=${cache.value}\n")
                     val bitmap = ins.uiAutomation.takeScreenshot()
                     File(output, "$id.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
                     bitmap.recycle()
