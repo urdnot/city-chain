@@ -26,6 +26,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 
 class ImeResizePresentationTest {
+    @get:Rule val trace = ImeTrace()
     @get:Rule val ui = createEmptyComposeRule()
     private val instrumentation get() = InstrumentationRegistry.getInstrumentation()
     private fun node(tag: String) = ui.onNodeWithTag(tag, useUnmergedTree = true)
@@ -47,7 +48,7 @@ class ImeResizePresentationTest {
         val controller = model!!.controller
         assertEquals(900, controller.placement!!.targetHeight)
         scenario.onActivity { it.resizeHeightPx = 1000; it.resizeIme = true }
-        settle()
+        ui.awaitMeasurement(scenario, 1000)
         assertEquals(ImeScenario.A, controller.placement!!.scenario)
         assertEquals(900, model!!.cache.imeCache.value.heights.baseAvailableHeightPx)
         val a = node("city-input").fetchSemanticsNode().boundsInRoot
@@ -110,7 +111,21 @@ class ImeResizePresentationTest {
                     node("city-submit").performClick(); settle()
                     assertTrue(scenarioEventCount(scenario) >= 2)
                     scenario.onActivity { it.snapshot = GameFixtures.state("busy") }
-                    settle(); node("city-input").performTextInput("Запрещено")
+                    settle()
+                    val before = node("city-input").fetchSemanticsNode().config
+                    node("city-input").assertIsNotEnabled().assertIsFocused()
+                    val count = scenarioEventCount(scenario)
+                    scenario.onActivity {
+                        val connection = requireNotNull(it.liveInputConnection)
+                        connection.commitText("Запрещено", 1)
+                        connection.performEditorAction(android.view.inputmethod.EditorInfo.IME_ACTION_DONE)
+                    }
+                    ui.waitForIdle()
+                    val after = node("city-input").fetchSemanticsNode().config
+                    assertEquals(before[SemanticsProperties.EditableText], after[SemanticsProperties.EditableText])
+                    assertEquals(before[SemanticsProperties.TextSelectionRange], after[SemanticsProperties.TextSelectionRange])
+                    assertEquals(count, scenarioEventCount(scenario))
+                    assertTrue(probe.shown.get())
                     node("city-submit").assertIsNotEnabled()
                     node("city-input").assertIsFocused()
                     assertFalse(probe.hidden.get())
@@ -159,16 +174,16 @@ class ImeResizePresentationTest {
             it.resizeModel!!.cache.imeCache.value = it.resizeModel!!.cache.imeCache.value.copy(ready = false)
             it.resizeHeightPx = 1000; it.resizeIme = true
         }
-        settle()
+        ui.observeFor(650)
         scenario.onActivity {
             assertTrue(it.resizeModel!!.cache.writes.isEmpty())
             it.resizeModel!!.cache.imeCache.value = it.resizeModel!!.cache.imeCache.value.copy(ready = true)
         }
-        settle()
+        ui.awaitMeasurement(scenario, 1000)
         scenario.onActivity { assertEquals(1, it.resizeModel!!.cache.writes.size) }
         node("move-name-1").assertTextEquals(old)
         scenario.onActivity { it.snapshot = it.snapshot.copy(message = "Другое сообщение") }
-        settle()
+        ui.observeFor(650)
         scenario.onActivity {
             assertEquals(1, it.resizeModel!!.cache.writes.size)
             assertEquals(0, it.eventCount); assertEquals(1000L, it.snapshot.score)

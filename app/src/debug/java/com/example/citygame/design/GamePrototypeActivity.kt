@@ -8,6 +8,9 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.core.view.doOnPreDraw
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.systemBars
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.layout.Box
@@ -28,6 +31,7 @@ import androidx.lifecycle.ViewModelProvider
 import kotlinx.coroutines.flow.MutableStateFlow
 
 internal class PreviewImeCache : ImeLayoutCachePort {
+    var trace: ((String) -> Unit)? = null
     override val imeCache = MutableStateFlow(ImeCacheState(ready = true))
     val writes = mutableListOf<ImeLayoutCache>()
     var fixtureBase: Int? = null
@@ -36,15 +40,21 @@ internal class PreviewImeCache : ImeLayoutCachePort {
     override fun restoredBase(snapshot: ImeCacheState, window: PortraitWindow?): Int? {
         // The prototype intent seeds a height for the first portrait window of this fixture.
         if (window != null && fixtureWindow == null) fixtureWindow = window
-        return snapshot.baseFor(window) ?: fixtureBase?.takeIf {
+        val restored = snapshot.baseFor(window) ?: fixtureBase?.takeIf {
             snapshot.baseWindow == null && window != null && window == fixtureWindow
         }
+        trace?.invoke("measure window=$window seed=$fixtureWindow restored=$restored cache=$snapshot")
+        return restored
     }
     override fun observeImeHeight(heightPx: Int, acceptedBaseHeightPx: Int?) {
         val next = ImeLayoutCache(heightPx, acceptedBaseHeightPx ?: imeCache.value.heights.baseAvailableHeightPx)
         if (next != imeCache.value.heights) { writes.add(next); imeCache.value = imeCache.value.copy(heights = next) }
     }
     override fun observePortraitLayout(heightPx: Int?, acceptedBaseHeightPx: Int?, scale: Float?, window: PortraitWindow?) {
+        // Publish the seed key outside measurement, once the closed layout is observed.
+        if (fixtureBase != null && window == fixtureWindow && imeCache.value.baseWindow == null) {
+            imeCache.value = imeCache.value.copy(baseWindow = window)
+        }
         super.observePortraitLayout(heightPx, acceptedBaseHeightPx, scale, window)
         if (acceptedBaseHeightPx != null) imeCache.value = imeCache.value.copy(baseWindow = window)
         if (scale != null) imeCache.value = imeCache.value.copy(portraitScale = scale)
@@ -133,7 +143,13 @@ class GamePrototypeActivity : ComponentActivity() {
                 resizeIme = true
             }
         }
+        // Let the edge-to-edge window dispatch its initial insets before the fixture
+        // binds its seed to a portrait key. Never restart the game on later IME frames.
+        var windowReady by mutableStateOf(!intent.hasExtra("baseHeight"))
+        if (!windowReady) window.decorView.doOnPreDraw { windowReady = true }
         setContent {
+            WindowInsets.systemBars
+            if (!windowReady) return@setContent
             val initialFocus = remember { FocusRequester() }
             // Android may focus the first text editor when a new window enters touch mode.
             // Only the fresh debug fixture starts unfocused; reflow never clears user focus.

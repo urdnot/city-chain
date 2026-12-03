@@ -24,6 +24,8 @@ import org.junit.Test
 import java.io.File
 
 class StableImePresentationTest {
+    @get:Rule(order = 0) val animations = NativeAnimationSettings()
+    @get:Rule(order = 1) val trace = ImeTrace()
     @get:Rule val ui = createEmptyComposeRule()
     private val ins get() = InstrumentationRegistry.getInstrumentation()
     private fun node(tag: String) = ui.onNodeWithTag(tag, useUnmergedTree = true)
@@ -67,26 +69,35 @@ class StableImePresentationTest {
         ui.mainClock.advanceTimeByFrame(); ui.waitForIdle()
     }
     @Test fun firstVisibleFrameAndFittingAStayStillThroughEveryControlledFrame() {
-        for (base in listOf(0, 900)) host(base) { s ->
-            // Recorder is attached before setContent: do not settle away the first visible placement.
-            node("city-input").assertExists(); ui.waitForIdle()
-            val initial = frames(s).first().offsets
-            val origin = frames(s).first().originY
-            repeat(16) { ui.mainClock.advanceTimeByFrame(); ui.waitForIdle() }
-            assertTrue(frames(s).all { it.offsets == initial })
-            assertTrue(frames(s).all { kotlin.math.abs(it.originY-origin) <= 1f })
-            capture(s, "controlled-first-$base", true)
-            val height = if (base == 0) 1200 else 1100
-            for (a in listOf(1400, 1300, height)) step(s, a, ImeMotion(1500-a, 0, 1500-height))
-            step(s, height, ImeMotion(1500-height, 1500-height, 1500-height))
-            val before = frames(s).last().offsets
-            assertEquals(initial, before)
-            val writes = s.let { var n=0; it.onActivity { a -> n=a.resizeModel!!.cache.writes.size }; n }
-            for (a in listOf(height+20, 1400, 1450)) step(s, a, ImeMotion(1500-a, 1500-height, 0))
-            step(s, null, ImeMotion(0, 0, 0))
-            assertTrue(frames(s).all { it.offsets == initial && it.scroll == 0 })
-            s.onActivity { assertEquals(writes, it.resizeModel!!.cache.writes.size) }
-            capture(s, "controlled-a-hide-$base", true)
+        for (base in listOf(0, 900)) {
+            val startDraw = ui.runOnIdle { trace.draws.size }
+            host(base) { s ->
+                // Recorder is attached before setContent: do not settle away the first visible placement.
+                node("city-input").assertExists(); ui.waitForIdle()
+                val initial = frames(s).first().offsets
+                val origin = frames(s).first().originY
+                repeat(16) { ui.mainClock.advanceTimeByFrame(); ui.waitForIdle() }
+                val drawn = ui.runOnIdle { trace.draws.drop(startDraw) }
+                assertTrue(drawn.isNotEmpty())
+                drawn.forEach { assertEquals(drawn.first(), it) }
+                assertTrue(frames(s).all { it.offsets == initial })
+                assertTrue(frames(s).all { kotlin.math.abs(it.originY-origin) <= 1f })
+                capture(s, "controlled-first-$base", true)
+                val full = frames(s).first().available
+                val delta = (full - frames(s).first().targetHeight) / 4
+                assertTrue(delta > 0)
+                val inset = 3 * delta
+                for (i in 1..3) step(s, full-i*delta, ImeMotion(i*delta, 0, inset))
+                step(s, full-inset, ImeMotion(inset, inset, inset))
+                val before = frames(s).last().offsets
+                assertEquals(initial, before)
+                val writes = s.let { var n=0; it.onActivity { a -> n=a.resizeModel!!.cache.writes.size }; n }
+                for (i in 2 downTo 1) step(s, full-i*delta, ImeMotion(i*delta, inset, 0))
+                step(s, null, ImeMotion(0, 0, 0))
+                assertTrue(frames(s).all { it.offsets == initial && it.scroll == 0 })
+                s.onActivity { assertEquals(writes, it.resizeModel!!.cache.writes.size) }
+                capture(s, "controlled-a-hide-$base", true)
+            }
         }
     }
     @Test fun bAndCFreezeUntilClosedAndRestoreOnce() = host(1000) { s ->
@@ -105,7 +116,11 @@ class StableImePresentationTest {
             s.onActivity { assertEquals(closed.scale, it.resizeModel!!.cache.imeCache.value.portraitScale) }
             if (open.scenario == ImeScenario.B) node("game-score").assertIsNotDisplayed()
             val start = frames(s).size
-            for (a in listOf(available+20, 1300, 1400)) step(s, a, ImeMotion(400, 800, 0))
+            for (i in 3 downTo 1) {
+                val remaining = (closed.available - available) * i / 4
+                step(s, closed.available - remaining, ImeMotion(remaining, closed.available - available, 0))
+            }
+            assertTrue(frames(s).drop(start).count { it.phase == ImePhase.Closing } >= 2)
             assertTrue(frames(s).drop(start).all { it.offsets == open.offsets && it.scroll == open.scroll })
             assertTrue(frames(s).drop(start).all { kotlin.math.abs(it.originY-open.originY) <= 1f })
             capture(s, "controlled-${open.scenario}-closing", true)
@@ -118,62 +133,114 @@ class StableImePresentationTest {
             node("game-score").assertIsDisplayed()
         }
     }
-    @Test fun nativeImeTrajectoryHintAndSubmit() {
-        val previous = shell("settings get secure show_ime_with_hard_keyboard")
+    @Test fun closeBeforeConfirmationKeepsPreviousBase() = host(900) { s ->
+        node("city-input").assertExists()
+        val closed = frames(s).last()
+        assertEquals(900, closed.targetHeight)
+        ui.mainClock.autoAdvance = false
         try {
-            shell("settings put secure show_ime_with_hard_keyboard 1")
-            host(900, "hint") { s ->
-                node("city-input").assertExists(); ui.waitForIdle()
-                capture(s, "native-first", false)
-                node("city-input").performClick()
-                ui.waitUntil(10000) { frames(s).lastOrNull()?.phase == ImePhase.Opened }
-                ui.mainClock.advanceTimeBy(250); ui.waitForIdle()
-                node("game-hint").performClick(); node("city-input").assertTextContains("Рыбинск").assertIsFocused()
-                node("city-submit").performClick(); node("city-input").assertIsFocused()
-                node("city-submit").assertWidthIsAtLeast(48.dp).assertHeightIsAtLeast(48.dp)
-                capture(s, "native-open", false)
-                val before = frames(s).last(); val start = frames(s).size
-                Espresso.pressBack()
-                ui.waitUntil(10000) { frames(s).lastOrNull()?.phase == ImePhase.Closed }
-                ui.mainClock.advanceTimeBy(250); ui.waitForIdle()
-                val closing = frames(s).drop(start).filter { it.phase == ImePhase.Closing }
-                assertTrue("Native transition must contain intermediate closing frames", closing.size >= 2)
-                assertTrue(closing.all { it.offsets == before.offsets && it.scroll == before.scroll })
-                assertTrue(closing.all { kotlin.math.abs(it.originY-before.originY) <= 1f })
-                if (before.scenario == ImeScenario.A) assertEquals(before.offsets, frames(s).last().offsets)
-                capture(s, "native-hidden", false)
-                s.onActivity { assertEquals(2, it.eventCount) }
-            }
-        } finally {
-            shell(if (previous == "null") "settings delete secure show_ime_with_hard_keyboard" else "settings put secure show_ime_with_hard_keyboard $previous")
+            val inset = closed.available - 880
+            step(s, 880, ImeMotion(inset, inset, inset))
+            assertEquals(ImeScenario.A, frames(s).last().scenario)
+            assertEquals(880, frames(s).last().targetHeight)
+            step(s, null, ImeMotion(0, 0, 0))
+        } finally { ui.mainClock.autoAdvance = true }
+        ui.observeFor(650)
+        assertEquals(closed.offsets, frames(s).last().offsets)
+        s.onActivity {
+            val model = requireNotNull(it.resizeModel)
+            assertTrue(model.cache.writes.isEmpty())
+            val key = requireNotNull(model.controller.policy.window)
+            val snapshot = model.cache.imeCache.value
+            assertEquals(900, model.cache.restoredBase(snapshot, key))
+            assertNull(model.cache.restoredBase(snapshot, key.copy(heightPx = key.heightPx + 1)))
         }
     }
-    /** Run on the compact profile: native C must freeze its scrolled pose until Closed. */
-    @Test fun nativeCompactCClosingFreezesScrolledPoseAndRestoresBase() = host(1000, "long-content") { s ->
-        val previous = shell("settings get secure show_ime_with_hard_keyboard")
-        try {
-            shell("settings put secure show_ime_with_hard_keyboard 1")
+
+    @NativeMotion(0)
+    @Test fun nativeCloseWithoutAnimationsRestoresConfirmedPose() = host(900) { s ->
+        node("city-input").assertExists()
+        val initial = frames(s).last()
+        node("city-input").performClick()
+        ui.waitUntil(10000) { frames(s).lastOrNull()?.phase == ImePhase.Opened }
+        ui.awaitMeasurement(s, frames(s).last().available)
+        ui.mainClock.advanceTimeBy(250)
+        ui.waitForIdle()
+        val open = frames(s).last()
+        assertTrue(open.available < initial.available)
+        Espresso.pressBack()
+        ui.waitUntil(10000) { frames(s).lastOrNull()?.phase == ImePhase.Closed }
+        ui.mainClock.advanceTimeBy(250)
+        ui.waitForIdle()
+        val closed = frames(s).last()
+        assertEquals(initial.available, closed.available)
+        assertEquals(0, closed.scroll)
+        val expected = if (open.scenario == ImeScenario.A) open else initial
+        assertEquals(expected.targetHeight, closed.targetHeight)
+        assertEquals(expected.offsets, closed.offsets)
+        node("game-score").assertIsDisplayed()
+    }
+
+    @NativeMotion
+    @Test fun nativeImeTrajectoryHintAndSubmit() {
+        host(900, "hint") { s ->
             node("city-input").assertExists(); ui.waitForIdle()
-            val original = frames(s).last().offsets
+            capture(s, "native-first", false)
             node("city-input").performClick()
             ui.waitUntil(10000) { frames(s).lastOrNull()?.phase == ImePhase.Opened }
             ui.mainClock.advanceTimeBy(250); ui.waitForIdle()
-            assertEquals("This scenario requires the compact profile", ImeScenario.C, frames(s).last().scenario)
-            node("city-input").assertIsDisplayed()
-            capture(s, "native-c-open", false)
+            node("game-hint").performClick(); node("city-input").assertTextContains("Рыбинск").assertIsFocused()
+            node("city-submit").performClick(); node("city-input").assertIsFocused()
+            node("city-submit").assertWidthIsAtLeast(48.dp).assertHeightIsAtLeast(48.dp)
+            ui.awaitMeasurement(s, frames(s).last().available)
+            capture(s, "native-open", false)
             val before = frames(s).last(); val start = frames(s).size
+            if (ins.targetContext.resources.displayMetrics.widthPixels == 786) {
+                assertEquals(ImeScenario.A, before.scenario)
+            }
+            s.onActivity {
+                val model = requireNotNull(it.resizeModel)
+                val state = model.cache.imeCache.value
+                model.cache.trace?.invoke("before Back window=${model.controller.policy.window} cache=$state")
+                if (before.scenario == ImeScenario.A)
+                    assertEquals(before.targetHeight, state.baseFor(model.controller.policy.window))
+            }
             Espresso.pressBack()
             ui.waitUntil(10000) { frames(s).lastOrNull()?.phase == ImePhase.Closed }
             ui.mainClock.advanceTimeBy(250); ui.waitForIdle()
             val closing = frames(s).drop(start).filter { it.phase == ImePhase.Closing }
-            assertTrue("Native C must include intermediate closing frames", closing.size >= 2)
+            assertTrue("Native transition must contain intermediate closing frames", closing.size >= 2)
             assertTrue(closing.all { it.offsets == before.offsets && it.scroll == before.scroll })
             assertTrue(closing.all { kotlin.math.abs(it.originY-before.originY) <= 1f })
-            assertEquals(original, frames(s).last().offsets)
-            capture(s, "native-c-hidden", false)
-        } finally {
-            shell(if (previous == "null") "settings delete secure show_ime_with_hard_keyboard" else "settings put secure show_ime_with_hard_keyboard $previous")
+            if (before.scenario == ImeScenario.A) assertEquals(before.offsets, frames(s).last().offsets)
+            capture(s, "native-hidden", false)
+            s.onActivity { assertEquals(2, it.eventCount) }
         }
+    }
+    /** Run on the compact profile: native C must freeze its scrolled pose until Closed. */
+    @NativeMotion
+    @Test fun nativeCompactCClosingFreezesScrolledPoseAndRestoresBase() = host(1000, "long-content") { s ->
+        val metrics = ins.targetContext.resources.displayMetrics
+        org.junit.Assume.assumeFalse("Standard API 24 fits A. Native C runs on Compact.",
+            metrics.widthPixels == 786 && metrics.densityDpi == 320 && metrics.heightPixels >= 1600)
+        node("city-input").assertExists(); ui.waitForIdle()
+        val original = frames(s).last().offsets
+        node("city-input").performClick()
+        ui.waitUntil(10000) { frames(s).lastOrNull()?.phase == ImePhase.Opened }
+        ui.mainClock.advanceTimeBy(250); ui.waitForIdle()
+        assertEquals("This scenario requires the compact profile", ImeScenario.C, frames(s).last().scenario)
+        node("city-input").assertIsDisplayed()
+        capture(s, "native-c-open", false)
+        val before = frames(s).last(); val start = frames(s).size
+        Espresso.pressBack()
+        ui.waitUntil(10000) { frames(s).lastOrNull()?.phase == ImePhase.Closed }
+        ui.mainClock.advanceTimeBy(250); ui.waitForIdle()
+        val closing = frames(s).drop(start).filter { it.phase == ImePhase.Closing }
+        assertTrue("Native C must include intermediate closing frames", closing.size >= 2)
+        assertTrue(closing.all { it.offsets == before.offsets && it.scroll == before.scroll })
+        assertTrue(closing.all { kotlin.math.abs(it.originY-before.originY) <= 1f })
+        assertEquals(original, frames(s).last().offsets)
+        capture(s, "native-c-hidden", false)
     }
     @Test fun interruptedAnimationFreezesAndReopensFromShownPose() = host(1100) { s ->
         node("city-input").assertExists(); ui.waitForIdle()
