@@ -8,7 +8,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import com.example.citygame.ui.localization.gameStrings
@@ -24,7 +23,10 @@ import com.example.citygame.R
 
 private val gap = 4.dp
 private val spacing = Arrangement.spacedBy(gap, Alignment.CenterHorizontally)
-private fun TextStyle.populationStyle() = copy(fontSize = fontSize * .7f, lineHeight = lineHeight * .7f)
+private const val PopulationScale = .55f
+
+private fun TextStyle.populationStyle() =
+    copy(fontSize = fontSize * PopulationScale, lineHeight = lineHeight * PopulationScale)
 
 // A taller second line can use the row's outer padding before it affects portrait scaling.
 internal data class CaptionSpace(val country: Int, val population: Int, val padding: Int) {
@@ -51,8 +53,7 @@ internal fun populationLine(width: Int, nameWithStatus: Int, minimumCaption: Int
 internal fun HistoryDetails(city: PlayedCity, style: TextStyle, tag: (String) -> Modifier) {
     val colors = MaterialTheme.colorScheme
     val strings = gameStrings()
-    // Leave contrast headroom for the carousel's 90% opacity and notebook grid.
-    val muted = lerp(colors.onSurfaceVariant, colors.onSurface, .15f)
+    val muted = colors.onSurfaceVariant
     val density = LocalDensity.current
     val caption = MaterialTheme.typography.bodyMedium
     val small = style.populationStyle()

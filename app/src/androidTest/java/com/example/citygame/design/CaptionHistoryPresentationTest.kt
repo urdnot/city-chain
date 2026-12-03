@@ -71,10 +71,22 @@ class CaptionHistoryPresentationTest {
             ui.onNode(hasText(name)).assertTextEquals(res.getString(com.example.citygame.R.string.history_region),
                 name, "UA", res.getString(com.example.citygame.R.string.history_population, "999999"))
             val number = layout("move-population-0")
+            val cityStyle = layout("move-name-0").layoutInput.style
+            assertEquals(cityStyle.fontSize.value * .55f, number.layoutInput.style.fontSize.value, .001f)
+            assertEquals(cityStyle.lineHeight.value * .55f, number.layoutInput.style.lineHeight.value, .001f)
+            with(number.layoutInput.density) {
+                for ((part, size) in listOf("status" to cityStyle.fontSize, "people" to number.layoutInput.style.fontSize)) {
+                    val icon = node("move-$part-0").fetchSemanticsNode().size
+                    assertEquals(size.roundToPx(), icon.width)
+                    assertEquals(icon.width, icon.height)
+                }
+            }
             assertEquals("990K", number.layoutInput.text.text)
             assertFalse("$code $theme ${number.size}, paragraph ${number.multiParagraph.width} x ${number.multiParagraph.height}",
                 number.hasVisualOverflow)
             val background = citiesColors(theme).surface.toArgb()
+            assertEquals(citiesColors(theme).onSurfaceVariant, number.layoutInput.style.color)
+            assertTrue(ColorUtils.calculateContrast(number.layoutInput.style.color.toArgb(), background) >= 4.5)
             val faded = ColorUtils.compositeColors(ColorUtils.setAlphaComponent(
                 number.layoutInput.style.color.toArgb(), 230), background)
             assertTrue(ColorUtils.calculateContrast(faded, background) >= 4.5)
@@ -82,11 +94,11 @@ class CaptionHistoryPresentationTest {
     }
 
     @Test fun metadataMovesTogetherAndRestoresWithoutDuplicateSpeech() = host { scenario ->
-        val width = mutableStateOf(300)
+        val width = mutableStateOf(300.dp)
         val city = mutableStateOf(PlayedCity("Вена", LetterRange(3, 4), "Австрия", CityStatus.Capital, 1999999))
         scenario.onActivity { activity -> activity.setContent {
             MenuDesignTheme {
-                Box(Modifier.width(width.value.dp)) {
+                Box(Modifier.width(width.value)) {
                     HistoryCityPair(0, city.value, historyCityStyle(), { HistoryFrame(null, 0, emptyList()) })
                 }
             }
@@ -105,7 +117,13 @@ class CaptionHistoryPresentationTest {
         val status = strings.text(com.example.citygame.R.string.history_capital)
         val count = strings.text(com.example.citygame.R.string.history_population, "1999999")
         ui.onNode(hasText("Вена") and hasText("Австрия")).assertTextEquals(status, "Вена", count, "Австрия")
-        ui.runOnIdle { width.value = 140 }
+        val density = layout("move-name-0").layoutInput.density
+        val parts = listOf("status", "name", "population", "people")
+        val exact = parts.sumOf { node("move-$it-0").fetchSemanticsNode().size.width } +
+            with(density) { 3 * 4.dp.roundToPx() }
+        ui.runOnIdle { width.value = with(density) { exact.toDp() } }
+        checkFirstLine()
+        ui.runOnIdle { width.value = with(density) { (exact - 1).toDp() } }
         assertTrue(bounds("population").top >= bounds("name").bottom)
         assertTrue(bounds("caption").right <= bounds("population").left)
         assertTrue(bounds("population").right <= bounds("people").left)
@@ -115,13 +133,44 @@ class CaptionHistoryPresentationTest {
         val pairWidth = with(number.layoutInput.density) {
             number.size.width.toDp() + 4.dp + number.layoutInput.style.fontSize.toDp()
         }
-        ui.runOnIdle { width.value = kotlin.math.ceil(pairWidth.value).toInt() + 1 }
+        ui.runOnIdle { width.value = pairWidth + 1.dp }
         assertTrue(bounds("population").top >= bounds("caption").bottom)
         assertTrue(bounds("population").right <= bounds("people").left)
-        ui.runOnIdle { width.value = 300 }
+        ui.runOnIdle { width.value = 300.dp }
         checkFirstLine()
         ui.runOnIdle { city.value = city.value.copy(status = null, population = null) }
         listOf("status", "population", "people").forEach { node("move-$it-0").assertDoesNotExist() }
+        ui.onNode(hasText("Вена")).assertTextEquals("Вена", "Австрия")
+    }
+
+    @Test fun populationOnNewAndOlderMoves() = host { scenario ->
+        val mode = mutableStateOf(AppThemeMode.Light)
+        val scale = mutableStateOf(1f)
+        val capital = PlayedCity("Вена", LetterRange(3, 4), "Австрия", CityStatus.Capital, 1999999)
+        val regional = PlayedCity("Львов", LetterRange(4, 5), "Украина", CityStatus.RegionalCenter, 710000)
+        scenario.onActivity { activity ->
+            activity.snapshot = activity.snapshot.copy(history = listOf(capital))
+            activity.setContent {
+                val density = LocalDensity.current
+                CompositionLocalProvider(LocalAppTheme provides mode.value,
+                    LocalDensity provides Density(density.density, scale.value)) {
+                    GameContent(activity.snapshot, {}, {}, {}, {}, {}, resize = activity.resizeModel!!.controller)
+                }
+            }
+        }
+        node("move-population-0").assertIsDisplayed()
+        scenario.onActivity { it.snapshot = it.snapshot.copy(history = listOf(capital, regional)) }
+        for (font in listOf(1f, 1.5f)) for (theme in AppThemeMode.entries) {
+            ui.runOnIdle { scale.value = font; mode.value = theme }
+            ui.waitForIdle()
+            node("move-people-1").assertIsDisplayed()
+            assertEquals("710K", layout("move-population-1").layoutInput.text.text)
+            assertEquals(citiesColors(theme).onSurfaceVariant, layout("move-population-1").layoutInput.style.color)
+            capture("population-$theme-$font", font)
+            node("game-history").performScrollToIndex(0)
+            node("move-people-0").assertIsDisplayed()
+            node("game-history").performScrollToIndex(1)
+        }
     }
 
     @get:Rule val ui=createEmptyComposeRule()
