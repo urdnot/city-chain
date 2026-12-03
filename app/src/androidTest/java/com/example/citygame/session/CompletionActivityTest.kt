@@ -151,14 +151,14 @@ class CompletionActivityTest {
         val scores = Scores()
         withGame(scores = scores, runtime = Runtime(hintCost = 35)) { _, model, _ ->
             val bulb = ui.onNodeWithTag("city-hint").assertContentDescriptionEquals("Подсказка за 35 очков")
-            ui.onNodeWithText("−35", useUnmergedTree = true).assertIsDisplayed()
+            ui.onNodeWithText("−35", useUnmergedTree = true).assertDoesNotExist()
             val input = ui.onNodeWithTag("city-input")
             input.performClick()
             ui.waitUntil(10000) { shell("dumpsys input_method").contains("mInputShown=true") }
             bulb.performClick()
             waitState(model) { it.draft.isNotEmpty() && it.canSubmit }
             val first = model.state.value.draft
-            ui.onNodeWithText("−35", useUnmergedTree = true).assertIsDisplayed()
+            ui.onNodeWithText("−35", useUnmergedTree = true).assertDoesNotExist()
             input.assertIsFocused()
             assertEquals(androidx.compose.ui.text.TextRange(first.length),
                 input.fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsProperties.TextSelectionRange])

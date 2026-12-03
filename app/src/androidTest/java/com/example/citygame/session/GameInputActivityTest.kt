@@ -169,12 +169,13 @@ class GameInputActivityTest {
         ui.waitForIdle()
         SystemClock.sleep(450) // Let press feedback settle before sampling the icon and its background.
         val areas = listOf("city-hint", "city-submit").associateWith {
-            ui.onNodeWithTag(it, true).assertIsDisplayed().fetchSemanticsNode().boundsInWindow
+            ui.onNodeWithTag(if (it == "city-hint") "city-hint-frame" else it, true)
+                .assertIsDisplayed().fetchSemanticsNode().boundsInWindow
         }
         val image = InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot()
         return try {
             areas.mapValues { (_, rect) ->
-                // Include the outline, bulb and price as well as the submit icon.
+                // Exclude the transparent touch padding on the notebook background.
                 val width = rect.width.toInt()
                 val height = rect.height.toInt()
                 IntArray(width * height).also {
@@ -184,7 +185,7 @@ class GameInputActivityTest {
         } finally { image.recycle() }
     }
 
-    @Test fun paidLookupKeepsOutlineBulbAndPriceWhileBlockingDuplicateRequests() {
+    @Test fun paidLookupKeepsOutlineAndBulbWhileBlockingDuplicateRequests() {
         val runtime = InputRuntimeFactory()
         withGame(runtime) { _, model ->
             val release = CountDownLatch(1)
@@ -196,7 +197,7 @@ class GameInputActivityTest {
                 waitState(model) { !it.canSubmit }
                 bulb.assertIsNotEnabled()
                 assertTrue("Hint changed during lookup", before == buttonPixels().getValue("city-hint"))
-                bulb.performTouchInput { click() }
+                bulb.performTouchInput { click(androidx.compose.ui.geometry.Offset(width / 24f, center.y)) }
             } finally { release.countDown() }
             waitState(model) { it.canSubmit && it.session!!.paidHint != null }
             assertEquals(1, runtime.commands.count { it is EngineCommand.RequestCityHint })

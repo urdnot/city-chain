@@ -134,12 +134,7 @@ internal fun GameContent(
         val sizingLabel = strings.text(R.string.city_on_letter, "W")
         val labelMeasurer = rememberTextMeasurer(cacheSize = 64)
         val messageStyle = MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp, lineHeight = 24.sp)
-        val penalty = "−$hintCostPoints"
-        val penaltyStyle = MaterialTheme.typography.labelLarge.copy(fontSize = 16.sp, lineHeight = 18.sp)
-        fun hintWidth(at: Density): Int = with(at) {
-            val text = labelMeasurer.measure(penalty, penaltyStyle, softWrap = false, density = at)
-            maxOf(48.dp.roundToPx(), text.size.width + 12.dp.roundToPx())
-        }
+        val hintTargetWidth = 48.dp
         val cityStyle = historyCityStyle()
         val captionStyle = MaterialTheme.typography.bodyMedium
         val retryStyle = MaterialTheme.typography.labelLarge
@@ -150,13 +145,12 @@ internal fun GameContent(
         fun labelClearance(at: Density) = textHeight(inputLabel, inputLabelStyle, Constraints.Infinity, at) / 2f
         fun fieldHeight(at: Density) = with(at) {
             maxOf(OutlinedTextFieldDefaults.MinHeight.roundToPx(),
-                if (onCityHint == null) 0 else 32.dp.roundToPx() + textHeight(penalty, penaltyStyle, Constraints.Infinity, at),
                 textHeight("Город", messageStyle, Constraints.Infinity, at) + 2 * 16.dp.roundToPx())
         }
         // Reserve space for the clear action even with an empty draft so typing cannot change scale.
         fun editorFits(at: Density, width: Int): Boolean = with(at) {
             if (onCityHint == null) return true
-            val editor = width - hintWidth(at) - fieldHeight(at) - 2 * 8.dp.roundToPx()
+            val editor = width - hintTargetWidth.roundToPx() - fieldHeight(at) - 2 * 8.dp.roundToPx()
             val label = labelMeasurer.measure(sizingLabel, inputLabelStyle, softWrap = false, density = at)
             // Match CityInputCaption's outer and inner padding, allowing for pixel rounding.
             val captionWidth = label.size.width + 2 * (12.dp.roundToPx() + 4.dp.roundToPx()) + 1
@@ -242,15 +236,16 @@ internal fun GameContent(
                           if (onCityHint != null) {
                               val description = strings.text(R.string.city_hint_cost, hintCostPoints)
                               Box(Modifier.padding(top = labelHalfHeight)
-                                  .width(with(sectionDensity) { hintWidth(this).toDp() }).height(inputFrameHeight)
-                                  .background(LocalCitiesAppearance.current.controlContainer)
-                                  .border(1.dp, inputColor, RectangleShape)
+                                  .width(hintTargetWidth).height(inputFrameHeight)
                                   .testTag("city-hint").semantics { contentDescription = description }
                                   .clickable(enabled = state.canSubmit, role = Role.Button, onClick = onCityHint),
                                   contentAlignment = Alignment.Center) {
-                                  Column(Modifier.clearAndSetSemantics {}, horizontalAlignment = Alignment.CenterHorizontally) {
-                                      Icon(painterResource(R.drawable.ic_hint_bulb), null, Modifier.size(24.dp), tint = inputColor)
-                                      Text(penalty, color = inputColor, style = penaltyStyle, maxLines = 1, softWrap = false)
+                                  Box(Modifier.width(40.dp).fillMaxHeight()
+                                      .background(LocalCitiesAppearance.current.controlContainer)
+                                      .border(OutlinedTextFieldDefaults.FocusedBorderThickness, inputColor, RectangleShape)
+                                      .testTag("city-hint-frame"), contentAlignment = Alignment.Center) {
+                                      Icon(painterResource(R.drawable.ic_hint_bulb), null,
+                                          Modifier.size(24.dp), tint = inputColor)
                                   }
                               }
                           }

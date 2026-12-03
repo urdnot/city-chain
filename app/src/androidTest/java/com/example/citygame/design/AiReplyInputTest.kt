@@ -56,7 +56,9 @@ class AiReplyInputTest {
                     return shown
                 }
                 val tags = listOf("city-input", "city-submit", "city-hint")
-                fun bounds() = tags.associateWith { node(it).fetchSemanticsNode().boundsInWindow }
+                fun bounds() = tags.associateWith {
+                    node(if (it == "city-hint") "city-hint-frame" else it).fetchSemanticsNode().boundsInWindow
+                }
                 fun pixels(): Map<String, List<Int>> {
                     ui.waitForIdle()
                     // Let touch feedback settle. Sample the clear action and right outline away from the caret.

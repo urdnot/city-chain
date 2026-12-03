@@ -41,6 +41,12 @@ class PaidHintCatalogTest {
             // UiAutomation captures the composed display, which can lag the semantics scroll.
             instrumentation.uiAutomation.waitForIdle(300, 5000)
             val node = bulb.fetchSemanticsNode()
+            val frame = ui.onNodeWithTag("city-hint-frame", true).fetchSemanticsNode().boundsInWindow
+            val editor = ui.onNodeWithTag("city-input").fetchSemanticsNode().boundsInWindow
+            assertEquals(editor.top, frame.top, 1f)
+            assertEquals(editor.bottom, frame.bottom, 1f)
+            assertEquals(node.boundsInWindow.center.x, frame.center.x, 1f)
+            assertEquals(node.boundsInWindow.width * 40f / 48f, frame.width, 1f)
             assertEquals(node.size.height.toFloat(), node.boundsInWindow.height, 1f)
             val visible = android.graphics.Rect()
             activity.onActivity { it.window.decorView.getWindowVisibleDisplayFrame(visible) }
@@ -51,6 +57,7 @@ class PaidHintCatalogTest {
             val suffix = if (open) "open" else "closed"
             val dir = File(instrumentation.targetContext.getExternalFilesDir(null), "inline-hint").apply { mkdirs() }
             try {
+                File(dir, "$language-$orientation-$suffix.txt").writeText("frame=$frame\neditor=$editor\n")
                 File(dir, "$language-$orientation-$suffix.png").outputStream().use {
                     check(image.compress(Bitmap.CompressFormat.PNG, 100, it))
                 }
@@ -99,8 +106,10 @@ class PaidHintCatalogTest {
                     val description = GameStrings(context, language).text(R.string.city_hint_cost, price)
                     val bulb = ui.onNodeWithTag("city-hint").assertContentDescriptionEquals(description)
                     bulb.performScrollTo().assert(hasAnyAncestor(hasTestTag("game-input-row")))
-                    ui.onNodeWithText("−$price", useUnmergedTree = true).assertIsDisplayed()
-                    bulb.performClick()
+                    ui.onNode(hasText("−$price") and hasAnyAncestor(hasTestTag("city-hint")),
+                        useUnmergedTree = true).assertDoesNotExist()
+                    // Tap halfway through the left padding outside the visible frame.
+                    bulb.performTouchInput { click(androidx.compose.ui.geometry.Offset(width / 24f, center.y)) }
                     ui.waitUntil(30000) { model.state.value.session?.paidHint != null }
                     val hint = model.state.value.session!!.paidHint!!
                     assertFalse(hint.cityId in before.usedCityIds)
