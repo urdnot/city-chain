@@ -72,7 +72,7 @@ Exit, LevelWin и FullWin SHALL показывать текущий Long-score, 
 
 #### Scenario: Cancel exit or continue level victory
 - **WHEN** при введённом имени пользователь касается снаружи или нажимает Back без IME в Exit либо LevelWin
-- **THEN** имя не сохраняется; Exit возвращает игру, LevelWin продолжает на Expert
+- **THEN** имя не сохраняется; Exit возвращает игру, LevelWin продолжает на Hard
 
 #### Scenario: Full win outside with name
 - **WHEN** в FullWin введено допустимое непустое имя и пользователь касается снаружи либо нажимает Back без IME
@@ -106,14 +106,14 @@ Exit, LevelWin и FullWin SHALL показывать текущий Long-score, 
 
 #### Scenario: Exit and LevelWin failure dismissal
 - **WHEN** после ошибки пользователь отменяет Exit либо выбирает продолжение/dismiss в LevelWin
-- **THEN** Exit возвращает ту же игру, LevelWin продолжает на Expert, без записи
+- **THEN** Exit возвращает ту же игру, LevelWin продолжает на Hard, без записи
 
 #### Scenario: FullWin failure dismissal
 - **WHEN** после ошибки в FullWin пользователь снова подтверждает кнопкой/outside/Back без IME
 - **THEN** выполняется новая сериализованная попытка с текущим именем; при пустом имени запись пропускается, терминальная партия не возобновляется
 
 ### Requirement: Durable records do not persist sessions
-Committed рекорды SHALL переживать свежий запуск, а сессия, диалог и введённое имя MUST NOT восстанавливаться после нового процесса. Последние настройки новой игры SHALL не меняться от записи или продолжения на Expert.
+Committed рекорды SHALL переживать свежий запуск, а сессия, диалог и введённое имя MUST NOT восстанавливаться после нового процесса. Последние настройки новой игры SHALL не меняться от записи или продолжения на Hard.
 
 #### Scenario: Fresh owner
 - **WHEN** после подтверждённого выхода создаётся новый владелец приложения

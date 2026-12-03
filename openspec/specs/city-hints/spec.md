@@ -19,22 +19,6 @@ The game SHALL offer a compact rectangular icon-only bulb immediately left of th
 - **WHEN** it is the AI's turn or a completion dialog is open
 - **THEN** the player cannot request a hint.
 
-### Requirement: Candidate selection and exhaustion
-The game SHALL use the AI's candidate selection rules, current catalog, required letter and played city IDs. It SHALL start one level above the effective playing difficulty, capped at Expert, then try each higher level in order until the first success or Expert exhaustion.
-
-#### Scenario: Eligible city on a later level
-- **WHEN** a player on Easy requests a hint and the first eligible city is available on Hard
-- **THEN** the game tries Medium then Hard, places the selected canonical name into the editable field and leaves the turn and history intact.
-
-#### Scenario: No match through Expert
-- **WHEN** all attempted levels return empty, including Expert (the only attempt for an Expert game)
-- **THEN** the message component shows “Города на букву 'Р' исчерпаны” for Russian and the letter Р, substituting the current letter and localizing the message for English and Ukrainian.
-- **AND** score, draft, history and turn are preserved; the player can still enter a city or leave the session.
-
-#### Scenario: Catalog read fails
-- **WHEN** the search encounters a technical failure
-- **THEN** it preserves the draft and balance and reports a recoverable error distinct from exhaustion.
-
 ### Requirement: One purchase per player turn
 On first successful delivery, the game SHALL debit the lesser of the balance and the configured cost (default 50), without multiplication. It SHALL independently subtract the configured reserve penalty (default 50), clamped at zero. Only the actual positive balance debit SHALL animate as a red negative number with unchanged timing, position and motion.
 
@@ -120,3 +104,23 @@ The inline hint SHALL show only a centered bulb at its original aspect ratio and
 - **WHEN** an eligible player taps the bulb or the accessible padding
 - **THEN** the existing hint request runs once, retaining draft insertion, explicit confirmation, focus and keyboard behavior
 - **AND** charging, repeat requests, unsuccessful searches and the separate actual deduction animation follow existing rules
+
+### Requirement: Hint selection through Hard and exhaustion
+The game SHALL use the AI's candidate selection rules, current catalog, required letter and played city IDs. It SHALL start one level above the effective playing difficulty, capped at Hard, then try each higher level in order until the first success or Hard exhaustion.
+
+#### Scenario: Eligible city on a later level
+- **WHEN** a player on Easy requests a hint and the first eligible city is available on Hard
+- **THEN** the game tries Medium then Hard, places the selected canonical name into the editable field and leaves the turn and history intact.
+
+#### Scenario: No match through Hard
+- **WHEN** all attempted levels return empty, including Hard (the only attempt for a Medium, Hard or continued game)
+- **THEN** the message component shows “Города на букву 'Р' исчерпаны” for Russian and the letter Р, substituting the current letter and localizing the message for English and Ukrainian.
+- **AND** score, draft, history and turn are preserved; the player can still enter a city or leave the session.
+
+#### Scenario: Catalog read fails
+- **WHEN** the search encounters a technical failure
+- **THEN** it preserves the draft and balance and reports a recoverable error distinct from exhaustion.
+
+#### Scenario: Highest available search
+- **WHEN** the player requests a hint on Medium, Hard or after continuing a victory
+- **THEN** the game searches Hard exactly once, including eligible cities formerly assigned to level 4

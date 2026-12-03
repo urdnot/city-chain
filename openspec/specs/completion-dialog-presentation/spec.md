@@ -52,7 +52,7 @@ Use the current keyboard-aware opening gate and the Unicode name entry and actio
 
 #### Scenario: Continue level victory
 - **WHEN** в LevelWin выбраны «Продолжить», outside или Back без IME
-- **THEN** та же партия продолжается на Expert без записи и без изменения сохранённой сложности новой игры
+- **THEN** та же партия продолжается на Hard без записи и без изменения сохранённой сложности новой игры
 
 #### Scenario: Full victory dismissal
 - **WHEN** в FullWin нажаты primary, outside или Back без IME
@@ -220,7 +220,7 @@ Debug-прототип SHALL показывать то же представле
 - **THEN** применяется вертикальный fallback без потери цифр, а ввод/очистка и все действия остаются достижимыми, при необходимости прокруткой
 
 ### Requirement: Existing completion behavior and accessibility remain intact
-Изменения SHALL сохранять фильтр имени, цели выхода, Expert-продолжение, сценарный outside/Back, retry-primary и отдельную «Выйти». Действия MUST иметь targets ≥48dp и доступные имена. Ожидание и модальные размеры MUST NOT менять сохранённую IME-базу игры.
+Изменения SHALL сохранять фильтр имени, цели выхода, Hard-продолжение, сценарный outside/Back, retry-primary и отдельную «Выйти». Действия MUST иметь targets ≥48dp и доступные имена. Ожидание и модальные размеры MUST NOT менять сохранённую IME-базу игры.
 
 #### Scenario: Existing decision and return paths
 - **WHEN** пользователь после нового handoff редактирует имя, отменяет/продолжает либо повторяет/покидает ошибку

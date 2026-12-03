@@ -50,11 +50,11 @@ TSV MUST содержать колонки geonameid, ru_name_id, ru_display_nam
 - **THEN** сохраняется один детерминированный UK-вариант с provenance обоих источников; такой же ключ другого города остаётся отдельным.
 
 ### Requirement: Ukrainian familiarity and difficulty
-UK MUST рассчитывать familiarityRank формулой fr-v4-pplc-bonus с текущими весами и бонусом PPLC=0.5, единственным центром Киев и порогами difficulty 0.675 / 0.4585 / 0.288127. Готовые RU/EN-ранги MUST NOT копироваться в UK.
+UK MUST рассчитывать familiarityRank формулой fr-v4-pplc-bonus с текущими весами и бонусом PPLC=0.5, единственным центром Киев и порогами difficulty 0.675 / 0.4585. Готовые RU/EN-ранги MUST NOT копироваться в UK.
 
 #### Scenario: Difficulty boundaries
 - **WHEN** UK-ранг равен 0.675, 0.4585, 0.288127 или меньше 0.288127
-- **THEN** сложности равны 1, 2, 3 и 4 соответственно; параметры и список центров сохраняются для повторного расчёта.
+- **THEN** сложности равны 1, 2, 3 и 3 соответственно; параметры и список центров сохраняются для повторного расчёта.
 
 ### Requirement: Ukrainian country names
 UK-названия стран MUST выбираться по country-names-v1 на дату 2026-11-12: исключить historic, некорректные/истёкшие/будущие периоды; preferred DESC, short DESC, colloquial ASC, alternateNameId ASC. Отсутствие перевода MUST отражаться в отчёте, не исключая города.

@@ -47,7 +47,7 @@ Apply city-hints for paid suggestions and their scoring exceptions in sessions t
 - **THEN** ход отклоняется как повтор без изменения истории, счёта и правильных ходов, без штрафа запаса
 
 #### Scenario: Human city outside AI difficulty limit
-- **WHEN** на Easy принят допустимый самостоятельный город уровня 4
+- **WHEN** на Easy принят допустимый самостоятельный город уровня 3
 - **THEN** город засчитывается, базовые очки вычисляются из rank без фильтра режима AI и умножаются на зафиксированный уровень
 
 #### Scenario: Logical snapshot before bonus

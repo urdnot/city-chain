@@ -37,7 +37,7 @@ Paid hint deductions and the reward exception for accepting the suggested city f
 
 #### Scenario: Canonical name and alias
 - **WHEN** каноническое имя и точный алиас относятся к одному cityId/языку с F=0.5
-- **THEN** расчёт для обоих вариантов равен 50 во всех четырёх режимах
+- **THEN** расчёт для обоих вариантов равен 50 во всех трёх режимах
 
 #### Scenario: No catalog recomputation
 - **WHEN** rank доступен, а население и координаты отсутствуют в доменной модели
