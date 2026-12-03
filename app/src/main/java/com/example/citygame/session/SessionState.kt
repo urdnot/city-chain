@@ -77,7 +77,7 @@ data class AppSessionState(
     val canChangeDifficulty get() = canStart
     val displayedSettings get() = selectedSettings
     val canPreviousDifficulty get() = canChangeDifficulty && displayedSettings?.difficulty != Difficulty.Easy
-    val canNextDifficulty get() = canChangeDifficulty && displayedSettings?.difficulty != Difficulty.Expert
+    val canNextDifficulty get() = canChangeDifficulty && displayedSettings?.difficulty != Difficulty.Hard
     val canPreviousLanguage get() = canStart && availableLanguages.indexOf(displayedSettings?.language) > 0
     val canNextLanguage get() = canStart && availableLanguages.indexOf(displayedSettings?.language) in 0 until availableLanguages.lastIndex
     private val available get() = operation == OperationPhase.Idle && exitRequest == null && completion == null

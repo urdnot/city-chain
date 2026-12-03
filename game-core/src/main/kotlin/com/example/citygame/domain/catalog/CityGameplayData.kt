@@ -12,7 +12,7 @@ data class CityGameplayData(
 ) {
     init {
         require(cityId.isNotBlank()) { "cityId must not be blank" }
-        require(difficulty in 1..4) { "difficulty must be within [1,4]" }
+        require(difficulty in 1..3) { "difficulty must be within [1,3]" }
         require(familiarityRank.isFinite() && familiarityRank in 0.0..1.0) {
             "familiarityRank must be finite and within [0,1]"
         }

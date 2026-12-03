@@ -36,7 +36,7 @@ class EngineChoiceTest {
 
     @Test fun exactHomonymsRemainSeparateAndWrongLetterFuzzyCandidatesAreExcluded() {
         val f = EngineFixture(listOf(rankedCity("m", "Москва", 1, 0.9),
-            rankedCity("a", "Афины", 4, 0.0), rankedCity("b", "Афины", 2, 0.5)))
+            rankedCity("a", "Афины", 3, 0.0), rankedCity("b", "Афины", 2, 0.5)))
         f.start()
         val choice = (f.submit("Афины") as EngineResult.Applied).snapshot.pendingChoice!!
         assertEquals(MatchKind.Exact, choice.matchKind)
@@ -113,7 +113,7 @@ class EngineChoiceTest {
 
     @Test fun bothHomonymousCitiesCanBeAcceptedByTheirSeparateIds() {
         val f = EngineFixture(listOf(rankedCity("m", "Москва", 1, 0.9),
-            rankedCity("a", "Афины", 4, 0.0), rankedCity("b", "Афины", 2, 0.5), rankedCity("n", "Нарва", 1, 0.8)))
+            rankedCity("a", "Афины", 3, 0.0), rankedCity("b", "Афины", 2, 0.5), rankedCity("n", "Нарва", 1, 0.8)))
         f.start()
         val first = (f.submit("Афины") as EngineResult.Applied).snapshot.pendingChoice!!
         assertTrue(f.engine.confirmCandidate(f.header(), first.token, "a") is EngineResult.Applied)

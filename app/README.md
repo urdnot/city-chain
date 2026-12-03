@@ -1,5 +1,7 @@
 # Android-приложение
 
+Текущая поставка использует три режима Easy, Medium и Hard. При первом запуске выбраны English и Easy. Старый код `expert` читается как Hard. При обновлении установщик выбирает новую базу по SHA-256. Исторические отчёты ниже относятся к указанным в них выпускам.
+
 ## Доступ к каталогу по запросу
 
 Android runtime открывает проверенную по размеру/SHA-256 read-only SQLite-базу,
@@ -47,8 +49,8 @@ Confirm→AI. Первая цель сохраняется, старые input/s
 Menu закрывается крестиком без диалога; Scores arrow→Menu, cross→Activity.finish.
 В игре arrow и Back без IME запрашивают Exit→Menu, cross→Exit→CloseApp.
 Отмена Exit сохраняет ordinary snapshot/draft/hint. LevelWin-dismiss/Continue
-выполняет один Continue с Expert (в том числе после AiLevelExhausted); настройка
-следующей игры не меняется. FullWin (Expert no-moves) outside/Back подтверждает
+выполняет один Continue с Hard (в том числе после AiLevelExhausted); настройка
+следующей игры не меняется. FullWin (Hard no-moves) outside/Back подтверждает
 уход в Menu. Первый Back всегда только скрывает открытую IME, включая Dialog.
 
 Все три окна показывают clearable name с пустым value и placeholder «Введите имя».
@@ -72,7 +74,7 @@ JVM-проверки используют управляемый worker/dispatch
 и задерживаемый save. Проверены matrix трёх окон/обеих целей/пустого и непустого
 имени/Saved и NotQualified, фильтр, stale events, commit-barrier, ошибки записи/
 финализации/cleanup и retry без повторной записи. Core/console проверки подтверждают
-AiLevelExhausted и первый Expert-ответ. Process death не восстанавливает сессию:
+AiLevelExhausted и первый Hard-ответ. Process death не восстанавливает сессию:
 Room содержит только фактический commit, автоматического retry save нет.
 
 ### Проверки этапа 13 — 10 ноября 2026
@@ -107,7 +109,7 @@ Android-тесты используют реальную IME: первый Back 
 Recreate проверен во время Continue, save и finalization, с сохранением owner/name/
 receipt и единственным close. Отдельные Room/DataStore файлы подтверждают TOP 10,
 непопадание без ошибки, одинаковые рекорды разных партий и свежую игру на исходной
-сложности после продолжения Expert. Чужие пользовательские файлы не подменяются.
+сложности после продолжения Hard. Чужие пользовательские файлы не подменяются.
 Исторические ограничения этапов 10–12 ниже заменены этим разделом в части выхода,
 диалогов, записи и продолжения; старые planning artifacts не переписывались.
 
@@ -196,7 +198,7 @@ snapshot lookup; метрика, лимит, rank, правила очков/х�
 но инвалидируется навигацией/принятым Start; игровой InputContext не менялся.
 
 Один coroutine FIFO writer последовательно вызывает прежний SettingsRepository.
-Engine worker/control actor не ждут DataStore. Записи Medium→Hard→Expert выполняются
+Engine worker/control actor не ждут DataStore. Записи Medium→Hard выполняются
 в этом порядке, даже если первая медленная; completion/error относятся к версии.
 Ошибка старой записи не останавливает новые, ошибка последней сохраняет выбор и
 доступность Start. Retry сохраняет только текущий выбор; старый retry игнорируется.
@@ -208,8 +210,8 @@ Engine worker/control actor не ждут DataStore. Записи Medium→Hard�
 Ошибка показана отдельно с Retry; схема DataStore и реализации storage прежние.
 
 Проверки используют прежний MenuTestHost и изолированный файл DataStore: Medium
-удерживается, UI принимает Hard/Expert, recreation сохраняет Expert без второго
-writer; после drain свежий владелец восстанавливает Expert. Отдельно проверяются
+удерживается, UI принимает Hard, recreation сохраняет Hard без второго
+writer; после drain свежий владелец восстанавливает Hard. Отдельно проверяются
 ошибка последнего значения/Retry без сброса и запуск игры во время записи.
 Production smoke проверяет подсказку на требуемую букву и два последних имени
 без подписей, не меняя пользовательские preferences/рекорды/asset.
@@ -367,7 +369,7 @@ production onCreate; global session singleton и session persistence нет.
 событие Start/Scores инвалидирует второе; переход к рекордам не создаёт runtime.
 Ошибка чтения настроек не блокирует просмотр рекордов и возврат в меню.
 
-`changeDifficulty(-1/1, menuContext)` выбирает соседний Easy/Medium/Hard/Expert.
+`changeDifficulty(-1/1, menuContext)` выбирает соседний Easy/Medium/Hard.
 На краях остановка; Russian — единственный язык, его стрелки не пишут в storage.
 Первоначальные confirmed-only gates этапа 11 заменены change fuzzy-search-hint-issue:
 выбор/Start не ждут Saving, принятые переключения сохраняются FIFO. Failed оставляет
@@ -393,7 +395,7 @@ $env:JAVA_HOME='C:\Program Files\Android\Android Studio\jbr'
 - App unit: 38 тестов, 0 ошибок (8 новых тестов меню/записи).
 - Android: 47 тестов, 46 прошли, 1 штатный skip прежнего CatalogPerformanceTest.
   Все 10 новых тестов компонентов/Activity прошли, включая IME-first Back,
-  четыре режима, Start/retry, закрытие во время worker call, recreation Menu,
+  три режима, Start/retry, закрытие во время worker call, recreation Menu,
   Scores, Saving, Starting, Game и свежего владельца без партии.
 - Изолированные настоящие DataStore/Room сохранили сложность и рекорд между
   владельцами; обновление TOP 10 появилось на экране. Production MainActivity
@@ -615,7 +617,7 @@ stage9-core.log (ignored). Сборки выполнялись последов�
 
 | Ключ | Строковые коды | Default |
 |---|---|---|
-| difficulty | easy / medium / hard / expert | easy |
+| difficulty | easy / medium / hard | easy |
 | language | ru | ru |
 
 Коды заданы явно, не зависят от enum ordinal/name или переведённых подписей.
@@ -791,7 +793,7 @@ Application owner хранит один AndroidCatalogProvider, созданны
 val provider = AndroidCatalogProvider(applicationContext) // хранить между партиями
 val catalog = provider.getOrOpen(cancellationSignal)
 val engine = catalog.newEngine()
-val config = catalog.sessionConfig(Difficulty.Expert)
+val config = catalog.sessionConfig(Difficulty.Hard)
 val result = catalog.execute(
     engine,
     EngineCommand.Start(CommandHeader("start-1", "session-1", 0), config),
@@ -1529,7 +1531,7 @@ confirm/dismiss только закрывают демонстрационное
 ```
 
 Текущие снимки/параметры итераций: корневой `build/design-previews/stage_18/`.
-Оформление подключено к настоящим confirm/dismiss/retry после утверждения. Связанные CompletionActivityTest и presentation-проверки пройдены (19 тестов), включая Expert, запись рекорда и возврат к игре в обеих ориентациях. Сам прототип остаётся изолированным от настоящих данных.
+Оформление подключено к настоящим confirm/dismiss/retry после утверждения. Связанные CompletionActivityTest и presentation-проверки пройдены (19 тестов), включая прежний максимальный режим, запись рекорда и возврат к игре в обеих ориентациях. Сам прототип остаётся изолированным от настоящих данных.
 
 Уточнение этапа 18: в SaveFailed и FinalizeFailed есть «Выйти».
 Она пропускает новые попытки сохранения/команды завершения и покидает RAM-партию

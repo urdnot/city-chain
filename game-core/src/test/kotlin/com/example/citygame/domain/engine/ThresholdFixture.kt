@@ -11,8 +11,7 @@ internal fun thresholdFixture(mode: Difficulty, humanMoves: Int, humanRank: Doub
     fun level(rank: Double) = when {
         rank >= 0.6 -> 1
         rank >= 0.4585 -> 2
-        rank >= 0.288127 -> 3
-        else -> 4
+        else -> 3
     }
     val size = humanMoves + 4
     val entries = (0..size).map { rankedCity("app-$it", "А${suffix(it)}ба", 1, 0.9) } +

@@ -10,13 +10,13 @@ class PaidCityHintTest {
     private fun EngineFixture.hint() = (engine.execute(EngineCommand.RequestCityHint(header())) as EngineResult.Applied).snapshot
 
     @Test fun escalatesFromNextLevelAndStopsOnFirstMatch() {
-        for (difficulty in Difficulty.entries) for (level in 1..4) {
+        for (difficulty in Difficulty.entries) for (level in 1..3) {
             val f = EngineFixture(listOf(rankedCity("start", "Москва", 1, .9), rankedCity("next", "Анапа", level, .4)))
             f.overrideCandidates = listOf(f.entries.first())
             val before = f.start(f.config.copy(difficulty = difficulty)).snapshot!!
             f.overrideCandidates = null
             val hint = f.hint()
-            val first = minOf(difficulty.ordinal + 2, 4)
+            val first = minOf(difficulty.ordinal + 2, 3)
             assertEquals(1 + maxOf(level - first, 0) + 1, f.visits)
             assertEquals("next", hint.paidHint!!.cityId)
             assertSame(before.history, hint.history)
@@ -75,7 +75,7 @@ class PaidCityHintTest {
         }
     }
 
-    @Test fun netBalanceControlsVictoryAndContinuationUsesExpert() {
+    @Test fun netBalanceControlsVictoryAndContinuationUsesHard() {
         val f = thresholdFixture(Difficulty.Easy, 16, hintCostPoints = 4000)
         f.aiMove()
         val state = f.hint()
@@ -87,7 +87,7 @@ class PaidCityHintTest {
         g.aiMove()
         g.engine.execute(EngineCommand.Continue(g.header()))
         val visits = g.visits
-        assertEquals(Difficulty.Expert, g.hint().effectiveAiDifficulty)
+        assertEquals(Difficulty.Hard, g.hint().effectiveAiDifficulty)
         assertEquals(visits + 1, g.visits)
     }
 }

@@ -19,7 +19,7 @@ class UkrainianLanguageTest {
         assertTrue(resolver.resolve("КИЇВ") is NameResolution.Exact)
         assertTrue(resolver.resolve("Варшва",'в') is NameResolution.Fuzzy)
         assertSame(NameResolution.NoMatch,resolver.resolve("Варшва",'а'))
-        val data=InMemoryAICitiesStore(cities.map { AICandidate(it,CityGameplayData(it.id,language,if(it.id=="3") 4 else 1,.9)) },"uk-fixture",language,profile)
+        val data=InMemoryAICitiesStore(cities.map { AICandidate(it,CityGameplayData(it.id,language,if(it.id=="3") 3 else 1,.9)) },"uk-fixture",language,profile)
         val engine=GameEngine(testSurrender, lookup,data,data,RandomSource { .999999 },profile.rulesVersion,profile)
         val started=engine.startSession(CommandHeader("s","uk-fixture",0),SessionConfig(language,Difficulty.Easy,profile.rulesVersion,"uk-fixture")) as EngineResult.Applied
         assertEquals("Київ",started.snapshot.history.moves.single().playedName)
@@ -28,7 +28,7 @@ class UkrainianLanguageTest {
         val won=engine.makeAiMove(CommandHeader("a","uk-fixture",human.snapshot.revision)) as EngineResult.Applied
         assertSame(GameStatus.AwaitingFinishOrContinue,won.snapshot.status)
         val continued=engine.continueAfterVictory(CommandHeader("c","uk-fixture",won.snapshot.revision)) as EngineResult.Applied
-        assertEquals(Difficulty.Expert,continued.snapshot.effectiveAiDifficulty)
+        assertEquals(Difficulty.Hard,continued.snapshot.effectiveAiDifficulty)
         assertEquals("Афіни",continued.snapshot.history.moves.last().playedName)
     }
     @Test fun normalizationAndOriginalRanges() {

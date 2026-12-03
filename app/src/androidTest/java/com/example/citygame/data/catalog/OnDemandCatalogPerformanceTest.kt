@@ -25,7 +25,7 @@ class OnDemandCatalogPerformanceTest {
                 assertTrue(first is NameResolution.Exact)
                 val exact = owner.read {
                     val result = ArrayList<Input>()
-                    for (level in 1..4) owner.query("SELECT displayName,normalizedKey,firstLetter FROM city_names WHERE language=? AND isCanonical=1 AND difficulty=? ORDER BY familiarityRank DESC,cityId LIMIT 3",
+                    for (level in 1..3) owner.query("SELECT displayName,normalizedKey,firstLetter FROM city_names WHERE language=? AND isCanonical=1 AND difficulty=? ORDER BY familiarityRank DESC,cityId LIMIT 3",
                         arrayOf(language.code, level.toString())).use { rows ->
                         while (rows.moveToNext()) result.add(Input(rows.getString(0), rows.getString(1), rows.getString(2).single()))
                     }

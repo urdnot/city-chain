@@ -28,7 +28,7 @@ class PriorityReleaseTest {
         val metadata = tool.validate(db)
         assertEquals(IMPORT_POLICY_VERSION, metadata["import_policy_version"])
         assertEquals("catalog-tool-4", metadata["generator_version"])
-        assertEquals("2", metadata["schema_version"])
+        assertEquals("3", metadata["schema_version"])
         val directory = db.parent
         val report = Files.readString(directory.resolve("quality-report.json"))
         assertTrue(report.contains("\"coverage_complete\": true"))

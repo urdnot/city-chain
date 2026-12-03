@@ -46,7 +46,7 @@ class BenchmarkTest {
     private val ru = GameLanguage.Russian
     private fun named(id: String,name: String, difficulty: Int=1,vararg aliases: String) =
         BenchmarkCity(City(id,mapOf(ru to CityNames(name,aliases.toList()))),difficulty)
-    private fun data(): List<BenchmarkCity> = (1..4).flatMap { d -> (0..20).map { i ->
+    private fun data(): List<BenchmarkCity> = (1..3).flatMap { d -> (0..20).map { i ->
         named("${100*d+i}","Город${"абвгдежзийклмнопрстуфхцчшщъыьэюя"[i]}${"абвг"[d-1]}",d,"Алиас${"абвгдежзийклмнопрстуфхцчшщъыьэюя"[i]}${"абвг"[d-1]}")
     } }
     private fun fixture() = temp.root.toPath().resolve("catalog.sqlite").also { path ->
@@ -78,7 +78,7 @@ class BenchmarkTest {
             }
             s.execute("DELETE FROM catalog_metadata")
             val counts=GameLanguage.entries.filter { it!=GameLanguage.Spanish }.associateWith { language ->
-                com.example.citygame.domain.catalog.CatalogLanguageCounts(84,if(language==ru) 168 else 84,84,if(language==ru) 84 else 0,0,listOf(21,21,21,21))
+                com.example.citygame.domain.catalog.CatalogLanguageCounts(63,if(language==ru) 126 else 63,63,if(language==ru) 63 else 0,0,listOf(21,21,21))
             }
             for((key,value) in com.example.citygame.testing.currentCatalogMetadata(counts,mapOf("catalog_version" to "fixture"))) c.prepareStatement("INSERT INTO catalog_metadata VALUES (?,?)").use { it.setString(1,key);it.setString(2,value);it.executeUpdate() }
         } }
@@ -103,7 +103,7 @@ class BenchmarkTest {
     @Test fun sqliteMappingAndReadOnlyPreservation() {
         val path=fixture(); val hash=fileHash(path)
         val loaded=loadCatalog(path)
-        assertEquals("fixture",loaded.version); assertEquals(84,loaded.cities.size); assertEquals(168,loaded.nameCount)
+        assertEquals("fixture",loaded.version); assertEquals(63,loaded.cities.size); assertEquals(126,loaded.nameCount)
         assertEquals("100",loaded.cities.first().city.id); assertEquals("RU",loaded.cities.first().city.countryCode)
         assertEquals(GeoPoint(55.0,37.0),loaded.cities.first().city.location)
         assertEquals(5000L,loaded.cities.first().city.population); assertNull(loaded.cities.first().city.region)
@@ -119,7 +119,7 @@ class BenchmarkTest {
                 it.execute("UPDATE catalog_metadata SET value='$algorithm' WHERE key='algorithm_version'")
             } }
             if(algorithm!="fr-v4-pplc-bonus") assertThrows(IllegalArgumentException::class.java) { loadCatalog(path) }
-            else assertEquals(84,loadCatalog(path).cities.size)
+            else assertEquals(63,loadCatalog(path).cities.size)
         }
     }
 
@@ -127,10 +127,10 @@ class BenchmarkTest {
         val root = java.nio.file.Path.of(System.getProperty("cityGameRoot"))
         val path = Options.parse(emptyArray(), root).db
         val catalog = loadCatalog(path)
-        assertEquals("ru-en-uk-stage21-v1", catalog.version)
+        assertEquals("ru-en-uk-three-levels-v1", catalog.version)
         assertEquals(34831, catalog.cities.size)
         assertEquals(35837, catalog.nameCount)
-        assertEquals("79d6ec492b777e854153bc4d4318fdb6e1d709d25abdfa71445c098c7a8fea71", fileHash(path))
+        assertEquals("93c892313d737373f679d80c2528524d2a33c6b5e0add5d8fd094de9460f7a62", fileHash(path))
     }
 
     @Test fun invalidSchemaAndMissingCanonicalFail() {
@@ -144,21 +144,21 @@ class BenchmarkTest {
 
     @Test fun samplesAreDistinctBalancedAndIndependentOfInputOrder() {
         val selected=selectCities(data(),42)
-        assertEquals(80,selected.size); assertEquals(80,selected.map { it.city.id }.distinct().size)
-        assertEquals(mapOf(1 to 20,2 to 20,3 to 20,4 to 20),selected.groupingBy { it.difficulty }.eachCount())
+        assertEquals(60,selected.size); assertEquals(60,selected.map { it.city.id }.distinct().size)
+        assertEquals(mapOf(1 to 20,2 to 20,3 to 20),selected.groupingBy { it.difficulty }.eachCount())
         assertEquals(selected.map { it.city.id },selectCities(data().reversed(),42).map { it.city.id })
         assertNotEquals(selected.map { it.city.id },selectCities(data(),43).map { it.city.id })
-        assertThrows(IllegalArgumentException::class.java) { selectCities(data().filterNot { it.difficulty==4 && it.city.id.toInt()%100>=19 },42) }
+        assertThrows(IllegalArgumentException::class.java) { selectCities(data().filterNot { it.difficulty==3 && it.city.id.toInt()%100>=19 },42) }
     }
 
     @Test fun errorsHaveActualDistanceAndNoExactCollision() {
         val lookup=InMemoryPlayerCitiesLookup(data().map { it.city },"fixture")
         val selected=selectCities(data(),42)
         val queries=QueryPreparer(lookup,42).prepare(selected)
-        assertEquals(160,queries.size)
-        assertEquals(queries.take(80).map { it.cityId },queries.drop(80).map { it.cityId })
-        (1..4).forEach { d -> assertEquals(mapOf(1 to 10,2 to 10),queries.filter { it.phase==Phase.Typo && it.target.difficulty==d }.groupingBy { it.edits }.eachCount()) }
-        queries.drop(80).forEach { query ->
+        assertEquals(120,queries.size)
+        assertEquals(queries.take(60).map { it.cityId },queries.drop(60).map { it.cityId })
+        (1..3).forEach { d -> assertEquals(mapOf(1 to 10,2 to 10),queries.filter { it.phase==Phase.Typo && it.target.difficulty==d }.groupingBy { it.edits }.eachCount()) }
+        queries.drop(60).forEach { query ->
             val original=(com.example.citygame.domain.language.RussianCityNameNormalizer().normalize(query.canonicalName) as com.example.citygame.domain.language.NameNormalizationResult.Success).key
             assertEquals(EditDistance.WithinLimit(query.edits),BoundedLevenshtein.distance(original,query.input,query.edits))
             assertTrue(lookup.findExact(query.input).isEmpty())

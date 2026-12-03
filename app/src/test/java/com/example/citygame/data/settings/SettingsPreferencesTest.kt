@@ -33,13 +33,21 @@ class SettingsPreferencesTest {
     }
 
     @Test fun explicitStableCodesForEveryModeAndLanguage() {
-        val expected = listOf("easy", "medium", "hard", "expert")
+        val expected = listOf("easy", "medium", "hard")
+        assertEquals(expected.size, Difficulty.entries.size)
         Difficulty.entries.zip(expected).forEach { (difficulty, code) ->
             assertEquals(code, SettingsPreferences.code(difficulty))
             assertEquals(LastGameSettings(difficulty, GameLanguage.Russian), SettingsPreferences.decode(preferencesOf(
                 SettingsPreferences.difficulty to code, SettingsPreferences.language to "ru")))
         }
         assertEquals("ru", SettingsPreferences.code(GameLanguage.Russian))
+    }
+
+    @Test fun formerMaximumRestoresHardAndPreservesLanguage() {
+        val settings = SettingsPreferences.decode(preferencesOf(
+            SettingsPreferences.difficulty to "expert", SettingsPreferences.language to "uk"))
+        assertEquals(LastGameSettings(Difficulty.Hard, GameLanguage.Ukrainian), settings)
+        assertEquals("hard", SettingsPreferences.code(settings.difficulty))
     }
 
     @Test fun unknownCodesAndWrongTypesFallbackPerFieldWithoutMutation() {
@@ -51,7 +59,7 @@ class SettingsPreferencesTest {
         for (preferences in listOf(
             preferencesOf(SettingsPreferences.difficulty to "expert", SettingsPreferences.language to "es"),
             preferencesOf(SettingsPreferences.difficulty to "expert", intPreferencesKey("language") to 5),
-        )) assertEquals(LastGameSettings(Difficulty.Expert), SettingsPreferences.decode(preferences))
+        )) assertEquals(LastGameSettings(Difficulty.Hard), SettingsPreferences.decode(preferences))
         val extra = stringPreferencesKey("future")
         val preferences = preferencesOf(intPreferencesKey("difficulty") to 3, extra to "keep")
         val before = preferences.asMap().toMap()

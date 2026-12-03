@@ -68,7 +68,7 @@ class PreReleaseMatrixTest {
                                 LocalGamePresentation provides GamePresentationProfiles.production.require(lang),
                                 LocalAppTheme provides mode, LocalDensity provides Density(density.density, scale)) {
                               CityGameTheme(mode) {
-                                if (!game) MainMenuContent("Expert", true, false, true, true,
+                                if (!game) MainMenuContent("Hard", true, false, true, true,
                                     {}, {}, { game = true }, {}, {}, languageDisplay = lang.code)
                                 else GameContent(GameFixtures.state(if(boundary) "country-long" else "ready").copy(
                                     sessionId = prefix, draft = draft, requiredLetter = if(lang==GameLanguage.English) "o" else "а",

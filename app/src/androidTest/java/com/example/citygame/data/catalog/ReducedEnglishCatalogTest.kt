@@ -50,7 +50,7 @@ class ReducedEnglishCatalogTest {
                     .put("storage_rules_version",bundle.metadata.getValue("language.${language.code}.letter_rules_version"))
                 assertEquals(if (language == GameLanguage.English) GameLanguageProfiles.ENGLISH_VERSION else GameLanguageProfiles.RUSSIAN_VERSION,
                     bundle.metadata.getValue("language.${language.code}.normalization_version"))
-                assertEquals("ru-en-uk-stage21-v1", bundle.catalogVersion)
+                assertEquals("ru-en-uk-three-levels-v1", bundle.catalogVersion)
                 val key = if (language == GameLanguage.English) "london" else "москва"
                 assertTrue(bundle.playerLookup.findExact(key).isNotEmpty())
                 if (language == GameLanguage.English) {
@@ -110,7 +110,7 @@ class ReducedEnglishCatalogTest {
                         .put("manual_key",manual.normalizedKey).put("backtick_variant_absent",true)
                 }
                 var candidates = 0; var capitals = 0; var easy = 0
-                bundle.aiStore.visitCandidates(AICandidateQuery(null, 4)) { candidate ->
+                bundle.aiStore.visitCandidates(AICandidateQuery(null, 3)) { candidate ->
                     candidates++
                     if (candidate.data.difficulty == 1) easy++
                     if (language == GameLanguage.English) {

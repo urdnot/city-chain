@@ -8,7 +8,7 @@ import java.nio.file.Path
 const val DEFAULT_DATABASE = "app/src/main/assets/catalog/cities-ru.sqlite"
 const val USAGE = """Города — консольная игра
 Запуск из корня проекта: console-game.bat [--db <путь>] [--difficulty <уровень>] [--language ru|en]
-Уровни: easy, medium, hard, expert (по умолчанию expert).
+Уровни: easy, medium, hard (по умолчанию hard).
 База по умолчанию: app/src/main/assets/catalog/cities-ru.sqlite
 --help — справка. /exit или конец ввода — выход из игры.
 """
@@ -17,7 +17,7 @@ data class ConsoleOptions(val database: Path, val difficulty: Difficulty, val he
 
 fun parseOptions(args: Array<String>): ConsoleOptions {
     var database = Path.of(DEFAULT_DATABASE)
-    var difficulty = Difficulty.Expert
+    var difficulty = Difficulty.Hard
     var help = false
     var language = GameLanguage.Russian
     val seen = HashSet<String>()
@@ -37,8 +37,7 @@ fun parseOptions(args: Array<String>): ConsoleOptions {
                 "easy" -> Difficulty.Easy
                 "medium" -> Difficulty.Medium
                 "hard" -> Difficulty.Hard
-                "expert" -> Difficulty.Expert
-                else -> throw IllegalArgumentException("Неизвестная сложность: $level. Допустимы easy, medium, hard, expert.")
+                else -> throw IllegalArgumentException("Неизвестная сложность: $level. Допустимы easy, medium, hard.")
             }
             else -> throw IllegalArgumentException("Неизвестный параметр: $option")
         }

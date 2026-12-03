@@ -35,19 +35,18 @@ class MenuScreensTest {
                 Difficulty.Easy -> "Легкая"
                 Difficulty.Medium -> "Средняя"
                 Difficulty.Hard -> "Сложная"
-                Difficulty.Expert -> "Эксперт"
             }
             ui.onNodeWithText(expected).assertExists()
             if (mode == Difficulty.Easy) ui.onNodeWithContentDescription("Предыдущая сложность").assertIsNotEnabled()
             else ui.onNodeWithContentDescription("Предыдущая сложность").performClick()
-            if (mode == Difficulty.Expert) ui.onNodeWithContentDescription("Следующая сложность").assertIsNotEnabled()
+            if (mode == Difficulty.Hard) ui.onNodeWithContentDescription("Следующая сложность").assertIsNotEnabled()
             else ui.onNodeWithContentDescription("Следующая сложность").performClick()
             ui.onNodeWithText("Старт").performClick()
         }
         val selectorBounds = ui.onNodeWithContentDescription("Следующая сложность").fetchSemanticsNode().boundsInRoot
         val startBounds = ui.onNodeWithText("Старт").fetchSemanticsNode().boundsInRoot
         ui.runOnIdle {
-            assertEquals(3, next); assertEquals(3, previous); assertEquals(4, starts)
+            assertEquals(2, next); assertEquals(2, previous); assertEquals(3, starts)
             state = state.copy(settingsChange = SettingsChange.Saving(1, LastGameSettings(Difficulty.Hard)))
         }
         ui.onNodeWithText("Сохранение настроек…").assertDoesNotExist()
@@ -60,7 +59,7 @@ class MenuScreensTest {
         ui.onNodeWithText("Не удалось сохранить", substring = true).assertDoesNotExist()
         ui.onNodeWithText("Старт").assertIsEnabled()
         assertEquals(startBounds, ui.onNodeWithText("Старт").fetchSemanticsNode().boundsInRoot)
-        ui.onNodeWithText("Эксперт").assertExists()
+        ui.onNodeWithText("Сложная").assertExists()
         ui.runOnIdle { state = AppSessionState(settings = SourceState.Error(IOException())) }
         ui.onNodeWithText("Повторить чтение настроек").performScrollTo().performClick()
         ui.runOnIdle { state = AppSessionState(operation = OperationPhase.Failed, operationId = 2) }

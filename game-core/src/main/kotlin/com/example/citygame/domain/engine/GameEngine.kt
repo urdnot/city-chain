@@ -216,13 +216,13 @@ class GameEngine(
     }
 
     private fun aiReply(session: GameSession, continued: Boolean = session.continuedAfterVictory): EngineResult.Applied {
-        val difficulty = if (continued) Difficulty.Expert else session.effectiveAiDifficulty
+        val difficulty = if (continued) Difficulty.Hard else session.effectiveAiDifficulty
         val move = selectAiMove(session, difficulty)
         if (move != null) {
             val next = session.transition(GameStatus.HumanTurn, session.history.moves + move, continuedAfterVictory = continued)
             return EngineResult.Applied(next, listOf(EngineEvent.MoveAccepted(move)))
         }
-        if (difficulty != Difficulty.Expert) {
+        if (difficulty != Difficulty.Hard) {
             val reason = AiDefeatReason.AiLevelExhausted
             val next = session.transition(GameStatus.AwaitingFinishOrContinue, humanVictory = reason)
             return EngineResult.Applied(next, listOf(EngineEvent.HumanVictoryAchieved(reason)))

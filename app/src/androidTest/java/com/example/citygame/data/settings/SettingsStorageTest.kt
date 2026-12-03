@@ -32,7 +32,7 @@ class SettingsStorageTest {
         try {
             val first = SettingsStorage.create(file, CoroutineScope(firstJob + Dispatchers.IO))
             assertEquals(LastGameSettings(), first.read())
-            first.setDifficulty(Difficulty.Expert)
+            first.setDifficulty(Difficulty.Hard)
             first.setLanguage(GameLanguage.Russian)
             assertTrue(file.isFile)
             assertTrue(file.canonicalPath.startsWith(directory.canonicalPath + File.separator))
@@ -41,7 +41,7 @@ class SettingsStorageTest {
             val secondJob = SupervisorJob()
             try {
                 val reopened = SettingsStorage.create(file, CoroutineScope(secondJob + Dispatchers.IO))
-                assertEquals(LastGameSettings(Difficulty.Expert, GameLanguage.Russian), reopened.read())
+                assertEquals(LastGameSettings(Difficulty.Hard, GameLanguage.Russian), reopened.read())
                 reopened.setDifficulty(Difficulty.Medium)
                 assertEquals(LastGameSettings(Difficulty.Medium, GameLanguage.Russian), reopened.read())
             } finally { secondJob.cancelAndJoin() }

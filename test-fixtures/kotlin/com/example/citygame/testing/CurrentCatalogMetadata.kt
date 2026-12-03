@@ -12,7 +12,7 @@ fun currentCatalogMetadata(counts: Map<GameLanguage,CatalogLanguageCounts>,
     val zero="0".repeat(64)
     val model=base["model_config"] ?: "fixture-model"
     val centers=base["centers_config"] ?: "fixture-centers"
-    val shared=base + mapOf("schema_version" to "2","format_version" to "2","catalog_version" to (base["catalog_version"] ?: "current-fixture"),
+    val shared=base + mapOf("schema_version" to "3","format_version" to "3","catalog_version" to (base["catalog_version"] ?: "current-fixture"),
         "generator_version" to "fixture","algorithm_version" to "fr-v4-pplc-bonus","model_config" to model,"centers_config" to centers,
         "model_sha256" to hash(model),"centers_sha256" to hash(centers),"country_import_policy_version" to "country-names-v1",
         "source_country_info" to "fixture","source_country_info_sha256" to zero,"country_names_source_sha256" to zero,"country_names_as_of" to "2026-11-12")

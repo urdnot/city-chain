@@ -34,14 +34,14 @@ class EnglishLanguageTest {
         fun city(id: String, name: String, aliases: List<String> = emptyList()) = City(id, mapOf(language to CityNames(name, aliases)))
         val first = city("1", "Halifax", listOf("Halifaxe"))
         val human = city("2", "Ankara")
-        val expert = city("3", "Athens")
-        val cities = listOf(first, human, expert)
+        val hard = city("3", "Athens")
+        val cities = listOf(first, human, hard)
         val lookup = InMemoryPlayerCitiesLookup(cities, "en-test", language)
         val resolver = CityNameResolver(lookup, profile)
         assertEquals("1", (resolver.resolve("HALIFAXE") as NameResolution.Exact).candidates.first().name.cityId)
         assertTrue(resolver.resolve("Ankra", 'a') is NameResolution.Fuzzy)
         assertSame(NameResolution.NoMatch, resolver.resolve("Ankra", 'b'))
-        val data = InMemoryAICitiesStore(cities.map { AICandidate(it, CityGameplayData(it.id, language, if (it.id == "3") 4 else 1, .9)) }, "en-test", language, profile)
+        val data = InMemoryAICitiesStore(cities.map { AICandidate(it, CityGameplayData(it.id, language, if (it.id == "3") 3 else 1, .9)) }, "en-test", language, profile)
         val engine = GameEngine(testSurrender, lookup, data, data, RandomSource { .999999 }, profile.rulesVersion, profile)
         val started = engine.startSession(CommandHeader("s", "en-test", 0), SessionConfig(language, Difficulty.Easy, profile.rulesVersion, "en-test")) as EngineResult.Applied
         assertEquals("1", started.snapshot.history.moves.single().city.id)
@@ -50,7 +50,7 @@ class EnglishLanguageTest {
         assertSame(GameStatus.AwaitingFinishOrContinue, won.snapshot.status)
         val continued = engine.continueAfterVictory(CommandHeader("c", "en-test", won.snapshot.revision)) as EngineResult.Applied
         assertEquals(language, continued.snapshot.config.language)
-        assertEquals(Difficulty.Expert, continued.snapshot.effectiveAiDifficulty)
+        assertEquals(Difficulty.Hard, continued.snapshot.effectiveAiDifficulty)
         assertEquals("3", continued.snapshot.history.moves.last().city.id)
     }
 }

@@ -11,7 +11,7 @@ import com.example.citygame.domain.catalog.CatalogLanguages
 import com.example.citygame.domain.catalog.validateCatalogCounts
 import com.example.citygame.domain.model.GameLanguage
 
-const val SCHEMA_VERSION = "2"
+const val SCHEMA_VERSION = "3"
 const val GENERATOR_VERSION = "catalog-tool-4"
 const val LANGUAGE_VERSION = "russian-stage2-v1"
 const val LEGACY_ALGORITHM_VERSION = "fr-v3"
@@ -26,7 +26,7 @@ object CatalogDatabase {
         """CREATE TABLE city_names (nameId INTEGER PRIMARY KEY, cityId INTEGER NOT NULL REFERENCES cities(id), language TEXT NOT NULL,
             displayName TEXT NOT NULL, normalizedKey TEXT NOT NULL, firstLetter TEXT NOT NULL, lastLetter TEXT NOT NULL,
             lastStart INTEGER NOT NULL CHECK(lastStart >= 0), lastEnd INTEGER NOT NULL CHECK(lastEnd > lastStart),
-            isCanonical INTEGER NOT NULL DEFAULT 0 CHECK(isCanonical IN (0,1)), difficulty INTEGER NOT NULL CHECK(difficulty BETWEEN 1 AND 4),
+            isCanonical INTEGER NOT NULL DEFAULT 0 CHECK(isCanonical IN (0,1)), difficulty INTEGER NOT NULL CHECK(difficulty BETWEEN 1 AND 3),
             familiarityRank REAL NOT NULL CHECK(familiarityRank BETWEEN 0 AND 1))""",
         "CREATE TABLE catalog_metadata (key TEXT PRIMARY KEY, value TEXT NOT NULL)",
         "CREATE INDEX idx_city_names_lookup ON city_names(language, normalizedKey)",
@@ -44,7 +44,7 @@ object CatalogDatabase {
 
     fun create(connection: Connection, version: String = SCHEMA_VERSION) {
         schema.forEach { sql -> connection.createStatement().use { it.execute(sql) } }
-        if(version=="2") connection.createStatement().use { it.execute(COUNTRY_DDL) }
+        if(version==SCHEMA_VERSION) connection.createStatement().use { it.execute(COUNTRY_DDL) }
     }
 
     fun write(connection: Connection, imported: ImportedCatalog, model: RankingModel, metadata: Map<String, String>,
@@ -115,7 +115,7 @@ object CatalogDatabase {
     fun validate(connection: Connection, profiles: GameLanguageRegistry = OfflineLanguageProfiles.registry): Map<String, String> {
         val meta = metadata(connection)
         val version=meta["schema_version"]
-        require(version in setOf("1","2")) { "Incompatible schema_version" }
+        require(version in setOf("1","3")) { "Incompatible schema_version" }
         val descriptors = if (meta["format_version"] != null) OfflineCatalogLanguages.read(meta) else emptyList()
         if (descriptors.isEmpty()) require(meta["normalization_version"] == LANGUAGE_VERSION && meta["letter_rules_version"] == LANGUAGE_VERSION) { "Incompatible language rules" }
         val languageProfiles = if (descriptors.isEmpty()) mapOf("ru" to profiles.require(GameLanguage.Russian,meta.getValue("letter_rules_version"),meta.getValue("normalization_version")))
@@ -128,9 +128,9 @@ object CatalogDatabase {
                 buildList { while (rows.next()) add(normalizeSql(rows.getString(1))) }.toSet()
             }
         }
-        val expected=if(version=="2") schema+COUNTRY_DDL else schema
+        val expected=if(version==SCHEMA_VERSION) schema+COUNTRY_DDL else schema
         require(actualSchema == expected.map(::normalizeSql).toSet()) { "Incompatible catalog schema/indexes" }
-        if(version=="2") validateCountries(connection,meta,languageProfiles.keys)
+        if(version==SCHEMA_VERSION) validateCountries(connection,meta,languageProfiles.keys)
         check(singleString(connection, "PRAGMA integrity_check") == "ok") { "SQLite integrity_check failed" }
         connection.createStatement().use { statement -> statement.executeQuery("PRAGMA foreign_key_check").use { require(!it.next()) { "Foreign key violation" } } }
         require(count(connection, "SELECT COUNT(*) FROM cities") > 0) { "Empty catalog" }
@@ -152,7 +152,7 @@ object CatalogDatabase {
                     rows.getString("firstLetter") == parsed.first && rows.getString("lastLetter") == parsed.last &&
                     rows.getInt("lastStart") == parsed.start && rows.getInt("lastEnd") == parsed.end) { "Invalid name/letters/range $id" }
                 val rank = rows.getDouble("familiarityRank")
-                require(!rows.wasNull() && rank.isFinite() && rank in 0.0..1.0 && rows.getInt("difficulty") in 1..4 && rows.getInt("isCanonical") in 0..1) { "Invalid rank/difficulty $id" }
+                require(!rows.wasNull() && rank.isFinite() && rank in 0.0..1.0 && rows.getInt("difficulty") in 1..3 && rows.getInt("isCanonical") in 0..1) { "Invalid rank/difficulty $id" }
             } }
         }
         val configs = if (descriptors.isEmpty()) mapOf("ru" to meta) else descriptors.associate { it.language.code to it.metadata }
@@ -202,7 +202,7 @@ object CatalogDatabase {
                 require(actual["cities"].toString().toLong() == expected.cities && actual["names"].toString().toLong() == expected.names &&
                     actual["canonical"].toString().toLong() == expected.canonical && actual["aliases"].toString().toLong() == expected.aliases &&
                     actual["country_names"].toString().toLong() == expected.countryNames) { "Language counts mismatch: $code" }
-                for (i in 1..4) require(count(connection,"SELECT COUNT(*) FROM city_names WHERE language='$code' AND isCanonical=1 AND difficulty=$i") == expected.difficulty[i-1])
+                for (i in 1..3) require(count(connection,"SELECT COUNT(*) FROM city_names WHERE language='$code' AND isCanonical=1 AND difficulty=$i") == expected.difficulty[i-1])
                 expected
             }
             validateCatalogCounts(count(connection,"SELECT COUNT(*) FROM cities"),count(connection,"SELECT COUNT(*) FROM city_names"),

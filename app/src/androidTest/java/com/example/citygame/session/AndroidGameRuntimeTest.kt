@@ -38,7 +38,6 @@ class AndroidGameRuntimeTest {
             assertFalse(policy.shouldSurrender(mode, pair.score - 1, pair.correctMoves, true))
             assertFalse(policy.shouldSurrender(mode, pair.score, pair.correctMoves - 1, true))
         }
-        assertNull(policy.thresholdsFor(Difficulty.Expert))
     }
 
     @Test fun configuredBoosterUsesExactLevelTables() {
@@ -74,7 +73,7 @@ class AndroidGameRuntimeTest {
             assertNotEquals(Looper.getMainLooper(), Looper.myLooper())
             val runtime = factory.open(LastGameSettings(language = GameLanguage.Russian), OperationCancellation())
             try {
-                assertEquals("ru-en-uk-stage21-v1", runtime.config.catalogVersion)
+                assertEquals("ru-en-uk-three-levels-v1", runtime.config.catalogVersion)
                 val result = runtime.execute(EngineCommand.Start(CommandHeader("start", "s", 0), runtime.config), OperationCancellation())
                 assertTrue(result is EngineResult.Applied)
                 assertEquals(1, result.snapshot!!.history.moves.size)
@@ -87,7 +86,7 @@ class AndroidGameRuntimeTest {
                 try { runtime.readGameplay(listOf("missing-stage12"), OperationCancellation()); fail("Missing rank hidden") }
                 catch (_: IllegalArgumentException) { }
             } finally { runtime.close() }
-            assertEquals("79d6ec492b777e854153bc4d4318fdb6e1d709d25abdfa71445c098c7a8fea71",
+            assertEquals("93c892313d737373f679d80c2528524d2a33c6b5e0add5d8fd094de9460f7a62",
                 context.assets.open("catalog/cities-ru.sqlite").use { input ->
                     val digest = java.security.MessageDigest.getInstance("SHA-256")
                     val bytes = ByteArray(65536)

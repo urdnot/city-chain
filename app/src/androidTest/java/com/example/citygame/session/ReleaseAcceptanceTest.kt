@@ -47,8 +47,8 @@ class ReleaseAcceptanceTest {
                     if(args.getString("qaOrientation").let { it!=null && it!=(if(landscape) "landscape" else "portrait") }) continue
                     scenario.onActivity { it.requestedOrientation=if(landscape) ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE else ActivityInfo.SCREEN_ORIENTATION_PORTRAIT }
                     SystemClock.sleep(700);ready()
-                    val target=if(landscape) Difficulty.Expert else Difficulty.Easy
-                    val levels=listOf(Difficulty.Easy,Difficulty.Medium,Difficulty.Hard,Difficulty.Expert)
+                    val target=if(landscape) Difficulty.Hard else Difficulty.Easy
+                    val levels=listOf(Difficulty.Easy,Difficulty.Medium,Difficulty.Hard)
                     while(model.state.value.selectedSettings!!.difficulty!=target) {
                         val state=model.state.value
                         model.coordinator.changeDifficulty(if(levels.indexOf(target)>levels.indexOf(state.selectedSettings!!.difficulty)) 1 else -1,state.menuContext)

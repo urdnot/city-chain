@@ -25,7 +25,7 @@ class GameScreenRenderingTest {
         val human = Move(Player.Human, city("a", "Астрахань", listOf("Астрахан")), GameLanguage.Russian,
             'н', LetterRange(7, 8), Long.MAX_VALUE - 10, "Астрахан")
         val app = Move(Player.App, city("n", "Нью-Йорк"), GameLanguage.Russian, 'к', LetterRange(7, 8))
-        val session = GameSession.newGame("render", SessionConfig(GameLanguage.Russian, Difficulty.Expert, "r", "c"))
+        val session = GameSession.newGame("render", SessionConfig(GameLanguage.Russian, Difficulty.Hard, "r", "c"))
             .withAcceptedHistory(listOf(start, human, app))
         var state by mutableStateOf(AppSessionState(route = SessionRoute.Game, session = session))
         ui.setContent { CityGameTheme { GameScreen(state, {}, {}, {}, {}) } }

@@ -20,12 +20,12 @@ import java.util.concurrent.CancellationException
 import java.util.concurrent.atomic.AtomicInteger
 
 class CatalogRepositoryTest {
-    @Test fun expertSelectionHydratesOnlyChosenRealCity() {
+    @Test fun hardSelectionHydratesOnlyChosenRealCity() {
         val provider = AndroidCatalogProvider(InstrumentationRegistry.getInstrumentation().targetContext)
         provider.getOrOpen(GameLanguage.English).use { owner ->
             assertEquals(0L, owner.repository.stats.nameRows.get())
             val engine = owner.newEngine(testSurrender, RandomSource { .99 })
-            val result = owner.execute(engine, EngineCommand.Start(CommandHeader("expert", "s", 0), owner.sessionConfig(Difficulty.Expert)))
+            val result = owner.execute(engine, EngineCommand.Start(CommandHeader("hard", "s", 0), owner.sessionConfig(Difficulty.Hard)))
             assertTrue(result is EngineResult.Applied)
             assertEquals(owner.metadata.getValue("language.en.count.canonical").toLong(), owner.repository.stats.aiCandidates.get())
             assertEquals(1L, owner.repository.stats.cityModels.get())
@@ -69,11 +69,11 @@ class CatalogRepositoryTest {
         provider.getOrOpen().use { owner ->
             assertEquals(0L, owner.repository.stats.nameRows.get())
             assertEquals(0L, owner.repository.stats.cityModels.get())
-            owner.aiStore.visitCandidates(AICandidateQuery(null, 4)) { assertTrue(it.canonicalName.isNotBlank()) }
+            owner.aiStore.visitCandidates(AICandidateQuery(null, 3)) { assertTrue(it.canonicalName.isNotBlank()) }
             assertEquals(0L, owner.repository.stats.nameRows.get())
             assertEquals(0L, owner.repository.stats.cityModels.get())
             val engine = owner.newEngine(testSurrender, RandomSource { .99 })
-            val result = owner.execute(engine, EngineCommand.Start(CommandHeader("start", "s", 0), owner.sessionConfig(Difficulty.Expert)))
+            val result = owner.execute(engine, EngineCommand.Start(CommandHeader("start", "s", 0), owner.sessionConfig(Difficulty.Hard)))
             assertTrue(result is EngineResult.Applied)
             assertEquals(1L, owner.repository.stats.cityModels.get())
         }

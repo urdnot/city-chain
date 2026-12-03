@@ -9,7 +9,7 @@ import org.junit.Test
 
 class EngineHumanMoveTest {
     @Test fun exactMoveScoresOnceAndDoesNotFilterHumanDifficulty() {
-        val f = EngineFixture(listOf(rankedCity("m", "Москва", 1, 0.9), rankedCity("a", "Афины", 4, 0.0)))
+        val f = EngineFixture(listOf(rankedCity("m", "Москва", 1, 0.9), rankedCity("a", "Афины", 3, 0.0)))
         val before = (f.start() as EngineResult.Applied).snapshot
         val result = f.submit("Афины") as EngineResult.Applied
         assertEquals(100L, result.snapshot.humanScore)
@@ -36,7 +36,7 @@ class EngineHumanMoveTest {
         assertEquals(LetterRange(4, 5), move.letterRange)
         assertEquals(50L, move.points)
 
-        val longEntries = listOf(rankedCity("s", "Санкт-Петербург", 1, 0.9), rankedCity("t", "Тверь", 4, 0.0))
+        val longEntries = listOf(rankedCity("s", "Санкт-Петербург", 1, 0.9), rankedCity("t", "Тверь", 3, 0.0))
         val long = EngineFixture(longEntries, longEntries.map { it.testCity(if (it.cityId == "t") listOf("Город Тверь") else emptyList()) })
         long.start()
         val accepted = (long.submit("Город Тверь") as EngineResult.Applied).snapshot.history.moves.last()

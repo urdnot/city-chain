@@ -70,10 +70,10 @@ class SettingsRepositoryTest {
         val owner = Owner(path, testScheduler)
         try {
             assertEquals(LastGameSettings(Difficulty.Easy, GameLanguage.English), owner.repository.read())
-            for (difficulty in listOf(Difficulty.Medium, Difficulty.Hard, Difficulty.Expert)) {
+            for (difficulty in listOf(Difficulty.Medium, Difficulty.Hard)) {
                 owner.repository.setDifficulty(difficulty)
             }
-            assertEquals(Difficulty.Expert, owner.repository.read().difficulty)
+            assertEquals(Difficulty.Hard, owner.repository.read().difficulty)
             coroutineScope {
                 launch { owner.repository.setDifficulty(Difficulty.Hard) }
                 launch { owner.repository.setLanguage(GameLanguage.Russian) }
@@ -95,9 +95,9 @@ class SettingsRepositoryTest {
             runCurrent()
             assertEquals(listOf(LastGameSettings()), a)
             assertEquals(a, b)
-            owner.repository.setDifficulty(Difficulty.Expert)
+            owner.repository.setDifficulty(Difficulty.Hard)
             first.join(); second.join()
-            assertEquals(listOf(LastGameSettings(), LastGameSettings(Difficulty.Expert)), a)
+            assertEquals(listOf(LastGameSettings(), LastGameSettings(Difficulty.Hard)), a)
             assertEquals(a, b)
             assertEquals(a.last(), owner.repository.read())
         } finally { owner.close() }
@@ -107,14 +107,14 @@ class SettingsRepositoryTest {
         val path = file()
         val writer = Owner(path, testScheduler)
         try { writer.store.edit {
-            it[SettingsPreferences.difficulty] = "expert"
+            it[SettingsPreferences.difficulty] = "hard"
             it[SettingsPreferences.language] = "en"
             it[stringPreferencesKey("future")] = "keep"
         } } finally { writer.close() }
         val before = path.readBytes()
         val reader = Owner(path, testScheduler)
         try {
-            assertEquals(LastGameSettings(Difficulty.Expert), reader.repository.read())
+            assertEquals(LastGameSettings(Difficulty.Hard), reader.repository.read())
             assertArrayEquals(before, path.readBytes())
             reader.repository.setDifficulty(Difficulty.Hard)
             assertEquals("en", reader.store.data.first()[SettingsPreferences.language])
@@ -149,11 +149,11 @@ class SettingsRepositoryTest {
             owner.repository.setDifficulty(Difficulty.Medium)
             val before = path.readBytes()
             storage.failWrite = true
-            expectFailure<IOException> { owner.repository.setDifficulty(Difficulty.Expert) }
+            expectFailure<IOException> { owner.repository.setDifficulty(Difficulty.Hard) }
             assertEquals(LastGameSettings(Difficulty.Medium), owner.repository.read())
             assertArrayEquals(before, path.readBytes())
-            owner.repository.setDifficulty(Difficulty.Expert)
-            assertEquals(LastGameSettings(Difficulty.Expert), owner.repository.read())
+            owner.repository.setDifficulty(Difficulty.Hard)
+            assertEquals(LastGameSettings(Difficulty.Hard), owner.repository.read())
         } finally { owner.close() }
     }
 
@@ -177,7 +177,7 @@ class SettingsRepositoryTest {
             val operation = launch(start = CoroutineStart.UNDISPATCHED) {
                 try {
                     currentCoroutineContext().cancel()
-                    owner.repository.setDifficulty(Difficulty.Expert)
+                    owner.repository.setDifficulty(Difficulty.Hard)
                     completed = true
                 } catch (expected: CancellationException) { cancelled = true; throw expected }
             }

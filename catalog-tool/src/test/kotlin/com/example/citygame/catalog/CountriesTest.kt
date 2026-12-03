@@ -68,7 +68,7 @@ class CountriesTest {
         assertEquals(hash,fileHash(input))
         CatalogDatabase.connect(db,true).use { c ->
             assertEquals(1L,CatalogDatabase.count(c,"SELECT COUNT(*) FROM country_names"))
-            assertEquals("2",CatalogDatabase.metadata(c)["schema_version"])
+            assertEquals("3",CatalogDatabase.metadata(c)["schema_version"])
             assertEquals("Россия",c.createStatement().use { s -> s.executeQuery("SELECT name FROM country_names WHERE countryCode='RU'").use { r -> r.next();r.getString(1) } })
         }
         assertThrows(IllegalArgumentException::class.java) { tool.enrichCountries(input,countryFixture(temp.root.toPath()),names,COUNTRY_TEST_DATE,"dup",path("out")) }
@@ -99,7 +99,7 @@ class CountriesTest {
         val recalculated=tool.recalculate(db,Path.of("catalog-tool/cultural-centers.tsv"),Path.of("catalog-tool/model.properties"),"legacy-recalc",path("legacy"))
         assertEquals("1",tool.validate(recalculated)["schema_version"])
         val upgraded=tool.enrichCountries(db,countryFixture(temp.root.toPath()),names,COUNTRY_TEST_DATE,"legacy-upgrade",path("upgraded"))
-        assertEquals("2",tool.validate(upgraded)["schema_version"])
+        assertEquals("3",tool.validate(upgraded)["schema_version"])
         val hash=fileHash(db)
         val bad=Files.writeString(path("bad-names.txt"),"truncated")
         assertThrows(IllegalArgumentException::class.java) { tool.enrichCountries(db,countryFixture(temp.root.toPath()),bad,COUNTRY_TEST_DATE,"bad",path("failed")) }

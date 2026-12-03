@@ -70,7 +70,7 @@ class UkrainianImportTest {
         assertEquals("Києве",result.imported.names.single { it.cityId==1L && it.canonical }.display)
         assertEquals(2,result.imported.names.count { it.parsed.key=="київ" })
         assertTrue(result.decisions.any { it.last()=="duplicate_key" })
-        assertEquals(listOf(1,2,3,4),listOf(.675,.4585,.288127,.1).map(model.model::difficulty))
+        assertEquals(listOf(1,2,3,3),listOf(.675,.4585,.288127,.1).map(model.model::difficulty))
         assertEquals("uk",model.model.centers.single().language)
         assertNotEquals(ukrainianTranslationId(1,"місто"),ukrainianTranslationId(2,"місто"))
     }

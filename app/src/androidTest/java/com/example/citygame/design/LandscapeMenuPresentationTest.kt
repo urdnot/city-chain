@@ -77,7 +77,7 @@ class LandscapeMenuPresentationTest {
         assertEquals(start.width, a.width, 1f); assertEquals(a.width, b.width, 1f); assertTrue(a.bottom < b.top)
         val portraitHeight = node("menu-about").fetchSemanticsNode().boundsInRoot.bottom - start.top
         capture("portrait-ready")
-        repeat(3) { ui.onNodeWithContentDescription("Следующая сложность").performClick() }
+        repeat(2) { ui.onNodeWithContentDescription("Следующая сложность").performClick() }
         rotate(s, true)
         val left = node("menu-difficulty").fetchSemanticsNode().boundsInRoot
         val right = node("menu-language").fetchSemanticsNode().boundsInRoot
@@ -96,7 +96,7 @@ class LandscapeMenuPresentationTest {
         assertEquals(14 * density, landscapeAbout.left - landscapeScores.right, 1f)
         // Portrait loses one selector row (62+14) and one action row (56+14).
         assertEquals(146 * density, portraitHeight - (landscapeScores.bottom - landscapeStart.top), 2f)
-        assertEquals("Эксперт", layout("menu-value-Сложность").layoutInput.text.text)
+        assertEquals("Сложная", layout("menu-value-Сложность").layoutInput.text.text)
         node("menu-value-Язык").assertTextEquals("Русский")
         for (description in listOf("Предыдущая сложность", "Следующая сложность", "Предыдущий язык", "Следующий язык")) {
             ui.onNodeWithContentDescription(description).assertWidthIsAtLeast(48.dp).assertHeightIsAtLeast(48.dp)
@@ -105,9 +105,9 @@ class LandscapeMenuPresentationTest {
         ui.onNodeWithContentDescription("Предыдущий язык").assertIsNotEnabled()
         capture("landscape-ready")
         rotate(s, false)
-        ui.onNodeWithText("Эксперт").assertExists()
+        ui.onNodeWithText("Сложная").assertExists()
         assertTrue(node("menu-difficulty").fetchSemanticsNode().boundsInRoot.bottom < node("menu-language").fetchSemanticsNode().boundsInRoot.top)
-        ui.onNodeWithText("Старт").performClick(); s.onActivity { assertEquals("Start:3", it.lastEvent) }
+        ui.onNodeWithText("Старт").performClick(); s.onActivity { assertEquals("Start:2", it.lastEvent) }
     }
     @Test fun longOptionsUseThreeDotsWithFullSemanticsAndScaleRecalculation() = host("long-values", landscape = true) { s ->
         val fullDifficulty = "Очень длинное название уровня сложности"
@@ -145,7 +145,7 @@ class LandscapeMenuPresentationTest {
         s.onActivity { a -> a.setContent {
             val d = LocalDensity.current
             CompositionLocalProvider(LocalDensity provides Density(d.density, 2f)) {
-                MenuDesignTheme { MainMenuContent("Эксперт", true, false, true, true, {}, {}, {}, {}, { retries++ },
+                MenuDesignTheme { MainMenuContent("Сложная", true, false, true, true, {}, {}, {}, {}, { retries++ },
                     notices = listOf(MenuNotice("Не удалось сохранить настройки", MenuRetry.WriteSettings, "Повторить сохранение настроек")),
                     ) }
             }

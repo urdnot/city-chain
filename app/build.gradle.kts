@@ -136,17 +136,19 @@ val verifyCatalogAsset by tasks.registering {
         val bytes = database.asFile.readBytes()
         val sha = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
         val languageDeclaration = when ((info["format_version"] as? Number)?.toInt()) {
-            2 -> (info["languages"] as? Map<*, *>)?.keys == setOf("ru", "en", "uk") &&
-                (info["metadata"] as? Map<*, *>)?.let { it["format_version"] == "2" && (it["languages"] as? String)?.split(',')?.let { codes -> codes.size == 3 && codes.toSet() == setOf("ru", "en", "uk") } == true } == true
+            3 -> (info["languages"] as? Map<*, *>)?.keys == setOf("ru", "en", "uk") &&
+                (info["metadata"] as? Map<*, *>)?.let { it["format_version"] == "3" && (it["languages"] as? String)?.split(',')?.let { codes -> codes.size == 3 && codes.toSet() == setOf("ru", "en", "uk") } == true } == true
             else -> false
         }
         val metadata = info["metadata"] as? Map<*, *>
         val expectedProfiles = mapOf("ru" to ("russian-separators-v3" to "russian-separators-v3"),
             "en" to ("english-separators-v3" to "english-separators-v3"),
             "uk" to ("ukrainian-stage21-v1" to "ukrainian-separators-v1"))
-        val currentProfiles = metadata?.get("schema_version") == "2" && metadata["algorithm_version"] == "fr-v4-pplc-bonus" &&
+        val currentProfiles = metadata?.get("schema_version") == "3" && metadata["algorithm_version"] == "fr-v4-pplc-bonus" &&
             expectedProfiles.all { (code, versions) -> metadata["language.$code.letter_rules_version"] == versions.first &&
                 metadata["language.$code.normalization_version"] == versions.second && metadata["language.$code.algorithm_version"] == "fr-v4-pplc-bonus" }
+        val distributions = listOf(info) + (info["languages"] as Map<*, *>).values.map { it as Map<*, *> }
+        check(distributions.all { (it["difficulty_canonical"] as? Map<*, *>)?.keys == setOf("1", "2", "3") })
         check(info["file"] == database.asFile.name && languageDeclaration && currentProfiles &&
             info["sha256"] == sha && (info["size_bytes"] as Number).toLong() == bytes.size.toLong()) {
             "Bundled catalog and manifest disagree; activate a verified release pair."

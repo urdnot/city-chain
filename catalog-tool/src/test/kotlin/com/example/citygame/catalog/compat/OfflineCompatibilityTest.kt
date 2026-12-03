@@ -14,7 +14,7 @@ class OfflineCompatibilityTest {
         assertThrows(IllegalArgumentException::class.java) { GameLanguageProfiles.production.require(OfflineLanguageProfiles.legacyRussian.language,"russian-stage2-v1","russian-stage2-v1") }
     }
     @Test fun legacyEnvelopeHasOnlyAnExplicitOfflineReader() {
-        val legacy=mapOf("schema_version" to "2","normalization_version" to "russian-stage2-v1","letter_rules_version" to "russian-stage2-v1","algorithm_version" to "fr-v3")
+        val legacy=mapOf("schema_version" to "3","normalization_version" to "russian-stage2-v1","letter_rules_version" to "russian-stage2-v1","algorithm_version" to "fr-v3")
         assertEquals("ru",OfflineCatalogLanguages.read(legacy).single().language.code)
         assertThrows(IllegalArgumentException::class.java) { CatalogLanguages.read(legacy) }
         assertThrows(IllegalArgumentException::class.java) { OfflineCatalogLanguages.read(legacy+("letter_rules_version" to "unknown")) }

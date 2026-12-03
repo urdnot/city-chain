@@ -35,7 +35,7 @@ internal object CatalogQualification {
         """CREATE TABLE city_names (nameId INTEGER PRIMARY KEY, cityId INTEGER NOT NULL REFERENCES cities(id), language TEXT NOT NULL,
             displayName TEXT NOT NULL, normalizedKey TEXT NOT NULL, firstLetter TEXT NOT NULL, lastLetter TEXT NOT NULL,
             lastStart INTEGER NOT NULL CHECK(lastStart >= 0), lastEnd INTEGER NOT NULL CHECK(lastEnd > lastStart),
-            isCanonical INTEGER NOT NULL DEFAULT 0 CHECK(isCanonical IN (0,1)), difficulty INTEGER NOT NULL CHECK(difficulty BETWEEN 1 AND 4),
+            isCanonical INTEGER NOT NULL DEFAULT 0 CHECK(isCanonical IN (0,1)), difficulty INTEGER NOT NULL CHECK(difficulty BETWEEN 1 AND 3),
             familiarityRank REAL NOT NULL CHECK(familiarityRank BETWEEN 0 AND 1))""",
         "CREATE TABLE catalog_metadata (key TEXT PRIMARY KEY, value TEXT NOT NULL)",
         "CREATE INDEX idx_city_names_lookup ON city_names(language, normalizedKey)",
@@ -95,7 +95,7 @@ internal object CatalogQualification {
                 val name=rows.getString(0)
                 require(name.isNotBlank() && !name.any { Character.isISOControl(it) }) { "Invalid country name" }
             } }
-            for (level in 1..4) require(scalar("SELECT COUNT(*) FROM city_names WHERE isCanonical=1 AND difficulty=$level").toInt() == manifest.difficultyCounts[level - 1])
+            for (level in 1..3) require(scalar("SELECT COUNT(*) FROM city_names WHERE isCanonical=1 AND difficulty=$level").toInt() == manifest.difficultyCounts[level - 1])
             zero("""SELECT COUNT(*) FROM cities c WHERE NOT EXISTS
                 (SELECT 1 FROM city_names n WHERE n.cityId=c.id AND n.isCanonical=1)""")
             zero("""SELECT COUNT(*) FROM (SELECT cityId,language FROM city_names GROUP BY cityId,language
@@ -108,7 +108,7 @@ internal object CatalogQualification {
                 require(count("") == expected.names && count("AND isCanonical=1") == expected.canonical &&
                     count("AND isCanonical=0") == expected.aliases)
                 require(scalar("SELECT COUNT(*) FROM country_names WHERE languageCode='$code'").toLong() == expected.countryNames)
-                for (level in 1..4) require(count("AND isCanonical=1 AND difficulty=$level") == expected.difficulty[level-1])
+                for (level in 1..3) require(count("AND isCanonical=1 AND difficulty=$level") == expected.difficulty[level-1])
             }
             checkCancellation(signal)
         }

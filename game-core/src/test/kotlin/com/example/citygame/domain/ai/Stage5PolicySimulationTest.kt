@@ -42,7 +42,7 @@ class Stage5PolicySimulationTest {
                     score += points
                     surrendered = testSurrender.shouldSurrender(mode, score, moves, true)
                 }
-                if (mode == Difficulty.Expert) assertFalse(surrendered) else assertTrue(surrendered)
+                assertTrue(surrendered)
                 if (surrendered) {
                     assertFalse(testSurrender.shouldSurrender(mode, score - points, moves - 1, true))
                 }
@@ -58,13 +58,13 @@ class Stage5PolicySimulationTest {
         appendLine("mode | cities/run | exhausted runs | first A/M/T/Ya | mean first F")
         val entries = ranks.flatMapIndexed { level, values ->
             values.mapIndexed { index, rank ->
-                rankedCity("synthetic-${level + 1}-$index", names[index], level + 1, rank)
+                rankedCity("synthetic-${level + 1}-$index", names[index], minOf(3, level + 1), rank)
             }
         }
         val store = InMemoryAICitiesStore(entries, "synthetic-stage5-v1")
         val rules = RussianCityLetterRules()
         for (mode in Difficulty.entries) {
-            val expectedCount = 4 * DifficultyProfile.forDifficulty(mode).maxCityDifficulty
+            val expectedCount = entries.count { it.data.difficulty <= DifficultyProfile.forDifficulty(mode).maxCityDifficulty }
             val firstLetters = IntArray(4)
             var firstRanks = 0.0
             var exhausted = 0

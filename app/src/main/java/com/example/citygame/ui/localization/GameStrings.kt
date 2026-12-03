@@ -25,7 +25,6 @@ class GameStrings(context: Context, val language: GameLanguage) {
         Difficulty.Easy -> R.string.difficulty_easy
         Difficulty.Medium -> R.string.difficulty_medium
         Difficulty.Hard -> R.string.difficulty_hard
-        Difficulty.Expert -> R.string.difficulty_expert
     })
 }
 

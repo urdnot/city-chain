@@ -12,11 +12,10 @@ class AISurrenderPolicy(
     private val medium: SurrenderThresholds,
     private val hard: SurrenderThresholds,
 ) {
-    fun thresholdsFor(difficulty: Difficulty): SurrenderThresholds? = when (difficulty) {
+    fun thresholdsFor(difficulty: Difficulty): SurrenderThresholds = when (difficulty) {
         Difficulty.Easy -> easy
         Difficulty.Medium -> medium
         Difficulty.Hard -> hard
-        Difficulty.Expert -> null
     }
 
     fun shouldSurrender(
@@ -28,7 +27,7 @@ class AISurrenderPolicy(
         require(humanScore >= 0) { "humanScore must be nonnegative" }
         require(humanCorrectMoves >= 0) { "humanCorrectMoves must be nonnegative" }
         if (!voluntarySurrenderEnabled) return false
-        val thresholds = thresholdsFor(difficulty) ?: return false
+        val thresholds = thresholdsFor(difficulty)
         return humanScore >= thresholds.score && humanCorrectMoves >= thresholds.correctMoves
     }
 }

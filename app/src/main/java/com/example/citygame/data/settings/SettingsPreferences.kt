@@ -59,8 +59,7 @@ internal object SettingsPreferences {
         return LastGameSettings(
             difficulty = when (values[difficulty] as? String) {
                 "medium" -> Difficulty.Medium
-                "hard" -> Difficulty.Hard
-                "expert" -> Difficulty.Expert
+                "hard", "expert" -> Difficulty.Hard
                 else -> Difficulty.Easy
             },
             language = GameLanguage.fromCode(values[language] as? String)
@@ -72,7 +71,6 @@ internal object SettingsPreferences {
         Difficulty.Easy -> "easy"
         Difficulty.Medium -> "medium"
         Difficulty.Hard -> "hard"
-        Difficulty.Expert -> "expert"
     }
 
     fun code(value: GameLanguage): String = value.code

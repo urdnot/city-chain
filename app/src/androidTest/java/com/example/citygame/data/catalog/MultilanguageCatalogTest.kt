@@ -43,7 +43,7 @@ class MultilanguageCatalogTest {
             assertEquals("Россия",ru.read { ru.repository.loadCities(listOf("2")).getValue("2").city }.countryNames["ru"])
             assertEquals("Qxxz",other.read { other.repository.loadCities(listOf("2")).getValue("2").city }.countryNames["en"])
             val ids=mutableListOf<String>()
-            other.aiStore.visitCandidates(AICandidateQuery(null,4)) { ids.add(it.cityId); assertEquals(GameLanguage.English,it.data.language) }
+            other.aiStore.visitCandidates(AICandidateQuery(null,3)) { ids.add(it.cityId); assertEquals(GameLanguage.English,it.data.language) }
             assertEquals(setOf("2","3"),ids.toSet())
             assertEquals(GameLanguage.English,other.sessionConfig(Difficulty.Easy).language)
             val engine=other.newEngine(testSurrender, com.example.citygame.domain.ai.RandomSource { 0.999999 })
@@ -78,7 +78,11 @@ class MultilanguageCatalogTest {
         assertThrows(IllegalArgumentException::class.java) { manifest.copy(metadata=manifest.metadata+("language.en.count.names" to "999")) }
         val ins=InstrumentationRegistry.getInstrumentation()
         val raw=ins.context.assets.open("synthetic-mixed-manifest.json").bufferedReader().use { it.readText() }
-        for (invalid in listOf(JSONObject(raw).put("format_version",99),JSONObject(raw).put("file","../other.sqlite")))
+        val extraLevel = JSONObject(raw).apply { getJSONObject("difficulty_canonical").put("4", 0) }
+        val extraLanguageLevel = JSONObject(raw).apply {
+            getJSONObject("languages").getJSONObject("ru").getJSONObject("difficulty_canonical").put("4", 0)
+        }
+        for (invalid in listOf(extraLevel, extraLanguageLevel, JSONObject(raw).put("format_version",99),JSONObject(raw).put("file","../other.sqlite")))
             assertThrows(IllegalArgumentException::class.java) { CatalogManifest.parse(invalid) }
     }
 }

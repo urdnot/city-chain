@@ -22,7 +22,7 @@ class GameSession private constructor(
     val requiredFirstLetter: Char? get() = history.moves.lastOrNull()?.gameLetter
     val nextPlayer: Player? get() = status.nextPlayer
     val result: GameResult? get() = (status as? GameStatus.Finished)?.result
-    val effectiveAiDifficulty: Difficulty get() = if (continuedAfterVictory) Difficulty.Expert else config.difficulty
+    val effectiveAiDifficulty: Difficulty get() = if (continuedAfterVictory) Difficulty.Hard else config.difficulty
 
     private val continuableVictory: Boolean get() = humanVictory == AiDefeatReason.AiVoluntarySurrender ||
         humanVictory == AiDefeatReason.AiLevelExhausted

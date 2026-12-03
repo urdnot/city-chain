@@ -39,7 +39,7 @@ class AppTaskExitTest {
     private val manager get() = context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
 
     private class Factory(
-        val settings: LastGameSettingsRepository = CompletionActivityTest.Settings(Difficulty.Expert),
+        val settings: LastGameSettingsRepository = CompletionActivityTest.Settings(Difficulty.Hard),
         val scores: HighScoresRepository = CompletionActivityTest.Scores(),
         val runtime: CompletionActivityTest.Runtime = CompletionActivityTest.Runtime(),
     ) : ViewModelProvider.Factory {
@@ -207,7 +207,7 @@ class AppTaskExitTest {
         try {
             runBlocking {
                 settings.setLanguage(GameLanguage.Russian)
-                settings.setDifficulty(Difficulty.Expert)
+                settings.setDifficulty(Difficulty.Hard)
                 settings.observeImeHeight(600, 580)
                 withTimeout(10000) { settings.imeCache.first { it.ready && !it.pending } }
                 scores.save("ACE", 12345)
@@ -221,7 +221,7 @@ class AppTaskExitTest {
             withHost(Factory(settings, scores)) { _, model, id ->
                 ready(model); assertNotSame(old, model); assertNull(model.state.value.session)
                 assertEquals("", model.state.value.draft)
-                assertEquals(Difficulty.Expert, model.state.value.selectedSettings!!.difficulty)
+                assertEquals(Difficulty.Hard, model.state.value.selectedSettings!!.difficulty)
                 assertEquals(ImeLayoutCache(600, 580), model.imeLayoutCache.imeCache.value.heights)
                 assertTrue(runBlocking { scores.readTopTen() }.any { it.playerName == "ACE" && it.score == 12345L })
                 assertPresent(id)

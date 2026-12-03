@@ -50,19 +50,19 @@ class MainMenuPresentationTest {
 
     @Test fun arrowsAreBoundedAndCallbacksAreLocal() = withHost { scenario ->
         ui.onNodeWithContentDescription("Предыдущая сложность").assertIsNotEnabled()
-        repeat(3) { ui.onNodeWithContentDescription("Следующая сложность").performClick() }
-        ui.onNodeWithText("Эксперт").assertExists()
+        repeat(2) { ui.onNodeWithContentDescription("Следующая сложность").performClick() }
+        ui.onNodeWithText("Сложная").assertExists()
         ui.onNodeWithContentDescription("Следующая сложность").assertIsNotEnabled()
         ui.onNodeWithContentDescription("Предыдущий язык").assertIsNotEnabled()
         ui.onNodeWithContentDescription("Следующий язык").assertIsNotEnabled()
         ui.onNodeWithText("Старт").performClick()
-        scenario.onActivity { assertEquals("Start:3", it.lastEvent) }
+        scenario.onActivity { assertEquals("Start:2", it.lastEvent) }
         ui.onNodeWithText("Рекорды").performClick()
         scenario.onActivity { assertEquals("Scores", it.lastEvent) }
         ui.onNodeWithText("Об игре").performClick()
         scenario.onActivity { assertEquals("About", it.lastEvent) }
         scenario.recreate()
-        ui.onNodeWithText("Эксперт").assertExists()
+        ui.onNodeWithText("Сложная").assertExists()
     }
 
     @Test fun minimumTouchTargetsAndHeading() = withHost { _ ->
@@ -103,7 +103,7 @@ class MainMenuPresentationTest {
                     val density = LocalDensity.current.density
                     CompositionLocalProvider(LocalDensity provides Density(density, fontScale)) {
                         MenuDesignTheme {
-                            MainMenuContent("Эксперт", true, false, true, true, {}, {}, {}, {}, {})
+                            MainMenuContent("Сложная", true, false, true, true, {}, {}, {}, {}, {})
                         }
                     }
                 }

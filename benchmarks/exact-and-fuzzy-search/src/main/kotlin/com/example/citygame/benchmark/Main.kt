@@ -30,7 +30,7 @@ private fun escaped(value: String) = value.replace("\t","\\t").replace("\n","\\n
 fun printMeasurements(result: RunResult, out: PrintStream) {
     Phase.entries.forEach { phase ->
         out.println("\n=== $phase ===")
-        (1..4).forEach { difficulty ->
+        (1..3).forEach { difficulty ->
             out.println("\nСложность $difficulty")
             out.println("№\tdifficulty\tcityId\tcanonicalName\tinput\tedits\tmedian_us\tp95_us\tmin_us\tmax_us\tn\tstatus\tfuzzyExecuted\ttargetFound\ttargetRank")
             val group = result.measurements.filter { it.query.phase==phase && it.query.target.difficulty==difficulty }
@@ -59,7 +59,7 @@ fun printMeasurements(result: RunResult, out: PrintStream) {
 fun runCli(args: Array<String>, root: Path, out: PrintStream = System.out, err: PrintStream = System.err): Int {
     if (args.contentEquals(arrayOf("--help"))) {
         out.println("City search benchmark: --db <sqlite> --seed <Long> --warmup <Int> --iterations <Int> --language <ru>")
-        out.println("Defaults: app/src/main/assets/catalog/cities-ru.sqlite; seed=42; warmup=5; iterations=20. 20 cities per difficulty (1..4).")
+        out.println("Defaults: app/src/main/assets/catalog/cities-ru.sqlite; seed=42; warmup=5; iterations=20. 20 cities per difficulty (1..3).")
         return 0
     }
     return try {

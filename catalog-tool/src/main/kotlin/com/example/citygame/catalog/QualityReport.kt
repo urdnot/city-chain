@@ -46,12 +46,12 @@ class QualityReport(val operation: String, val language: String = "ru") {
             "homonym_keys" to CatalogDatabase.count(connection, "SELECT COUNT(*) FROM (SELECT normalizedKey FROM city_names WHERE language='$language' GROUP BY normalizedKey HAVING COUNT(DISTINCT cityId)>1)")
         )
         output["report_language"] = language
-        if (metadata["format_version"] == "2") output["language_counts"] = CatalogPackage.languageCounts(connection,language)
-        if(metadata["schema_version"]=="2") {
+        if (metadata["format_version"] == "3") output["language_counts"] = CatalogPackage.languageCounts(connection,language)
+        if(metadata["schema_version"]=="3") {
             val targeted=CatalogDatabase.count(connection,"SELECT COUNT(DISTINCT countryCode) FROM cities WHERE id IN (SELECT cityId FROM city_names WHERE language='$language')")
             val selected=CatalogDatabase.count(connection,"SELECT COUNT(*) FROM country_names WHERE languageCode='$language'")
             output["country_codes"]=targeted; output["country_names"]=selected
-            output["country_names_missing"]=if (metadata["format_version"] == "2") targeted-CatalogDatabase.count(connection,"SELECT COUNT(*) FROM country_names WHERE languageCode='$language'") else targeted-selected
+            output["country_names_missing"]=if (metadata["format_version"] == "3") targeted-CatalogDatabase.count(connection,"SELECT COUNT(*) FROM country_names WHERE languageCode='$language'") else targeted-selected
         }
         fun groups(sql: String, initial: Map<String, Long> = emptyMap()): Map<String, Long> {
             val result = TreeMap(initial)
@@ -59,8 +59,8 @@ class QualityReport(val operation: String, val language: String = "ru") {
             return result
         }
         val letters = if (language == "ru") "абвгдежзийклмнопрстуфхцчшщъыьэюя".associate { it.toString() to 0L } else emptyMap()
-        val difficulty = groups("SELECT difficulty,COUNT(*) FROM city_names WHERE isCanonical=1 AND language='$language' GROUP BY difficulty", (1..4).associate { it.toString() to 0L })
-        val difficultyNames = groups("SELECT difficulty,COUNT(*) FROM city_names WHERE language='$language' GROUP BY difficulty", (1..4).associate { it.toString() to 0L })
+        val difficulty = groups("SELECT difficulty,COUNT(*) FROM city_names WHERE isCanonical=1 AND language='$language' GROUP BY difficulty", (1..3).associate { it.toString() to 0L })
+        val difficultyNames = groups("SELECT difficulty,COUNT(*) FROM city_names WHERE language='$language' GROUP BY difficulty", (1..3).associate { it.toString() to 0L })
         val ranks = groups("SELECT MIN(9,CAST(familiarityRank*10 AS INTEGER)),COUNT(*) FROM city_names WHERE isCanonical=1 AND language='$language' GROUP BY 1", (0..9).associate { "${it}" to 0L })
         val first = groups("SELECT firstLetter,COUNT(*) FROM city_names WHERE isCanonical=1 AND language='$language' GROUP BY firstLetter", letters)
         val last = groups("SELECT lastLetter,COUNT(*) FROM city_names WHERE isCanonical=1 AND language='$language' GROUP BY lastLetter", letters)

@@ -24,7 +24,7 @@ object CatalogPackage {
             descriptors.forEach { descriptor ->
                 val code = descriptor.language.code
                 languageCounts(c, code).forEach { (key, value) -> put("language.$code.count.$key", value.toString()) }
-                for (i in 1..4) put("language.$code.count.difficulty.$i", CatalogDatabase.count(c,
+                for (i in 1..3) put("language.$code.count.difficulty.$i", CatalogDatabase.count(c,
                     "SELECT COUNT(*) FROM city_names WHERE language='$code' AND isCanonical=1 AND difficulty=$i").toString())
             }
         }
@@ -38,7 +38,7 @@ object CatalogPackage {
         val languageData = OfflineCatalogLanguages.read(metadata).associate { descriptor ->
             val code = descriptor.language.code
             code to mapOf("metadata" to descriptor.metadata, "counts" to languageCounts(c, code),
-                "difficulty_canonical" to (1..4).associate { it.toString() to CatalogDatabase.count(c,
+                "difficulty_canonical" to (1..3).associate { it.toString() to CatalogDatabase.count(c,
                     "SELECT COUNT(*) FROM city_names WHERE language='$code' AND isCanonical=1 AND difficulty=$it") })
         }
         val counts = linkedMapOf<String, Any>()
@@ -48,10 +48,10 @@ object CatalogPackage {
         counts["canonical"] = CatalogDatabase.count(c,"SELECT COUNT(*) FROM city_names WHERE isCanonical=1")
         counts["aliases"] = CatalogDatabase.count(c,"SELECT COUNT(*) FROM city_names WHERE isCanonical=0")
         counts["country_codes"] = countryCodes(c).size
-        val manifest = mapOf("format_version" to 2, "file" to CatalogTool.DB_NAME,
+        val manifest = mapOf("format_version" to 3, "file" to CatalogTool.DB_NAME,
             "sha256" to fileHash(file), "size_bytes" to Files.size(file), "metadata" to metadata.toSortedMap(),
             "counts" to counts, "languages" to languageData,
-            "difficulty_canonical" to (1..4).associate { it.toString() to CatalogDatabase.count(c,
+            "difficulty_canonical" to (1..3).associate { it.toString() to CatalogDatabase.count(c,
                 "SELECT COUNT(*) FROM city_names WHERE isCanonical=1 AND difficulty=$it") })
         Files.writeString(directory.resolve("catalog-manifest.json"), json(manifest) + "\n")
     }

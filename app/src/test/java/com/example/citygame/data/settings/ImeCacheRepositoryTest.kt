@@ -99,17 +99,17 @@ class ImeCacheRepositoryTest {
             repeat(10) { owner.observeImeHeight(1000, 1000) }
             assertEquals(ImeLayoutCache(1000, 1000), owner.imeCache.value.heights)
             assertEquals(1, settings.size)
-            val difficulty = launch { owner.setDifficulty(Difficulty.Expert) }
+            val difficulty = launch { owner.setDifficulty(Difficulty.Hard) }
             runCurrent()
             fake.gate!!.complete(Unit); advanceUntilIdle()
             difficulty.join(); runCurrent()
             assertEquals(ImeLayoutCache(1000, 1000), SettingsPreferences.decodeIme(fake.values.value))
-            assertEquals(Difficulty.Expert, owner.read().difficulty)
+            assertEquals(Difficulty.Hard, owner.read().difficulty)
             assertEquals(4, fake.writes); assertEquals(1, fake.reads)
             // A late old disk emission cannot roll back locally owned heights or selection.
             fake.values.value = emptyPreferences(); runCurrent()
             assertEquals(ImeLayoutCache(1000, 1000), owner.imeCache.value.heights)
-            assertEquals(Difficulty.Expert, owner.read().difficulty)
+            assertEquals(Difficulty.Hard, owner.read().difficulty)
         } finally { job.cancelAndJoin() }
     }
 

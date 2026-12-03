@@ -109,23 +109,25 @@ class CatalogTest {
         assertEquals(fileHash(path("cities.txt")),metadata["source_cities_sha256"])
         assertEquals(fileHash(path("names.txt")),metadata["source_names_sha256"])
         val report=Files.readString(first.parent.resolve("quality-report.json"))
-        assertTrue(report.contains("\"4\": 0")); assertTrue(report.contains("idx_city_names_lookup")); assertTrue(report.contains("idx_city_names_ai")); assertTrue(report.contains("idx_city_names_unique"))
+        val distribution = Regex("\"difficulty_canonical\"\\s*:\\s*\\{([^}]*)}").find(report)!!.groupValues[1]
+        assertEquals(listOf("1","2","3"), Regex("\"(\\d+)\"").findAll(distribution).map { it.groupValues[1] }.toList())
+        assertTrue(report.contains("idx_city_names_lookup")); assertTrue(report.contains("idx_city_names_ai")); assertTrue(report.contains("idx_city_names_unique"))
         assertEquals(2,Files.readAllLines(first.parent.resolve("population-fallbacks.tsv")).size)
         assertFalse(Files.exists(Path.of("$first-wal")))
         CatalogDatabase.connect(first,true).use { c -> assertEquals(2L,CatalogDatabase.count(c,"SELECT COUNT(*) FROM cities")); assertEquals(3L,CatalogDatabase.count(c,"SELECT COUNT(*) FROM city_names")) }
     }
-    @Test fun sqlConstraintsRejectInvalidDataAndAllowDifficultyFour() {
+    @Test fun sqlConstraintsRejectInvalidDataAndAllowDifficultyThree() {
         val db=build()
         CatalogDatabase.connect(db).use { c ->
-            listOf("UPDATE city_names SET difficulty=5", "UPDATE city_names SET familiarityRank=2", "UPDATE city_names SET lastEnd=lastStart", "UPDATE city_names SET cityId=999", "UPDATE city_names SET isCanonical=1 WHERE nameId=11", "UPDATE city_names SET normalizedKey='москва' WHERE nameId=11").forEach { sql ->
+            listOf("UPDATE city_names SET difficulty=4", "UPDATE city_names SET familiarityRank=2", "UPDATE city_names SET lastEnd=lastStart", "UPDATE city_names SET cityId=999", "UPDATE city_names SET isCanonical=1 WHERE nameId=11", "UPDATE city_names SET normalizedKey='москва' WHERE nameId=11").forEach { sql ->
                 assertThrows(java.sql.SQLException::class.java) { c.createStatement().use { it.executeUpdate(sql) } }
             }
-            c.createStatement().use { it.executeUpdate("UPDATE city_names SET difficulty=4,familiarityRank=0.05") }
-            assertEquals(3L,CatalogDatabase.count(c,"SELECT COUNT(*) FROM city_names WHERE difficulty=4"))
+            c.createStatement().use { it.executeUpdate("UPDATE city_names SET difficulty=3,familiarityRank=0.05") }
+            assertEquals(3L,CatalogDatabase.count(c,"SELECT COUNT(*) FROM city_names WHERE difficulty=3"))
         }
     }
     @Test fun validateRejectsEachBrokenInvariant() {
-        val mutations=listOf("UPDATE city_names SET normalizedKey='wrong' WHERE nameId=10", "UPDATE city_names SET firstLetter='a' WHERE nameId=10", "UPDATE city_names SET lastLetter='я' WHERE nameId=10", "UPDATE city_names SET lastEnd=999 WHERE nameId=10", "UPDATE city_names SET displayName='Paris' WHERE nameId=10", "UPDATE city_names SET isCanonical=0 WHERE nameId=10", "UPDATE city_names SET familiarityRank=0.9 WHERE nameId=11", "UPDATE city_names SET difficulty=4 WHERE cityId=1", "UPDATE catalog_metadata SET value='999' WHERE key='schema_version'", "DELETE FROM catalog_metadata WHERE key='license'", "DROP INDEX idx_city_names_lookup", "UPDATE cities SET featureCode='' WHERE id=1")
+        val mutations=listOf("UPDATE city_names SET normalizedKey='wrong' WHERE nameId=10", "UPDATE city_names SET firstLetter='a' WHERE nameId=10", "UPDATE city_names SET lastLetter='я' WHERE nameId=10", "UPDATE city_names SET lastEnd=999 WHERE nameId=10", "UPDATE city_names SET displayName='Paris' WHERE nameId=10", "UPDATE city_names SET isCanonical=0 WHERE nameId=10", "UPDATE city_names SET familiarityRank=0.9 WHERE nameId=11", "UPDATE city_names SET difficulty=3 WHERE cityId=1", "UPDATE catalog_metadata SET value='999' WHERE key='schema_version'", "DELETE FROM catalog_metadata WHERE key='license'", "DROP INDEX idx_city_names_lookup", "UPDATE cities SET featureCode='' WHERE id=1")
         mutations.forEachIndexed { index,sql ->
             val db=build("broken-$index")
             CatalogDatabase.connect(db).use { c -> c.createStatement().use { it.execute(sql) } }
@@ -147,7 +149,7 @@ class CatalogTest {
         assertEquals(originalData,snapshot(updated,false)); assertEquals(originalHash,fileHash(db))
         assertEquals("fixture-v1",tool.validate(updated)["parent_catalog_version"])
         assertEquals(tool.validate(db)["source_names_sha256"],tool.validate(updated)["source_names_sha256"])
-        CatalogDatabase.connect(updated,true).use { c -> assertEquals(3L,CatalogDatabase.count(c,"SELECT COUNT(*) FROM city_names WHERE difficulty=4 AND familiarityRank=0")) }
+        CatalogDatabase.connect(updated,true).use { c -> assertEquals(3L,CatalogDatabase.count(c,"SELECT COUNT(*) FROM city_names WHERE difficulty=3 AND familiarityRank=0")) }
         assertFalse(Files.exists(Path.of("$updated-wal")))
     }
     @Test fun legacyToV4PreservesCountriesNamesSchemaAndSourceAndRejectsAlgorithmSpoofing() {

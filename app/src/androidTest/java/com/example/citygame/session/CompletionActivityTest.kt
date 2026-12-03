@@ -64,8 +64,8 @@ class CompletionActivityTest {
             fun candidate(id: String, name: String, difficulty: Int) = AICandidate(
                 City(id, mapOf(GameLanguage.Russian to CityNames(name))), CityGameplayData(id, settings.language, difficulty, 0.0))
             val entries = listOf(candidate("start", "Москва", 1)) +
-                listOf("Ава", "Ага", "Ада").mapIndexed { i, name -> candidate("app-$i", name, 4) } +
-                listOf("Аба", "Ана", "Аса", "Ата").mapIndexed { i, name -> candidate("human-$i", name, 4) }
+                listOf("Ава", "Ага", "Ада").mapIndexed { i, name -> candidate("app-$i", name, 3) } +
+                listOf("Аба", "Ана", "Аса", "Ата").mapIndexed { i, name -> candidate("human-$i", name, 3) }
             val memory = InMemoryAICitiesStore(entries, "completion")
             var searchingHint = false
             val ai = object : AICitiesStore by memory {
@@ -104,7 +104,7 @@ class CompletionActivityTest {
             ui.waitForIdle()
         }
     }
-    private fun withGame(mode: Difficulty = Difficulty.Expert, scores: HighScoresRepository = Scores(),
+    private fun withGame(mode: Difficulty = Difficulty.Hard, scores: HighScoresRepository = Scores(),
         runtime: Runtime = Runtime(), settings: LastGameSettingsRepository = Settings(mode),
         action: (ActivityScenario<MenuTestHost>, GameViewModel, Factory) -> Unit) {
         val factory = Factory(settings, scores, runtime); MenuTestHost.factory = factory
@@ -401,7 +401,7 @@ class CompletionActivityTest {
         }
     }
 
-    @Test fun levelOutsideContinuesExpertDuringRecreationWithoutSaving() = softIme {
+    @Test fun levelOutsideContinuesHardDuringRecreationWithoutSaving() = softIme {
         val scores = Scores(); val runtime = Runtime()
         val entered = CountDownLatch(1); val release = CountDownLatch(1)
         try {
@@ -416,7 +416,7 @@ class CompletionActivityTest {
                 outside(); assertTrue(entered.await(10, TimeUnit.SECONDS))
                 scenario.recreate(); scenario.onActivity { assertSame(model, it.model) }
                 release.countDown(); waitState(model) { it.canSubmit }
-                assertEquals(Difficulty.Expert, model.state.value.session!!.effectiveAiDifficulty)
+                assertEquals(Difficulty.Hard, model.state.value.session!!.effectiveAiDifficulty)
                 assertEquals(Difficulty.Easy, model.state.value.selectedSettings!!.difficulty)
                 assertEquals(4, runtime.commands.size)
                 assertEquals(0, scores.calls.get())
@@ -511,7 +511,7 @@ class CompletionActivityTest {
         }
     }
 
-    @Test fun levelWinBackHidesImeThenContinuesExpert() = softIme {
+    @Test fun levelWinBackHidesImeThenContinuesHard() = softIme {
         val scores = Scores()
         withGame(Difficulty.Easy, scores) { _, model, _ ->
             submit(model, "Аба"); waitState(model) { it.completion?.kind == CompletionKind.LevelWin }
@@ -522,7 +522,7 @@ class CompletionActivityTest {
             Espresso.pressBack(); ui.waitForIdle(); assertNotNull(model.state.value.completion)
             ui.waitUntil(10000) { !shell("dumpsys input_method").contains("mInputShown=true") }
             Espresso.pressBack(); waitState(model) { it.canSubmit }
-            assertEquals(Difficulty.Expert, model.state.value.session!!.effectiveAiDifficulty)
+            assertEquals(Difficulty.Hard, model.state.value.session!!.effectiveAiDifficulty)
             assertEquals(0, scores.calls.get())
         }
     }
@@ -634,7 +634,7 @@ class CompletionActivityTest {
         }
         try {
             for (landscape in listOf(false, true)) for (kind in CompletionKind.entries) {
-                withGame(if (kind == CompletionKind.LevelWin) Difficulty.Easy else Difficulty.Expert) { scenario, model, _ ->
+                withGame(if (kind == CompletionKind.LevelWin) Difficulty.Easy else Difficulty.Hard) { scenario, model, _ ->
                     scenario.onActivity { it.requestedOrientation = if (landscape)
                         android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE else android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT }
                     ui.waitUntil(10000) {
@@ -712,7 +712,7 @@ class CompletionActivityTest {
         }
     }
 
-    @Test fun expertContinuationLeavesDurableSettingsAndFreshGameOnOriginalDifficulty() {
+    @Test fun hardContinuationLeavesDurableSettingsAndFreshGameOnOriginalDifficulty() {
         val context = instrumentation.targetContext
         val directory = File(context.cacheDir, "completion-${UUID.randomUUID()}").also { it.mkdirs() }
         val file = File(directory, "settings.preferences_pb")
@@ -729,7 +729,7 @@ class CompletionActivityTest {
             withGame(scores = RoomHighScoresRepository(database, configuredStarters), settings = settings) { _, model, _ ->
                 submit(model, "Аба"); waitState(model) { it.completion?.kind == CompletionKind.LevelWin }
                 ui.onNodeWithText("Продолжить").performClick(); waitState(model) { it.canSubmit }
-                assertEquals(Difficulty.Expert, model.state.value.session!!.effectiveAiDifficulty)
+                assertEquals(Difficulty.Hard, model.state.value.session!!.effectiveAiDifficulty)
                 assertEquals(Difficulty.Easy, runBlocking { settings.read() }.difficulty)
                 ui.onNodeWithContentDescription("В главное меню").performClick()
                 waitState(model) { it.completion != null }

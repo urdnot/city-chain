@@ -34,15 +34,15 @@ class AISurrenderPolicyTest {
         }
     }
 
-    @Test fun expertAndContinuationDisableOnlyVoluntarySurrender() {
-        assertFalse(testSurrender.shouldSurrender(Difficulty.Expert, Long.MAX_VALUE, Int.MAX_VALUE, true))
+    @Test fun continuationDisableOnlyVoluntarySurrender() {
+        assertFalse(testSurrender.shouldSurrender(Difficulty.Hard, Long.MAX_VALUE, Int.MAX_VALUE, false))
         for (mode in Difficulty.entries) {
             assertFalse(testSurrender.shouldSurrender(mode, Long.MAX_VALUE, Int.MAX_VALUE, false))
             assertFalse(testSurrender.shouldSurrender(mode, 0, 0, true))
         }
         val planner = AIMovePlanner(InMemoryAICitiesStore(emptyList(), "v1"), RandomSource { error("No candidates") })
-        assertNull(planner.chooseMove(Difficulty.Expert, null, emptySet()))
-        assertFalse(testSurrender.shouldSurrender(Difficulty.Expert, 100000, 1000, true))
+        assertNull(planner.chooseMove(Difficulty.Hard, null, emptySet()))
+        assertFalse(testSurrender.shouldSurrender(Difficulty.Hard, 100000, 1000, false))
     }
 
     @Test fun negativeProgressIsInvalidEvenWhenPolicyDisabled() {

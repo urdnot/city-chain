@@ -108,13 +108,13 @@ class CatalogTool {
                     val countries=importer.finish(countryCodes(c),namesHash)
                     val rawMetadata=copied+countries.metadata+mapOf("schema_version" to SCHEMA_VERSION,"generator_version" to GENERATOR_VERSION,
                         "catalog_version" to version,"parent_catalog_version" to copied.getValue("catalog_version"),"source_catalog_sha256" to inputHash)
-                    val metadata=if(copied["format_version"] == "2") {
+                    val metadata=if(copied["format_version"] == "3") {
                         val descriptor=OfflineCatalogLanguages.read(copied).single()
                         require(descriptor.language == GameLanguage.Russian) { "Legacy country command requires RU-only input" }
                         CatalogLanguages.declare(rawMetadata+("generator_version" to "catalog-tool-5"),mapOf(GameLanguage.Russian to descriptor.metadata+countries.metadata))
                     } else rawMetadata
                     CatalogDatabase.transaction(c) { countries.write(c,directory); CatalogDatabase.putMetadata(c,metadata) }
-                    if(metadata["format_version"] == "2") CatalogPackage.finish(c,directory)
+                    if(metadata["format_version"] == "3") CatalogPackage.finish(c,directory)
                     CatalogDatabase.validate(c)
                     // ATTACH uses a read-only URI, then compares SQLite values, not rounded JDBC text.
                     c.prepareStatement("ATTACH DATABASE ? AS original").use { it.setString(1,source.toUri().toString()+"?mode=ro"); it.execute() }

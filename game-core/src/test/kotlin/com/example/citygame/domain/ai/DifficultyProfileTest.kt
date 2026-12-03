@@ -11,13 +11,12 @@ import org.junit.Test
 
 class DifficultyProfileTest {
     @Test fun explicitProfilesProduceNestedSetsIncludingExactUpperBoundary() {
-        val entries = (1..4).map { rankedCity("$it", difficulty = it) }
+        val entries = (1..3).map { rankedCity("$it", difficulty = it) }
         val store = InMemoryAICitiesStore(entries, "v1")
         val expected = listOf(
             Triple(Difficulty.Easy, 1, SurrenderThresholds(6600, 17)),
             Triple(Difficulty.Medium, 2, SurrenderThresholds(9900, 25)),
             Triple(Difficulty.Hard, 3, SurrenderThresholds(16500, 41)),
-            Triple(Difficulty.Expert, 4, null),
         )
         expected.forEach { (mode, max, surrender) ->
             val profile = DifficultyProfile.forDifficulty(mode)
@@ -39,7 +38,7 @@ class DifficultyProfileTest {
     }
 
     @Test fun easyAiLimitDoesNotRestrictHumanValidation() {
-        val rare = rankedCity("athens", "Афины", difficulty = 4, rank = 0.1)
+        val rare = rankedCity("athens", "Афины", difficulty = 3, rank = 0.1)
         val store = InMemoryAICitiesStore(listOf(rare), "v1")
         var aiCandidates = 0
         store.visitCandidates(AICandidateQuery('а', DifficultyProfile.forDifficulty(Difficulty.Easy).maxCityDifficulty)) {

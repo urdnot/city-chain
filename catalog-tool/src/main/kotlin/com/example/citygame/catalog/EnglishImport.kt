@@ -60,7 +60,7 @@ class EnglishImporter(private val report: QualityReport, private val profile: Ga
                     return@readSource
                 }
                 report.count("cities.feature_allowed")
-                val level = model?.calculate(cities.getValue(id), "en")?.difficulty ?: 4
+                val level = model?.calculate(cities.getValue(id), "en")?.difficulty ?: 3
                 difficulty[id] = level
                 if (population < minPopulation) report.count("cities.source_below_min_population")
                 if (population >= minPopulation) report.count("cities.admitted_by_population")

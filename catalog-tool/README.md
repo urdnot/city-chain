@@ -1,8 +1,29 @@
-# Каталог городов — этап 3
+# Каталог городов
+
+## Текущий выпуск ru-en-uk-three-levels-v1
+
+SQLite и манифест используют версию 3. Для EN, RU и UK класс определяется по неокруглённому рейтингу. При F ≥ 0.675 это 1, при 0.4585 ≤ F < 0.675 это 2, иначе 3. В моделях редактируются difficulty.easy и difficulty.medium. Сложный режим охватывает все города. Описания прежних этапов ниже относятся к их собственным снимкам.
+
+Для пересборки используйте зафиксированные локальные источники и дату 2026-11-12. После installDist выполните build --languages ru,en с language-profiles.properties, затем add-ukrainian с полученной парой и прежним TSV. Проверьте результат командой validate и заменяйте SQLite и манифест одновременно.
+
+```powershell
+$env:JAVA_HOME = "C:\Program Files\Android\Android Studio\jbr"
+$w = "build/three"
+New-Item -ItemType Directory -Force $w | Out-Null
+.\gradlew.bat :catalog-tool:installDist
+$bin=".\catalog-tool\build\install\catalog-tool\bin\catalog-tool.bat"
+$env:JAVA_OPTS="-Xmx4g"
+$src=@('--cities','geo-names/cities5000.txt','--alternate-names','geo-names/alternateNamesV2.txt','--country-info','geo-names/countryInfo.txt')
+& $bin build --languages ru,en --profile-config catalog-tool/language-profiles.properties @src --catalog-version three-ru-en-v1 --output-dir "$w/pair" *> "$w/pair.log"
+if ($LASTEXITCODE) { throw 'RU/EN import failed' }
+& $bin add-ukrainian --input "$w/pair/cities-ru.sqlite" @src --translations codex-artifacts/uk-catalog-correction-missed-populated-cities.tsv --model catalog-tool/model-uk.properties --centers catalog-tool/cultural-centers-uk.tsv --catalog-version ru-en-uk-three-levels-v1 --output-dir "$w/new" *> "$w/uk.log"
+if ($LASTEXITCODE) { throw 'UK import failed' }
+& $bin validate --input "$w/new/cities-ru.sqlite"
+```
 
 ## Подготовка исходников GeoNames
 
-Перед импортом выполните из корня проекта:
+Для обновления самих исходников выполните из корня проекта следующую команду. При воспроизведении текущего выпуска пропустите скачивание.
 
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\geo-names\scripts\download-geonames.ps1

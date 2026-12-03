@@ -35,7 +35,7 @@ internal fun catalogFixture(action: (Path) -> Unit) {
             }
             s.execute("DELETE FROM catalog_metadata")
             val counts=GameLanguage.entries.filter { it!=GameLanguage.Spanish }.associateWith { language ->
-                com.example.citygame.domain.catalog.CatalogLanguageCounts(3,if(language==GameLanguage.Russian) 4 else 3,3,if(language==GameLanguage.Russian) 1 else 0,0,listOf(3,0,0,0))
+                com.example.citygame.domain.catalog.CatalogLanguageCounts(3,if(language==GameLanguage.Russian) 4 else 3,3,if(language==GameLanguage.Russian) 1 else 0,0,listOf(3,0,0))
             }
             for((key,value) in com.example.citygame.testing.currentCatalogMetadata(counts, mapOf("catalog_version" to "fixture"))) db.prepareStatement("INSERT INTO catalog_metadata VALUES (?,?)").use { it.setString(1,key);it.setString(2,value);it.executeUpdate() }
         } }
@@ -140,17 +140,17 @@ class ConsoleCatalogTest {
         val file = Path.of(DEFAULT_DATABASE)
         val before = sha(file)
         val catalog = ConsoleCatalogLoader.load(file)
-        assertEquals("ru-en-uk-stage21-v1", catalog.version)
+        assertEquals("ru-en-uk-three-levels-v1", catalog.version)
         assertEquals(34831, catalog.cities.size)
         assertEquals(1006, catalog.cities.sumOf { it.names.getValue(GameLanguage.Russian).aliases.size })
-        assertEquals(listOf(375,2645,10835,20976), (1..4).map { level -> catalog.indicators.values.count { it.difficulty == level } })
+        assertEquals(listOf(375,2645,31811), (1..3).map { level -> catalog.indicators.values.count { it.difficulty == level } })
         for ((key, id) in mapOf("ереван" to "616052", "астана" to "1526273", "мурманск" to "524305", "питер" to "498817")) {
             assertEquals(setOf(id), catalog.playerLookup.findExact(key).map { it.name.cityId }.toSet())
         }
         assertTrue(catalog.playerLookup.findExact("эривань").isEmpty())
         assertTrue(catalog.playerLookup.findExact("нур-султан").isEmpty())
         val engine = catalog.newEngine(RandomSource { 0.999999 })
-        val start = engine.startSession(CommandHeader("start", "s", 0), catalog.config(Difficulty.Expert)) as EngineResult.Applied
+        val start = engine.startSession(CommandHeader("start", "s", 0), catalog.config(Difficulty.Hard)) as EngineResult.Applied
         val candidate = catalog.cities.first { city ->
             val name = catalog.playerLookup.findName(city.id, city.names.getValue(GameLanguage.Russian).canonicalName)!!
             city.id !in start.snapshot.usedCityIds && name.firstSymbol.letter == start.snapshot.requiredFirstLetter &&
@@ -168,7 +168,7 @@ class ConsoleCatalogTest {
         val output = java.io.StringWriter()
         val input = java.io.BufferedReader(java.io.StringReader("Ереван\nАстана\n/exit\n"))
         assertEquals(0, ConsoleGame(catalog.newEngine(RandomSource { 0.999999 }), catalog.playerLookup,
-            catalog.config(Difficulty.Expert), input, output, "new-asset").run())
+            catalog.config(Difficulty.Hard), input, output, "new-asset").run())
         assertFalse(output.toString().contains("Такого города нет"))
         assertTrue(output.toString().contains("Игра завершена"))
     }

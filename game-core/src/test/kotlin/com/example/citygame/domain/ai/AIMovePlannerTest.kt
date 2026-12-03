@@ -80,7 +80,7 @@ class AIMovePlannerTest {
         val catalog = InMemoryAICitiesStore(entries, "v1")
         fun selections(): List<String> {
             val planner = AIMovePlanner(catalog, KotlinRandomSource(Random(5005)))
-            return List(30) { planner.chooseMove(Difficulty.Expert, null, emptySet())!!.cityId }
+            return List(30) { planner.chooseMove(Difficulty.Hard, null, emptySet())!!.cityId }
         }
         assertEquals(selections(), selections())
     }
@@ -135,7 +135,7 @@ class AIMovePlannerTest {
             val source = OneShotStore(listOf(rankedCity("1")), failAfter)
             val planner = AIMovePlanner(source, noDraws)
             assertSame(source.failure, assertThrows(IllegalStateException::class.java) {
-                planner.chooseMove(Difficulty.Expert, null, emptySet())
+                planner.chooseMove(Difficulty.Hard, null, emptySet())
             })
             assertEquals(1, source.visits)
             assertEquals(failAfter, source.emitted)

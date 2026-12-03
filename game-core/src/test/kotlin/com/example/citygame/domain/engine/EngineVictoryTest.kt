@@ -40,13 +40,9 @@ class EngineVictoryTest {
         }
     }
 
-    @Test fun expertNeverVoluntarilySurrendersButCanExhaustCities() {
-        val expert = thresholdFixture(Difficulty.Expert, 50)
-        assertEquals(GameStatus.HumanTurn, (expert.aiMove() as EngineResult.Applied).snapshot.status)
-        assertNull(expert.engine.snapshot()!!.humanVictory)
-
-        val exhausted = EngineFixture(listOf(rankedCity("m", "Москва", 1, 0.9), rankedCity("a", "Афины", 4, 0.0)))
-        exhausted.start(exhausted.config.copy(difficulty = Difficulty.Expert))
+    @Test fun hardExhaustionEndsGame() {
+        val exhausted = EngineFixture(listOf(rankedCity("m", "Москва", 1, 0.9), rankedCity("a", "Афины", 3, 0.0)))
+        exhausted.start(exhausted.config.copy(difficulty = Difficulty.Hard))
         exhausted.submit("Афины")
         val result = exhausted.aiMove() as EngineResult.Applied
         assertEquals(GameResult.HumanWon(AiDefeatReason.AiNoMoves), result.snapshot.result)

@@ -12,7 +12,7 @@ class RankingModel(val values: Map<String, Double>, val centers: List<Center>, v
         require(algorithmVersion in SUPPORTED_ALGORITHM_VERSIONS) { "Unsupported ranking algorithm: $algorithmVersion" }
         val required = setOf("weight.status", "weight.distance", "weight.population", "earth.radius.km",
             "distance.scale.km", "population.min", "population.max", "status.default",
-            "difficulty.easy", "difficulty.medium", "difficulty.hard") +
+            "difficulty.easy", "difficulty.medium") +
             if (algorithmVersion == ALGORITHM_VERSION) setOf("bonus.pplc") else emptySet()
         require(values.keys.containsAll(required)) { "Missing model keys: ${required - values.keys}" }
         require(values.keys.all { it in required || it.matches(Regex("status\\.[A-Z][A-Z0-9]*")) }) { "Unknown model key" }
@@ -23,7 +23,7 @@ class RankingModel(val values: Map<String, Double>, val centers: List<Center>, v
         require(value("earth.radius.km") > 0 && value("distance.scale.km") > 0) { "Invalid distance parameters" }
         require(value("population.min") > 0 && value("population.max") > value("population.min")) { "Invalid population parameters" }
         require(values.filterKeys { it.startsWith("status.") }.values.all { it in 0.0..1.0 }) { "Invalid status value" }
-        require(value("difficulty.hard") > 0 && value("difficulty.hard") < value("difficulty.medium") &&
+        require(value("difficulty.medium") > 0 &&
             value("difficulty.medium") < value("difficulty.easy") && value("difficulty.easy") < 1) { "Invalid thresholds" }
         require(centers.isNotEmpty() && centers.map { it.language to it.id }.distinct().size == centers.size) { "Empty/duplicate centers" }
         require(centers.all { it.language.isNotBlank() && it.id.isNotBlank() && it.name.isNotBlank() && validCoordinates(it.latitude, it.longitude) }) { "Invalid center" }
@@ -35,8 +35,7 @@ class RankingModel(val values: Map<String, Double>, val centers: List<Center>, v
         return when {
             rank >= value("difficulty.easy") -> 1
             rank >= value("difficulty.medium") -> 2
-            rank >= value("difficulty.hard") -> 3
-            else -> 4
+            else -> 3
         }
     }
 

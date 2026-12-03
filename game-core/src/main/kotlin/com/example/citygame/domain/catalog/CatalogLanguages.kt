@@ -15,8 +15,8 @@ object CatalogLanguages {
         "country_import_policy_version", "country_names_as_of", "source_overrides_sha256")
 
     fun read(metadata: Map<String, String>): List<CatalogLanguageDescriptor> {
-        require(metadata["schema_version"] == "2") { "Unsupported catalog schema" }
-        require(metadata["format_version"] == "2") { "Unsupported catalog format" }
+        require(metadata["schema_version"] == "3") { "Unsupported catalog schema" }
+        require(metadata["format_version"] == "3") { "Unsupported catalog format" }
         val codes = metadata.getValue("languages").split(',')
         require(codes.isNotEmpty() && codes.distinct().size == codes.size) { "Duplicate/empty catalog languages" }
         return Collections.unmodifiableList(codes.map { code ->
@@ -45,16 +45,20 @@ object CatalogLanguages {
 
     fun declare(metadata: Map<String, String>, languages: Map<GameLanguage, Map<String, String>>): Map<String, String> {
         require(languages.isNotEmpty())
-        return metadata + mapOf("format_version" to "2", "languages" to languages.keys.joinToString(",") { it.code }) +
+        return metadata + mapOf("format_version" to "3", "languages" to languages.keys.joinToString(",") { it.code }) +
             languages.flatMap { (language, values) -> fields.map { field ->
                 "language.${language.code}.$field" to values.getValue(field)
             } }.toMap()
     }
 
     fun counts(metadata: Map<String, String>, language: GameLanguage): CatalogLanguageCounts {
-        fun value(key: String) = metadata.getValue("language.${language.code}.count.$key").toLong()
+        val prefix = "language.${language.code}.count."
+        val levels = (1..3).map { "difficulty.$it" }
+        require(metadata.keys.filter { it.startsWith(prefix + "difficulty.") }.toSet() ==
+            levels.map { prefix + it }.toSet()) { "Invalid difficulty counts for ${language.code}" }
+        fun value(key: String) = metadata.getValue(prefix + key).toLong()
         return CatalogLanguageCounts(value("cities"), value("names"), value("canonical"), value("aliases"),
-            value("country_names"), (1..4).map { value("difficulty.$it") })
+            value("country_names"), levels.map(::value))
     }
 
     private fun immutable(values: Map<String, String>) = Collections.unmodifiableMap(LinkedHashMap(values))
@@ -64,7 +68,7 @@ data class CatalogLanguageCounts(val cities: Long, val names: Long, val canonica
     val aliases: Long, val countryNames: Long, val difficulty: List<Long>) {
     init {
         require(cities > 0 && canonical == cities && aliases >= 0 && names == canonical + aliases)
-        require(countryNames >= 0 && difficulty.size == 4 && difficulty.all { it >= 0 } && difficulty.sum() == canonical)
+        require(countryNames >= 0 && difficulty.size == 3 && difficulty.all { it >= 0 } && difficulty.sum() == canonical)
     }
 }
 

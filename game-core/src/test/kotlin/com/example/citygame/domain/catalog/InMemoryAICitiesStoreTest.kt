@@ -5,7 +5,7 @@ import org.junit.Test
 import com.example.citygame.domain.search.InMemoryPlayerCitiesLookup
 
 class InMemoryAICitiesStoreTest {
-    private fun selected(store: AICitiesStore, letter: Char? = null, limit: Int = 4): List<AICandidate> =
+    private fun selected(store: AICitiesStore, letter: Char? = null, limit: Int = 3): List<AICandidate> =
         buildList { store.visitCandidates(AICandidateQuery(letter, limit), ::add) }
 
     @Test fun canonicalFilterStartQueryAndSnapshot() {
@@ -33,7 +33,7 @@ class InMemoryAICitiesStoreTest {
             }
         }
         assertThrows(IllegalArgumentException::class.java) { InMemoryAICitiesStore(emptyList(), " ") }
-        listOf(0, 5).forEach { limit ->
+        listOf(0, 4).forEach { limit ->
             assertThrows(IllegalArgumentException::class.java) { AICandidateQuery(null, limit) }
         }
         assertTrue(selected(InMemoryAICitiesStore(emptyList(), "v1")).isEmpty())
@@ -43,7 +43,7 @@ class InMemoryAICitiesStoreTest {
         val store = InMemoryAICitiesStore(listOf(rankedCity("1")), "v1")
         val failure = IllegalStateException("consumer failed")
         assertSame(failure, assertThrows(IllegalStateException::class.java) {
-            store.visitCandidates(AICandidateQuery(null, 4)) { throw failure }
+            store.visitCandidates(AICandidateQuery(null, 3)) { throw failure }
         })
         assertEquals(listOf("1"), selected(store).map { it.cityId })
     }

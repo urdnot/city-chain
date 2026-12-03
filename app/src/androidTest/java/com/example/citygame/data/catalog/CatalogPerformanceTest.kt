@@ -100,7 +100,7 @@ class CatalogPerformanceTest {
                 val replacement = if (name[position].lowercaseChar() == 'а') 'о' else 'а'
                 return name.replaceRange(position, position + 1, replacement.toString())
             }
-            val corpus = (1..4).flatMap { level ->
+            val corpus = (1..3).flatMap { level ->
                 snapshot.cities.values.filter { snapshot.gameplay.getValue(it.id).difficulty == level }
                     .sortedBy { it.id.toLong() }.shuffled(rng).take(20).map { city ->
                         val exact = city.names.getValue(GameLanguage.Russian).canonicalName
@@ -129,7 +129,7 @@ class CatalogPerformanceTest {
             }
             val candidates = snapshot.cities.values.map { AICandidate(it, snapshot.gameplay.getValue(it.id)) }
             val referenceAi = InMemoryAICitiesStore(candidates, installed.catalogVersion)
-            for (level in 1..4) for (letter in listOf<Char?>(null, 'к', 'щ', 'ъ')) {
+            for (level in 1..3) for (letter in listOf<Char?>(null, 'к', 'щ', 'ъ')) {
                 val query = AICandidateQuery(letter, level)
                 val expectedSet = linkedMapOf<String, CityGameplayData>()
                 val actualSet = linkedMapOf<String, CityGameplayData>()

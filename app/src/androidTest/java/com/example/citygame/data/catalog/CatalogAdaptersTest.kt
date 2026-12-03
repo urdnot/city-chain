@@ -41,7 +41,7 @@ class CatalogAdaptersTest {
             assertNull(owner.gameplayLookup.find("unknown"))
             assertTrue(opened.get() > 0); assertEquals(opened.get(), closed.get())
             val beforeAi = opened.get()
-            val query = AICandidateQuery(null, 4)
+            val query = AICandidateQuery(null, 3)
             owner.aiStore.visitCandidates(query) { }
             try { owner.aiStore.visitCandidates(query) { error("callback") }; fail("Callback failure swallowed") } catch (_: IllegalStateException) { }
             val signal = CancellationSignal()
@@ -49,7 +49,7 @@ class CatalogAdaptersTest {
             catch (_: CancellationException) { }
             assertEquals(beforeAi + 3, opened.get()); assertEquals(opened.get(), closed.get())
             val used = setOf("1", "9000000000")
-            assertNull(AIMovePlanner(owner.aiStore, RandomSource { 0.5 }).chooseMove(Difficulty.Expert, null, used))
+            assertNull(AIMovePlanner(owner.aiStore, RandomSource { 0.5 }).chooseMove(Difficulty.Hard, null, used))
             assertEquals(beforeAi + 4, opened.get()); assertEquals(opened.get(), closed.get())
             owner.close()
             try { owner.aiStore.visitCandidates(query) { }; fail("Closed store accepted") } catch (_: CatalogClosedException) { }
@@ -62,12 +62,12 @@ class CatalogAdaptersTest {
             source.info, base.databaseFile, emptyMap()), CatalogCursorFactory { _, _, _, _ -> throw OperationCanceledException() })
         try {
             val engine = native.newEngine(testSurrender)
-            try { native.execute(engine, EngineCommand.Start(CommandHeader("native", "s", 0), native.sessionConfig(Difficulty.Expert))); fail("Native cancellation swallowed") }
+            try { native.execute(engine, EngineCommand.Start(CommandHeader("native", "s", 0), native.sessionConfig(Difficulty.Hard))); fail("Native cancellation swallowed") }
             catch (cancelled: CancellationException) { assertTrue(cancelled.cause is OperationCanceledException) }
             assertNull(engine.snapshot())
             val signal = CancellationSignal()
             val midstream = base.newEngine(testSurrender, RandomSource { signal.cancel(); 0.5 })
-            try { base.execute(midstream, EngineCommand.Start(CommandHeader("mid", "s", 0), base.sessionConfig(Difficulty.Expert)), signal); fail("Midstream cancellation swallowed") }
+            try { base.execute(midstream, EngineCommand.Start(CommandHeader("mid", "s", 0), base.sessionConfig(Difficulty.Hard)), signal); fail("Midstream cancellation swallowed") }
             catch (_: CancellationException) { }
             assertNull(midstream.snapshot())
             assertEquals(2, base.playerLookup.findExact("москва").size)
@@ -83,7 +83,7 @@ class CatalogAdaptersTest {
             val snapshot = owner.reference()
             val candidates = snapshot.cities.values.map { AICandidate(it, snapshot.gameplay.getValue(it.id)) }
             val reference = InMemoryAICitiesStore(candidates, owner.catalogVersion)
-            for (level in 1..4) for (letter in listOf<Char?>(null) + ('а'..'я').toList() + listOf('ё', 'ъ', 'ы', 'ь', 'я')) {
+            for (level in 1..3) for (letter in listOf<Char?>(null) + ('а'..'я').toList() + listOf('ё', 'ъ', 'ы', 'ь', 'я')) {
                 val query = AICandidateQuery(letter, level)
                 val expected = mutableMapOf<String, CityGameplayData>()
                 val actual = mutableMapOf<String, CityGameplayData>()
@@ -95,7 +95,7 @@ class CatalogAdaptersTest {
                 assertEquals("letter=$letter, level=$level", expected, actual)
             }
             val engine = owner.newEngine(testSurrender, RandomSource { 0.999999 })
-            val config = owner.sessionConfig(Difficulty.Expert)
+            val config = owner.sessionConfig(Difficulty.Hard)
             val started = owner.execute(engine, EngineCommand.Start(CommandHeader("start", "smoke", 0), config)) as EngineResult.Applied
             val before = started.snapshot
             val human = candidates.first { candidate ->

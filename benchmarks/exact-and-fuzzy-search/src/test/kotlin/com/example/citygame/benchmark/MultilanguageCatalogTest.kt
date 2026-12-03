@@ -30,7 +30,7 @@ class MultilanguageCatalogTest {
         assertEquals("2",lookup.findExact("москва").single().name.cityId)
         assertEquals("2",lookup.findSimilar("qxx",1,null).single().name.cityId)
         assertEquals("Qxxz",other.cities.first().city.countryNames["en"])
-        assertTrue(other.cities.all { it.familiarityRank in 0.0..1.0 && it.difficulty in 1..4 })
+        assertTrue(other.cities.all { it.familiarityRank in 0.0..1.0 && it.difficulty in 1..3 })
         assertThrows(IllegalArgumentException::class.java) { loadCatalog(path,GameLanguage.English) }
     }
 }

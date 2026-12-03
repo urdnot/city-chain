@@ -70,7 +70,7 @@ fun loadCatalog(path: Path, language: GameLanguage = GameLanguage.Russian,
                     require(id in sources) { "Orphan name for $id" }
                     val canonical = r.getInt("isCanonical")
                     val difficulty = r.getInt("difficulty")
-                    require(canonical in 0..1 && difficulty in 1..4) { "Invalid name attributes for $id" }
+                    require(canonical in 0..1 && difficulty in 1..3) { "Invalid name attributes for $id" }
                     val rank = r.getDouble("familiarityRank")
                     require(!r.wasNull() && rank.isFinite() && rank in 0.0..1.0)
                     val display = requireNotNull(r.getString("displayName"))

@@ -14,7 +14,7 @@ data class Query(val target: BenchmarkCity, val phase: Phase, val input: String,
 fun selectCities(cities: List<BenchmarkCity>,seed: Long): List<BenchmarkCity> {
     require(cities.map { it.city.id }.distinct().size == cities.size) { "Duplicate city IDs" }
     val random = Random(seed)
-    return (1..4).flatMap { difficulty ->
+    return (1..3).flatMap { difficulty ->
         val group = cities.filter { it.difficulty == difficulty }.sortedBy { it.city.id.toLong() }
         require(group.size >= 20) { "Difficulty $difficulty: requires 20 cities, available ${group.size}" }
         group.shuffled(random).take(20)

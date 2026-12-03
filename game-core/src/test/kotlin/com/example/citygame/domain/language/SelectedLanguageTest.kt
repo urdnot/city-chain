@@ -34,9 +34,9 @@ class SelectedLanguageTest {
     @Test fun engineUsesSelectedLettersIndicatorsAndPinsLanguage() {
         val first = city("1", "Qqqx")
         val next = city("2", "Xxxq")
-        val expert = city("3", "Qxqx")
-        val lookup = InMemoryPlayerCitiesLookup(listOf(first, next, expert), "fixture", language, profile)
-        val data = InMemoryAICitiesStore(listOf(first, next, expert).map { AICandidate(it, CityGameplayData(it.id, language, if (it.id == "3") 4 else 1, .9)) },
+        val hard = city("3", "Qxqx")
+        val lookup = InMemoryPlayerCitiesLookup(listOf(first, next, hard), "fixture", language, profile)
+        val data = InMemoryAICitiesStore(listOf(first, next, hard).map { AICandidate(it, CityGameplayData(it.id, language, if (it.id == "3") 3 else 1, .9)) },
             "fixture", language, profile)
         val engine = GameEngine(testSurrender, lookup, data, data, RandomSource { .999999 }, profile.rulesVersion, profile)
         val config = SessionConfig(language, Difficulty.Easy, profile.rulesVersion, "fixture")
@@ -53,7 +53,7 @@ class SelectedLanguageTest {
         val continued = engine.continueAfterVictory(CommandHeader("continue", "fixture", won.snapshot.revision)) as EngineResult.Applied
         assertEquals(language, continued.snapshot.config.language)
         assertEquals(profile.rulesVersion, continued.snapshot.config.rulesVersion)
-        assertEquals(Difficulty.Expert, continued.snapshot.effectiveAiDifficulty)
+        assertEquals(Difficulty.Hard, continued.snapshot.effectiveAiDifficulty)
         assertEquals("3", continued.snapshot.history.moves.last().city.id)
     }
 

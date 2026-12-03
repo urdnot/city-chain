@@ -12,7 +12,6 @@
     <string name="difficulty_easy">"Легкая"</string>
     <string name="difficulty_medium">"Средняя"</string>
     <string name="difficulty_hard">"Сложная"</string>
-    <string name="difficulty_expert">"Эксперт"</string>
     <string name="back_menu">"В главное меню"</string>
     <string name="previous_difficulty">"Предыдущая сложность"</string>
     <string name="next_difficulty">"Следующая сложность"</string>

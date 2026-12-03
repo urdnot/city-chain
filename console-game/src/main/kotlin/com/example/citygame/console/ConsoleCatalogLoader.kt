@@ -93,7 +93,7 @@ object ConsoleCatalogLoader {
                             require(id in sources) { "Orphan name $nameId" }
                             require(rows.text("language") == language.code) { "Unsupported name language" }
                             val canonical = rows.integer("isCanonical").also { require(it in 0L..1L) }
-                            val difficulty = rows.integer("difficulty").also { require(it in 1L..4L) }.toInt()
+                            val difficulty = rows.integer("difficulty").also { require(it in 1L..3L) }.toInt()
                             val rank = rows.number("familiarityRank").also { require(it.isFinite() && it in 0.0..1.0) }
                             val start = rows.integer("lastStart").also { require(it in 0L..Int.MAX_VALUE.toLong()) }.toInt()
                             val end = rows.integer("lastEnd").also { require(it in 1L..Int.MAX_VALUE.toLong()) }.toInt()

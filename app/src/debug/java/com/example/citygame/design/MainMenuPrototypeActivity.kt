@@ -25,12 +25,12 @@ class MainMenuPrototypeActivity : ComponentActivity() {
         enableEdgeToEdge(statusBarStyle = SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.light(Color.WHITE, Color.BLACK))
         val fixture = intent.getStringExtra("fixture") ?: "ready"
-        val initialDifficulty = intent.getIntExtra("difficulty", 0).coerceIn(0, 3)
+        val initialDifficulty = intent.getIntExtra("difficulty", 0).coerceIn(0, 2)
         setContent {
             var difficulty by rememberSaveable { mutableIntStateOf(initialDifficulty) }
             var currentFixture by rememberSaveable { mutableStateOf(fixture) }
             PrototypeMenu(currentFixture, difficulty,
-                { difficulty = (difficulty + it).coerceIn(0, 3) },
+                { difficulty = (difficulty + it).coerceIn(0, 2) },
                 { lastEvent = it; Log.i("MenuPrototype", it) },
                 { currentFixture = "ready" })
         }
@@ -52,9 +52,9 @@ private fun PrototypeMenu(fixture: String, difficulty: Int, change: (Int) -> Uni
     }
     MenuDesignTheme {
         MainMenuContent(
-            difficulty = if (fixture == "long-values") "Очень длинное название уровня сложности" else if (initialUnavailable) "Недоступна" else listOf("Легкая", "Средняя", "Сложная", "Эксперт")[difficulty],
+            difficulty = if (fixture == "long-values") "Очень длинное название уровня сложности" else if (initialUnavailable) "Недоступна" else listOf("Легкая", "Средняя", "Сложная")[difficulty],
             canPrevious = !initialUnavailable && !starting && difficulty > 0,
-            canNext = !initialUnavailable && !starting && difficulty < 3,
+            canNext = !initialUnavailable && !starting && difficulty < 2,
             canStart = !initialUnavailable && !starting, canOpenScores = !starting,
             onPrevious = { change(-1) }, onNext = { change(1) },
             onStart = { event("Start:$difficulty") }, onScores = { event("Scores") },
@@ -71,4 +71,4 @@ private fun MainMenuPreview() = PrototypeMenu("ready", 0, {}, {}, {})
 
 @Preview(showBackground = true, fontScale = 2f)
 @Composable
-private fun LargeMenuPreview() = PrototypeMenu("write-error", 3, {}, {}, {})
+private fun LargeMenuPreview() = PrototypeMenu("write-error", 2, {}, {}, {})

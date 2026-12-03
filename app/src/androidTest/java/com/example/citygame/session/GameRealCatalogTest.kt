@@ -47,7 +47,7 @@ class GameRealCatalogTest {
                 val rules = RussianCityLetterRules()
                 val context = ValidationContext(initial, initial.revision)
                 buildList<String> {
-                    bundle.aiStore.visitCandidates(AICandidateQuery(initial.requiredFirstLetter, 4)) { add(it.canonicalName) }
+                    bundle.aiStore.visitCandidates(AICandidateQuery(initial.requiredFirstLetter, 3)) { add(it.canonicalName) }
                 }.asSequence()
                     .filter { it.length >= 5 && (rules.firstSymbol(it) as? CitySymbolResult.Found)?.letter == initial.requiredFirstLetter }
                     .mapNotNull { name ->

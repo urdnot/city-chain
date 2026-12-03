@@ -5,11 +5,11 @@ import org.junit.Test
 
 class CatalogLanguagesTest {
     @Test fun unionCountsAllowSharedCitiesAndMultipleCountryTranslations() {
-        val ru=CatalogLanguageCounts(2,3,2,1,1,listOf(1,1,0,0))
-        val other=CatalogLanguageCounts(2,2,2,0,1,listOf(0,0,1,1))
+        val ru=CatalogLanguageCounts(2,3,2,1,1,listOf(1,1,0))
+        val other=CatalogLanguageCounts(2,2,2,0,1,listOf(0,0,2))
         validateCatalogCounts(3,5,4,1,2,listOf(ru,other))
         assertThrows(IllegalArgumentException::class.java) { validateCatalogCounts(4,5,4,1,2,listOf(ru)) }
-        assertThrows(IllegalArgumentException::class.java) { CatalogLanguageCounts(2,3,1,1,0,listOf(1,0,0,0)) }
+        assertThrows(IllegalArgumentException::class.java) { CatalogLanguageCounts(2,3,1,1,0,listOf(1,0,0)) }
     }
 
     @Test fun explicitLegacyAdapterRejectsUnknownVersionsInsteadOfGuessing() {

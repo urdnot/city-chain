@@ -26,7 +26,7 @@ class EngineAiMoveTest {
     @Test fun wrongLetterLevelCanonicalOrIndicatorsFailWithoutReroll() {
         for (kind in 0..3) {
             val f = EngineFixture(EngineFixture().entries + listOf(
-                rankedCity("tula", "Тула", 1, 0.8), rankedCity("norilsk", "Норильск", 4, 0.0)))
+                rankedCity("tula", "Тула", 1, 0.8), rankedCity("norilsk", "Норильск", 3, 0.0)))
             f.start()
             val before = (f.submit("Афины") as EngineResult.Applied).snapshot
             when (kind) {

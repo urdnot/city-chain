@@ -39,7 +39,7 @@ class CatalogMemoryReleaseTest {
         for (call in listOf<() -> Unit>(
             { owner.read { owner.repository.loadCities(listOf("1")) } }, { owner.read {} }, { player.findExact("москва") },
             { player.findSimilar("москва", 1, null) }, { player.findName("1", "Москва") },
-            { gameplay.find("1") }, { ai.visitCandidates(AICandidateQuery(null, 4)) {} },
+            { gameplay.find("1") }, { ai.visitCandidates(AICandidateQuery(null, 3)) {} },
             { owner.execute(engine, EngineCommand.MakeAiMove(CommandHeader("closed", "closed", 0))) },
         )) assertThrows(CatalogClosedException::class.java, call)
         assertEquals(0, provider.retainedViewCount)

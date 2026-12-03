@@ -30,7 +30,7 @@ class MultilanguageCatalogTool(private val profiles: GameLanguageRegistry = Offl
         val sourceHash=fileHash(source);val russianHash=fileHash(russian)
         val previous=CatalogDatabase.connect(source,true).use { CatalogDatabase.validate(it,profiles) }
         val replacement=CatalogDatabase.connect(russian,true).use { CatalogDatabase.validate(it,profiles) }
-        require(previous["format_version"]=="2" && replacement["format_version"]=="2")
+        require(previous["format_version"]=="3" && replacement["format_version"]=="3")
         val old=OfflineCatalogLanguages.read(previous).associateBy { it.language.code }
         val fresh=OfflineCatalogLanguages.read(replacement)
         require(old.keys==setOf("ru","en") && fresh.size==1 && fresh.single().language.code=="ru")
@@ -84,7 +84,7 @@ class MultilanguageCatalogTool(private val profiles: GameLanguageRegistry = Offl
         val englishHash = fileHash(english)
         val previous = CatalogDatabase.connect(source, true).use { CatalogDatabase.validate(it, profiles) }
         val replacement = CatalogDatabase.connect(english, true).use { CatalogDatabase.validate(it, profiles) }
-        require(previous["format_version"] == "2" && replacement["format_version"] == "2")
+        require(previous["format_version"] == "3" && replacement["format_version"] == "3")
         val oldLanguages = OfflineCatalogLanguages.read(previous).associateBy { it.language.code }
         val newLanguages = OfflineCatalogLanguages.read(replacement)
         require(oldLanguages.keys == setOf("ru", "en") && newLanguages.size == 1 && newLanguages.single().language.code == "en")
@@ -208,7 +208,7 @@ class MultilanguageCatalogTool(private val profiles: GameLanguageRegistry = Offl
                 "language.ru.manual_names_policy_version" to RU_MANUAL_POLICY_VERSION,
                 "language.ru.source_supplemental_names_sha256" to (p.supplementalNames?.let(::fileHash) ?: "none")) }.orEmpty()
             val metadata = CatalogLanguages.declare(primary + imported.values.first().hashes + ruPolicy + mapOf(
-                "source_names_sha256" to namesHash, "schema_version" to "2", "catalog_version" to version,
+                "source_names_sha256" to namesHash, "schema_version" to "3", "catalog_version" to version,
                 "language.en.name_as_of" to languages.find { it.importPolicyVersion == EN_IMPORT_POLICY_VERSION }?.countryAsOf?.toString().orEmpty(),
                 "generator_version" to "catalog-tool-5", "source_snapshot_date" to "unknown",
                 "source_cities" to "geo-names/cities5000.txt | https://download.geonames.org/export/dump/cities5000.zip",

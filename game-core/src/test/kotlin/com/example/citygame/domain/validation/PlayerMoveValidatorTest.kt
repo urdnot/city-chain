@@ -155,7 +155,7 @@ class PlayerMoveValidatorTest {
         val selection = pending(service.validate("Афина",original))
         val changed = listOf(original.copy(requestRevision=5),context(sessionId="other"),
             context(settings=config.copy(catalogVersion="other")),context(settings=config.copy(rulesVersion="other")),
-            context(settings=config.copy(difficulty=Difficulty.Expert)),
+            context(settings=config.copy(difficulty=Difficulty.Hard)),
             context(previous=city("other-history","Москва")),
             original.copy(session=original.session.withAcceptedHistory(original.session.history.moves,GameResult.Abandoned)),
             original.copy(session=original.session.withAcceptedHistory(original.session.history.moves+move(athens,Player.Human,7))))

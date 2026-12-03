@@ -183,7 +183,7 @@ class GameCoordinator(
         val before = state.value
         if (!before.canChangeDifficulty || before.menuContext != menuContext || direction !in listOf(-1, 1)) return@post
         val current = requireNotNull(before.selectedSettings)
-        val modes = listOf(Difficulty.Easy, Difficulty.Medium, Difficulty.Hard, Difficulty.Expert)
+        val modes = Difficulty.entries
         val next = modes.getOrNull(modes.indexOf(current.difficulty) + direction) ?: return@post
         writeSettings(current.copy(difficulty = next))
     }

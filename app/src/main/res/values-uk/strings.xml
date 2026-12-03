@@ -12,7 +12,6 @@
     <string name="difficulty_easy">Легка</string>
     <string name="difficulty_medium">Середня</string>
     <string name="difficulty_hard">Складна</string>
-    <string name="difficulty_expert">Експерт</string>
     <string name="back_menu">Повернутися до меню</string>
     <string name="previous_difficulty">Попередня складність</string>
     <string name="next_difficulty">Наступна складність</string>

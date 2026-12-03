@@ -215,16 +215,16 @@ class MenuCoordinatorTest {
             f.tick(); val context = f.state.menuContext
             repeat(3) { f.coordinator.changeDifficulty(1, context) }
             f.coordinator.start(context); f.coordinator.start(context); f.tick()
-            assertEquals(Difficulty.Expert, f.state.displayedSettings!!.difficulty)
+            assertEquals(Difficulty.Hard, f.state.displayedSettings!!.difficulty)
             assertEquals(listOf(Difficulty.Medium), f.settings.writes)
             assertEquals(1, f.worker.queue.size)
             f.worker.queue.removeFirst()(); f.tick()
-            assertEquals(Difficulty.Expert, f.opened.single().difficulty)
+            assertEquals(Difficulty.Hard, f.opened.single().difficulty)
             release.complete(Unit); f.tick()
-            assertEquals(listOf(Difficulty.Medium, Difficulty.Hard, Difficulty.Expert), f.settings.writes)
+            assertEquals(listOf(Difficulty.Medium, Difficulty.Hard), f.settings.writes)
             assertEquals(1, f.settings.maximum); assertEquals(SettingsChange.Idle, f.state.settingsChange)
-            assertEquals(Difficulty.Expert, f.settings.read().difficulty)
-            assertEquals(Difficulty.Expert, f.state.displayedSettings!!.difficulty)
+            assertEquals(Difficulty.Hard, f.settings.read().difficulty)
+            assertEquals(Difficulty.Hard, f.state.displayedSettings!!.difficulty)
         } finally { release.complete(Unit); f.close() }
     }
 
@@ -237,7 +237,7 @@ class MenuCoordinatorTest {
             f.tick(); assertEquals(Difficulty.Medium, f.state.displayedSettings!!.difficulty)
             assertTrue(f.state.canStart); assertTrue(f.state.canPreviousDifficulty); assertTrue(f.state.canNextDifficulty)
             repeat(4) { f.coordinator.changeDifficulty(1, token) }; f.tick()
-            assertEquals(Difficulty.Expert, f.state.displayedSettings!!.difficulty); assertFalse(f.state.canNextDifficulty)
+            assertEquals(Difficulty.Hard, f.state.displayedSettings!!.difficulty); assertFalse(f.state.canNextDifficulty)
             repeat(4) { f.coordinator.changeDifficulty(-1, token) }; f.tick()
             assertEquals(Difficulty.Easy, f.state.displayedSettings!!.difficulty); assertFalse(f.state.canPreviousDifficulty)
         } finally { release.complete(Unit); f.tick(); f.close() }
@@ -275,12 +275,12 @@ class MenuCoordinatorTest {
             f.tick(); val token = f.state.menuContext
             repeat(3) { f.coordinator.changeDifficulty(1, token) }; f.tick()
             f.settings.values.value = Result.success(LastGameSettings(Difficulty.Easy)); f.tick()
-            assertEquals(Difficulty.Expert, f.state.displayedSettings!!.difficulty)
+            assertEquals(Difficulty.Hard, f.state.displayedSettings!!.difficulty)
             release.complete(Unit); f.tick()
             assertEquals(SettingsChange.Idle, f.state.settingsChange)
-            assertEquals(Difficulty.Expert, f.settings.read().difficulty)
+            assertEquals(Difficulty.Hard, f.settings.read().difficulty)
             f.settings.values.value = Result.success(LastGameSettings(Difficulty.Medium)); f.tick()
-            assertEquals(Difficulty.Expert, f.state.displayedSettings!!.difficulty)
+            assertEquals(Difficulty.Hard, f.state.displayedSettings!!.difficulty)
         } finally { release.complete(Unit); f.close() }
     }
 

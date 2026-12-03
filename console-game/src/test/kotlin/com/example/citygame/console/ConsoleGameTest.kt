@@ -19,7 +19,7 @@ private class FlushedWriter : StringWriter() {
 }
 
 private class Dialogue(cities: List<City> = listOf(city("1", "Москва"), city("2", "Астрахань"), city("3", "Нижний Новгород"), city("4", "Дубна")),
-    difficulty: Difficulty = Difficulty.Expert, rank: Double = 0.2, failAiAfterStart: Boolean = false) {
+    difficulty: Difficulty = Difficulty.Hard, rank: Double = 0.2, failAiAfterStart: Boolean = false) {
     private val memory = InMemoryPlayerCitiesLookup(cities, "fixture")
     val lookup = object : PlayerCitiesLookup by memory {
         override fun findSimilar(normalizedKey: String, maxDistance: Int, requiredFirstLetter: Char?): List<CityNameMatch> = error("Fuzzy must never run")
@@ -169,13 +169,13 @@ class ConsoleGameTest {
             override fun close() = Unit
         }
         assertEquals(1, runApplication(emptyArray(), output, error) {
-            ConsoleGame(catalog.newEngine(), catalog.playerLookup, catalog.config(Difficulty.Expert), brokenInput, output).run()
+            ConsoleGame(catalog.newEngine(), catalog.playerLookup, catalog.config(Difficulty.Hard), brokenInput, output).run()
         })
         assertTrue(error.toString().contains("input failed"))
         val empty = ConsoleCatalog(emptyList(), emptyMap(), "v", com.example.citygame.domain.language.GameLanguageProfiles.RUSSIAN_VERSION)
         val initial = StringWriter()
         assertEquals(1, runApplication(emptyArray(), StringWriter(), initial) {
-            ConsoleGame(empty.newEngine(), empty.playerLookup, empty.config(Difficulty.Expert), StringReader(""), StringWriter()).run()
+            ConsoleGame(empty.newEngine(), empty.playerLookup, empty.config(Difficulty.Hard), StringReader(""), StringWriter()).run()
         })
         assertTrue(initial.toString().contains("нет городов"))
     }

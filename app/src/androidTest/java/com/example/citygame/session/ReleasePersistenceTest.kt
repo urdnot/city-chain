@@ -40,6 +40,7 @@ class ReleasePersistenceTest {
         val appearance=settings as AppearanceSettingsPort
         assertEquals(AppThemeMode.Notebook,runBlocking { withTimeout(5000) { appearance.theme.first { it!=null } } })
         assertTrue(runBlocking { HighScoresStorage.get(context).readTopTen() }.any { it.playerName=="QAOLD" && it.score==9999L })
+        assertTrue(runBlocking { HighScoresStorage.get(context).readPersonalTopTen() }.any { it.playerName=="QAOLD" && it.score==9999L })
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             lateinit var model:GameViewModel;scenario.onActivity { model=it.model }
             ui.waitUntil(15000) { model.state.value.canStart }

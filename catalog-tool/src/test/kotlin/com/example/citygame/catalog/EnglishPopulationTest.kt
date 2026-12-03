@@ -54,11 +54,11 @@ class EnglishPopulationTest {
             assertEquals(rows(legacy, query), rows(db, query))
         assertEquals(listOf(listOf("RU")), rows(db, "SELECT countryCode FROM country_names WHERE languageCode='en'"))
         val retained = Files.readAllLines(db.parent.resolve("en/retained-below-population.tsv"))
-        assertEquals(listOf("cityId\tpopulation\tdifficulty\tkeptByCapital\tkeptByEasy", "4\t10000\t4\ttrue\tfalse", "5\t10000\t1\tfalse\ttrue",
+        assertEquals(listOf("cityId\tpopulation\tdifficulty\tkeptByCapital\tkeptByEasy", "4\t10000\t3\ttrue\tfalse", "5\t10000\t1\tfalse\ttrue",
             "6\t10000\t1\ttrue\ttrue", "10\t10000\t1\tfalse\ttrue"), retained)
         val excluded = Files.readString(db.parent.resolve("en/excluded-en-cities.tsv"))
-        assertTrue(excluded.contains("5000\t15000\t4\tcities.below_min_population"))
-        assertTrue(excluded.contains("9\t9\tOriginal\tArea 1\t10000\t15000\t4\tno_usable_en_names"))
+        assertTrue(excluded.contains("5000\t15000\t3\tcities.below_min_population"))
+        assertTrue(excluded.contains("9\t9\tOriginal\tArea 1\t10000\t15000\t3\tno_usable_en_names"))
         val rawLegacy = Files.readAllLines(legacy.parent.resolve("en/missing-en-source.tsv")).drop(1).map { it.substringBeforeLast('\t') }
         assertEquals(rawLegacy, Files.readAllLines(db.parent.resolve("en/missing-en-source.tsv")).drop(1).map { it.substringBeforeLast('\t') })
         assertTrue(Files.readString(db.parent.resolve("en/priority-city-exclusions.tsv")).contains("cities.below_min_population"))

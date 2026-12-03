@@ -70,7 +70,7 @@ class GameCoordinatorTest {
                 city("k", "Казань"), city("one", "Анапа"), city("two", "Анапа"))
             val candidates = cities.map {
                 val human = threshold && it.id.startsWith("human")
-                AICandidate(it, CityGameplayData(it.id, GameLanguage.Russian, if (human) 4 else 1, if (human) 0.0 else 0.8))
+                AICandidate(it, CityGameplayData(it.id, GameLanguage.Russian, if (human) 3 else 1, if (human) 0.0 else 0.8))
             }
             val memory = InMemoryAICitiesStore(candidates, "fixture")
             val ai = object : AICitiesStore by memory {
@@ -102,7 +102,7 @@ class GameCoordinatorTest {
             }
         }
     }
-    private class Fixture(val test: TestScope, mode: Difficulty = Difficulty.Expert, threshold: Boolean = false,
+    private class Fixture(val test: TestScope, mode: Difficulty = Difficulty.Hard, threshold: Boolean = false,
         deliver: ((() -> Unit) -> Unit) = { it() }, languages: List<GameLanguage> = listOf(GameLanguage.Russian),
         aiDelay: AiReplyDelay = AiReplyDelay {}) {
         val settings = Settings(mode)
@@ -349,7 +349,7 @@ class GameCoordinatorTest {
     }
 
     @Test fun aiSurrenderAndExhaustionWaitButContinueDoesNot() = runTest {
-        for (mode in listOf(Difficulty.Easy, Difficulty.Expert)) {
+        for (mode in listOf(Difficulty.Easy, Difficulty.Hard)) {
             var waits = 0
             val f = Fixture(this, mode, aiDelay = AiReplyDelay { waits++; delay(1000) })
             try {
@@ -470,7 +470,7 @@ class GameCoordinatorTest {
     @Test fun completionMatrixOptionalNameAndQualification() = runTest {
         for (kind in CompletionKind.entries) for (name in listOf("", "ACE"))
             for (saved in listOf(true, false)) {
-                val f = Fixture(this, if (kind == CompletionKind.LevelWin) Difficulty.Easy else Difficulty.Expert)
+                val f = Fixture(this, if (kind == CompletionKind.LevelWin) Difficulty.Easy else Difficulty.Hard)
                 try {
                     f.scores.result = if (saved) SaveScoreResult.Saved else SaveScoreResult.NotQualified
                     f.reach(kind)
@@ -487,7 +487,7 @@ class GameCoordinatorTest {
             }
     }
 
-    @Test fun dismissLevelContinuesExpertAndFullWinDismissUsesName() = runTest {
+    @Test fun dismissLevelContinuesHardAndFullWinDismissUsesName() = runTest {
         val f = Fixture(this, Difficulty.Easy)
         try {
             f.reach(CompletionKind.LevelWin)
@@ -496,7 +496,7 @@ class GameCoordinatorTest {
             f.coordinator.dismissCompletion(modal.id); f.coordinator.dismissCompletion(modal.id); f.pump()
             assertEquals(1, f.factory.commands.count { it is EngineCommand.Continue })
             assertEquals(Difficulty.Easy, f.state.selectedSettings!!.difficulty)
-            assertEquals(Difficulty.Expert, f.state.session!!.effectiveAiDifficulty)
+            assertEquals(Difficulty.Hard, f.state.session!!.effectiveAiDifficulty)
             assertEquals(CompletionKind.FullWin, f.state.completion!!.kind)
             assertEquals("", f.state.completion!!.name)
             assertTrue(f.scores.saves.isEmpty())
@@ -533,7 +533,7 @@ class GameCoordinatorTest {
 
     @Test fun explicitFailureExitSkipsSaveAndCommandsDespitePersistentCleanupFailure() = runTest {
         for (kind in CompletionKind.entries) for (phase in listOf(CompletionPhase.SaveFailed, CompletionPhase.FinalizeFailed)) {
-                val f = Fixture(this, if (kind == CompletionKind.LevelWin) Difficulty.Easy else Difficulty.Expert)
+                val f = Fixture(this, if (kind == CompletionKind.LevelWin) Difficulty.Easy else Difficulty.Hard)
                 try {
                     f.reach(kind)
                     val modal = f.state.completion!!
@@ -709,10 +709,10 @@ class GameCoordinatorTest {
                 emit(LastGameSettings(Difficulty.Medium))
             }
             f.coordinator.retrySettings(); f.control()
-            f.settings.custom = flowOf(LastGameSettings(Difficulty.Expert))
+            f.settings.custom = flowOf(LastGameSettings(Difficulty.Hard))
             f.coordinator.retrySettings(); f.control()
             gate.complete(Unit); f.control()
-            assertEquals(Difficulty.Expert, (f.state.settings as SourceState.Ready).value.difficulty)
+            assertEquals(Difficulty.Hard, (f.state.settings as SourceState.Ready).value.difficulty)
             assertSame(session, f.state.session)
         } finally { f.close() }
     }

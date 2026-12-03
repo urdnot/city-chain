@@ -61,7 +61,7 @@ internal data class CatalogManifest(
     init {
         require(sha256.matches(Regex("[0-9a-f]{64}")))
         require(sizeBytes > 0 && cities > 0 && names == canonical + aliases && aliases >= 0)
-        require(difficultyCounts.size == 4 && difficultyCounts.all { it >= 0 } && difficultyCounts.sum() == canonical)
+        require(difficultyCounts.size == 3 && difficultyCounts.all { it >= 0 } && difficultyCounts.sum() == canonical)
         require(countryCodes >= 0 && countryNames >= 0)
         val currentDescriptors = descriptors
         require(currentDescriptors.map { it.language }.toSet() == PublishedCatalog.languages) { "Published catalog requires RU/EN/UK" }
@@ -81,13 +81,19 @@ internal data class CatalogManifest(
             return parse(json)
         }
 
+        private fun difficultyCounts(entry: JSONObject): List<Long> {
+            val counts = entry.getJSONObject("difficulty_canonical")
+            require(counts.length() == 3)
+            return (1..3).map { counts.getLong(it.toString()) }
+        }
+
         internal fun parse(json: JSONObject): CatalogManifest {
             require(json.getString("file") == "cities-ru.sqlite")
-            require(json.getInt("format_version") == 2)
+            require(json.getInt("format_version") == 3)
             val metadata = json.getJSONObject("metadata")
             val counts = json.getJSONObject("counts")
             val values = Collections.unmodifiableMap(metadata.keys().asSequence().associateWith { metadata.getString(it) })
-            require(values["format_version"] == "2")
+            require(values["format_version"] == "3")
             val descriptors = CatalogLanguages.read(values)
             run {
                 val languages = json.getJSONObject("languages")
@@ -101,12 +107,12 @@ internal data class CatalogManifest(
                     require(actual.getLong("cities") == scoped.cities && actual.getLong("names") == scoped.names &&
                         actual.getLong("canonical") == scoped.canonical && actual.getLong("aliases") == scoped.aliases &&
                         actual.getLong("country_names") == scoped.countryNames)
-                    require((1..4).map { entry.getJSONObject("difficulty_canonical").getLong(it.toString()) } == scoped.difficulty)
+                    require(difficultyCounts(entry) == scoped.difficulty)
                 }
             }
             return CatalogManifest(json.getString("sha256"), json.getLong("size_bytes"), values,
                 counts.getInt("cities"), counts.getInt("names"), counts.getInt("aliases"),
-                (1..4).map { json.getJSONObject("difficulty_canonical").getInt(it.toString()) }, counts.getInt("country_codes"),counts.getInt("country_names"), counts.getInt("canonical"))
+                difficultyCounts(json).map { Math.toIntExact(it) }, counts.getInt("country_codes"),counts.getInt("country_names"), counts.getInt("canonical"))
         }
     }
 }

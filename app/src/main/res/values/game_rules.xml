@@ -28,7 +28,7 @@
     </integer-array>
     <integer name="booster_transition_ms">200</integer>
 
-    <!-- Voluntary victory requires both points and accepted player moves. Expert never surrenders. -->
+    <!-- Voluntary victory requires both points and accepted player moves. -->
     <integer name="victory_easy_score">6600</integer>
     <integer name="victory_easy_moves">17</integer>
     <integer name="victory_medium_score">9900</integer>

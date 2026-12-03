@@ -69,7 +69,7 @@ class UkrainianCatalogTool {
                 val finished = CatalogDatabase.validate(result)
                 for(code in descriptors.map { it.language.code }) require(finished.filterKeys { it.startsWith("language.$code.") }==previous.filterKeys { it.startsWith("language.$code.") }) { "Changed $code metadata" }
                 val summary = mapOf("baseline_sha256" to sourceHash,"inputs" to imported.provenance,
-                    "counts" to CatalogPackage.languageCounts(result,"uk"),"difficulty" to (1..4).associate { level -> level.toString() to CatalogDatabase.count(result,"SELECT COUNT(*) FROM city_names WHERE language='uk' AND isCanonical=1 AND difficulty=$level") },
+                    "counts" to CatalogPackage.languageCounts(result,"uk"),"difficulty" to (1..3).associate { level -> level.toString() to CatalogDatabase.count(result,"SELECT COUNT(*) FROM city_names WHERE language='uk' AND isCanonical=1 AND difficulty=$level") },
                     "ru_en_preserved" to true,"priority" to imported.coverage.filter { it[1] in setOf("PPLC","PPLA") }.groupingBy { it.last() }.eachCount())
                 Files.writeString(work.resolve("uk-import-summary.json"),json(summary)+"\n")
             }

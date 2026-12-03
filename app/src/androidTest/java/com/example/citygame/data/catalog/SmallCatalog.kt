@@ -24,9 +24,9 @@ internal object SmallCatalog {
         try {
             val baseline = CatalogManifest.read(context)
             val fixtureMetadata = com.example.citygame.testing.currentCatalogMetadata(mapOf(
-                GameLanguage.Russian to com.example.citygame.domain.catalog.CatalogLanguageCounts(2,3,2,1,0,listOf(2,0,0,0)),
-                GameLanguage.English to com.example.citygame.domain.catalog.CatalogLanguageCounts(2,2,2,0,0,listOf(2,0,0,0)),
-                GameLanguage.Ukrainian to com.example.citygame.domain.catalog.CatalogLanguageCounts(2,2,2,0,0,listOf(2,0,0,0))), baseline.metadata)
+                GameLanguage.Russian to com.example.citygame.domain.catalog.CatalogLanguageCounts(2,3,2,1,0,listOf(2,0,0)),
+                GameLanguage.English to com.example.citygame.domain.catalog.CatalogLanguageCounts(2,2,2,0,0,listOf(2,0,0)),
+                GameLanguage.Ukrainian to com.example.citygame.domain.catalog.CatalogLanguageCounts(2,2,2,0,0,listOf(2,0,0))), baseline.metadata)
             SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.CREATE_IF_NECESSARY or SQLiteDatabase.NO_LOCALIZED_COLLATORS).use { db ->
                 CatalogQualification.ddl.forEach { db.execSQL(it) }
                 fixtureMetadata.forEach { (key, value) -> db.execSQL("INSERT INTO catalog_metadata VALUES (?,?)", arrayOf(key, value)) }
@@ -39,7 +39,7 @@ internal object SmallCatalog {
                 db.execSQL("INSERT INTO city_names VALUES (30,1,'uk','Київ','київ','к','в',3,4,1,1,0.8),(31,9000000000,'uk','Львів','львів','л','в',4,5,1,1,0.7)")
             }
             action(file, baseline.copy(metadata=fixtureMetadata, canonical=6, sha256 = fileHash(file, null), sizeBytes = file.length(), cities = 2, names = 7, aliases = 1,countryCodes=1,countryNames=0,
-                difficultyCounts = listOf(6, 0, 0, 0)))
+                difficultyCounts = listOf(6, 0, 0)))
         } finally { file.delete() }
     }
 }

@@ -9,13 +9,11 @@ class DifficultyProfile private constructor(
         private val easy = DifficultyProfile(1)
         private val medium = DifficultyProfile(2)
         private val hard = DifficultyProfile(3)
-        private val expert = DifficultyProfile(4)
 
         fun forDifficulty(difficulty: Difficulty): DifficultyProfile = when (difficulty) {
             Difficulty.Easy -> easy
             Difficulty.Medium -> medium
             Difficulty.Hard -> hard
-            Difficulty.Expert -> expert
         }
     }
 }

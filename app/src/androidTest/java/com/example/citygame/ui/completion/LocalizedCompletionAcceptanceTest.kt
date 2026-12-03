@@ -38,7 +38,7 @@ class LocalizedCompletionAcceptanceTest {
             ) {
                 CompletionDialogPresentation(
                     CompletionState("${language.code}-$kind", kind, Long.MAX_VALUE, name = draft, nameIssue = issue),
-                    Difficulty.Expert, { draft = it; issue = null }, {
+                    Difficulty.Hard, { draft = it; issue = null }, {
                         issue = com.example.citygame.data.scores.HighScoreValidation.validate(draft, Long.MAX_VALUE)
                     }, {}, {}, {},
                 )
@@ -54,7 +54,7 @@ class LocalizedCompletionAcceptanceTest {
             val strings = GameStrings(instrumentation.targetContext, selected)
             val title = when (completion) {
                 CompletionKind.Exit -> strings.text(R.string.finish_question)
-                CompletionKind.LevelWin -> strings.text(R.string.level_win, strings.difficulty(Difficulty.Expert))
+                CompletionKind.LevelWin -> strings.text(R.string.level_win, strings.difficulty(Difficulty.Hard))
                 CompletionKind.FullWin -> strings.text(R.string.full_win)
             }
             ui.onNodeWithText(title).performScrollTo().assertIsDisplayed()

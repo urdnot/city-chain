@@ -8,15 +8,15 @@ import java.nio.file.Path
 
 class ConsoleOptionsTest {
     @Test fun defaultsAndProfiles() {
-        assertEquals(ConsoleOptions(Path.of(DEFAULT_DATABASE), Difficulty.Expert), parseOptions(emptyArray()))
-        for ((name, level) in listOf("easy" to Difficulty.Easy, "medium" to Difficulty.Medium, "hard" to Difficulty.Hard, "expert" to Difficulty.Expert)) {
+        assertEquals(ConsoleOptions(Path.of(DEFAULT_DATABASE), Difficulty.Hard), parseOptions(emptyArray()))
+        for ((name, level) in listOf("easy" to Difficulty.Easy, "medium" to Difficulty.Medium, "hard" to Difficulty.Hard)) {
             assertEquals(level, parseOptions(arrayOf("--difficulty", name)).difficulty)
         }
         assertEquals(Path.of("C:/path with spaces/cities.sqlite"), parseOptions(arrayOf("--db", "C:/path with spaces/cities.sqlite")).database)
     }
     @Test fun badArguments() {
         for (args in listOf(arrayOf("--other"), arrayOf("--db"), arrayOf("--difficulty"), arrayOf("--db", "--help"),
-            arrayOf("--difficulty", "impossible"), arrayOf("--help", "--help"))) {
+            arrayOf("--difficulty", "expert"), arrayOf("--difficulty", "impossible"), arrayOf("--help", "--help"))) {
             val error = StringWriter()
             assertEquals(2, runApplication(args, StringWriter(), error) { fail("Started game with bad arguments"); 0 })
             assertTrue(error.toString().startsWith("Ошибка параметров:"))
