@@ -10,7 +10,15 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.toArgb
+import com.example.citygame.domain.model.GameLanguage
+import com.example.citygame.ui.localization.LocalGameLanguage
+import com.example.citygame.ui.localization.GameStrings
+import com.example.citygame.data.settings.AppThemeMode
+import com.example.citygame.ui.theme.LocalAppTheme
+import com.example.citygame.ui.theme.citiesColors
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
@@ -34,6 +42,88 @@ import org.junit.Test
 import java.io.File
 
 class CaptionHistoryPresentationTest {
+    @Test fun regionalMetadataAcrossThemesLanguagesAndLargeText() = host { scenario ->
+        val mode = mutableStateOf(AppThemeMode.Light)
+        val locale = mutableStateOf("ru")
+        val names = mapOf("ru" to "Львов", "en" to "Lviv", "uk" to "Львів")
+        val context = ins.targetContext
+        fun resources(code: String) = context.createConfigurationContext(
+            android.content.res.Configuration(context.resources.configuration).apply {
+                setLocale(java.util.Locale.forLanguageTag(code))
+            }).resources
+        scenario.onActivity { activity -> activity.setContent {
+            val density = LocalDensity.current
+            val name = names.getValue(locale.value)
+            CompositionLocalProvider(LocalAppTheme provides mode.value,
+                LocalGameLanguage provides GameLanguage.entries.first { it.code == locale.value },
+                LocalDensity provides Density(density.density, 1.5f)) {
+                MenuDesignTheme {
+                    Box(Modifier.width(180.dp)) {
+                        HistoryCityPair(0, PlayedCity(name, LetterRange(0, 1), "UA",
+                            CityStatus.RegionalCenter, 999999), historyCityStyle(), { HistoryFrame(null, 0, emptyList()) })
+                    }
+                }
+            }
+        } }
+        for ((code, name) in names) for (theme in AppThemeMode.entries) {
+            ui.runOnIdle { locale.value = code; mode.value = theme }
+            val res = resources(code)
+            ui.onNode(hasText(name)).assertTextEquals(res.getString(com.example.citygame.R.string.history_region),
+                name, "UA", res.getString(com.example.citygame.R.string.history_population, "999999"))
+            val number = layout("move-population-0")
+            assertEquals("990K", number.layoutInput.text.text)
+            assertFalse("$code $theme ${number.size}, paragraph ${number.multiParagraph.width} x ${number.multiParagraph.height}",
+                number.hasVisualOverflow)
+            val background = citiesColors(theme).surface.toArgb()
+            val faded = ColorUtils.compositeColors(ColorUtils.setAlphaComponent(
+                number.layoutInput.style.color.toArgb(), 230), background)
+            assertTrue(ColorUtils.calculateContrast(faded, background) >= 4.5)
+        }
+    }
+
+    @Test fun metadataMovesTogetherAndRestoresWithoutDuplicateSpeech() = host { scenario ->
+        val width = mutableStateOf(300)
+        val city = mutableStateOf(PlayedCity("Вена", LetterRange(3, 4), "Австрия", CityStatus.Capital, 1999999))
+        scenario.onActivity { activity -> activity.setContent {
+            MenuDesignTheme {
+                Box(Modifier.width(width.value.dp)) {
+                    HistoryCityPair(0, city.value, historyCityStyle(), { HistoryFrame(null, 0, emptyList()) })
+                }
+            }
+        } }
+        fun bounds(part: String) = node("move-$part-0").fetchSemanticsNode().boundsInRoot
+        fun checkFirstLine() {
+            assertTrue(bounds("status").right <= bounds("name").left)
+            assertTrue(bounds("name").right <= bounds("population").left)
+            assertTrue(bounds("population").right <= bounds("people").left)
+            assertTrue(bounds("population").bottom <= bounds("caption").top)
+        }
+        checkFirstLine()
+        assertEquals("1.9M", layout("move-population-0").layoutInput.text.text)
+        assertTrue(layout("move-name-0").layoutInput.text.spanStyles.any { it.start == 3 && it.end == 4 })
+        val strings = GameStrings(ins.targetContext, GameLanguage.Russian)
+        val status = strings.text(com.example.citygame.R.string.history_capital)
+        val count = strings.text(com.example.citygame.R.string.history_population, "1999999")
+        ui.onNode(hasText("Вена") and hasText("Австрия")).assertTextEquals(status, "Вена", count, "Австрия")
+        ui.runOnIdle { width.value = 140 }
+        assertTrue(bounds("population").top >= bounds("name").bottom)
+        assertTrue(bounds("caption").right <= bounds("population").left)
+        assertTrue(bounds("population").right <= bounds("people").left)
+        node("move-caption-0").assertTextEquals("Австрия")
+        // Leave room for the complete population pair, but none for a country prefix.
+        val number = layout("move-population-0")
+        val pairWidth = with(number.layoutInput.density) {
+            number.size.width.toDp() + 4.dp + number.layoutInput.style.fontSize.toDp()
+        }
+        ui.runOnIdle { width.value = kotlin.math.ceil(pairWidth.value).toInt() + 1 }
+        assertTrue(bounds("population").top >= bounds("caption").bottom)
+        assertTrue(bounds("population").right <= bounds("people").left)
+        ui.runOnIdle { width.value = 300 }
+        checkFirstLine()
+        ui.runOnIdle { city.value = city.value.copy(status = null, population = null) }
+        listOf("status", "population", "people").forEach { node("move-$it-0").assertDoesNotExist() }
+    }
+
     @get:Rule val ui=createEmptyComposeRule()
     private val ins get()=InstrumentationRegistry.getInstrumentation()
     private fun node(tag:String)=ui.onNodeWithTag(tag,useUnmergedTree=true)
@@ -62,7 +152,13 @@ class CaptionHistoryPresentationTest {
     @Test fun longCountryReflowsByWidthAndFontScaleWithFullAccessibleText()=host("country-long") { s ->
         val full = "Южная Георгия и Южные Сандвичевы о-ва"
         node("move-caption-1").assertTextEquals(full)
-        assertEquals(full, layout("move-caption-1").layoutInput.text.text)
+        val initial = layout("move-caption-1")
+        val input = initial.layoutInput
+        val measured = androidx.compose.ui.text.TextMeasurer(input.fontFamilyResolver, input.density, input.layoutDirection)
+        val expected = com.example.citygame.ui.components.shortenWithDots(full) {
+            measured.measure(it, input.style, softWrap = false).size.width <= initial.size.width
+        }
+        assertEquals(expected, input.text.text)
         ui.onAllNodes(hasText("Грютвикен") and hasText(full)).assertCountEquals(1)
         capture("long-country-normal")
         val width = mutableStateOf(200)
@@ -70,7 +166,7 @@ class CaptionHistoryPresentationTest {
         s.onActivity { a -> a.setContent {
             val d = LocalDensity.current
             CompositionLocalProvider(LocalDensity provides Density(d.density, scale.value)) {
-                MenuDesignTheme { Box(Modifier.width(width.value.dp)) { CountryCaption(full, Modifier.testTag("caption")) } }
+                MenuDesignTheme { Box(Modifier.requiredWidth(width.value.dp)) { CountryCaption(full, Modifier.testTag("caption")) } }
             }
         } }
         ui.waitForIdle()
@@ -87,7 +183,7 @@ class CaptionHistoryPresentationTest {
             nextWidth = rememberTextMeasurer().measure(full.take(shown.length - 3 + 1) + "...",
                 narrow.layoutInput.style, softWrap = false).size.width
             CompositionLocalProvider(LocalDensity provides Density(d.density, scale.value)) {
-                MenuDesignTheme { Box(Modifier.width(width.value.dp)) { CountryCaption(full, Modifier.testTag("caption")) } }
+                MenuDesignTheme { Box(Modifier.requiredWidth(width.value.dp)) { CountryCaption(full, Modifier.testTag("caption")) } }
             }
         } }
         ui.waitForIdle(); assertTrue(nextWidth > narrow.size.width)

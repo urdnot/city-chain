@@ -10,5 +10,24 @@ internal fun Move.toPlayedCity(): PlayedCity {
         ?: city.countryNames["en"]?.takeIf { it.isNotBlank() }
         ?: city.countryCode?.takeIf { it.isNotBlank() }
         ?: "—"
-    return PlayedCity(playedName, letterRange, country)
+    val status = when (city.featureCode) {
+        "PPLC" -> CityStatus.Capital
+        "PPLA" -> CityStatus.RegionalCenter
+        else -> null
+    }
+    return PlayedCity(playedName, letterRange, country, status, city.population)
+}
+
+internal fun compactPopulation(value: Long?): String? {
+    if (value == null || value <= 0) return null
+    val digits = value.toString()
+    val truncated = digits.take(2).padEnd(digits.length, '0')
+    val places = when {
+        value >= 1_000_000 -> 6
+        value >= 1_000 -> 3
+        else -> return truncated
+    }
+    val fraction = truncated.takeLast(places).trimEnd('0')
+    return truncated.dropLast(places) + (if (fraction.isEmpty()) "" else ".$fraction") +
+        (if (places == 6) "M" else "K")
 }

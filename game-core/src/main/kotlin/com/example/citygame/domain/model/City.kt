@@ -31,6 +31,7 @@ class City(
     val population: Long? = null,
     val location: GeoPoint? = null,
     countryNames: Map<String, String> = emptyMap(),
+    val featureCode: String? = null,
 ) {
     val names: Map<GameLanguage, CityNames> = Collections.unmodifiableMap(LinkedHashMap(names))
     /** Optional presentation metadata; it does not participate in move selection or scoring. */
@@ -47,7 +48,8 @@ class City(
 
     override fun equals(other: Any?): Boolean = other is City &&
         id == other.id && names == other.names && countryCode == other.countryCode &&
-        region == other.region && population == other.population && location == other.location && countryNames == other.countryNames
+        region == other.region && population == other.population && location == other.location &&
+        countryNames == other.countryNames && featureCode == other.featureCode
 
     override fun hashCode(): Int {
         var result = id.hashCode()
@@ -56,6 +58,7 @@ class City(
         result = 31 * result + (region?.hashCode() ?: 0)
         result = 31 * result + (population?.hashCode() ?: 0)
         result = 31 * result + (location?.hashCode() ?: 0)
-        return 31 * result + countryNames.hashCode()
+        result = 31 * result + countryNames.hashCode()
+        return 31 * result + (featureCode?.hashCode() ?: 0)
     }
 }

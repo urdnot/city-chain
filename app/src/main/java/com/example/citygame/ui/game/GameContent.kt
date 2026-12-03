@@ -57,7 +57,15 @@ import com.example.citygame.session.DraftCursorRequest
 import com.example.citygame.ui.components.CitiesTopAppBar
 import com.example.citygame.ui.menu.MenuDesignTheme
 
-internal data class PlayedCity(val playedName: String, val letterRange: LetterRange, val countryName: String = "—")
+internal enum class CityStatus { Capital, RegionalCenter }
+
+internal data class PlayedCity(
+    val playedName: String,
+    val letterRange: LetterRange,
+    val countryName: String = "—",
+    val status: CityStatus? = null,
+    val population: Long? = null,
+)
 
 internal data class GameContentState(
     val sessionId: String,

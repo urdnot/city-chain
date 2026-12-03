@@ -52,8 +52,8 @@ internal fun historyCityStyle() =
 internal fun historyPairHeight(measurer: TextMeasurer, cityStyle: TextStyle,
     captionStyle: TextStyle, density: Density): Int {
     val city = measurer.measure("Город", cityStyle, density = density).size.height
-    val caption = measurer.measure("Страна", captionStyle, density = density).size.height
-    return city + caption + 3 * with(density) { 4.dp.roundToPx() }
+    val caption = captionSpace(measurer, cityStyle, captionStyle, density)
+    return city + caption.total + with(density) { 4.dp.roundToPx() }
 }
 
 @Composable

@@ -25,13 +25,13 @@ internal class CatalogReference(val cities: Map<String, City>, val gameplay: Map
                 .groupBy { it.first }.mapValues { (_, values) -> values.associate { it.second to it.third } }
             val cities = LinkedHashMap<String, City>()
             val gameplay = LinkedHashMap<String, CityGameplayData>()
-            db.rawQuery("SELECT id,countryCode,latitude,longitude,population FROM cities ORDER BY id", null).use { rows ->
+            db.rawQuery("SELECT id,countryCode,latitude,longitude,population,featureCode FROM cities ORDER BY id", null).use { rows ->
                 while (rows.moveToNext()) {
                     val id = rows.getLong(0).toString(); val all = names[id] ?: continue
                     val canonical = all.single { it.canonical }
                     cities[id] = City(id, mapOf(language to CityNames(canonical.display, all.filterNot { it.canonical }.map { it.display })),
                         countryCode = rows.getString(1), population = rows.getLong(4), location = GeoPoint(rows.getDouble(2), rows.getDouble(3)),
-                        countryNames = countries[rows.getString(1)].orEmpty())
+                        countryNames = countries[rows.getString(1)].orEmpty(), featureCode = rows.getString(5))
                     gameplay[id] = canonical.data
                 }
             }

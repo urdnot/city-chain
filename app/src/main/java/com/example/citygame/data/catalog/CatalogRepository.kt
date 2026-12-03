@@ -69,13 +69,14 @@ internal class CatalogRepository(private val owner: AndroidCatalogBundle) {
                     val canonical = all.single { it.canonical }
                     require(all.all { it.data == canonical.data } && all.map { it.key }.toSet().size == all.size)
                     val country = rows.getString(1); val population = rows.getLong(5)
-                    require(rows.getLong(0) > 0 && country.matches(COUNTRY_CODE) && rows.getString(2).isNotBlank() && population > 0)
+                    val featureCode = rows.getString(2)
+                    require(rows.getLong(0) > 0 && country.matches(COUNTRY_CODE) && featureCode.isNotBlank() && population > 0)
                     val translations = linkedMapOf<String, String>()
                     if (!rows.isNull(6)) translations[language.code] = rows.getString(6)
                     if (!rows.isNull(7)) translations["en"] = rows.getString(7)
                     val city = City(id, mapOf(language to CityNames(canonical.display, all.filterNot { it.canonical }.map { it.display })),
                         countryCode = country, population = population, location = GeoPoint(rows.getDouble(3), rows.getDouble(4)),
-                        countryNames = translations)
+                        countryNames = translations, featureCode = featureCode)
                     stats.cityModels.incrementAndGet()
                     check(result.put(id, LoadedCity(city, canonical.key, canonical.data)) == null)
                 }

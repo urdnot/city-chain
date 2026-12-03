@@ -216,6 +216,8 @@ class CatalogRepositoryTest {
                 assertEquals(display, actual.playedName)
                 assertEquals(first, actual.firstSymbol); assertEquals(last, actual.lastSymbol)
                 assertEquals("Russia", actual.city.countryNames["en"])
+                assertEquals("PPLC", actual.city.featureCode)
+                assertEquals(10_000_000L, actual.city.population)
                 if (language != GameLanguage.English) assertNull(actual.city.countryNames[language.code])
                 assertEquals(actual.city, owner.playerLookup.findName("1", display)!!.city)
                 assertTrue(owner.playerLookup.findSimilar(key, 0, first.letter).any { it.name.playedName == display })

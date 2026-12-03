@@ -7,6 +7,45 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class HistoryCountryTest {
+    @Test fun tallerPopulationUsesExistingPaddingBeforeGrowingTheViewport() {
+        val normal = CaptionSpace(country = 20, population = 25, padding = 4)
+        assertEquals(28, normal.total)
+        assertEquals(8, normal.outerPadding(false))
+        assertEquals(3, normal.outerPadding(true))
+        val enlarged = CaptionSpace(country = 40, population = 51, padding = 4)
+        assertEquals(51, enlarged.total)
+        assertEquals(0, enlarged.outerPadding(true))
+    }
+
+    @Test fun exactFitAndOnePixelOverflow() {
+        assertEquals(PopulationLine.Name, populationLine(180, 100, 30, 80))
+        assertEquals(PopulationLine.Country, populationLine(179, 100, 30, 80))
+        assertEquals(PopulationLine.Country, populationLine(110, 100, 30, 80))
+        assertEquals(PopulationLine.Separate, populationLine(109, 100, 30, 80))
+    }
+
+    @Test fun metadataBelongsToTheSelectedCityEvenForSharedAliases() {
+        fun played(player: Player, code: String?, count: Long) = Move(player,
+            City(count.toString(), mapOf(GameLanguage.Russian to CityNames("Вена", listOf("Виенна"))),
+                population = count, featureCode = code),
+            GameLanguage.Russian, 'а', LetterRange(5, 6), playedName = "Виенна").toPlayedCity()
+        val human = played(Player.Human, "PPLC", 100)
+        val app = played(Player.App, "PPLA", 200)
+        assertEquals(PlayedCity("Виенна", LetterRange(5, 6), "—", CityStatus.Capital, 100), human)
+        assertEquals(human.copy(status = CityStatus.RegionalCenter, population = 200), app)
+        listOf(null, "PPLA2", "PPL", "pplc").forEach { assertNull(played(Player.App, it, 1).status) }
+    }
+
+    @Test fun populationTruncatesWithoutRoundingOrLocaleSeparators() {
+        mapOf(1L to "1", 12L to "12", 123L to "120", 999L to "990", 1000L to "1K",
+            1234L to "1.2K", 1999L to "1.9K", 12345L to "12K", 123456L to "120K",
+            999999L to "990K", 1000000L to "1M", 1200000L to "1.2M",
+            12000000L to "12M", 123000000L to "120M").forEach { (value, expected) ->
+            assertEquals(expected, compactPopulation(value))
+        }
+        listOf(null, 0L, -1L).forEach { assertNull(compactPopulation(it)) }
+    }
+
     @Test fun ukrainianUsesEnglishEvenWhenCityHasNoEnglishName() {
         fun played(country: Map<String,String>, code: String? = "UA") = Move(Player.Human,
             City("uk-only", mapOf(GameLanguage.Ukrainian to CityNames("Київ")), countryCode=code, countryNames=country),
