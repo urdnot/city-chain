@@ -11,7 +11,12 @@ internal class RoomHighScoresRepository(
     private val checkpoint: suspend (SavePhase) -> Unit = {},
 ) : HighScoresRepository {
     private val dao = database.scores()
-    override val topTen = dao.observeAll().map { rows -> TopTenPolicy.board(rows.map { it.asUserScore() }) }
+    private fun observe(board: ScoreBoard) = dao.observeAll(board.key).map { rows ->
+        TopTenPolicy.board(rows.map { it.asUserScore() }, board.starters)
+    }
+
+    override val topTen = observe(ScoreBoard.General)
+    override val personalTopTen = observe(ScoreBoard.Personal)
 
     override suspend fun readTopTen(): List<HighScore> = TopTenPolicy.board(dao.readAll().map { it.asUserScore() })
 
@@ -23,19 +28,21 @@ internal class RoomHighScoresRepository(
     override suspend fun save(playerName: String, score: Long): SaveScoreResult {
         val name = HighScoreValidation.normalized(playerName)
         HighScoreValidation.validateNormalized(name, score)?.let { return SaveScoreResult.InvalidInput(it) }
+        if (score == 0L) return SaveScoreResult.NotQualified
         return database.withTransaction {
-            val users = dao.readAll().map { it.asUserScore() }
-            if (!TopTenPolicy.qualifies(users, score)) {
-                SaveScoreResult.NotQualified
-            } else {
-                val id = dao.insert(UserScoreEntity(playerName = name, score = score))
+            var result: SaveScoreResult = SaveScoreResult.NotQualified
+            for (board in ScoreBoard.entries) {
+                val users = dao.readAll(board.key).map { it.asUserScore() }
+                if (!TopTenPolicy.qualifies(users, score, board.starters)) continue
+                val id = dao.insert(UserScoreEntity(playerName = name, score = score, board = board.key))
                 checkpoint(SavePhase.AfterInsert)
-                val keepIds = TopTenPolicy.ranked(users + UserScore(id, HighScore(name, score)))
-                    .mapNotNull { it.userId }
-                dao.prune(keepIds)
+                val next = users + UserScore(id, HighScore(name, score))
+                val keepIds = TopTenPolicy.ranked(next, board.starters).mapNotNull { it.userId }
+                dao.prune(keepIds, board.key)
                 checkpoint(SavePhase.AfterPrune)
-                SaveScoreResult.Saved
+                result = SaveScoreResult.Saved
             }
+            result
         }
     }
 }

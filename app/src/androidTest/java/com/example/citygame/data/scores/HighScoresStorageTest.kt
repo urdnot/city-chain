@@ -28,6 +28,53 @@ class HighScoresStorageTest {
         }
     }
 
+    @Test fun upgradeVersionOneKeepsOnlyGeneralRowsAndTheirOrder() = runBlocking {
+        withDatabase { db, file ->
+            // Room opens lazily. Populate the original schema before its first connection.
+            android.database.sqlite.SQLiteDatabase.openOrCreateDatabase(file, null).use { old ->
+                old.execSQL("CREATE TABLE high_scores (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, playerName TEXT NOT NULL, score INTEGER NOT NULL)")
+                for (op in listOf("INSERT", "UPDATE")) {
+                    old.execSQL("CREATE TRIGGER high_scores_nonnegative_${op.lowercase()} BEFORE $op ON high_scores " +
+                        "WHEN NEW.score < 0 BEGIN SELECT RAISE(ABORT, 'Score must be nonnegative'); END")
+                }
+                old.execSQL("INSERT INTO high_scores(playerName,score) VALUES ('A',4200),('B',4200),('B',4200)")
+                old.version = 1
+            }
+            val repo = RoomHighScoresRepository(db)
+            assertEquals(listOf("A", "B", "B"), repo.readTopTen().take(3).map { it.playerName })
+            assertEquals(listOf(1L, 2L, 3L), db.scores().readAll().map { it.id })
+            assertTrue(repo.readPersonalTopTen().isEmpty())
+            expectFailure<android.database.sqlite.SQLiteConstraintException> {
+                db.openHelper.writableDatabase.execSQL("UPDATE high_scores SET score=-1")
+            }
+            assertEquals(SaveScoreResult.Saved, repo.save("C", 4200))
+            assertEquals(listOf(HighScore("C", 4200)), repo.readPersonalTopTen())
+            assertEquals(listOf("A", "B", "B", "C"), repo.readTopTen().take(4).map { it.playerName })
+        }
+    }
+
+    @Test fun independentEvictionAndZeroSurviveReopen() = runBlocking {
+        withDatabase { db, file ->
+            val repo = RoomHighScoresRepository(db)
+            assertEquals(SaveScoreResult.NotQualified, repo.save("Zero", 0))
+            assertTrue(repo.readPersonalTopTen().isEmpty())
+            assertEquals(SaveScoreResult.Saved, repo.save("One", 1))
+            assertEquals(TopTenPolicy.starters, repo.readTopTen())
+            repo.save("First", 300)
+            repo.save("Second", 301)
+            assertEquals(301L, repo.readTopTen().last().score)
+            assertEquals(SaveScoreResult.NotQualified, repo.save("Zero", 0))
+            val expected = listOf(HighScore("Second", 301), HighScore("First", 300), HighScore("One", 1))
+            assertEquals(expected, repo.personalTopTen.first())
+            db.close()
+            val reopened = HighScoresStorage.openDatabase(context, file)
+            try {
+                assertEquals(expected, RoomHighScoresRepository(reopened).readPersonalTopTen())
+                assertEquals(1, reopened.scores().readAll().size)
+            } finally { reopened.close() }
+        }
+    }
+
     @Test fun unicodeBoundariesOnDevice() {
         val family = "👨‍👩‍👦"
         fun issue(name: String) = HighScoreValidation.validate(name, 42)
@@ -85,7 +132,9 @@ class HighScoresStorageTest {
             }
             expectFailure<IllegalArgumentException> { repo.qualifies(-1) }
             assertTrue(db.scores().readAll().isEmpty())
-            assertEquals(SaveScoreResult.NotQualified, repo.save("Alex", 299))
+            assertEquals(SaveScoreResult.Saved, repo.save("Alex", 299))
+            assertEquals(listOf(HighScore("Alex", 299)), repo.readPersonalTopTen())
+            assertEquals(TopTenPolicy.starters, repo.readTopTen())
             assertEquals(SaveScoreResult.Saved, repo.save("Alex", 300))
             assertEquals(HighScore("Alex", 300), repo.readTopTen().last())
             assertEquals(1, db.scores().readAll().size)
@@ -120,6 +169,8 @@ class HighScoresStorageTest {
             val before = db.scores().readAll()
             assertEquals(SaveScoreResult.NotQualified, repo.save("Equal", 4015))
             assertEquals(before, db.scores().readAll())
+            assertEquals(10, db.scores().readAll("personal").size)
+            assertEquals(repo.readTopTen(), repo.readPersonalTopTen())
         }
     }
 
@@ -152,8 +203,13 @@ class HighScoresStorageTest {
             repeat(10) { normal.save("Old", 4000) }
             for (phase in SavePhase.entries) {
                 val before = db.scores().readAll()
-                val broken = RoomHighScoresRepository(db) { if (it == phase) throw IOException("injected $phase") }
+                val personalBefore = db.scores().readAll("personal")
+                var visits = 0
+                val broken = RoomHighScoresRepository(db) {
+                    if (it == phase && ++visits == 2) throw IOException("injected on personal $phase")
+                }
                 expectFailure<IOException> { broken.save("New", 5000) }
+                assertEquals(personalBefore, db.scores().readAll("personal"))
                 assertEquals(before, db.scores().readAll())
                 assertEquals(SaveScoreResult.Saved, normal.save("Retry", 5000))
             }
@@ -178,6 +234,7 @@ class HighScoresStorageTest {
             assertEquals(before, db.scores().readAll())
             assertEquals(SaveScoreResult.Saved, normal.save("New", 5000))
             assertEquals(HighScore("New", 5000), normal.readTopTen().first())
+            assertEquals(normal.readTopTen().take(2), normal.readPersonalTopTen())
         }
     }
 

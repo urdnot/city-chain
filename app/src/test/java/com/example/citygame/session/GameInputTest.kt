@@ -73,6 +73,7 @@ class GameInputTest {
             override suspend fun setLanguage(language: GameLanguage): Unit = error("No language writes")
         }
         val scores = object : HighScoresRepository {
+            override val personalTopTen = flowOf(emptyList<HighScore>())
             override val topTen = flowOf(emptyList<HighScore>())
             override suspend fun readTopTen() = emptyList<HighScore>()
             override suspend fun qualifies(score: Long): Boolean = error("No qualifies")

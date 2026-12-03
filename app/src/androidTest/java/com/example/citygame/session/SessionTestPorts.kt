@@ -19,6 +19,7 @@ internal object TestSettings : LastGameSettingsRepository {
     override suspend fun setLanguage(language: GameLanguage): Unit = error("No writes")
 }
 internal object TestScores : HighScoresRepository {
+    override val personalTopTen = flowOf(emptyList<HighScore>())
     override val topTen = flowOf(listOf(HighScore("ACE", 3500)))
     override suspend fun readTopTen() = listOf(HighScore("ACE", 3500))
     override suspend fun qualifies(score: Long): Boolean = error("No eligibility")

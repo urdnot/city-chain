@@ -45,9 +45,9 @@ class GameCoordinator(
     val state: StateFlow<AppSessionState> = mutableState.asStateFlow()
     private var sequence = 0L
     private var settingsAttempt = 0L
-    private var scoresAttempt = 0L
     private var settingsJob: Job? = null
-    private var scoresJob: Job? = null
+    private val generalScores = ScoreObserver { copy(highScores = it) }
+    private val personalScores = ScoreObserver { copy(personalScores = it) }
     private var active: Work? = null
     private var retry: Work? = null
     private var aiWait: Job? = null
@@ -116,7 +116,11 @@ class GameCoordinator(
             }
         }
         controlJob.invokeOnCompletion { close() }
-        post { observeSettings(); observeScores() }
+        post {
+            observeSettings()
+            generalScores.observe { scoresRepository.topTen }
+            personalScores.observe { scoresRepository.personalTopTen }
+        }
     }
 
     private fun post(action: () -> Unit) { if (!closed.get()) messages.trySend(action) }
@@ -129,7 +133,8 @@ class GameCoordinator(
     private fun matches(context: InputContext) = state.value.inputContext == context
 
     fun retrySettings() = post { observeSettings() }
-    fun retryScores() = post { observeScores() }
+    fun retryScores() = post { generalScores.observe { scoresRepository.topTen } }
+    fun retryPersonalScores() = post { personalScores.observe { scoresRepository.personalTopTen } }
 
     fun openScores(menuContext: Long) = post {
         if (state.value.canOpenScores && state.value.menuContext == menuContext) publish(state.value.copy(route = SessionRoute.Scores, menuContext = menuContext + 1))
@@ -185,16 +190,32 @@ class GameCoordinator(
             catch (failure: Exception) { post { if (attempt == settingsAttempt) publish(state.value.copy(settings = SourceState.Error(failure)), false) } }
         }
     }
-    private fun observeScores() {
-        scoresJob?.cancel()
-        val attempt = ++scoresAttempt
-        publish(state.value.copy(highScores = SourceState.Loading), false)
-        scoresJob = control.launch {
-            try { scoresRepository.topTen.collect { value -> post {
-                if (attempt == scoresAttempt) publish(state.value.copy(highScores = SourceState.Ready(java.util.Collections.unmodifiableList(ArrayList(value)))), false)
-            } } }
-            catch (cancelled: CancellationException) { throw cancelled }
-            catch (failure: Exception) { post { if (attempt == scoresAttempt) publish(state.value.copy(highScores = SourceState.Error(failure)), false) } }
+    private inner class ScoreObserver(
+        private val update: AppSessionState.(SourceState<List<HighScore>>) -> AppSessionState,
+    ) {
+        private var attempt = 0L
+        private var job: Job? = null
+
+        fun observe(source: () -> Flow<List<HighScore>>) {
+            job?.cancel()
+            val current = ++attempt
+            publish(state.value.update(SourceState.Loading), false)
+            job = control.launch {
+                try {
+                    source().collect { rows ->
+                        val snapshot = java.util.Collections.unmodifiableList(ArrayList(rows))
+                        post {
+                            if (current == attempt) publish(state.value.update(SourceState.Ready(snapshot)), false)
+                        }
+                    }
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (failure: Exception) {
+                    post {
+                        if (current == attempt) publish(state.value.update(SourceState.Error(failure)), false)
+                    }
+                }
+            }
         }
     }
 

@@ -51,6 +51,7 @@ data class AppSessionState(
     val selectionVersion: Long = 0,
     val menuContext: Long = 0,
     val highScores: SourceState<List<HighScore>> = SourceState.Loading,
+    val personalScores: SourceState<List<HighScore>> = SourceState.Loading,
     val settingsChange: SettingsChange = SettingsChange.Idle,
     val session: GameSession? = null,
     val draft: String = "",

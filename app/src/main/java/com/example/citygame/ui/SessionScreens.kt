@@ -1,6 +1,7 @@
 package com.example.citygame.ui
 
 import com.example.citygame.R
+import com.example.citygame.data.scores.HighScore
 import com.example.citygame.ui.localization.gameStrings
 
 import android.content.res.Configuration
@@ -82,13 +83,21 @@ fun MenuScreen(
 }
 
 @Composable
-fun HighScoresScreen(state: AppSessionState, onBack: () -> Unit, onRetry: () -> Unit) {
-    val scores = when (val source = state.highScores) {
+fun HighScoresScreen(
+    state: AppSessionState,
+    onBack: () -> Unit,
+    onRetry: () -> Unit,
+    onRetryPersonal: () -> Unit = onRetry,
+) {
+    fun scores(source: SourceState<List<HighScore>>) = when (source) {
         SourceState.Loading -> HighScoresUiState.Loading
         is SourceState.Error -> HighScoresUiState.Error
         is SourceState.Ready -> HighScoresUiState.Ready(source.value)
     }
-    MenuDesignTheme { HighScoresContent(scores, onBack, onRetry) }
+    MenuDesignTheme {
+        HighScoresContent(scores(state.highScores), onBack, onRetry,
+            personal = scores(state.personalScores), onRetryPersonal = onRetryPersonal)
+    }
 }
 
 @Composable
@@ -125,7 +134,8 @@ fun AppRoot(state: AppSessionState, coordinator: GameCoordinator,
                 onRetrySettings = coordinator::retrySettings,
                 onRetryStart = { state.operationId?.let(coordinator::retryOperation) },
                 onAbout = { coordinator.openAbout(state.menuContext) })
-            SessionRoute.Scores -> HighScoresScreen(state, { coordinator.backToMenu(state.menuContext) }, coordinator::retryScores)
+            SessionRoute.Scores -> HighScoresScreen(state, { coordinator.backToMenu(state.menuContext) },
+                coordinator::retryScores, coordinator::retryPersonalScores)
             SessionRoute.About -> AboutScreen({ coordinator.backToMenu(state.menuContext) })
             SessionRoute.Game -> GameScreen(state, coordinator::changeDraft,
                 { state.inputContext?.let(coordinator::submit) }, coordinator::tapHint,

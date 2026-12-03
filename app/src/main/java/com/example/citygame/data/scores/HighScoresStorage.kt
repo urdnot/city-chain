@@ -17,6 +17,7 @@ object HighScoresStorage {
     /** Isolated files for tests. Close the returned database before reopening or deleting its file. */
     internal fun openDatabase(context: Context, file: File): HighScoresDatabase =
         Room.databaseBuilder(context.applicationContext, HighScoresDatabase::class.java, file.absolutePath)
+            .addMigrations(HighScoresDatabase.migration1To2)
             .addCallback(HighScoresDatabase.constraints)
             .build()
 }

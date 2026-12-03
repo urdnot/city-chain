@@ -48,6 +48,17 @@ class TopTenPolicyTest {
         assertFalse(TopTenPolicy.qualifies(List(10) { UserScore(it + 1L, HighScore("MAX", Long.MAX_VALUE)) }, Long.MAX_VALUE))
     }
 
+    @Test fun personalUsesOnlyPositiveUserScoresAndKeepsOlderTies() {
+        val seeds = emptyList<HighScore>()
+        assertFalse(TopTenPolicy.qualifies(emptyList(), 0, seeds))
+        assertTrue(TopTenPolicy.qualifies(emptyList(), 1, seeds))
+        val users = (1L..10).map { UserScore(it, HighScore("Same", 299)) }
+        assertFalse(TopTenPolicy.qualifies(users, 299, seeds))
+        assertTrue(TopTenPolicy.qualifies(users, 300, seeds))
+        val ranked = TopTenPolicy.ranked(users.reversed() + UserScore(11, HighScore("Best", Long.MAX_VALUE)), seeds)
+        assertEquals(listOf(11L) + (1L..9L), ranked.map { it.userId })
+    }
+
     @Test fun invalidStoredRowsFailInsteadOfDisappearing() {
         assertThrows(IllegalStateException::class.java) { TopTenPolicy.board(listOf(UserScore(1, HighScore("", 4000)))) }
         assertThrows(IllegalStateException::class.java) { TopTenPolicy.board(listOf(UserScore(1, HighScore("ACE", -1)))) }

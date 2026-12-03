@@ -64,6 +64,7 @@ class MenuActivityTest {
         override suspend fun setLanguage(language: GameLanguage): Unit = error("Disabled language")
     }
     private class Scores : HighScoresRepository {
+        override val personalTopTen = flowOf(emptyList<HighScore>())
         override val topTen = MutableStateFlow(TopTenPolicy.starters)
         override suspend fun readTopTen() = topTen.value
         override suspend fun qualifies(score: Long): Boolean = error("No eligibility")
@@ -271,6 +272,7 @@ class MenuActivityTest {
             val firstSettings = SettingsStorage.create(settingsFile, CoroutineScope(firstJob + Dispatchers.IO))
             val firstDb = HighScoresStorage.openDatabase(context, scoresFile)
             try {
+                runBlocking { firstSettings.setLanguage(GameLanguage.Russian) }
                 val scores = RoomHighScoresRepository(firstDb)
                 val gate = CompletableDeferred<Unit>()
                 val writes = java.util.concurrent.CopyOnWriteArrayList<Difficulty>()
@@ -296,6 +298,8 @@ class MenuActivityTest {
                     runBlocking { assertEquals(SaveScoreResult.Saved, scores.save("REAL", 4000)) }
                     waitState(model) { (it.highScores as? SourceState.Ready)?.value?.firstOrNull()?.playerName == "REAL" }
                     ui.onNodeWithTag("score-0").assert(hasText("1.")).assert(hasText("REAL")).assert(hasText("4000"))
+                    ui.onNodeWithTag("scores-page-1").performClick()
+                    ui.onNodeWithTag("personal-score-0").assert(hasText("REAL")).assert(hasText("4000"))
                 }
             } finally { runBlocking { firstJob.cancelAndJoin() }; firstDb.close() }
 
@@ -309,6 +313,8 @@ class MenuActivityTest {
                     ui.onNodeWithText("Рекорды").performClick()
                     waitState(model) { it.highScores is SourceState.Ready && it.route == SessionRoute.Scores }
                     ui.onNodeWithTag("score-0").assert(hasText("1.")).assert(hasText("REAL")).assert(hasText("4000"))
+                    ui.onNodeWithTag("scores-page-1").performClick()
+                    ui.onNodeWithTag("personal-score-0").assert(hasText("REAL")).assert(hasText("4000"))
                 }
             } finally { runBlocking { secondJob.cancelAndJoin() }; secondDb.close() }
         } finally {

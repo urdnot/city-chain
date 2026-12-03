@@ -30,6 +30,7 @@ class GameCoordinatorTest {
         var failure: Exception? = null
         var pause: CompletableDeferred<Unit>? = null
         val values = MutableStateFlow(Result.success(emptyList<HighScore>()))
+        override val personalTopTen = flowOf(emptyList<HighScore>())
         override val topTen = values.map { it.getOrThrow() }
         override suspend fun readTopTen() = topTen.first()
         override suspend fun qualifies(score: Long): Boolean = error("No eligibility in stage 10")

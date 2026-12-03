@@ -53,6 +53,8 @@ internal fun HighScoresContent(
     onBack: () -> Unit,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
+    personal: HighScoresUiState = HighScoresUiState.Ready(emptyList()),
+    onRetryPersonal: () -> Unit = {},
 ) {
     val strings = gameStrings()
     Scaffold(
@@ -63,6 +65,7 @@ internal fun HighScoresContent(
         val titles = listOf(strings.text(R.string.scores_overall), strings.text(R.string.scores_personal))
         val pager = rememberPagerState { titles.size }
         val listState = rememberLazyListState()
+        val personalListState = rememberLazyListState()
         val scope = rememberCoroutineScope()
         Column(Modifier.fillMaxSize().padding(padding)) {
             HorizontalPager(pager, Modifier.weight(1f).fillMaxWidth().testTag("scores-pager")) { page ->
@@ -73,7 +76,11 @@ internal fun HighScoresContent(
                         style = MaterialTheme.typography.titleLarge,
                         textAlign = TextAlign.Center,
                     )
-                    if (page == 0) OverallScores(state, listState, onRetry)
+                    if (page == 0) {
+                        ScorePage(state, listState, onRetry, "")
+                    } else {
+                        ScorePage(personal, personalListState, onRetryPersonal, "personal-")
+                    }
                 }
             }
             Row(Modifier.align(Alignment.CenterHorizontally).selectableGroup()) {
@@ -103,10 +110,10 @@ internal fun HighScoresContent(
 }
 
 @Composable
-private fun OverallScores(state: HighScoresUiState, listState: LazyListState, onRetry: () -> Unit) {
+private fun ScorePage(state: HighScoresUiState, listState: LazyListState, onRetry: () -> Unit, tagPrefix: String) {
     val strings = gameStrings()
     when (state) {
-        is HighScoresUiState.Ready -> ScoreList(state.rows, listState, Modifier.fillMaxSize())
+        is HighScoresUiState.Ready -> ScoreList(state.rows, listState, tagPrefix, Modifier.fillMaxSize())
         else -> Column(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 28.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -124,42 +131,53 @@ private fun OverallScores(state: HighScoresUiState, listState: LazyListState, on
 }
 
 @Composable
-private fun ScoreList(rows: List<HighScore>, listState: LazyListState, modifier: Modifier = Modifier) {
+private fun ScoreList(rows: List<HighScore>, listState: LazyListState, tagPrefix: String, modifier: Modifier = Modifier) {
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
     val valueStyle = MaterialTheme.typography.titleMedium
     val placeStyle = MaterialTheme.typography.bodyMedium
-    // Shared widths preserve the same column edges even for differently sized values.
-    val placeWidth = with(density) { measurer.measure("${rows.size}.", placeStyle).size.width.toDp() }
-    val scoreWidth = with(density) { (rows.maxOfOrNull { measurer.measure(it.score.toString(), valueStyle).size.width } ?: 0).toDp() }
-    val nameWidth = with(density) { (rows.maxOfOrNull { measurer.measure(it.playerName, valueStyle).size.width } ?: 0).toDp() }
+    val gap = 12.dp
+    val placePx = rows.indices.maxOfOrNull { measurer.measure("${it + 1}.", placeStyle).size.width } ?: 0
+    val reservePx = measurer.measure("ММ…", valueStyle).size.width
+    val scoresPx = rows.map { measurer.measure(it.score.toString(), valueStyle).size.width }
     BoxWithConstraints(modifier.padding(horizontal = 28.dp)) {
-        val stacked = placeWidth + 24.dp + nameWidth + scoreWidth > maxWidth
-        LazyColumn(Modifier.fillMaxSize().testTag("scores-list"), state = listState) {
+        val budgetPx = constraints.maxWidth - placePx - reservePx - 2 * with(density) { gap.roundToPx() }
+        val columnPx = inlineScoreWidth(scoresPx, budgetPx)
+        val placeWidth = with(density) { placePx.toDp() }
+        val scoreWidth = with(density) { columnPx.toDp() }
+        LazyColumn(Modifier.fillMaxSize().testTag("${tagPrefix}scores-list"), state = listState) {
             // Position identifies a row in this snapshot: duplicate name/score pairs are valid.
             itemsIndexed(rows) { index, score ->
-                Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("score-$index")
-                    .semantics(mergeDescendants = true) {}.padding(vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically) {
-                    Text("${index + 1}.", style = placeStyle, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.width(placeWidth).testTag("score-place-$index"))
-                    Spacer(Modifier.width(12.dp))
-                    if (stacked) {
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Text(score.playerName, style = valueStyle, maxLines = 1, softWrap = false,
-                            overflow = TextOverflow.Ellipsis, modifier = Modifier.clipToBounds().fillMaxWidth().testTag("score-name-$index"))
-                            Text(score.score.toString(), style = valueStyle, textAlign = TextAlign.End,
-                                modifier = Modifier.fillMaxWidth().testTag("score-value-$index"))
-                        }
-                    } else {
+                val inline = scoresPx[index] <= columnPx
+                val tag = "${tagPrefix}score"
+                val scoreTag = Modifier.testTag("$tag-value-$index")
+                Column(
+                    Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("$tag-$index")
+                        .semantics(mergeDescendants = true) {}.padding(vertical = 10.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically),
+                ) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text("${index + 1}.", style = placeStyle, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.width(placeWidth).testTag("$tag-place-$index"))
+                        Spacer(Modifier.width(gap))
                         Text(score.playerName, style = valueStyle, maxLines = 1, softWrap = false,
-                            overflow = TextOverflow.Ellipsis, modifier = Modifier.clipToBounds().weight(1f).testTag("score-name-$index"))
-                        Spacer(Modifier.width(12.dp))
+                            overflow = TextOverflow.Ellipsis, modifier = Modifier.clipToBounds().weight(1f).testTag("$tag-name-$index"))
+                        if (inline) {
+                            Spacer(Modifier.width(gap))
+                            Text(score.score.toString(), style = valueStyle, textAlign = TextAlign.End,
+                                modifier = scoreTag.width(scoreWidth))
+                        }
+                    }
+                    if (!inline) {
                         Text(score.score.toString(), style = valueStyle, textAlign = TextAlign.End,
-                            modifier = Modifier.width(scoreWidth).testTag("score-value-$index"))
+                            modifier = scoreTag.fillMaxWidth())
                     }
                 }
             }
         }
     }
 }
+
+// Only scores that fit beside a readable name participate in the shared column.
+internal fun inlineScoreWidth(widths: List<Int>, budget: Int): Int =
+    widths.maxOfOrNull { if (it <= budget) it else 0 } ?: 0

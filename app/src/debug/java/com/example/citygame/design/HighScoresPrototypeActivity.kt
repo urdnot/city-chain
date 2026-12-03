@@ -18,7 +18,17 @@ import kotlinx.coroutines.delay
 
 /** Snapshot fixtures only: no repository, ViewModel or game runtime. */
 internal object HighScoresFixtures {
+    val mixed = HighScoresUiState.Ready(
+        listOf("крюк, капитан", "000000", "вругуии", "ы".repeat(26), "аругв", "вруовт", "лол", "йгуриааш", "Zoë", "李🌻")
+            .zip(listOf(130L, 130L, 60L, 60L, 60L, 40L, 30L, 30L, 30L, 30L), ::HighScore)
+    )
+    val personal = HighScoresUiState.Ready(
+        listOf("Александра", "River", "Олена", "Олена", "李🌻", "Zoë", "Даниил", "Max", "Іван", "Mia")
+            .zip(listOf(2950L, 2400L, 1750L, 1750L, 980L, 810L, 600L, 320L, 150L, 1L), ::HighScore)
+    )
+
     fun state(fixture: String): HighScoresUiState = when (fixture) {
+        "mixed" -> mixed
         "loading" -> HighScoresUiState.Loading
         "error" -> HighScoresUiState.Error
         "duplicates" -> HighScoresUiState.Ready(listOf(HighScore("SAME", 4000), HighScore("SAME", 4000)) + TopTenPolicy.starters.take(8))
@@ -54,6 +64,11 @@ class HighScoresPrototypeActivity : ComponentActivity() {
             }
             MenuDesignTheme {
                 HighScoresContent(HighScoresFixtures.state(fixture),
+                    personal = when (initialFixture) {
+                        "personal" -> HighScoresFixtures.personal
+                        "mixed" -> HighScoresFixtures.mixed
+                        else -> HighScoresUiState.Ready(emptyList())
+                    },
                     onBack = { event("Back"); finish() },
                     onRetry = { event("Retry"); fixture = "loading"; retrying = true })
             }
@@ -64,7 +79,7 @@ class HighScoresPrototypeActivity : ComponentActivity() {
 @Preview(showBackground = true)
 @Composable
 private fun HighScoresReadyPreview() {
-    MenuDesignTheme { HighScoresContent(HighScoresFixtures.state("ready"), {}, {}) }
+    MenuDesignTheme { HighScoresContent(HighScoresFixtures.state("ready"), {}, {}, personal = HighScoresFixtures.personal) }
 }
 
 @Preview(showBackground = true, fontScale = 2f)

@@ -41,6 +41,7 @@ class CompletionActivityTest {
         override suspend fun setLanguage(language: GameLanguage): Unit = error("No language change")
     }
     internal class Scores : HighScoresRepository {
+        override val personalTopTen = flowOf(emptyList<HighScore>())
         override val topTen = MutableStateFlow(emptyList<HighScore>())
         val calls = AtomicInteger()
         var gate: CompletableDeferred<Unit>? = null
@@ -342,6 +343,28 @@ class CompletionActivityTest {
         } finally { release.countDown() }
     }
 
+    @Test fun lowScoreFromGameAppearsOnlyOnPersonalPage() {
+        val context = instrumentation.targetContext
+        val name = "personal-${UUID.randomUUID()}.db"
+        val db = Room.databaseBuilder(context, HighScoresDatabase::class.java, name).build()
+        try {
+            withGame(scores = RoomHighScoresRepository(db)) { _, model, _ ->
+                submit(model, "Аба")
+                waitState(model) { it.canSubmit && it.session!!.humanScore in 1L..299L }
+                val score = model.state.value.session!!.humanScore
+                model.coordinator.requestExit()
+                waitState(model) { it.completion?.canDecide == true }
+                ui.onNodeWithTag("record-name").performTextReplacement("  Тест  ")
+                ui.onNodeWithText("Сохранить и выйти").performClick()
+                waitState(model) { it.canStart && (it.personalScores as? SourceState.Ready)?.value == listOf(HighScore("Тест", score)) }
+                ui.onNodeWithText("Рекорды").performClick()
+                ui.onNodeWithTag("score-name-0", true).assertTextEquals("ACE")
+                ui.onNodeWithTag("scores-page-1").performClick()
+                ui.onNodeWithTag("personal-score-0").assert(hasText("Тест")).assert(hasText(score.toString()))
+            }
+        } finally { db.close(); context.deleteDatabase(name) }
+    }
+
     @Test fun fullWinOutsideSavesRealRoomAndFreshOwnerReadsTopTen() = softIme {
         val context = instrumentation.targetContext
         val name = "completion-${UUID.randomUUID()}.db"
@@ -361,6 +384,7 @@ class CompletionActivityTest {
                 ui.onNodeWithText("Сохранить и выйти").performClick()
                 waitState(model) { it.canStart }
                 assertEquals(before, runBlocking { scores.readTopTen() })
+                assertEquals(listOf(HighScore("OLD", 300)), runBlocking { scores.readPersonalTopTen() })
             }
             withGame(scores = scores) { _, model, _ ->
                 fullWin(model)
@@ -379,6 +403,7 @@ class CompletionActivityTest {
                 val board = runBlocking { fresh.readTopTen() }
                 assertFalse(board.contains(HighScore("OLD", 300)))
                 assertTrue(board.contains(HighScore("WIN", 400)))
+                assertEquals(listOf(HighScore("WIN", 400), HighScore("OLD", 300)), runBlocking { fresh.readPersonalTopTen() })
                 repeat(2) { assertEquals(SaveScoreResult.Saved, runBlocking { fresh.save("WIN", 1000) }) }
                 assertEquals(2, runBlocking { fresh.readTopTen() }.count { it == HighScore("WIN", 1000) })
             } finally { reopened.close() }

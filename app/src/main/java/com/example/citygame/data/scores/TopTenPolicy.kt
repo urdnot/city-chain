@@ -13,22 +13,22 @@ internal object TopTenPolicy {
         HighScore("SKY", 1200), HighScore("ZEN", 900), HighScore("BOT", 600), HighScore("ROO", 300),
     ))
 
-    fun ranked(users: List<UserScore>): List<RankedScore> {
+    fun ranked(users: List<UserScore>, seeds: List<HighScore> = starters): List<RankedScore> {
         validate(users)
         val rows = users.map { RankedScore(it.record, it.id, it.id) } +
-            starters.mapIndexed { index, score -> RankedScore(score, null, index.toLong()) }
+            seeds.mapIndexed { index, score -> RankedScore(score, null, index.toLong()) }
         return rows.sortedWith(compareByDescending<RankedScore> { it.record.score }
             .thenBy { if (it.userId != null) 0 else 1 }.thenBy { it.order }).take(LIMIT)
     }
 
-    fun board(users: List<UserScore>): List<HighScore> =
-        Collections.unmodifiableList(ranked(users).map { it.record })
+    fun board(users: List<UserScore>, seeds: List<HighScore> = starters): List<HighScore> =
+        Collections.unmodifiableList(ranked(users, seeds).map { it.record })
 
-    fun qualifies(users: List<UserScore>, score: Long): Boolean {
+    fun qualifies(users: List<UserScore>, score: Long, seeds: List<HighScore> = starters): Boolean {
         require(score >= 0) { "Score must be nonnegative" }
         validate(users)
         // New users follow equal existing users but precede equal starters, without maxId+1.
-        return users.count { it.record.score >= score } + starters.count { it.score > score } < LIMIT
+        return score > 0 && users.count { it.record.score >= score } + seeds.count { it.score > score } < LIMIT
     }
 
     private fun validate(users: List<UserScore>) {

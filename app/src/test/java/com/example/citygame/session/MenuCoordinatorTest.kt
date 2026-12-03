@@ -77,6 +77,8 @@ class MenuCoordinatorTest {
     }
     private class Scores : HighScoresRepository {
         val values = MutableStateFlow(Result.success(emptyList<HighScore>()))
+        val personal = MutableStateFlow(Result.success(emptyList<HighScore>()))
+        override var personalTopTen: Flow<List<HighScore>> = personal.map { it.getOrThrow() }
         override val topTen = values.map { it.getOrThrow() }
         override suspend fun readTopTen() = topTen.first()
         override suspend fun qualifies(score: Long): Boolean = error("No eligibility")
@@ -97,6 +99,55 @@ class MenuCoordinatorTest {
         val state get() = coordinator.state.value
         fun tick() = test.testScheduler.runCurrent()
         fun close() { coordinator.close(); owner.cancel(); while (worker.queue.isNotEmpty()) worker.queue.removeFirst()() }
+    }
+
+    @Test fun lateFailureFromCancelledPersonalReadCannotReplaceNewSnapshot() = runTest {
+        val f = Fixture(this)
+        val release = CompletableDeferred<Unit>()
+        try {
+            f.scores.personalTopTen = flow {
+                try {
+                    emit(emptyList())
+                    awaitCancellation()
+                } finally {
+                    withContext(NonCancellable) { release.await() }
+                    throw IOException("obsolete read")
+                }
+            }
+            f.tick()
+            assertTrue(f.state.personalScores is SourceState.Ready)
+            val fresh = listOf(HighScore("New", 1))
+            f.scores.personalTopTen = flowOf(fresh)
+            f.coordinator.retryPersonalScores()
+            f.tick()
+            assertEquals(fresh, (f.state.personalScores as SourceState.Ready).value)
+            release.complete(Unit)
+            f.tick()
+            assertEquals(fresh, (f.state.personalScores as SourceState.Ready).value)
+        } finally { release.complete(Unit); f.close() }
+    }
+
+    @Test fun personalFailureAndRetryPreserveGeneralSnapshot() = runTest {
+        val f = Fixture(this)
+        try {
+            f.scores.values.value = Result.success(TopTenPolicy.starters)
+            f.scores.personal.value = Result.failure(IllegalStateException("personal"))
+            f.tick()
+            val general = f.state.highScores
+            assertTrue(general is SourceState.Ready)
+            assertTrue(f.state.personalScores is SourceState.Error)
+            val rows = listOf(HighScore("Alex", 1))
+            f.scores.personal.value = Result.success(rows)
+            f.coordinator.retryPersonalScores()
+            f.coordinator.retryPersonalScores()
+            f.tick()
+            assertSame(general, f.state.highScores)
+            assertEquals(rows, (f.state.personalScores as SourceState.Ready).value)
+            f.scores.values.value = Result.failure(IllegalStateException("general"))
+            f.tick()
+            assertTrue(f.state.highScores is SourceState.Error)
+            assertEquals(rows, (f.state.personalScores as SourceState.Ready).value)
+        } finally { f.close() }
     }
 
     @Test fun rapidLanguageChangesUseLatestForStartAndSerializeWrites() = runTest {

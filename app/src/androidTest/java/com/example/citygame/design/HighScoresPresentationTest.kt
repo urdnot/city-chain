@@ -5,6 +5,7 @@ import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
@@ -43,6 +44,85 @@ class HighScoresPresentationTest {
 
     private fun node(tag: String) = ui.onNodeWithTag(tag, useUnmergedTree = true)
 
+    private fun capturePage(fileName: String) {
+        ui.waitForIdle()
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val dir = File(instrumentation.targetContext.getExternalFilesDir(null), "score-pages")
+        dir.mkdirs()
+        // Let the pressed indication finish before capturing the rendered frame.
+        android.os.SystemClock.sleep(450)
+        val capture = instrumentation.uiAutomation.executeShellCommand("screencap -p")
+        android.os.ParcelFileDescriptor.AutoCloseInputStream(capture).use { source ->
+            File(dir, fileName).outputStream().use { target -> check(source.copyTo(target) > 0) }
+        }
+    }
+
+    private fun layout(tag: String): TextLayoutResult {
+        val results = mutableListOf<TextLayoutResult>()
+        node(tag).performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(results) }
+        return results.single()
+    }
+
+    @Test fun wideNameKeepsBothBoardsInline() = withHost { scenario ->
+        val mixed = HighScoresFixtures.mixed
+        val short = mixed.copy(rows = mixed.rows.mapIndexed { i, row -> if (i == 3) HighScore("Max", row.score) else row })
+        val data = androidx.compose.runtime.mutableStateOf(short)
+        scenario.onActivity { activity -> activity.setContent {
+            CompositionLocalProvider(LocalAppTheme provides AppThemeMode.Notebook) {
+                MenuDesignTheme { HighScoresContent(data.value, {}, {}, personal = data.value) }
+            }
+        } }
+        for ((page, prefix) in listOf("", "personal-").withIndex()) {
+            node("scores-page-$page").performClick()
+            ui.runOnIdle { data.value = short }
+            val list = node("${prefix}scores-list")
+            list.performScrollToIndex(0)
+            fun bounds(id: String) = node("${prefix}score-$id").fetchSemanticsNode().boundsInRoot
+            val height = bounds("0").height
+            val capture = InstrumentationRegistry.getArguments().getString("captureMixed")
+            if (capture != null) capturePage("$capture-$page-short.png")
+            ui.runOnIdle { data.value = mixed }
+            if (capture != null) capturePage("$capture-$page-wide.png")
+            assertEquals("Short row height", height, bounds("0").height, 1f)
+            val right = bounds("value-0").right
+            val left = bounds("name-0").left
+            for (i in listOf(0, 3, 9)) {
+                list.performScrollToIndex(i)
+                val name = bounds("name-$i")
+                val score = bounds("value-$i")
+                assertEquals(name.center.y, score.center.y, 1f)
+                assertEquals(right, score.right, 1f)
+                assertEquals(left, name.left, 1f)
+                assertTrue(name.right <= score.left)
+                assertFalse(layout("${prefix}score-value-$i").hasVisualOverflow)
+                if (i == 3) {
+                    node("${prefix}score-name-3").assertTextEquals(mixed.rows[3].playerName)
+                    val text = layout("${prefix}score-name-3")
+                    assertEquals(1, text.lineCount)
+                    val needsEllipsis = text.multiParagraph.intrinsics.maxIntrinsicWidth > text.size.width
+                    assertEquals(needsEllipsis, text.isLineEllipsized(0))
+                }
+            }
+        }
+    }
+
+    @Test fun onlyExceptionalScoreMovesBelowName() = withHost { scenario ->
+        val width = androidx.compose.runtime.mutableStateOf(280.dp)
+        scenario.onActivity { activity -> activity.setContent {
+            CompositionLocalProvider(LocalDensity provides Density(1f, 1f)) {
+                MenuDesignTheme {
+                    HighScoresContent(HighScoresFixtures.state("extreme"), {}, {}, Modifier.width(width.value))
+                }
+            }
+        } }
+        fun bounds(id: String) = node("score-$id").fetchSemanticsNode().boundsInRoot
+        assertTrue(bounds("name-0").bottom <= bounds("value-0").top)
+        assertFalse(layout("score-value-0").hasVisualOverflow)
+        assertEquals(bounds("name-1").center.y, bounds("value-1").center.y, 1f)
+        ui.runOnIdle { width.value = 640.dp }
+        assertEquals(bounds("name-0").center.y, bounds("value-0").center.y, 1f)
+    }
+
     @Test fun swipeBothWaysAndSelectAccessibleDots() = withHost { _ ->
         val first = node("scores-page-0")
         val second = node("scores-page-1")
@@ -58,6 +138,7 @@ class HighScoresPresentationTest {
         ui.onNodeWithText("Личные").assertIsDisplayed()
             .assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
         node("scores-list").assertIsNotDisplayed()
+        node("personal-score-0").assertDoesNotExist()
         node("scores-pager").performTouchInput { swipeRight() }
         first.assertIsSelected()
         ui.onNodeWithText("Общие").assertIsDisplayed()
@@ -81,7 +162,7 @@ class HighScoresPresentationTest {
         for ((language, theme, titles) in cases) {
             scenario.onActivity { activity -> activity.setContent {
                 CompositionLocalProvider(LocalGameLanguage provides language, LocalAppTheme provides theme) {
-                    MenuDesignTheme { HighScoresContent(HighScoresFixtures.state("ready"), {}, {}) }
+                    MenuDesignTheme { HighScoresContent(HighScoresFixtures.state("ready"), {}, {}, personal = HighScoresFixtures.personal) }
                 }
             } }
             titles.forEachIndexed { index, title ->
@@ -96,23 +177,48 @@ class HighScoresPresentationTest {
                     val last = node("score-9").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
                     assertTrue(last.bottom <= dot.fetchSemanticsNode().boundsInRoot.top)
                     node("scores-list").performScrollToIndex(0)
-                } else node("scores-list").assertIsNotDisplayed()
+                } else {
+                    node("scores-list").assertIsNotDisplayed()
+                    val list = node("personal-scores-list")
+                    list.performScrollToIndex(2)
+                    ui.onNodeWithTag("personal-score-2").assert(hasText("Олена")).assert(hasText("1750"))
+                    list.performScrollToIndex(3)
+                    ui.onNodeWithTag("personal-score-3").assert(hasText("Олена")).assert(hasText("1750"))
+                    list.performScrollToIndex(9)
+                    val last = node("personal-score-9").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+                    assertTrue(last.bottom <= dot.fetchSemanticsNode().boundsInRoot.top)
+                    list.performScrollToIndex(0)
+                }
                 if (InstrumentationRegistry.getArguments().getString("captureScores") == "true") {
-                    ui.waitForIdle()
-                    val instrumentation = InstrumentationRegistry.getInstrumentation()
-                    val dir = File(instrumentation.targetContext.getExternalFilesDir(null), "score-pages")
-                    dir.mkdirs()
-                    // Allow the pressed indication to finish before capturing the rendered frame.
-                    android.os.SystemClock.sleep(450)
-                    val capture = instrumentation.uiAutomation.executeShellCommand("screencap -p")
-                    android.os.ParcelFileDescriptor.AutoCloseInputStream(capture).use { source ->
-                        File(dir, "${language.code}-$index.png").outputStream().use { target ->
-                            check(source.copyTo(target) > 0)
-                        }
-                    }
+                    capturePage("${language.code}-$index.png")
                 }
             }
         }
+    }
+
+    @Test fun personalRetryAndSingleLongNameStayOnSecondPage() = withHost { scenario ->
+        var retries = 0
+        val personal = androidx.compose.runtime.mutableStateOf<HighScoresUiState>(HighScoresUiState.Loading)
+        scenario.onActivity { activity -> activity.setContent {
+            MenuDesignTheme {
+                HighScoresContent(HighScoresFixtures.state("ready"), {}, { error("Wrong retry") },
+                    personal = personal.value, onRetryPersonal = { retries++ })
+            }
+        } }
+        node("scores-page-1").performClick()
+        ui.onNodeWithText("Загрузка рекордов…").assertIsDisplayed()
+        ui.runOnIdle { personal.value = HighScoresUiState.Error }
+        ui.onNodeWithText("Повторить чтение рекордов").performScrollTo().performClick()
+        val name = "界".repeat(20)
+        ui.runOnIdle {
+            assertEquals(1, retries)
+            personal.value = HighScoresUiState.Ready(listOf(HighScore(name, Long.MAX_VALUE)))
+        }
+        node("scores-page-1").assertIsSelected()
+        ui.onNodeWithTag("personal-score-0").assert(hasText(name)).assert(hasText(Long.MAX_VALUE.toString()))
+        node("personal-score-1").assertDoesNotExist()
+        node("scores-page-0").performClick()
+        node("score-name-0").assertTextEquals("ACE")
     }
 
     @Test fun tenRowsFitAndColumnsAlign() = withHost { _ ->
@@ -226,7 +332,7 @@ class HighScoresPresentationTest {
         scenario.onActivity { activity -> activity.setContent {
             MenuDesignTheme {
                 Box(Modifier.fillMaxWidth().height(300.dp)) {
-                    HighScoresContent(HighScoresFixtures.state("ready"), {}, {})
+                    HighScoresContent(HighScoresFixtures.state("ready"), {}, {}, personal = HighScoresFixtures.personal)
                 }
             }
         } }
@@ -235,8 +341,13 @@ class HighScoresPresentationTest {
         node("score-9").assertIsDisplayed()
         val last = node("score-9").fetchSemanticsNode().boundsInRoot
         node("scores-page-1").performClick()
+        node("personal-score-0").assertIsDisplayed()
+        node("personal-scores-list").performScrollToIndex(5)
+        val fifth = node("personal-score-5").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
         node("scores-page-0").performClick()
         assertEquals(last, node("score-9").fetchSemanticsNode().boundsInRoot)
+        node("scores-page-1").performClick()
+        assertEquals(fifth, node("personal-score-5").fetchSemanticsNode().boundsInRoot)
         assertEquals(top, ui.onNodeWithContentDescription("В главное меню").fetchSemanticsNode().boundsInRoot)
     }
 }
