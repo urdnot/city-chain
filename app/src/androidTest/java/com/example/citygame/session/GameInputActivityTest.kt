@@ -7,12 +7,15 @@ import android.os.SystemClock
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.compose.ui.test.*
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.lifecycle.*
 import androidx.test.core.app.ActivityScenario
 import androidx.test.espresso.Espresso
 import androidx.test.platform.app.InstrumentationRegistry
 import com.example.citygame.data.settings.LastGameSettings
+import com.example.citygame.data.settings.AppThemeMode
 import com.example.citygame.data.settings.ImeLayoutCachePort
 import com.example.citygame.data.settings.ImeCacheState
 import com.example.citygame.data.settings.ImeLayoutCache
@@ -153,6 +156,49 @@ class GameInputActivityTest {
         }
     }
 
+    private fun tryLockedInput() {
+        // High-level text helpers refuse disabled nodes before dispatching the action.
+        val field = ui.onNodeWithTag("city-input").assertIsNotEnabled()
+        field.performSemanticsAction(SemanticsActions.SetText) { it(AnnotatedString("Запрещено")) }
+        field.performSemanticsAction(SemanticsActions.OnImeAction) { it() }
+        shell("input text blocked")
+    }
+
+    @Test fun quickRejectionThenAcceptedMoveKeepsEditorAvailableOnReturn() = withSoftIme {
+        for (mode in listOf(AppThemeMode.Light, AppThemeMode.Dark)) {
+            withGame { scenario, model ->
+                if (model.theme.value != mode) {
+                    ui.onNodeWithTag("theme-toggle").performClick()
+                    ui.waitUntil(5000) { model.theme.value == mode }
+                }
+                assertEquals(mode, model.theme.value)
+                val field = ui.onNodeWithTag("city-input")
+                lateinit var probe: ImeFrames
+                scenario.onActivity { probe = ImeFrames(it.window.decorView).also { it.start() } }
+                try {
+                    field.performClick()
+                    enter(model, "Абракадабра")
+                    ui.waitUntil(10000) { probe.shown.get() }
+                    probe.recording.set(true)
+                    send()
+                    waitState(model) { it.canSubmit && it.game.message is GameMessage.Rejected }
+                    field.assertIsEnabled().assertIsFocused().assertTextContains("Абракадабра")
+                    ui.onNodeWithTag("city-hint").assertIsEnabled()
+                    enter(model, "Астрахань")
+                    field.performImeAction()
+                    waitState(model) { it.canSubmit && it.session!!.history.moves.size == 3 }
+                    field.assertIsEnabled().assertIsFocused()
+                    ui.onNodeWithTag("city-hint").assertIsEnabled()
+                    ui.onNodeWithTag("city-submit").assertIsEnabled()
+                    assertTrue(probe.shown.get())
+                    assertFalse(probe.hidden.get())
+                } finally {
+                    InstrumentationRegistry.getInstrumentation().runOnMainSync { probe.stop() }
+                }
+            }
+        }
+    }
+
     @Test fun openImeAndFocusSurviveHintRankCancelSubmitAndAiWithoutAcceptingBusyInput() = withSoftIme {
         for (imeSubmit in listOf(false, true)) {
             val runtime = InputRuntimeFactory()
@@ -166,8 +212,7 @@ class GameInputActivityTest {
                     runtime.beforeRank = { check(rank.await(20, TimeUnit.SECONDS)) }
                     send(); waitState(model) { it.game.step == GameStep.Ranking }
                     frames(probe); ui.onNodeWithTag("city-input").assertIsFocused()
-                    ui.onNodeWithTag("city-input").performTextInput("Запрещено")
-                    ui.onNodeWithTag("city-input").performImeAction()
+                    tryLockedInput()
                     ui.runOnIdle { assertEquals("Анапо", model.state.value.draft) }
                     assertEquals(1, runtime.commands.count { it is EngineCommand.Submit })
                     assertTrue(probe.shown.get()); assertFalse(probe.hidden.get())
@@ -183,8 +228,7 @@ class GameInputActivityTest {
                     if (imeSubmit) ui.onNodeWithTag("city-input").performImeAction() else send()
                     waitState(model) { it.session!!.history.moves.size == 2 && it.operation == OperationPhase.Executing }
                     frames(probe); ui.onNodeWithTag("city-input").assertIsFocused()
-                    ui.onNodeWithTag("city-input").performTextInput("Запрещено")
-                    ui.onNodeWithTag("city-input").performImeAction()
+                    tryLockedInput()
                     ui.runOnIdle { assertEquals("", model.state.value.draft) }
                     // Executing now includes the intentional AI-reply delay; wait for dispatch.
                     ui.waitUntil(5000) { runtime.commands.count { it is EngineCommand.MakeAiMove } == 1 }
@@ -427,16 +471,27 @@ class GameInputActivityTest {
             enter(model, "Астрахан"); send()
             waitState(model) { it.session!!.history.moves.size == 3 && it.operation == OperationPhase.Idle }
             val accepted = model.state.value.session!!
-            ui.onNodeWithTag("game-history").performScrollToIndex(0)
+            // Wait until the reply leaves the animated overlay before setting the manual position.
+            val lastInList = hasTestTag("move-2") and hasAnyAncestor(hasTestTag("game-history") and hasScrollToIndexAction())
+            ui.waitUntil(10_000) { ui.onAllNodes(lastInList).fetchSemanticsNodes().size == 1 }
+            ui.onNodeWithTag("game-history").performScrollTo().performScrollToIndex(0)
             ui.onNodeWithTag("move-0").assertIsDisplayed()
             ui.onNodeWithTag("move-1").assertIsDisplayed()
-            enter(model, "Москва"); send(); waitState(model) { it.operation == OperationPhase.Idle && it.game.message is GameMessage.Rejected }
+            // On compact screens the editor and history share an outer scroll container.
+            // Only move that container after setting the history index once above.
+            fun reject(text: String) {
+                ui.onNodeWithTag("city-submit").performScrollTo()
+                enter(model, text)
+                send()
+                waitState(model) { it.canSubmit && it.game.message is GameMessage.Rejected }
+                ui.onNodeWithTag("game-history").performScrollTo()
+            }
+            reject("Москва")
             ui.onNodeWithText("Этот город уже называли").assertExists()
             assertSame(accepted, model.state.value.session)
             assertEquals(accepted.humanScore, model.state.value.session!!.humanScore)
             ui.onNodeWithTag("move-0").assertIsDisplayed()
-            enter(model, "Абракадабра"); send()
-            waitState(model) { it.operation == OperationPhase.Idle }
+            reject("Абракадабра")
             ui.onNodeWithTag("move-0").assertIsDisplayed()
         }
     }

@@ -58,6 +58,7 @@ data class AppSessionState(
     val generation: Long = 0,
     val actionToken: Long = 0,
     val operation: OperationPhase = OperationPhase.Idle,
+    val checkingCity: Boolean = false,
     val operationId: Long? = null,
     val problem: SessionProblem? = null,
     val exitRequest: ExitRequest? = null,
@@ -78,7 +79,7 @@ data class AppSessionState(
     val canPreviousLanguage get() = canStart && availableLanguages.indexOf(displayedSettings?.language) > 0
     val canNextLanguage get() = canStart && availableLanguages.indexOf(displayedSettings?.language) in 0 until availableLanguages.lastIndex
     private val available get() = operation == OperationPhase.Idle && exitRequest == null && completion == null
-    val canEdit get() = completion == null && exitRequest == null && (available || game.step == GameStep.CancellingChoice) &&
+    val canEdit get() = !checkingCity && completion == null && exitRequest == null && (available || game.step == GameStep.CancellingChoice) &&
         (session?.status == GameStatus.HumanTurn || session?.status == GameStatus.AwaitingChoice)
     val canSubmit get() = available && (session?.status == GameStatus.HumanTurn || session?.status == GameStatus.AwaitingChoice)
     val canConfirm get() = available && session?.status == GameStatus.AwaitingChoice

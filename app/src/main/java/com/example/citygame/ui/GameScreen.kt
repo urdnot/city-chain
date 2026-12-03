@@ -91,7 +91,7 @@ internal fun GameScreen(state: AppSessionState, onDraft: (String) -> Unit, onSub
         sessionId = session.sessionId, history = history, score = session.humanScore,
         draft = state.draft, requiredLetter = state.playerInputLetter?.toString(),
         message = message, hint = hint?.playedName?.takeIf { !failed && state.operation != OperationPhase.Executing },
-        canEdit = state.canEdit, canSubmit = state.canSubmit, awaitingAiReply = state.awaitingAiReply,
+        canEdit = state.canEdit, canSubmit = state.canSubmit, checkingCity = state.checkingCity, awaitingAiReply = state.awaitingAiReply,
         canRetry = failed && state.operationId != null, showRetry = failed, statusMessage = status,
         cursorRequest = state.game.cursorRequest?.takeIf { it.draftVersion == state.draftVersion },
     ), onDraft, onSubmit, { hint?.let(onHint) }, onRetry,

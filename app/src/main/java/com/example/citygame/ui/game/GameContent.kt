@@ -72,6 +72,7 @@ internal data class GameContentState(
     val statusMessage: String = "",
     val cursorRequest: DraftCursorRequest? = null,
     val awaitingAiReply: Boolean = false,
+    val checkingCity: Boolean = false,
 )
 
 internal fun playedText(city: PlayedCity, highlight: Color) = AnnotatedString.Builder(city.playedName).apply {
@@ -177,7 +178,7 @@ internal fun GameContent(
         fun submit() { if (state.canSubmit) { retainFocus(); onSubmit() } }
         Column(modifier.fillMaxSize().citiesScreenBackground().safeDrawingPadding().imePadding()) {
             CitiesTopAppBar(strings.text(R.string.game_title), onBack = onBack, onCityHint = onCityHint,
-                hintEnabled = state.canSubmit, hintCostPoints = hintCostPoints)
+                hintEnabled = state.canSubmit, hintCheckingCity = state.checkingCity, hintCostPoints = hintCostPoints)
             BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().testTag("game-viewport")
                 .onGloballyPositioned { viewportBounds = it.boundsInRoot() }) {
                 val viewport = resizeViewportPx?.coerceIn(1, constraints.maxHeight) ?: constraints.maxHeight
@@ -228,6 +229,7 @@ internal fun GameContent(
                                 Modifier.fillMaxWidth().padding(top = labelHalfHeight).height(inputFrameHeight)
                                     .focusRequester(focus).onFocusChanged { inputFocused = it.isFocused }
                                     .testTag("city-input").semantics {
+                                        if (!state.canEdit) disabled()
                                         contentDescription = inputLabel
                                         stateDescription = if (state.canEdit) strings.text(R.string.editing_city) else strings.text(R.string.editing_city_unavailable)
                                     },
@@ -237,6 +239,9 @@ internal fun GameContent(
                                     autoCorrectEnabled = false),
                                 keyboardActions = KeyboardActions(onDone = { submit() }),
                                 trailingIcon = { if (state.draft.isNotEmpty()) IconButton(onClick = { if (state.canEdit) { retainFocus(); onDraft("") } }, enabled = state.canEdit,
+                                    colors = IconButtonDefaults.iconButtonColors().let { colors ->
+                                        if (state.checkingCity) colors.copy(disabledContentColor = colors.contentColor) else colors
+                                    },
                                     modifier = Modifier.size(48.dp).semantics { contentDescription = strings.text(R.string.clear_city) }) { Text("×", style = MaterialTheme.typography.headlineSmall) } },
                                 colors = OutlinedTextFieldDefaults.colors(
                                     focusedContainerColor = LocalCitiesAppearance.current.controlContainer,
@@ -251,8 +256,11 @@ internal fun GameContent(
                           }
                           Box(Modifier.padding(top = labelHalfHeight)) {
                             FilledIconButton(onClick = { submit() }, enabled = state.canSubmit, shape = LocalCitiesAppearance.current.actionShape,
+                                colors = IconButtonDefaults.filledIconButtonColors().let { colors ->
+                                    if (state.checkingCity) colors.copy(disabledContainerColor = colors.containerColor) else colors
+                                },
                                 modifier = Modifier.size(inputFrameHeight).testTag("city-submit").semantics { contentDescription = strings.text(R.string.submit_city) }) {
-                                val color = if (state.canSubmit) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface.copy(alpha = .38f)
+                                val color = if (state.canSubmit || state.checkingCity) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface.copy(alpha = .38f)
                                 Canvas(Modifier.size(20.dp)) {
                                     drawPath(Path().apply { moveTo(size.width * .2f, 0f); lineTo(size.width, size.height / 2); lineTo(size.width * .2f, size.height); close() }, color)
                                 }

@@ -247,7 +247,6 @@ class GameCoordinator(
 
     fun submit(context: InputContext) = post {
         if (matches(context) && state.value.canSubmit) {
-            publish(state.value.copy(game = state.value.game.copy(hint = null, message = null)))
             if (state.value.session?.pendingChoice != null) cancelPending(context)
             else command { EngineCommand.Submit(it, state.value.draft) }
         }
@@ -272,18 +271,21 @@ class GameCoordinator(
             command { EngineCommand.Finish(it) }
         }
     }
-    private fun command(build: (CommandHeader) -> EngineCommand) {
-        val snapshot = requireNotNull(state.value.session)
+    private fun command(base: AppSessionState = state.value, build: (CommandHeader) -> EngineCommand) {
+        val snapshot = requireNotNull(base.session)
         val header = CommandHeader(newId(), snapshot.sessionId, snapshot.revision)
-        launch(Work(epoch.get(), ++sequence, header, command = build(header)))
+        launch(Work(epoch.get(), ++sequence, header, command = build(header)), base)
     }
 
-    private fun launch(work: Work) {
+    private fun launch(work: Work, base: AppSessionState = state.value) {
         active = work
         retry = null
         val signal = OperationCancellation()
-        publish(state.value.copy(operation = if (work.selection != null) OperationPhase.Starting else OperationPhase.Executing,
-            operationId = work.attempt, problem = null, game = state.value.game.copy(step = work.step)))
+        val checking = work.command is EngineCommand.Submit || work.command is EngineCommand.Confirm ||
+            work.rankChoice != null || work.continuation != null
+        val game = if (checking) base.game.copy(hint = null, message = null) else base.game
+        publish(base.copy(checkingCity = checking, operation = if (work.selection != null) OperationPhase.Starting else OperationPhase.Executing,
+            operationId = work.attempt, problem = null, game = game.copy(step = work.step)))
         synchronized(lifetime) {
             if (closed.get()) return
             cancellation.set(signal)
@@ -352,7 +354,7 @@ class GameCoordinator(
             retry = work
             val problem = if (outcome.result is EngineResult.Failed) SessionProblem.Failed(outcome.result.failure)
                 else if (failure is CancellationException) null else SessionProblem.SourceFailure(requireNotNull(failure))
-            publish(state.value.copy(operation = if (failure is CancellationException) OperationPhase.Cancelled else OperationPhase.Failed,
+            publish(state.value.copy(checkingCity = false, operation = if (failure is CancellationException) OperationPhase.Cancelled else OperationPhase.Failed,
                 operationId = work.attempt, problem = problem,
                 completion = if (work.finishing) state.value.completion?.copy(phase = CompletionPhase.FinalizeFailed,
                     error = com.example.citygame.session.CompletionError.Finalize) else state.value.completion))
@@ -362,14 +364,13 @@ class GameCoordinator(
             val choice = work.rankChoice
             if (state.value.session?.pendingChoice?.token != choice.token) return
             val chosen = requireNotNull(outcome.chosen)
-            publish(state.value.copy(operation = OperationPhase.Idle, operationId = null, problem = null,
-                game = state.value.game.copy(step = GameStep.Idle)))
             if (choice.matchKind == MatchKind.Exact) {
                 val snapshot = requireNotNull(state.value.session)
                 val header = CommandHeader(newId(), snapshot.sessionId, snapshot.revision)
                 launch(Work(epoch.get(), ++sequence, header, command = EngineCommand.Confirm(header, choice.token, chosen.cityId), step = GameStep.AutoConfirm))
             } else {
-                publish(state.value.copy(game = state.value.game.copy(hint = GameHint(work.generation, choice.token,
+                publish(state.value.copy(checkingCity = false, operation = OperationPhase.Idle, operationId = null,
+                    game = state.value.game.copy(step = GameStep.Idle, hint = GameHint(work.generation, choice.token,
                     state.value.draftVersion, chosen.cityId, chosen.playedName))))
                 readyExit()
             }
@@ -385,7 +386,8 @@ class GameCoordinator(
         val suggestedName = if (hintResult) snapshot?.paidHint?.name else null
         val draft = suggestedName ?: if (acceptedHuman) "" else state.value.draft
         val draftVersion = state.value.draftVersion + if (suggestedName != null || acceptedHuman) 1 else 0
-        publish(state.value.copy(session = snapshot, route = if (snapshot != null) SessionRoute.Game else SessionRoute.Menu,
+        // Publish the next work and its snapshot together so chained validation never exposes editable input.
+        val resolved = state.value.copy(checkingCity = false, session = snapshot, route = if (snapshot != null) SessionRoute.Game else SessionRoute.Menu,
             scoreGains = state.value.scoreGains + if (scoreGainHost != null &&
                 (result is EngineResult.Applied || result is EngineResult.AlreadyApplied)) newScoreGains(previous, snapshot) else emptyList(),
             operation = OperationPhase.Idle, operationId = null,
@@ -397,8 +399,9 @@ class GameCoordinator(
                 lastPlayerLetter = if (acceptedHuman) previous?.requiredFirstLetter else state.value.game.lastPlayerLetter,
                 message = if (result is EngineResult.Rejected) GameMessage.Rejected(result.reason)
                     else if (hintResult) { if (suggestedName == null) GameMessage.HintExhausted else null }
-                    else if (acceptedHuman) GameMessage.Praise else state.value.game.message)))
+                    else if (acceptedHuman) GameMessage.Praise else state.value.game.message))
         if (work.finishing) {
+            publish(resolved)
             if (result is EngineResult.Applied || result is EngineResult.AlreadyApplied) cleanupCompletion()
             else publish(state.value.copy(completion = state.value.completion?.copy(
                 phase = CompletionPhase.FinalizeFailed, error = com.example.citygame.session.CompletionError.Finalize)))
@@ -406,15 +409,16 @@ class GameCoordinator(
         }
         if (work.command is EngineCommand.CancelChoice && (result is EngineResult.Applied || result is EngineResult.AlreadyApplied)) {
             val context = work.continuation
-            if (context != null && context.generation == epoch.get() && context.draftVersion == state.value.draftVersion &&
+            if (context != null && context.generation == epoch.get() && context.draftVersion == resolved.draftVersion &&
                 context.sessionId == snapshot?.sessionId && snapshot.status == GameStatus.HumanTurn) {
-                command { EngineCommand.Submit(it, state.value.draft) }; return
+                command(resolved) { EngineCommand.Submit(it, resolved.draft) }; return
             }
         }
         if ((result is EngineResult.Applied || result is EngineResult.AlreadyApplied) &&
             snapshot?.pendingChoice != null && work.command is EngineCommand.Submit) {
-            launch(Work(epoch.get(), ++sequence, rankChoice = snapshot.pendingChoice, step = GameStep.Ranking)); return
+            launch(Work(epoch.get(), ++sequence, rankChoice = snapshot.pendingChoice, step = GameStep.Ranking), resolved); return
         }
+        publish(resolved)
         if ((result is EngineResult.Applied || result is EngineResult.AlreadyApplied) && snapshot?.status == GameStatus.AppTurn &&
             scheduledAi.add(work.generation to snapshot.revision)) {
             scheduleAiReply()
@@ -574,7 +578,7 @@ class GameCoordinator(
         cancellation.getAndSet(null)?.cancel()
         active = null; retry = null; scheduledAi.clear()
         publish(state.value.copy(route = SessionRoute.Menu, menuContext = state.value.menuContext + 1, session = null, draft = "", draftVersion = 0, generation = generation,
-            operation = OperationPhase.Disposing, operationId = null, exitRequest = null, completion = null, problem = null, game = GamePresentation()))
+            checkingCity = false, operation = OperationPhase.Disposing, operationId = null, exitRequest = null, completion = null, problem = null, game = GamePresentation()))
         synchronized(lifetime) {
             if (!closed.get()) worker.execute {
                 val failure = try { disposeRuntime(); null } catch (problem: Exception) { problem }

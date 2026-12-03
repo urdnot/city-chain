@@ -29,6 +29,92 @@ class AiReplyInputTest {
     private fun shell(command: String) = ParcelFileDescriptor.AutoCloseInputStream(
         ins.uiAutomation.executeShellCommand(command)).bufferedReader().use { it.readText().trim() }
 
+    @Test fun validationKeepsColorsUntilReplyAndBlocksBothSubmissionPaths() {
+        val old = shell("settings get secure show_ime_with_hard_keyboard")
+        try {
+            shell("settings put secure show_ime_with_hard_keyboard 1")
+            ActivityScenario.launch<GamePrototypeActivity>(Intent(ins.targetContext, GamePrototypeActivity::class.java)).use { scenario ->
+                val ready = GameContentState("validation", emptyList(), 100, draft = "Test", requiredLetter = "a")
+                var state by mutableStateOf(ready)
+                var theme by mutableStateOf(AppThemeMode.Light)
+                var submits = 0
+                var hints = 0
+                scenario.onActivity { activity -> activity.setContent {
+                    CompositionLocalProvider(LocalGameLanguage provides GameLanguage.English,
+                        LocalGamePresentation provides GamePresentationProfiles.production.require(GameLanguage.English),
+                        LocalAppTheme provides theme) {
+                        GameContent(state, { state = state.copy(draft = it) }, {
+                            submits++
+                            state = ready.copy(canEdit = false, canSubmit = false, checkingCity = true)
+                        }, {}, {}, {}, onCityHint = { hints++ })
+                    }
+                } }
+                fun keyboard(): Boolean {
+                    var shown = false
+                    scenario.onActivity { shown = ViewCompat.getRootWindowInsets(it.window.decorView)
+                        ?.isVisible(WindowInsetsCompat.Type.ime()) == true }
+                    return shown
+                }
+                val tags = listOf("city-input", "city-submit", "city-hint")
+                fun bounds() = tags.associateWith { node(it).fetchSemanticsNode().boundsInWindow }
+                fun pixels(): Map<String, List<Int>> {
+                    ui.waitForIdle()
+                    // Let touch feedback settle. Sample the clear action and right outline away from the caret.
+                    android.os.SystemClock.sleep(550)
+                    val areas = bounds()
+                    val image = ins.uiAutomation.takeScreenshot()
+                    return try {
+                        areas.mapValues { (tag, rect) ->
+                            val left = (if (tag == "city-input") rect.right - rect.width / 4 else rect.left).toInt()
+                            val w = rect.right.toInt() - left
+                            val h = rect.height.toInt()
+                            IntArray(w * h).also { image.getPixels(it, 0, w, left, rect.top.toInt(), w, h) }.toList()
+                        }
+                    } finally { image.recycle() }
+                }
+                for (mode in listOf(AppThemeMode.Light, AppThemeMode.Dark)) {
+                    ui.runOnIdle { theme = mode }
+                    node("city-input").performClick()
+                    ui.waitUntil(5000) { keyboard() }
+                    val normal = pixels()
+                    val geometry = bounds()
+                    val before = submits
+                    fun locked() {
+                        node("city-input").assertIsFocused().assertIsNotEnabled()
+                        node("city-hint").assertIsNotEnabled().performTouchInput { click() }
+                        node("city-submit").assertIsNotEnabled().performTouchInput { click() }
+                        shell("input text blocked")
+                        node("city-input").assertTextContains("Test")
+                        assertEquals(0, hints)
+                        assertTrue(keyboard())
+                        assertEquals(geometry, bounds())
+                    }
+                    fun compare(dim: Boolean) {
+                        val actual = pixels()
+                        for (tag in tags) assertEquals("$mode $tag unchanged", !dim, normal[tag] == actual[tag])
+                    }
+                    node("city-submit").performClick()
+                    locked()
+                    compare(false)
+                    ui.runOnIdle { state = ready } // rejected
+                    compare(false)
+                    node("city-input").performImeAction()
+                    locked()
+                    compare(false)
+                    ui.runOnIdle { state = ready.copy(canEdit = false, canSubmit = false, awaitingAiReply = true) }
+                    locked()
+                    compare(true)
+                    ui.runOnIdle { state = ready }
+                    compare(false)
+                    tags.forEach { node(it).assertIsEnabled() }
+                    assertEquals(before + 2, submits)
+                }
+            }
+        } finally {
+            shell(if (old == "null") "settings delete secure show_ime_with_hard_keyboard"
+                else "settings put secure show_ime_with_hard_keyboard $old")
+        }
+    }
     @Test fun waitingKeepsLetterFocusKeyboardAndGeometryAcrossLanguagesAndThemes() {
         val oldSetting = shell("settings get secure show_ime_with_hard_keyboard")
         try {

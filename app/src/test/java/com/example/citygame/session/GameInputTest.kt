@@ -87,6 +87,48 @@ class GameInputTest {
         fun close() { coordinator.close(); pump(); parent.cancel() }
     }
 
+    @Test fun validationNeverUnlocksBetweenCommandsOrDimsRejectedInput() = runTest {
+        val f = Fixture(this)
+        try {
+            f.start()
+            val frames = mutableListOf<AppSessionState>()
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+                f.coordinator.state.collect { frames.add(it) }
+            }
+            fun begin(text: String) {
+                if (text != f.state.draft) { f.coordinator.changeDraft(text); f.pump() }
+                frames.clear()
+                f.coordinator.submit(f.state.inputContext!!)
+                f.tick()
+                assertTrue(f.state.checkingCity)
+                f.coordinator.changeDraft("")
+                f.coordinator.requestCityHint(f.state.inputContext!!)
+                f.coordinator.submit(f.state.inputContext!!)
+                f.tick()
+                assertEquals(text, f.state.draft)
+                assertEquals(1, f.worker.queue.size)
+                f.pump()
+                assertFalse(f.state.checkingCity)
+                assertTrue(f.state.canEdit && f.state.canSubmit)
+                val pending = frames.takeWhile { !it.awaitingAiReply && !it.canSubmit }
+                assertTrue(pending.isNotEmpty())
+                assertTrue(pending.all { it.checkingCity && !it.canEdit })
+                assertFalse(frames.drop(pending.size).any { it.checkingCity })
+            }
+            begin("Абракадабра")
+            assertFalse(frames.any { it.awaitingAiReply })
+            begin("Анапо")
+            assertNotNull(f.state.game.hint)
+            begin("Анапо")
+            assertTrue(frames.any { it.game.step == GameStep.CancellingChoice })
+            begin("Анапа")
+            assertTrue(frames.any { it.game.step == GameStep.AutoConfirm })
+            assertTrue(frames.any { it.awaitingAiReply })
+            assertTrue(frames.filter { it.awaitingAiReply }.all { !it.canEdit && !it.canSubmit })
+            assertFalse(f.factory.commands.any { it is EngineCommand.RequestCityHint })
+        } finally { f.close() }
+    }
+
     @Test fun paidHintRejectsStaleRequestsAndRestoresWithoutChargingAgain() = runTest {
         val f = Fixture(this)
         try {
@@ -190,6 +232,7 @@ class GameInputTest {
             val choice = f.state.session!!.pendingChoice!!
             assertEquals(0L, f.state.session!!.humanScore); assertEquals(GameStep.Ranking, f.state.game.step)
             assertEquals(OperationPhase.Failed, f.state.operation)
+            assertFalse(f.state.checkingCity)
             f.factory.rankFailure = false; f.coordinator.retryOperation(f.state.operationId!!); f.pump()
             assertEquals(2, f.factory.rankReads)
             assertEquals(1, f.factory.commands.count { it is EngineCommand.Submit })
@@ -303,6 +346,7 @@ class GameInputTest {
         try {
             f.start(); f.factory.replay = true; f.factory.failCommand = { it is EngineCommand.MakeAiMove }
             f.submit("Астрахан")
+            assertTrue(f.state.awaitingAiReply && !f.state.checkingCity)
             val points = f.state.session!!.humanScore
             assertTrue(points > 0); assertEquals(2, f.state.session!!.history.moves.size)
             assertEquals(GameMessage.Praise, f.state.game.message); assertEquals("", f.state.draft)
