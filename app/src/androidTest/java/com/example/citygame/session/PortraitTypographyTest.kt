@@ -1,6 +1,18 @@
 package com.example.citygame.session
 
 import android.graphics.Bitmap
+import android.view.WindowManager
+import androidx.core.view.WindowCompat
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
+import androidx.test.runner.lifecycle.ActivityLifecycleCallback
+import androidx.test.runner.lifecycle.Stage
+import com.example.citygame.data.settings.ImeCacheState
+import com.example.citygame.data.settings.ImeLayoutCache
+import com.example.citygame.data.settings.PortraitWindow
+import com.example.citygame.domain.ai.KotlinRandomSource
+import kotlinx.coroutines.launch
 import android.os.SystemClock
 import android.util.Log
 import androidx.compose.ui.geometry.Rect
@@ -42,135 +54,279 @@ class PortraitTypographyTest {
     @Test fun english() = verify(GameLanguage.English)
     @Test fun ukrainian() = verify(GameLanguage.Ukrainian)
 
-    @Test fun tabletRestoresRenderedSizesAfterRotation() = verifyTabletRotation(withLandscapeKeyboard = false)
+    private data class Base(val window: PortraitWindow?, val height: Int?)
+    private fun ImeCacheState.base() = Base(baseWindow, heights.baseAvailableHeightPx)
 
-    @Test fun tabletRecoversAfterLandscapeKeyboard() = verifyTabletRotation(withLandscapeKeyboard = true)
+    private data class Sample(
+        val viewport: Rect, val text: String, val scale: Float, val line: Float,
+        val width: Float, val height: Float, val window: PortraitWindow,
+        val focused: Boolean, val visible: Boolean, val inset: Int, val cache: ImeCacheState,
+    )
 
-    private fun verifyTabletRotation(withLandscapeKeyboard: Boolean) {
+    private data class Measurements(val initial: Sample, val open: Sample, val closed: Sample)
+
+    private class StableSample(private val open: Boolean, private val initial: Sample?) {
+        private var previous: Sample? = null
+        private var since = 0L
+
+        fun accept(current: Sample?, now: Long): Boolean {
+            val valid = current != null && current.cache.ready && !current.cache.pending &&
+                current.cache.error == null && if (open) {
+                    val expected = requireNotNull(initial).window
+                    current.visible && current.inset > 0 && current.focused &&
+                        current.window.widthPx == expected.widthPx && current.window.densityDpi == expected.densityDpi &&
+                        current.cache.baseFor(expected) != null &&
+                        current.cache.heights.imeAvailableHeightPx == current.viewport.height.toInt()
+                } else {
+                    !current.visible && current.inset == 0 &&
+                        (initial == null || (current.viewport == initial.viewport && current.window == initial.window))
+                }
+            if (!valid || current != previous) since = now
+            previous = current
+            // An unchanged cache may produce no new write. Cover the 300 + 200 ms IME confirmation.
+            return valid && now - since >= (if (open) 800L else 350L)
+        }
+    }
+
+    @Test fun unstableOrStaleSamplesRestartTheObservation() {
+        val window = PortraitWindow(600, 1000, 240)
+        val closed = Sample(Rect(0f, 0f, 600f, 1000f), "Riga", 2f, 90f, 320f, 140f,
+            window, false, false, 0, ImeCacheState(ready = true))
+        val open = closed.copy(viewport = closed.viewport.copy(bottom = 700f), focused = true,
+            visible = true, inset = 300, window = window.copy(heightPx = 700),
+            cache = ImeCacheState(ready = true, heights = ImeLayoutCache(700, 666), baseWindow = window))
+        val hiding = StableSample(false, closed)
+        assertFalse(hiding.accept(closed, 0))
+        assertFalse(hiding.accept(open, 350))
+        assertFalse(hiding.accept(closed, 400))
+        assertTrue(hiding.accept(closed, 750))
+        for (invalid in listOf(null, open.copy(cache = open.cache.copy(pending = true)),
+            open.copy(cache = open.cache.copy(baseWindow = window.copy(widthPx = 599))),
+            open.copy(window = window.copy(densityDpi = 180)))) {
+            val showing = StableSample(true, closed)
+            assertFalse(showing.accept(open, 0))
+            assertFalse(showing.accept(invalid, 800))
+            assertFalse(showing.accept(open, 900))
+            assertTrue(showing.accept(open, 1700))
+        }
+    }
+
+    private fun compare(expected: Sample, actual: Sample) {
+        val detail = "expected=$expected actual=$actual"
+        assertEquals(detail, expected.viewport, actual.viewport)
+        assertEquals(detail, expected.text, actual.text)
+        assertEquals(detail, expected.cache.base(), actual.cache.base())
+        assertEquals(detail, expected.inset, actual.inset)
+        assertEquals(detail, expected.scale, actual.scale, 0.001f)
+        assertEquals(detail, expected.line, actual.line, 1f)
+        assertEquals(detail, expected.width, actual.width, 1f)
+        assertEquals(detail, expected.height, actual.height, 1f)
+    }
+
+    @Test fun tabletRestoresRenderedSizesAfterRotation() {
+        requireTablet()
+        for (confirmed in listOf(false, true)) withGame { probe ->
+            probe.keepKeyboardClosed = true
+            val initial = probe.closed("initial")
+            assertNull(initial.cache.baseWindow)
+            if (confirmed) probe.open("confirm", initial)
+            val before = probe.closed("before rotation", initial)
+            assertEquals(confirmed, before.cache.baseWindow != null)
+            assertTrue("Fixture must start enlarged: $before", before.scale > 1f)
+            val checkpoint = probe.bases.size
+            probe.rotate(true)
+            probe.rotate(false)
+            compare(before, probe.closed("after rotation", initial))
+            probe.recreate()
+            compare(before, probe.closed("after recreation", initial))
+            assertTrue("Unexpected base transition: ${probe.bases}",
+                probe.bases.drop(checkpoint).all { it == before.cache.base() })
+        }
+    }
+
+    @Test fun tabletRecoversAfterLandscapeKeyboard() {
+        requireTablet()
+        // Separate settings and the same seeded opening move keep the control independent.
+        val control = withGame { it.measure(false) }
+        val rotated = withGame { it.measure(true) }
+        compare(control.initial, rotated.initial)
+        compare(control.open, rotated.open)
+        compare(control.closed, rotated.closed)
+        if (InstrumentationRegistry.getArguments().getString("expectRotationHeadroom") == "true") {
+            // On the tall fixture the confirmed base still fits the width-limited scale.
+            assertEquals(control.initial.line, rotated.closed.line, 1f)
+            assertEquals(control.initial.width, rotated.closed.width, 1f)
+            assertEquals(control.initial.height, rotated.closed.height, 1f)
+        }
+    }
+
+    private fun requireTablet() =
         assumeTrue(ins.targetContext.resources.configuration.smallestScreenWidthDp >= 600)
+
+    private fun <T> withGame(block: (RotationProbe) -> T): T {
         val file = File(ins.targetContext.cacheDir, "rotation-${UUID.randomUUID()}.preferences_pb")
         val job = SupervisorJob()
         val settings = SettingsStorage.create(file, CoroutineScope(job + Dispatchers.IO))
         try {
-            MenuTestHost.factory = GameViewModelFactory(settings, TestScores, { AndroidGameRuntimeFactory(ins.targetContext) })
-            ActivityScenario.launch(MenuTestHost::class.java).use { activity ->
-                fun rotate(landscape: Boolean) {
-                    activity.onActivity { it.requestedOrientation = if (landscape) ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
-                        else ActivityInfo.SCREEN_ORIENTATION_PORTRAIT }
-                    val orientation = if (landscape) Configuration.ORIENTATION_LANDSCAPE else Configuration.ORIENTATION_PORTRAIT
-                    ui.waitUntil(10000) { ins.targetContext.resources.configuration.orientation == orientation }
-                }
-                rotate(false)
+            MenuTestHost.factory = GameViewModelFactory(settings, TestScores, {
+                AndroidGameRuntimeFactory(ins.targetContext) { KotlinRandomSource(kotlin.random.Random(42)) }
+            })
+            return ActivityScenario.launch(MenuTestHost::class.java).use { activity ->
+                activity.onActivity { it.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT }
                 lateinit var model: GameViewModel
                 activity.onActivity { model = it.model }
                 ui.waitUntil(30000) { model.state.value.canStart }
                 node("menu-start").performScrollTo().performClick()
                 ui.waitUntil(30000) { model.state.value.canSubmit }
-                val session = model.state.value.session
-                fun imeVisible(): Boolean {
-                    var visible = false
-                    activity.onActivity { visible = ViewCompat.getRootWindowInsets(it.window.decorView)
-                        ?.isVisible(WindowInsetsCompat.Type.ime()) == true }
-                    return visible
-                }
-                data class Sample(val viewport: Rect, val text: String, val scale: Float,
-                    val line: Float, val width: Float, val height: Float)
-                fun sample(): Sample {
-                    val city = node("move-name-0").fetchSemanticsNode()
-                    val layouts = mutableListOf<TextLayoutResult>()
-                    node("move-name-0").performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
-                    val layout = layouts.single()
-                    val scale = layout.layoutInput.density.density / ins.targetContext.resources.displayMetrics.density
-                    val input = node("city-input").fetchSemanticsNode().boundsInRoot
-                    return Sample(node("game-viewport").fetchSemanticsNode().boundsInRoot,
-                        layout.layoutInput.text.text, scale, (layout.getLineBottom(0) - layout.getLineTop(0)) * city.boundsInRoot.height / city.size.height,
-                        input.width, input.height)
-                }
-                fun settledPortrait(): Sample {
-                    ui.waitUntil(10000) { node("game-body").isDisplayed() && !imeVisible() }
-                    var last = sample()
-                    var since = SystemClock.uptimeMillis()
-                    ui.waitUntil(10000) {
-                        val current = sample()
-                        if (current != last) since = SystemClock.uptimeMillis()
-                        last = current
-                        SystemClock.uptimeMillis() - since >= 300
+                val probe = RotationProbe(activity, model)
+                CoroutineScope(job + Dispatchers.Unconfined).launch {
+                    settings.imeCache.collect { state ->
+                        if (probe.bases.lastOrNull() != state.base()) probe.bases.add(state.base())
                     }
-                    return last
                 }
-                fun compare(expected: Sample, actual: Sample) {
-                    assertEquals(expected.viewport, actual.viewport)
-                    assertEquals(expected.text, actual.text)
-                    assertEquals(expected.line, actual.line, 1f)
-                    assertEquals(expected.width, actual.width, 1f)
-                    assertEquals(expected.height, actual.height, 1f)
-                }
-                fun openAndMeasure(label: String): Sample {
-                    node("city-input").performClick()
-                    var last = ""
-                    ui.waitUntil(10000) {
-                        var inset = 0
-                        activity.onActivity { inset = ViewCompat.getRootWindowInsets(it.window.decorView)
-                            ?.getInsets(WindowInsetsCompat.Type.ime())?.bottom ?: 0 }
-                        val frame = sample()
-                        val cache = settings.imeCache.value
-                        val trace = "inset=$inset viewport=${frame.viewport.height} base=${cache.heights.baseAvailableHeightPx} scale=${frame.scale}"
-                        if (trace != last) Log.i("PortraitIme", "$label $trace")
-                        last = trace
-                        inset > 0 && cache.baseWindow != null && !cache.pending &&
-                            cache.heights.imeAvailableHeightPx == frame.viewport.height.toInt()
+                val monitor = ActivityLifecycleMonitorRegistry.getInstance()
+                val callback = ActivityLifecycleCallback { host, stage ->
+                    if (host is MenuTestHost && stage == Stage.CREATED && probe.keepKeyboardClosed) {
+                        host.window.setSoftInputMode((host.window.attributes.softInputMode and
+                            WindowManager.LayoutParams.SOFT_INPUT_MASK_STATE.inv()) or
+                            WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN)
                     }
-                    node("city-input").assertIsFocused().assertIsDisplayed()
-                    return sample()
                 }
-                assertNull(settings.imeCache.value.baseWindow)
-                if (withLandscapeKeyboard) {
-                    val initial = settledPortrait()
-                    rotate(true)
-                    node("city-input").performClick().performTextInput("а")
-                    node("city-input").assertIsFocused()
-                    ui.waitUntil(10000) { imeVisible() }
-                    rotate(false)
-                    val fast = openAndMeasure("fast")
-                    node("city-input").performTextClearance()
-                    Espresso.pressBack()
-                    val fastClosed = settledPortrait()
-                    // For this tablet the final keyboard leaves room for the original enlarged layout.
-                    compare(initial, fastClosed)
-                    val control = openAndMeasure("control")
-                    compare(fast, control)
-                    Espresso.pressBack()
-                    compare(fastClosed, settledPortrait())
-                    activity.recreate()
-                    rotate(false)
-                    compare(fastClosed, settledPortrait())
-                    return@use
-                }
-                for (confirmed in listOf(false, true)) {
-                    if (confirmed) {
-                        node("city-input").performClick()
-                        ui.waitUntil(10000) { imeVisible() && settings.imeCache.value.let { it.baseWindow != null && !it.pending } }
-                        Espresso.pressBack()
-                    }
-                    val before = settledPortrait()
-                    assertTrue("Fixture must start enlarged: $before", before.scale > 1f)
-                    rotate(true)
-                    ui.waitUntil(10000) { node("landscape-game-body").isDisplayed() }
-                    rotate(false)
-                    val after = settledPortrait()
-                    Log.i("PortraitRotation", "confirmed=$confirmed before=$before after=$after")
-                    assertSame(session, model.state.value.session)
-                    assertEquals(before.viewport, after.viewport)
-                    assertEquals(before.text, after.text)
-                    assertEquals(before.line, after.line, 1f)
-                    assertEquals(before.width, after.width, 1f)
-                    assertEquals(before.height, after.height, 1f)
-                }
+                monitor.addLifecycleCallback(callback)
+                try { block(probe) } finally { monitor.removeLifecycleCallback(callback) }
             }
         } finally {
             MenuTestHost.factory = null
             runBlocking { job.cancelAndJoin() }
             file.delete()
+        }
+    }
+
+    private inner class RotationProbe(
+        val activity: ActivityScenario<MenuTestHost>, val model: GameViewModel,
+    ) {
+        private val session = model.state.value.session
+        val bases = java.util.concurrent.CopyOnWriteArrayList<Base>()
+        @Volatile var keepKeyboardClosed = false
+
+        fun rotate(landscape: Boolean) {
+            activity.onActivity { it.requestedOrientation = if (landscape) ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+                else ActivityInfo.SCREEN_ORIENTATION_PORTRAIT }
+            val tag = if (landscape) "landscape-game-body" else "game-body"
+            ui.waitUntil(10000) { node(tag).isDisplayed() }
+            Log.i("PortraitRotation", "orientation=$tag cache=${model.imeLayoutCache.imeCache.value}")
+            if (keepKeyboardClosed) dismiss()
+        }
+
+        fun recreate() {
+            activity.recreate()
+            rotate(false)
+        }
+
+        private fun dismiss() {
+            if (node("city-input").fetchSemanticsNode().config.getOrNull(SemanticsProperties.Focused) == true) {
+                node("theme-toggle").performSemanticsAction(SemanticsActions.RequestFocus)
+            }
+            activity.onActivity {
+                val view = it.window.decorView
+                val insets = ViewCompat.getRootWindowInsets(view)
+                if (insets?.isVisible(WindowInsetsCompat.Type.ime()) == true ||
+                    (insets?.getInsets(WindowInsetsCompat.Type.ime())?.bottom ?: 0) > 0) {
+                    WindowCompat.getInsetsController(it.window, view).hide(WindowInsetsCompat.Type.ime())
+                }
+            }
+        }
+
+        fun closed(label: String, initial: Sample? = null): Sample {
+            dismiss()
+            return settled(label, false, initial)
+        }
+
+        fun open(label: String, initial: Sample): Sample {
+            node("city-input").performClick()
+            return settled(label, true, initial)
+        }
+
+        fun measure(landscape: Boolean): Measurements {
+            val initial = closed("initial")
+            assertNull(initial.cache.baseWindow)
+            assertTrue(initial.scale > 1f)
+            if (landscape) {
+                rotate(true)
+                node("city-input").performClick().performTextInput("а")
+                ui.waitUntil(10000) {
+                    var visible = false
+                    activity.onActivity {
+                        visible = ViewCompat.getRootWindowInsets(it.window.decorView)
+                            ?.isVisible(WindowInsetsCompat.Type.ime()) == true
+                    }
+                    visible
+                }
+                assertNull(model.imeLayoutCache.imeCache.value.baseWindow)
+                rotate(false)
+            }
+            node("city-input").performClick()
+            if (!landscape) node("city-input").performTextInput("а")
+            val opened = settled(if (landscape) "fast" else "control", true, initial)
+            node("city-input").performTextClearance()
+            val closed = closed("confirmed", initial)
+            assertEquals(opened.cache.base(), closed.cache.base())
+            compare(opened, open("repeat", initial))
+            compare(closed, closed("repeat closed", initial))
+            recreate()
+            compare(closed, closed("recreated", initial))
+            return Measurements(initial, opened, closed)
+        }
+
+        private fun settled(label: String, open: Boolean, initial: Sample?): Sample {
+            val stable = StableSample(open, initial)
+            var last = ""
+            val start = SystemClock.uptimeMillis()
+            var result: Sample? = null
+            ui.waitUntil(12000) {
+                val now = SystemClock.uptimeMillis()
+                if (now - start > 10000) error("$label did not settle: $last, transitions=$bases")
+                if (!open) dismiss()
+                val sample = sample()
+                val trace = "$label portrait=${sample != null} $sample"
+                if (trace != last) {
+                    Log.i("PortraitRotation", "+${now - start}ms $trace")
+                    last = trace
+                }
+                result = sample
+                stable.accept(sample, SystemClock.uptimeMillis())
+            }
+            return checkNotNull(result)
+        }
+
+        private fun sample(): Sample? {
+            var visible = false
+            var inset = -1
+            var dpi = 0
+            activity.onActivity {
+                val config = it.resources.configuration
+                if (config.orientation != Configuration.ORIENTATION_PORTRAIT || !it.hasWindowFocus()) return@onActivity
+                assertSame(session, it.model.state.value.session)
+                val insets = ViewCompat.getRootWindowInsets(it.window.decorView) ?: return@onActivity
+                visible = insets.isVisible(WindowInsetsCompat.Type.ime())
+                inset = insets.getInsets(WindowInsetsCompat.Type.ime()).bottom
+                dpi = config.densityDpi
+            }
+            if (inset < 0 || !node("game-body").isDisplayed()) return null
+            val viewport = node("game-viewport").fetchSemanticsNode().boundsInRoot
+            val body = node("game-body").fetchSemanticsNode()
+            val city = node("move-name-0").fetchSemanticsNode()
+            val layouts = mutableListOf<TextLayoutResult>()
+            node("move-name-0").performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+            val layout = layouts.single()
+            val input = node("city-input").fetchSemanticsNode()
+            val scale = layout.layoutInput.density.density / ins.targetContext.resources.displayMetrics.density
+            return Sample(viewport, layout.layoutInput.text.text, scale,
+                (layout.getLineBottom(0) - layout.getLineTop(0)) * city.boundsInRoot.height / city.size.height,
+                input.boundsInRoot.width, input.boundsInRoot.height,
+                PortraitWindow(body.size.width, viewport.height.toInt(), dpi),
+                input.config.getOrNull(SemanticsProperties.Focused) == true,
+                visible, inset, model.imeLayoutCache.imeCache.value)
         }
     }
 
