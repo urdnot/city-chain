@@ -164,6 +164,88 @@ class GameInputActivityTest {
         shell("input text blocked")
     }
 
+    private fun buttonPixels(): Map<String, List<Int>> {
+        ui.onNodeWithTag("city-submit").performScrollTo()
+        ui.waitForIdle()
+        SystemClock.sleep(450) // Let press feedback settle before sampling the icon and its background.
+        val areas = listOf("city-hint", "city-submit").associateWith {
+            ui.onNodeWithTag(it, true).assertIsDisplayed().fetchSemanticsNode().boundsInWindow
+        }
+        val image = InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot()
+        return try {
+            areas.mapValues { (_, rect) ->
+                // Exclude transparent touch padding, which can show the notebook pattern.
+                val size = (minOf(rect.width, rect.height) / 2).toInt()
+                IntArray(size * size).also {
+                    image.getPixels(it, 0, size, rect.center.x.toInt() - size / 2,
+                        rect.center.y.toInt() - size / 2, size, size)
+                }.toList()
+            }
+        } finally { image.recycle() }
+    }
+
+    @Test fun correctionKeepsButtonsBrightAndEditorActive() = withSoftIme {
+        for (mode in AppThemeMode.entries) {
+            val runtime = InputRuntimeFactory()
+            withGame(runtime) { scenario, model ->
+                repeat(mode.ordinal) { ui.onNodeWithTag("theme-toggle").performClick(); ui.waitForIdle() }
+                assertEquals(mode, model.theme.value)
+                val field = ui.onNodeWithTag("city-input")
+                val release = CountDownLatch(1)
+                lateinit var probe: ImeFrames
+                scenario.onActivity { probe = ImeFrames(it.window.decorView).also { it.start() } }
+                try {
+                    field.performClick()
+                    enter(model, "Анапо")
+                    ui.waitUntil(10000) { probe.shown.get() }
+                    probe.recording.set(true)
+                    // Avoid capturing the submit button's own ripple in the reference image.
+                    field.performImeAction()
+                    waitState(model) { it.game.hint != null }
+                    val before = buttonPixels()
+                    val score = model.state.value.session!!.humanScore
+                    runtime.before = { if (it is EngineCommand.CancelChoice) check(release.await(30, TimeUnit.SECONDS)) }
+                    ui.onNodeWithTag("game-hint").performScrollTo().assertIsDisplayed().performClick()
+                    waitState(model) { it.game.step == GameStep.CancellingChoice }
+                    field.assertIsEnabled().assertIsFocused().assertTextContains("Анапа")
+                    field.assert(SemanticsMatcher.expectValue(
+                        androidx.compose.ui.semantics.SemanticsProperties.TextSelectionRange,
+                        androidx.compose.ui.text.TextRange("Анапа".length)))
+                    val during = buttonPixels()
+                    before.keys.forEach { ui.onNodeWithTag(it).assertIsNotEnabled().performTouchInput { click() } }
+                    field.performTextInput("а")
+                    waitState(model) { it.draft == "Анапаа" }
+                    release.countDown()
+                    waitState(model) { it.canSubmit }
+                    val after = buttonPixels()
+                    before.keys.forEach { ui.onNodeWithTag(it).assertIsEnabled() }
+                    assertEquals(score, model.state.value.session!!.humanScore)
+                    assertEquals(1, runtime.commands.count { it is EngineCommand.Submit })
+                    assertFalse(runtime.commands.any { it is EngineCommand.RequestCityHint })
+                    assertEquals("$mode buttons changed during cancellation", emptyList<String>(),
+                        before.keys.filter { before[it] != during[it] })
+                    assertTrue("$mode colors after cancellation", before == after)
+
+                    // Repeat without a gate, then explicitly accept the corrected city.
+                    enter(model, "Анапо")
+                    field.performImeAction()
+                    waitState(model) { it.game.hint != null }
+                    ui.onNodeWithTag("game-hint").performScrollTo().assertIsDisplayed().performClick()
+                    waitState(model) { it.canSubmit && it.draft == "Анапа" }
+                    assertTrue(before == buttonPixels())
+                    field.performImeAction()
+                    waitState(model) { it.canSubmit && it.session!!.history.moves.size == 3 }
+                    field.assertIsFocused()
+                    assertTrue(probe.shown.get())
+                    assertFalse(probe.hidden.get())
+                } finally {
+                    release.countDown()
+                    InstrumentationRegistry.getInstrumentation().runOnMainSync { probe.stop() }
+                }
+            }
+        }
+    }
+
     @Test fun quickRejectionThenAcceptedMoveKeepsEditorAvailableOnReturn() = withSoftIme {
         for (mode in listOf(AppThemeMode.Light, AppThemeMode.Dark)) {
             withGame { scenario, model ->

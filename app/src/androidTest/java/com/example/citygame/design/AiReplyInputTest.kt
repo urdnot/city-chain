@@ -45,7 +45,7 @@ class AiReplyInputTest {
                         LocalAppTheme provides theme) {
                         GameContent(state, { state = state.copy(draft = it) }, {
                             submits++
-                            state = ready.copy(canEdit = false, canSubmit = false, checkingCity = true)
+                            state = ready.copy(canEdit = false, canSubmit = false)
                         }, {}, {}, {}, onCityHint = { hints++ })
                     }
                 } }

@@ -39,7 +39,7 @@ internal fun CitiesTopAppBar(
     onCityHint: (() -> Unit)? = null,
     hintEnabled: Boolean = false,
     hintCostPoints: Int = 0,
-    hintCheckingCity: Boolean = false,
+    dimHint: Boolean = false,
     onToggleTheme: () -> Unit = LocalThemeToggle.current,
 ) {
     val strings = gameStrings()
@@ -77,10 +77,10 @@ internal fun CitiesTopAppBar(
                     IconButton(onClick = onCityHint, enabled = hintEnabled,
                         modifier = Modifier.size(48.dp).testTag("city-hint")) {
                         val colors = MaterialTheme.colorScheme
-                        Box(Modifier.size(30.dp).background(if (hintEnabled || hintCheckingCity) colors.primary else colors.onSurface.copy(alpha = .12f)),
+                        Box(Modifier.size(30.dp).background(if (!dimHint) colors.primary else colors.onSurface.copy(alpha = .12f)),
                             contentAlignment = androidx.compose.ui.Alignment.Center) {
                             Icon(painterResource(R.drawable.ic_hint_bulb), strings.text(R.string.city_hint_cost, hintCostPoints),
-                                modifier = Modifier.size(24.dp), tint = if (hintEnabled || hintCheckingCity) colors.onPrimary else colors.onSurface.copy(alpha = .38f))
+                                modifier = Modifier.size(24.dp), tint = if (!dimHint) colors.onPrimary else colors.onSurface.copy(alpha = .38f))
                         }
                     }
                 }

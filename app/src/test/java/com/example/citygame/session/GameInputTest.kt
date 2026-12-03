@@ -26,6 +26,7 @@ class GameInputTest {
     private class Factory(private val hintCost: Int = 0) : GameRuntimeFactory {
         var startId = "start"
         var rankFailure = false
+        var noCandidates = false
         var rankReads = 0
         var closes = 0
         var failCommand: (EngineCommand) -> Boolean = { false }
@@ -40,6 +41,7 @@ class GameInputTest {
             val memory = InMemoryAICitiesStore(data, "fixture")
             val ai = object : AICitiesStore by memory {
                 override fun visitCandidates(query: AICandidateQuery, consume: (AICandidate) -> Unit) {
+                    if (noCandidates) return
                     memory.visitCandidates(query) { if (query.requiredFirstLetter != null || it.cityId == startId) consume(it) }
                 }
             }
@@ -152,6 +154,34 @@ class GameInputTest {
             assertEquals(count + 1, f.factory.commands.size)
             assertEquals(name, f.state.draft)
             assertEquals(name, f.state.game.cursorRequest!!.text)
+        } finally { f.close() }
+    }
+
+    @Test fun manualCorrectionAndExhaustedHintStayOnPlayerTurn() = runTest {
+        val f = Fixture(this, Factory(hintCost = 50))
+        try {
+            f.start()
+            f.submit("Анапо")
+            f.coordinator.changeDraft("Афины"); f.tick()
+            assertEquals(GameStep.CancellingChoice, f.state.game.step)
+            assertTrue(f.state.canEdit)
+            assertFalse(f.state.canSubmit || f.state.awaitingAiReply)
+            f.pump()
+            f.submit("Афины")
+            val score = f.state.session!!.humanScore
+            assertTrue(score > 0)
+            f.factory.noCandidates = true
+            f.coordinator.changeDraft("черновик"); f.tick()
+            val context = f.state.inputContext!!
+            repeat(2) { f.coordinator.requestCityHint(context) }
+            f.tick()
+            assertFalse(f.state.canEdit || f.state.canSubmit || f.state.awaitingAiReply)
+            f.pump()
+            assertEquals(1, f.factory.commands.count { it is EngineCommand.RequestCityHint })
+            assertEquals(GameMessage.HintExhausted, f.state.game.message)
+            assertEquals(score, f.state.session!!.humanScore)
+            assertEquals("черновик", f.state.draft)
+            assertTrue(f.state.canEdit && f.state.canSubmit && !f.state.awaitingAiReply)
         } finally { f.close() }
     }
 
