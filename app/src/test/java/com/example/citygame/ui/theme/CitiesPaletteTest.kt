@@ -1,12 +1,26 @@
 package com.example.citygame.ui.theme
 
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import com.example.citygame.data.settings.AppThemeMode
 import org.junit.Assert.*
 import org.junit.Test
 import kotlin.math.pow
 
 class CitiesPaletteTest {
+    @Test fun notebookLetterIsIndependentOfErrorsAndScoring() {
+        val orange = Color(0xFFAD4700)
+        for (mode in AppThemeMode.entries) {
+            val colors = citiesSemanticColors(mode)
+            val notebook = mode == AppThemeMode.Notebook
+            assertEquals(if (notebook) orange else CitiesRed, colors.historyLetter)
+            assertEquals(if (notebook) orange else null, colors.captionLetter)
+            assertEquals(CitiesRed, citiesColors(mode).error)
+            assertEquals(Color(0xFFFFD54F), colors.scoreGain)
+            assertEquals(if (mode == AppThemeMode.Dark) Color(0xFFFF8A80) else CitiesRed, colors.hintPenalty)
+        }
+    }
+
     @Test fun neutralRolesInvertAndRedDoesNot() {
         val light = citiesColors(AppThemeMode.Light)
         val dark = citiesColors(AppThemeMode.Dark)
@@ -39,5 +53,9 @@ class CitiesPaletteTest {
             assertTrue(contrast(c.onPrimary, c.primary) >= 4.5)
         }
         assertTrue(contrast(CitiesRed, Color.Black) < 4.5)
+        val paper = citiesColors(AppThemeMode.Notebook).surface
+        val letter = citiesSemanticColors(AppThemeMode.Notebook).historyLetter
+        assertTrue(contrast(letter, paper) >= 4.5)
+        assertTrue(contrast(letter.copy(alpha = .9f).compositeOver(paper), paper) >= 4.5)
     }
 }

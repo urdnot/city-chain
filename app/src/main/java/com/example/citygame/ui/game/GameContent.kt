@@ -318,7 +318,8 @@ internal fun GameContent(
                                     unfocusedBorderColor = outlineColor))
                               // A fixed caption masks only its section of the outline. It never
                               // changes position with focus, text or IME; the editor owns its accessible name.
-                              CityInputCaption(inputLabel, quotedLetter, Modifier.align(Alignment.TopStart), color = captionColor)
+                              CityInputCaption(inputLabel, quotedLetter, state.requiredLetter,
+                                  Modifier.align(Alignment.TopStart), color = captionColor)
                             }
                           }
                           Spacer(Modifier.width(inputGap))

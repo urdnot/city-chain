@@ -1,9 +1,41 @@
 package com.example.citygame.ui.game
 
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextDecoration
+import com.example.citygame.domain.model.LetterRange
 import org.junit.Assert.*
 import org.junit.Test
 
 class ShortenInputCaptionTest {
+    @Test fun onlyTheLetterInsideTheFinalQuotesReceivesTheAccent() {
+        val accent = Color(0xFFAD4700)
+        for ((prefix, suffix, letter) in listOf(
+            Triple("Город на", "'а'", "а"),
+            Triple("City starting with", "'i'", "i"),
+            Triple("Місто на", "«і»", "і"),
+        )) {
+            for (display in listOf("$prefix $suffix", "... $suffix")) {
+                val result = highlightedCaption(display, suffix, letter, accent)
+                assertEquals(display, result.text)
+                val span = result.spanStyles.single()
+                assertEquals(display.lastIndexOf(letter), span.start)
+                assertEquals(letter, display.substring(span.start, span.end))
+                assertEquals(accent, span.item.color)
+                assertTrue(highlightedCaption(display, suffix, letter, null).spanStyles.isEmpty())
+            }
+        }
+        assertTrue(highlightedCaption("Название города", null, null, accent).spanStyles.isEmpty())
+    }
+
+    @Test fun historyUnderlinesThePlayableRangeBeforeTheSoftSign() {
+        val accent = Color(0xFFAD4700)
+        val result = playedText(PlayedCity("Тверь", LetterRange(3, 4)), accent)
+        val span = result.spanStyles.single()
+        assertEquals("р", result.text.substring(span.start, span.end))
+        assertEquals(accent, span.item.color)
+        assertEquals(TextDecoration.Underline, span.item.textDecoration)
+    }
+
     @Test fun fullLabelAndExactBoundaryStayUnchanged() {
         val full = "City starting with 'o'"
         assertEquals(full, shortenInputCaption(full, "'o'") { it.length <= full.length })

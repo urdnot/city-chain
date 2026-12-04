@@ -11,6 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import com.example.citygame.ui.localization.gameStrings
+import com.example.citygame.ui.theme.LocalCitiesSemanticColors
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.text
@@ -31,7 +32,7 @@ internal fun HistoryDetails(city: PlayedCity, style: TextStyle, tag: (String) ->
     val strings = gameStrings()
     val density = LocalDensity.current
     val measurer = rememberTextMeasurer()
-    val name = playedText(city, colors.error)
+    val name = playedText(city, LocalCitiesSemanticColors.current.historyLetter)
     val status = with(density) { if (city.status == null) 0 else statusSize(style) }
     val prefix = if (status == 0) 0 else status + with(density) { historyGap.roundToPx() }
     BoxWithConstraints(Modifier.fillMaxWidth()) {

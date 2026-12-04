@@ -213,6 +213,34 @@ class AiReplyInputTest {
                 else "settings put secure show_ime_with_hard_keyboard $old")
         }
     }
+    private fun checkNotebookLetter(waiting: Boolean) {
+        val bounds = node("city-input-label").assertIsDisplayed().fetchSemanticsNode().boundsInWindow
+        val expected = androidx.core.graphics.ColorUtils.blendARGB(
+            0xFFF8FBFF.toInt(), 0xFFAD4700.toInt(), if (waiting) .38f else 1f)
+        ui.waitUntil(5000) {
+            val image = ParcelFileDescriptor.AutoCloseInputStream(
+                ins.uiAutomation.executeShellCommand("screencap -p")
+            ).use { BitmapFactory.decodeStream(it) } ?: return@waitUntil false
+            try {
+                val found = (bounds.top.toInt() until bounds.bottom.toInt()).any { y ->
+                    (bounds.left.toInt() until bounds.right.toInt()).any { x ->
+                        val pixel = image.getPixel(x, y)
+                        (0..16 step 8).all { shift ->
+                            kotlin.math.abs(((pixel shr shift) and 255) - ((expected shr shift) and 255)) <= 4
+                        }
+                    }
+                }
+                if (found) {
+                    val dir = File(ins.targetContext.getExternalFilesDir(null), "ai-reply-input").apply { mkdirs() }
+                    File(dir, "notebook-waiting-$waiting.png").outputStream().use {
+                        image.compress(Bitmap.CompressFormat.PNG, 100, it)
+                    }
+                }
+                found
+            } finally { image.recycle() }
+        }
+    }
+
     @Test fun waitingKeepsLetterFocusKeyboardAndGeometryAcrossLanguagesAndThemes() {
         val oldSetting = shell("settings get secure show_ime_with_hard_keyboard")
         try {
@@ -258,6 +286,7 @@ class AiReplyInputTest {
                         assertEquals(bounds, node("city-input").fetchSemanticsNode().boundsInRoot)
                         val strings = GameStrings(ins.targetContext, lang)
                         node("city-input").assertContentDescriptionEquals(strings.text(R.string.city_on_letter, previousLetter))
+                        if (mode == AppThemeMode.Notebook && lang == GameLanguage.Russian) checkNotebookLetter(true)
                         node("city-input").assert(SemanticsMatcher.expectValue(
                             androidx.compose.ui.semantics.SemanticsProperties.StateDescription,
                             strings.text(R.string.editing_city_unavailable)))
@@ -287,6 +316,7 @@ class AiReplyInputTest {
                         node("city-input").assertIsFocused()
                         ui.waitUntil(5000) { imeVisible() }
                         node("city-input").assertContentDescriptionEquals(strings.text(R.string.city_on_letter, nextLetter))
+                        if (mode == AppThemeMode.Notebook && lang == GameLanguage.Russian) checkNotebookLetter(false)
                         node("city-input").performTextReplacement("Next")
                         ui.runOnIdle { assertEquals("Next", state.draft) }
                     }

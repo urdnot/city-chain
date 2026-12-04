@@ -14,15 +14,33 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.testTag
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
+import com.example.citygame.ui.theme.LocalCitiesSemanticColors
+
+internal fun highlightedCaption(
+    display: String, quotedLetter: String?, letter: String?, accent: Color?,
+): AnnotatedString = buildAnnotatedString {
+    append(display)
+    if (accent != null && !letter.isNullOrEmpty() && quotedLetter != null && display.endsWith(quotedLetter)) {
+        val offset = quotedLetter.indexOf(letter)
+        if (offset >= 0) {
+            val start = display.length - quotedLetter.length + offset
+            addStyle(SpanStyle(color = accent), start, start + letter.length)
+        }
+    }
+}
 
 /** The editor supplies the full accessible name; this caption only masks the top outline. */
 @Composable
 internal fun CityInputCaption(
     fullLabel: String,
     quotedLetter: String?,
+    letter: String?,
     modifier: Modifier = Modifier,
     onTextLayout: (TextLayoutResult) -> Unit = {},
     color: Color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -39,7 +57,11 @@ internal fun CityInputCaption(
                 measurer.measure(candidate, style, softWrap = false, maxLines = 1).size.width <= textWidth
             }
         }
-        Text(display,
+        val accent = LocalCitiesSemanticColors.current.captionLetter?.copy(alpha = color.alpha)
+        val caption = remember(display, quotedLetter, letter, accent) {
+            highlightedCaption(display, quotedLetter, letter, accent)
+        }
+        Text(caption,
             Modifier.background(MaterialTheme.colorScheme.background).padding(horizontal = 4.dp)
                 .clearAndSetSemantics { testTag = "city-input-label" },
             style = style, color = color,

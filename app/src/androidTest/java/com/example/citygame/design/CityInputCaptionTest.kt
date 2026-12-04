@@ -29,6 +29,9 @@ import com.example.citygame.ui.localization.LocalGameLanguage
 import com.example.citygame.ui.localization.LocalGamePresentation
 import com.example.citygame.ui.localization.GamePresentationProfiles
 import com.example.citygame.ui.menu.MenuDesignTheme
+import com.example.citygame.data.settings.AppThemeMode
+import com.example.citygame.ui.theme.LocalAppTheme
+import androidx.compose.ui.graphics.Color
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
@@ -84,6 +87,7 @@ class CityInputCaptionTest {
                 val case = selected.value
                 val density = LocalDensity.current
                 CompositionLocalProvider(
+                    LocalAppTheme provides AppThemeMode.Notebook,
                     LocalDensity provides Density(density.density, case.scale),
                     LocalGamePresentation provides GamePresentationProfiles.production.require(case.language),
                     LocalGameLanguage provides case.language,
@@ -102,7 +106,7 @@ class CityInputCaptionTest {
                         val width = with(LocalDensity.current) { textBudget.toDp() + 32.dp }
                         Box(Modifier.fillMaxSize()) {
                             Box(Modifier.width(width).testTag("caption-frame")) {
-                                CityInputCaption(full, quoted, onTextLayout = { layout = it })
+                                CityInputCaption(full, quoted, letter, onTextLayout = { layout = it })
                             }
                         }
                     }
@@ -114,6 +118,10 @@ class CityInputCaptionTest {
                     ui.waitForIdle()
                     val result = requireNotNull(layout)
                     val text = result.layoutInput.text.text
+                    val span = result.layoutInput.text.spanStyles.single()
+                    assertEquals(Color(0xFFAD4700), span.item.color)
+                    assertEquals(text.length - 2, span.start)
+                    assertEquals(text.length - 1, span.end)
                     assertEquals("$language/$scale", 1, result.lineCount)
                     assertFalse(result.hasVisualOverflow)
                     if (narrow) {
