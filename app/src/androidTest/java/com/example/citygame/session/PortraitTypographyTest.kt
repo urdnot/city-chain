@@ -24,6 +24,7 @@ import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextMeasurer
 import com.example.citygame.ui.game.AndorraPopulation
+import com.example.citygame.ui.game.referenceCountry
 import com.example.citygame.ui.game.portraitReferenceWidth
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -59,10 +60,15 @@ class PortraitTypographyTest {
             }
             android.database.sqlite.SQLiteDatabase.openDatabase(file.path, null,
                 android.database.sqlite.SQLiteDatabase.OPEN_READONLY).use { db ->
-                db.rawQuery("SELECT featureCode, population FROM cities WHERE id = 3041563", null).use {
-                    assertTrue(it.moveToFirst())
-                    assertEquals("PPLC", it.getString(0))
-                    assertEquals(AndorraPopulation, it.getLong(1))
+                for (language in listOf(GameLanguage.English, GameLanguage.Russian, GameLanguage.Ukrainian)) {
+                    db.rawQuery("""SELECT c.featureCode, c.population, n.name FROM cities c
+                        JOIN country_names n ON n.countryCode = c.countryCode
+                        WHERE c.id = 3041563 AND n.languageCode = ?""", arrayOf(language.code)).use {
+                        assertTrue(it.moveToFirst())
+                        assertEquals("PPLC", it.getString(0))
+                        assertEquals(AndorraPopulation, it.getLong(1))
+                        assertEquals(language.referenceCountry, it.getString(2))
+                    }
                 }
             }
         } finally { file.delete() }
@@ -231,7 +237,22 @@ class PortraitTypographyTest {
             activity.onActivity { it.requestedOrientation = if (landscape) ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
                 else ActivityInfo.SCREEN_ORIENTATION_PORTRAIT }
             val tag = if (landscape) "landscape-game-body" else "game-body"
-            // During recreation the old Compose root can disappear before the new one attaches.
+            // Asking Compose to idle on a retiring window can wait forever for its next frame.
+            // Observe Android directly until the replacement window can draw in the requested orientation.
+            val expected = if (landscape) Configuration.ORIENTATION_LANDSCAPE else Configuration.ORIENTATION_PORTRAIT
+            ui.waitUntil(10000) {
+                var ready = false
+                ins.runOnMainSync {
+                    ready = ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED)
+                        .filterIsInstance<MenuTestHost>().any { host ->
+                            val view = host.window.decorView
+                            host.resources.configuration.orientation == expected && view.hasWindowFocus() &&
+                                view.isLaidOut && view.width > 0 && view.height > 0 &&
+                                (view.width > view.height) == landscape
+                        }
+                }
+                ready
+            }
             ui.waitUntil(10000) {
                 ui.onAllNodesWithTag(tag, useUnmergedTree = true)
                     .fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty() && node(tag).isDisplayed()
@@ -386,7 +407,10 @@ class PortraitTypographyTest {
                     val input = cityLayout.layoutInput
                     val measurer = TextMeasurer(input.fontFamilyResolver, input.density, input.layoutDirection)
                     val scale = input.density.density / ins.targetContext.resources.displayMetrics.density
-                    val naturalWidth = measurer.portraitReferenceWidth(reference, input.style, input.density)
+                    val captions = mutableListOf<TextLayoutResult>()
+                    node("move-caption-0").performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(captions) }
+                    val naturalWidth = measurer.portraitReferenceWidth(language, input.style,
+                        captions.single().layoutInput.style, input.density)
                     val cache = model.imeLayoutCache.imeCache
                     val viewport = node("game-viewport").fetchSemanticsNode().boundsInRoot
                     val fits = history.boundsInRoot.height >= history.size.height - 2 &&

@@ -52,7 +52,7 @@ internal fun historyCityStyle() =
 internal fun historyPairHeight(measurer: TextMeasurer, cityStyle: TextStyle,
     captionStyle: TextStyle, density: Density): Int {
     val city = measurer.measure("Город", cityStyle, density = density).size.height
-    val caption = measurer.measure("Страна", captionStyle, density = density).size.height
+    val caption = measurer.captionHeight(captionStyle, density)
     return city + caption + 3 * with(density) { historyGap.roundToPx() }
 }
 

@@ -5,22 +5,19 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class PortraitSizingTest {
-    @Test fun widerPopulationRechecksPreviouslyAcceptedScale() {
-        val oldMarks = HistoryMarks(status = 16, number = 19, people = 9, gap = 4)
-        val newMarks = oldMarks.copy(number = 28, people = 13)
-        fun reference(marks: HistoryMarks) = marks.prefix + 300 + marks.suffix
-        val width = 600
-        val saved = width.toFloat() / reference(oldMarks)
-        val updated = fittingContentWidth(width, reference(newMarks), saved) { it >= reference(newMarks) }
-        assertEquals(reference(newMarks), updated)
-        assertTrue(width.toFloat() / updated < saved)
+    @Test fun widerLineLimitsScaleAndOldCombinedWidthDoesNotCapGrowth() {
+        for ((city, caption) in listOf(320 to 200, 200 to 320, 320 to 320)) {
+            val full = referenceWidth(city, caption)
+            assertEquals(320, full)
+            val saved = 600f / 400
+            assertEquals(full, fittingContentWidth(600, full, saved) { it >= city && it >= caption })
+            assertEquals(full + 1, fittingContentWidth(600, full, saved) { it > full })
+        }
     }
 
     @Test fun fullReferenceInvalidatesBareNameScaleAndStillRespectsHeight() {
         assertEquals("20K", compactPopulation(AndorraPopulation))
-        val marks = HistoryMarks(status = 16, number = 19, people = 9, gap = 4)
-        val full = marks.prefix + 300 + marks.suffix
-        assertEquals(356, full)
+        val full = referenceWidth(320, 356)
         assertEquals(full, fittingContentWidth(600, full, 2f) { it >= full })
         assertEquals(410, fittingContentWidth(600, full, 2f) { it >= 410 })
         assertEquals(320, fittingContentWidth(320, full, 2f) { false })

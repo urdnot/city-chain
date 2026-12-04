@@ -1,10 +1,14 @@
 package com.example.citygame.design
 
 import android.content.Intent
+import androidx.compose.foundation.background
+import androidx.compose.material3.MaterialTheme
+import kotlin.math.roundToInt
 import android.graphics.Bitmap
 import android.os.Build
 import android.os.ParcelFileDescriptor
 import android.os.SystemClock
+import android.view.accessibility.AccessibilityNodeInfo
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
@@ -58,9 +62,9 @@ class CaptionHistoryPresentationTest {
                 LocalGameLanguage provides GameLanguage.entries.first { it.code == locale.value },
                 LocalDensity provides Density(density.density, 1.5f)) {
                 MenuDesignTheme {
-                    Box(Modifier.width(180.dp)) {
+                    Box(Modifier.width(180.dp).background(MaterialTheme.colorScheme.surface)) {
                         HistoryCityPair(0, PlayedCity(name, LetterRange(0, 1), "UA",
-                            CityStatus.RegionalCenter, 999999), historyCityStyle(), { HistoryFrame(null, 0, emptyList()) })
+                            CityStatus.RegionalCenter, 999999), historyCityStyle(), { HistoryFrame(0, 0, listOf(HistoryItemFrame(0, 0, 0, 1f))) })
                     }
                 }
             }
@@ -72,25 +76,54 @@ class CaptionHistoryPresentationTest {
                 name, "UA", res.getString(com.example.citygame.R.string.history_population, "999999"))
             val number = layout("move-population-0")
             val cityStyle = layout("move-name-0").layoutInput.style
-            assertEquals(cityStyle.fontSize.value * .4f, number.layoutInput.style.fontSize.value, .001f)
-            assertEquals(cityStyle.lineHeight.value * .4f, number.layoutInput.style.lineHeight.value, .001f)
+            val caption = layout("move-caption-0")
+            val style = caption.layoutInput.style
+            assertEquals(style.fontSize, number.layoutInput.style.fontSize)
+            assertEquals(style.lineHeight, number.layoutInput.style.lineHeight)
             with(number.layoutInput.density) {
-                for ((part, size) in listOf("status" to (cityStyle.fontSize * .5f), "people" to (cityStyle.fontSize * .4f))) {
+                for ((part, size) in listOf("status" to (cityStyle.fontSize * .5f),
+                    "people" to style.fontSize, "country" to style.fontSize)) {
                     val icon = node("move-$part-0").fetchSemanticsNode().size
                     assertEquals(size.roundToPx(), icon.width)
                     assertEquals(icon.width, icon.height)
                 }
             }
-            assertEquals("990K", number.layoutInput.text.text)
+            assertEquals("990K,", number.layoutInput.text.text)
             assertFalse("$code $theme ${number.size}, paragraph ${number.multiParagraph.width} x ${number.multiParagraph.height}",
                 number.hasVisualOverflow)
             val background = citiesColors(theme).surface.toArgb()
+            checkBaseline(number, caption, background)
             assertEquals(citiesColors(theme).onSurfaceVariant, number.layoutInput.style.color)
             assertTrue(ColorUtils.calculateContrast(number.layoutInput.style.color.toArgb(), background) >= 4.5)
             val faded = ColorUtils.compositeColors(ColorUtils.setAlphaComponent(
                 number.layoutInput.style.color.toArgb(), 230), background)
             assertTrue(ColorUtils.calculateContrast(faded, background) >= 4.5)
         }
+    }
+
+    // API 24 can letterbox UiAutomation screenshots after rotation. Use display coordinates.
+    private fun screen() = ParcelFileDescriptor.AutoCloseInputStream(
+        ins.uiAutomation.executeShellCommand("screencap -p")
+    ).use { requireNotNull(android.graphics.BitmapFactory.decodeStream(it)) }
+
+    private fun checkBaseline(number: TextLayoutResult, caption: TextLayoutResult, background: Int) {
+        fun box(part: String) = node("move-$part-0").fetchSemanticsNode().boundsInWindow
+        val baseline = box("population").top + number.firstBaseline
+        assertEquals(baseline, box("caption").top + caption.firstBaseline, 1f)
+        ins.uiAutomation.waitForIdle(250, 5000)
+        val image = screen()
+        try {
+            for (part in listOf("people", "country")) {
+                val rect = box(part)
+                // Compare visible ink, ignoring nearly transparent antialiasing pixels.
+                val bottom = (rect.top.roundToInt() until rect.bottom.roundToInt()).last { y ->
+                    (rect.left.roundToInt() until rect.right.roundToInt()).any { x ->
+                        ColorUtils.calculateContrast(image.getPixel(x, y), background) >= 1.5
+                    }
+                } + 1
+                assertEquals("$part visible bottom", baseline, bottom.toFloat(), 1f)
+            }
+        } finally { image.recycle() }
     }
 
     @Test fun metadataMovesTogetherAndRestoresWithoutDuplicateSpeech() = host { scenario ->
@@ -104,38 +137,53 @@ class CaptionHistoryPresentationTest {
             }
         } }
         fun bounds(part: String) = node("move-$part-0").fetchSemanticsNode().boundsInRoot
-        fun checkFirstLine() {
+        fun checkRows() {
             assertTrue(bounds("status").right <= bounds("name").left)
-            assertTrue(bounds("name").right <= bounds("population").left)
-            assertTrue(bounds("population").right <= bounds("people").left)
-            assertTrue(bounds("population").bottom <= bounds("caption").top)
+            assertTrue(bounds("name").bottom <= bounds("population").top)
+            assertTrue(bounds("people").right <= bounds("population").left)
+            assertTrue(bounds("population").right <= bounds("country").left)
+            assertTrue(bounds("country").right <= bounds("caption").left)
+            assertEquals((bounds("status").left + bounds("name").right) / 2,
+                (bounds("people").left + bounds("caption").right) / 2, 1f)
         }
-        checkFirstLine()
-        assertEquals("1.9M", layout("move-population-0").layoutInput.text.text)
+        checkRows()
+        assertEquals("1.9M,", layout("move-population-0").layoutInput.text.text)
         assertTrue(layout("move-name-0").layoutInput.text.spanStyles.any { it.start == 3 && it.end == 4 })
         val strings = GameStrings(ins.targetContext, GameLanguage.Russian)
         val status = strings.text(com.example.citygame.R.string.history_capital)
         val count = strings.text(com.example.citygame.R.string.history_population, "1999999")
         ui.onNode(hasText("Вена") and hasText("Австрия")).assertTextEquals(status, "Вена", count, "Австрия")
         val density = layout("move-name-0").layoutInput.density
-        val parts = listOf("status", "name", "population", "people")
+        val parts = listOf("people", "population", "country", "caption")
         val exact = parts.sumOf { node("move-$it-0").fetchSemanticsNode().size.width } +
             with(density) { 3 * 4.dp.roundToPx() }
         ui.runOnIdle { width.value = with(density) { exact.toDp() } }
-        checkFirstLine()
+        checkRows()
+        assertEquals("Австрия", layout("move-caption-0").layoutInput.text.text)
         ui.runOnIdle { width.value = with(density) { (exact - 1).toDp() } }
-        assertTrue(bounds("population").top >= bounds("name").bottom)
-        assertEquals("Ве", layout("move-name-0").layoutInput.text.text)
-        val tail = bounds("name-line-1")
-        assertTrue(tail.right <= bounds("population").left)
-        assertEquals(tail.center.y, bounds("population").center.y, 1f)
-        assertTrue(bounds("population").right <= bounds("people").left)
-        assertTrue(bounds("caption").top >= tail.bottom)
+        checkRows()
+        assertEquals("Вена", layout("move-name-0").layoutInput.text.text)
+        assertTrue(layout("move-caption-0").layoutInput.text.text.endsWith("..."))
+        assertEquals("1.9M,", layout("move-population-0").layoutInput.text.text)
         ui.onNode(hasText("Вена")).assertTextEquals(status, "Вена", count, "Австрия")
         node("move-caption-0").assertTextEquals("Австрия")
+        // Verify what Android exposes to screen readers when the visible country is shortened.
+        ins.uiAutomation.waitForIdle(250, 5000)
+        val accessible = mutableListOf<String>()
+        fun collect(node: AccessibilityNodeInfo) {
+            node.text?.let { accessible.add(it.toString()) }
+            node.contentDescription?.let { accessible.add(it.toString()) }
+            for (i in 0 until node.childCount) node.getChild(i)?.let(::collect)
+        }
+        collect(requireNotNull(ins.uiAutomation.rootInActiveWindow))
+        for (value in listOf(status, "Вена", count, "Австрия")) {
+            assertEquals("Android accessibility tree: $accessible", 1,
+                Regex(Regex.escape(value)).findAll(accessible.joinToString()).count())
+        }
         capture("population-wrapped")
         ui.runOnIdle { width.value = 300.dp }
-        checkFirstLine()
+        checkRows()
+        assertEquals("Австрия", layout("move-caption-0").layoutInput.text.text)
         val longName = "Петропавловск-Камчатский"
         ui.runOnIdle {
             city.value = city.value.copy(playedName = longName,
@@ -143,12 +191,13 @@ class CaptionHistoryPresentationTest {
         }
         ui.onNode(hasText(longName)).assertTextEquals(status, longName, count, "Австрия")
         assertTrue(bounds("population").top >= bounds("name").bottom)
-        assertTrue(bounds("caption").top >= bounds("population").bottom)
+        assertTrue(bounds("caption").top >= bounds("name-line-1").bottom)
         capture("population-long-name")
         ui.runOnIdle {
             city.value = PlayedCity("Вена", LetterRange(3, 4), "Австрия")
         }
         listOf("status", "population", "people").forEach { node("move-$it-0").assertDoesNotExist() }
+        node("move-country-0").assertExists()
         ui.onNode(hasText("Вена")).assertTextEquals("Вена", "Австрия")
     }
 
@@ -160,10 +209,11 @@ class CaptionHistoryPresentationTest {
                 val name = requireNotNull(language.value.portraitReference)
                 val style = historyCityStyle()
                 val density = LocalDensity.current
-                val width = rememberTextMeasurer().portraitReferenceWidth(name, style, density)
+                val width = rememberTextMeasurer().portraitReferenceWidth(language.value, style,
+                    MaterialTheme.typography.bodyMedium, density)
                 Box(Modifier.requiredWidth(with(density) { (width - reduction.value).toDp() })) {
                     HistoryCityPair(0, PlayedCity(name, LetterRange(name.lastIndex, name.length),
-                        "AD", CityStatus.Capital, AndorraPopulation), style, { HistoryFrame(null, 0, emptyList()) })
+                        language.value.referenceCountry, CityStatus.Capital, AndorraPopulation), style, { HistoryFrame(null, 0, emptyList()) })
                 }
             }
         } }
@@ -171,10 +221,11 @@ class CaptionHistoryPresentationTest {
             val name = requireNotNull(catalogue.portraitReference)
             ui.runOnIdle { language.value = catalogue; reduction.value = 0 }
             assertEquals(name, layout("move-name-0").layoutInput.text.text)
-            assertEquals("20K", layout("move-population-0").layoutInput.text.text)
+            assertEquals(catalogue.referenceCountry, layout("move-caption-0").layoutInput.text.text)
+            assertEquals("20K,", layout("move-population-0").layoutInput.text.text)
             node("move-name-line-1-0").assertDoesNotExist()
             ui.runOnIdle { reduction.value = 1 }
-            assertEquals(name.dropLast(2), layout("move-name-0").layoutInput.text.text)
+            assertTrue(layout("move-name-0").layoutInput.text.text.length < name.length)
             node("move-name-line-1-0").assertExists()
             ui.onAllNodes(hasText(name)).assertCountEquals(1)
         }
@@ -204,7 +255,7 @@ class CaptionHistoryPresentationTest {
             ui.runOnIdle { scale.value = font; mode.value = theme }
             ui.waitForIdle()
             node("move-people-1").assertIsDisplayed()
-            assertEquals("710K", layout("move-population-1").layoutInput.text.text)
+            assertEquals("710K,", layout("move-population-1").layoutInput.text.text)
             assertEquals(citiesColors(theme).onSurfaceVariant, layout("move-population-1").layoutInput.style.color)
             capture("population-$theme-$font", font)
             node("game-history").performScrollToIndex(0)
@@ -226,7 +277,9 @@ class CaptionHistoryPresentationTest {
     private fun capture(name:String,fontScale:Float=1f) {
         ins.waitForIdleSync(); SystemClock.sleep(600)
         val root=File(ins.targetContext.getExternalFilesDir(null),"country-caption-evidence").apply{mkdirs()}
-        File(root,"$name.png").outputStream().use { ins.uiAutomation.takeScreenshot().compress(Bitmap.CompressFormat.PNG,100,it) }
+        val image = screen()
+        try { File(root,"$name.png").outputStream().use { image.compress(Bitmap.CompressFormat.PNG,100,it) } }
+        finally { image.recycle() }
         val d=ins.targetContext.resources.displayMetrics
         File(root,"$name.json").writeText(JSONObject().put("api",Build.VERSION.SDK_INT).put("widthPx",d.widthPixels)
             .put("heightPx",d.heightPixels).put("dpi",d.densityDpi).put("fontScale",fontScale).put("controlled",true).toString(2))
@@ -255,7 +308,7 @@ class CaptionHistoryPresentationTest {
         s.onActivity { a -> a.setContent {
             val d = LocalDensity.current
             CompositionLocalProvider(LocalDensity provides Density(d.density, scale.value)) {
-                MenuDesignTheme { Box(Modifier.requiredWidth(width.value.dp)) { CountryCaption(full, Modifier.testTag("caption")) } }
+                MenuDesignTheme { Box(Modifier.requiredWidth(width.value.dp)) { CountryCaption(full, null) { Modifier.testTag(it) } } }
             }
         } }
         ui.waitForIdle()
@@ -272,7 +325,7 @@ class CaptionHistoryPresentationTest {
             nextWidth = rememberTextMeasurer().measure(full.take(shown.length - 3 + 1) + "...",
                 narrow.layoutInput.style, softWrap = false).size.width
             CompositionLocalProvider(LocalDensity provides Density(d.density, scale.value)) {
-                MenuDesignTheme { Box(Modifier.requiredWidth(width.value.dp)) { CountryCaption(full, Modifier.testTag("caption")) } }
+                MenuDesignTheme { Box(Modifier.requiredWidth(width.value.dp)) { CountryCaption(full, null) { Modifier.testTag(it) } } }
             }
         } }
         ui.waitForIdle(); assertTrue(nextWidth > narrow.size.width)

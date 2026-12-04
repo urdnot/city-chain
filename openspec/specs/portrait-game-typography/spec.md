@@ -11,7 +11,7 @@ Use the rotation recovery rules with settled portrait measurements. Landscape me
 ## Requirements
 
 ### Requirement: Proportional portrait sizing
-The game SHALL choose the largest fitting common enlargement for the full portrait layout, using the full annotated reference width, usable text width and effective base height. It SHALL preserve relative text styles and scale the city input control with them.
+The game SHALL choose the largest fitting common enlargement for the full portrait layout, using the larger of the two unwrapped reference widths, usable text width and effective base height. It SHALL preserve relative text styles and scale the city input control with them.
 
 #### Scenario: Space available in both dimensions
 - **WHEN** the closed portrait base or confirmed portrait A can accommodate larger text
@@ -19,7 +19,7 @@ The game SHALL choose the largest fitting common enlargement for the full portra
 
 #### Scenario: Reference width limits growth
 - **WHEN** more vertical space is available than the width permits
-- **THEN** the entire reference fits on one line at the selected enlargement, including the capital icon, the emphasized city name, the compact actual population of GeoNames 3041563, the population icon and all three gaps. The names remain RU «Андорра-ла-Велья», EN «Andorra la Vella» and UK «Андорра-да-Велья». The bundled population is currently 20,430, displayed as 20K.
+- **THEN** both reference lines fit independently without wrapping or shortening. Measure the crown and emphasized name on the first line. Measure the people icon, actual compact population of GeoNames 3041563 followed by a comma, globe and full localized country on the second. Include each line’s own gaps and rendered styles. The names remain RU «Андорра-ла-Велья», EN «Andorra la Vella» and UK «Андорра-да-Велья». The bundled population is currently 20,430, displayed as 20K.
 
 #### Scenario: User font scale or constrained layout
 - **WHEN** the regular text already exceeds either limit at the user's system font scale
@@ -31,7 +31,11 @@ The game SHALL choose the largest fitting common enlargement for the full portra
 
 #### Scenario: A played city is wider than the reference
 - **WHEN** a longer name or a wider population label exceeds the available width
-- **THEN** only that row reflows and the reference remains independent of the current moves
+- **THEN** the city may wrap and only the country may be shortened in the single caption line. The reference remains independent of the current moves
+
+#### Scenario: Caption limits growth
+- **WHEN** a candidate enlargement fits the crown and name but exceeds the usable width for the full reference caption
+- **THEN** reject that candidate even if a shortened country would fit. Accept exact equality on either line when the other constraints also pass
 
 ### Requirement: Restore valid sizing
 The game SHALL persist the accepted enlargement and reuse it for compatible layout conditions, recalculating it when the base, usable width, language or text metrics change.

@@ -16,17 +16,31 @@ internal val GameLanguage.portraitReference: String? get() = when (this) {
     GameLanguage.Spanish -> null
 }
 
+internal val GameLanguage.referenceCountry: String get() = when (this) {
+    GameLanguage.English -> "Andorra"
+    GameLanguage.Russian, GameLanguage.Ukrainian -> "Андорра"
+    GameLanguage.Spanish -> error("No portrait reference for Spanish")
+}
+
 // GeoNames 3041563. The bundled catalogue test detects changes without doing IO during layout.
 internal const val AndorraPopulation = 20_430L
-private val referencePopulation = requireNotNull(compactPopulation(AndorraPopulation))
+private val referencePopulation = requireNotNull(compactPopulation(AndorraPopulation)) + ","
 
-internal fun TextMeasurer.portraitReferenceWidth(name: String, style: TextStyle, density: Density): Int {
-    val marks = historyMarks(style, density, hasStatus = true, population = referencePopulation)
+internal fun referenceWidth(city: Int, caption: Int) = maxOf(city, caption)
+
+internal fun TextMeasurer.portraitReferenceWidth(
+    language: GameLanguage, style: TextStyle, captionStyle: TextStyle, density: Density,
+): Int {
+    val name = language.portraitReference ?: return 0
     val emphasized = AnnotatedString.Builder(name).apply {
         addStyle(SpanStyle(textDecoration = TextDecoration.Underline), name.lastIndex, name.length)
     }.toAnnotatedString()
-    return marks.prefix + measure(emphasized, style, softWrap = false, maxLines = 1, density = density).size.width +
-        marks.suffix
+    val prefix = with(density) { statusSize(style) + historyGap.roundToPx() }
+    val city = prefix + measure(emphasized, style, softWrap = false, density = density).size.width
+    val numberWidth = captionTextWidth(referencePopulation, captionStyle, density)
+    val caption = density.captionPrefixWidth(numberWidth, captionStyle) +
+        captionTextWidth(language.referenceCountry, captionStyle, density)
+    return referenceWidth(city, caption)
 }
 
 /**
