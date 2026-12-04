@@ -2,6 +2,8 @@ package com.example.citygame.ui.game
 
 import com.example.citygame.ui.theme.citiesScreenBackground
 import com.example.citygame.ui.theme.LocalCitiesAppearance
+import com.example.citygame.ui.theme.LocalAppTheme
+import com.example.citygame.ui.theme.hintBulbFill
 
 import com.example.citygame.R
 import com.example.citygame.ui.localization.GameStrings
@@ -20,12 +22,12 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.positionInRoot
@@ -145,6 +147,11 @@ internal fun GameContent(
         val labelMeasurer = rememberTextMeasurer(cacheSize = 64)
         val messageStyle = MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp, lineHeight = 24.sp)
         val hintTargetWidth = 48.dp
+        val hintFrameWidth = 40.dp
+        val inputGap = 8.dp
+        // The centered frame already contributes the trailing half of the touch padding.
+        fun Density.hintGapPx(): Int =
+            inputGap.roundToPx() - (hintTargetWidth.roundToPx() - hintFrameWidth.roundToPx()) / 2
         val cityStyle = historyCityStyle()
         val captionStyle = MaterialTheme.typography.bodyMedium
         val retryStyle = MaterialTheme.typography.labelLarge
@@ -159,8 +166,8 @@ internal fun GameContent(
         }
         // Reserve space for the clear action even with an empty draft so typing cannot change scale.
         fun editorFits(at: Density, width: Int): Boolean = with(at) {
-            if (onCityHint == null) return true
-            val editor = width - hintTargetWidth.roundToPx() - fieldHeight(at) - 2 * 8.dp.roundToPx()
+            val hintWidth = if (onCityHint == null) 0 else hintTargetWidth.roundToPx() + hintGapPx()
+            val editor = width - hintWidth - fieldHeight(at) - inputGap.roundToPx()
             val label = labelMeasurer.measure(sizingLabel, inputLabelStyle, softWrap = false, density = at)
             // Match CityInputCaption's outer and inner padding, allowing for pixel rounding.
             val captionWidth = label.size.width + 2 * (12.dp.roundToPx() + 4.dp.roundToPx()) + 1
@@ -255,23 +262,30 @@ internal fun GameContent(
                             )
                             if (state.showRetry || state.canRetry) TextButton(onClick = onRetry, enabled = state.canRetry, modifier = Modifier.heightIn(min = 48.dp)) { Text(retryText) }
                         }
-                        Row(Modifier.fillMaxWidth().testTag("game-input-row"), horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        Row(Modifier.fillMaxWidth().testTag("game-input-row"),
                             verticalAlignment = Alignment.Top) {
                           if (onCityHint != null) {
                               val description = strings.text(R.string.city_hint_cost, hintCostPoints)
+                              val appearance = LocalCitiesAppearance.current
                               Box(Modifier.padding(top = labelHalfHeight)
                                   .width(hintTargetWidth).height(inputFrameHeight)
                                   .testTag("city-hint").semantics { contentDescription = description }
                                   .clickable(enabled = state.canSubmit, role = Role.Button, onClick = onCityHint),
                                   contentAlignment = Alignment.Center) {
-                                  Box(Modifier.width(40.dp).fillMaxHeight()
-                                      .background(LocalCitiesAppearance.current.controlContainer)
-                                      .border(OutlinedTextFieldDefaults.FocusedBorderThickness, inputColor, RectangleShape)
+                                  Box(Modifier.width(hintFrameWidth).fillMaxHeight()
+                                      .background(appearance.controlContainer, appearance.actionShape)
+                                      .border(OutlinedTextFieldDefaults.FocusedBorderThickness, inputColor, appearance.actionShape)
                                       .testTag("city-hint-frame"), contentAlignment = Alignment.Center) {
-                                      Icon(painterResource(R.drawable.ic_hint_bulb), null,
-                                          Modifier.size(24.dp), tint = inputColor)
+                                      // Fade the composite once so the overlapping fill and outline dim together.
+                                      Box(Modifier.size(36.dp).alpha(inputColor.alpha)) {
+                                          Icon(painterResource(R.drawable.ic_hint_bulb_fill), null,
+                                              Modifier.matchParentSize(), tint = hintBulbFill(LocalAppTheme.current))
+                                          Icon(painterResource(R.drawable.ic_hint_bulb), null,
+                                              Modifier.matchParentSize(), tint = MaterialTheme.colorScheme.onSurface)
+                                      }
                                   }
                               }
+                              Spacer(Modifier.width(with(sectionDensity) { hintGapPx().toDp() }))
                           }
                           CityKeyboardPolicy(true, onEditorInfo, canEdit = state.canEdit) {
                             Box(Modifier.weight(1f)) {
@@ -307,6 +321,7 @@ internal fun GameContent(
                               CityInputCaption(inputLabel, quotedLetter, Modifier.align(Alignment.TopStart), color = captionColor)
                             }
                           }
+                          Spacer(Modifier.width(inputGap))
                           Box(Modifier.padding(top = labelHalfHeight)) {
                             FilledIconButton(onClick = { submit() }, enabled = state.canSubmit, shape = LocalCitiesAppearance.current.actionShape,
                                 colors = IconButtonDefaults.filledIconButtonColors().let { colors ->

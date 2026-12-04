@@ -2,6 +2,9 @@ package com.example.citygame.design
 
 import android.content.Intent
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Color
+import kotlin.math.roundToInt
 import android.os.ParcelFileDescriptor
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.*
@@ -28,6 +31,99 @@ class AiReplyInputTest {
     private fun node(tag: String) = ui.onNodeWithTag(tag, true)
     private fun shell(command: String) = ParcelFileDescriptor.AutoCloseInputStream(
         ins.uiAutomation.executeShellCommand(command)).bufferedReader().use { it.readText().trim() }
+
+    @Test fun hintGlassAndFiveRaysFollowThemeAndFadeTogether() {
+        ActivityScenario.launch<GamePrototypeActivity>(Intent(ins.targetContext, GamePrototypeActivity::class.java)).use { scenario ->
+            var theme by mutableStateOf(AppThemeMode.Light)
+            var waiting by mutableStateOf(false)
+            scenario.onActivity { activity -> activity.setContent {
+                CompositionLocalProvider(LocalAppTheme provides theme) {
+                    GameContent(GameContentState("bulb", emptyList(), 100, requiredLetter = "а",
+                        canEdit = !waiting, canSubmit = !waiting, awaitingAiReply = waiting),
+                        {}, {}, {}, {}, {}, onCityHint = {}, resize = activity.resizeModel!!.controller)
+                }
+            } }
+            for (mode in AppThemeMode.entries) {
+                val (glass, ink, paper) = when (mode) {
+                    AppThemeMode.Light -> Triple(0xFFD54F, 0x000000, 0xFFFFFF)
+                    AppThemeMode.Dark -> Triple(0xFFE082, 0xFFFFFF, 0x000000)
+                    AppThemeMode.Notebook -> Triple(0xFFDA66, 0x173E68, 0xF8FBFF)
+                }
+                for (dim in listOf(false, true)) {
+                    ui.runOnIdle { theme = mode; waiting = dim }
+                    ui.waitForIdle()
+                    fun expected(rgb: Int) = androidx.core.graphics.ColorUtils.blendARGB(
+                        paper or Color.BLACK, rgb or Color.BLACK, if (dim) .38f else 1f)
+                    fun matches(actual: Int, target: Int) = (0..16 step 8).all { shift ->
+                        kotlin.math.abs(((actual shr shift) and 255) - ((target shr shift) and 255)) <= 6
+                    }
+                    // The system screenshot may lag behind Compose during IME movement.
+                    // Wait for both frame edges, then check the artwork independently.
+                    lateinit var image: Bitmap
+                    ui.waitUntil(5000) {
+                        val frame = node("city-hint-frame").assertIsDisplayed().fetchSemanticsNode().boundsInWindow
+                        // API 24 UiAutomation.takeScreenshot can letterbox a rotated tablet.
+                        // screencap preserves the display coordinates used by boundsInWindow.
+                        val screen = ParcelFileDescriptor.AutoCloseInputStream(
+                            ins.uiAutomation.executeShellCommand("screencap -p")
+                        ).use { BitmapFactory.decodeStream(it) } ?: return@waitUntil false
+                        if (frame.left < 0 || frame.top < 0 || frame.right > screen.width || frame.bottom > screen.height) {
+                            screen.recycle()
+                            return@waitUntil false
+                        }
+                        image = Bitmap.createBitmap(screen, frame.left.roundToInt(), frame.top.roundToInt(),
+                            frame.width.roundToInt(), frame.height.roundToInt())
+                        screen.recycle()
+                        // At fractional densities the 2 dp stroke can straddle a pixel boundary.
+                        val stroke = (image.width / 20f).roundToInt()
+                        val ready = listOf(0, image.height - stroke).all { edge ->
+                            (edge until edge + stroke).any { y ->
+                                matches(image.getPixel(image.width / 2, y), expected(ink))
+                            }
+                        }
+                        if (!ready) image.recycle()
+                        ready
+                    }
+                    try {
+                        if (InstrumentationRegistry.getArguments().getString("captureBulb") == "true") {
+                            val config = ins.targetContext.resources.configuration
+                            android.util.Log.i("HintIcon", "$mode dim=$dim orientation=${config.orientation} " +
+                                "dpi=${config.densityDpi} frame=${image.width}x${image.height}")
+                            File(ins.targetContext.getExternalFilesDir(null), "bulb-$mode-$dim.png").outputStream().use {
+                                image.compress(Bitmap.CompressFormat.PNG, 100, it)
+                            }
+                        }
+                        // Coordinates relative to the center, in units of the 40 dp frame.
+                        val scale = image.width / 40f
+                        for (x in listOf(0, image.width - 1)) {
+                            for (y in listOf(0, image.height - 1)) {
+                                assertEquals("$mode dim=$dim corner ($x,$y)", mode != AppThemeMode.Notebook,
+                                    matches(image.getPixel(x, y), expected(ink)))
+                            }
+                        }
+                        fun checkColor(x: Float, y: Float, rgb: Int) {
+                            val target = expected(rgb)
+                            val cx = (image.width / 2f + x * scale).toInt()
+                            val cy = (image.height / 2f + y * scale).toInt()
+                            // Allow raster rounding and small differences in alpha compositing.
+                            val match = (-1..1).any { dx -> (-1..1).any { dy ->
+                                matches(image.getPixel(cx + dx, cy + dy), target)
+                            } }
+                            assertTrue("$mode dim=$dim at ($x,$y), expected ${target.toUInt().toString(16)}", match)
+                        }
+                        checkColor(0f, -2.5f, glass)
+                        checkColor(0f, -9.5f, ink)
+                        checkColor(0f, 7.5f, ink)
+                        checkColor(0f, -14.9f, ink)
+                        for (side in listOf(-1f, 1f)) {
+                            checkColor(side * 8.8f, -11.3f, ink)
+                            checkColor(side * 12.4f, -2.5f, ink)
+                        }
+                    } finally { image.recycle() }
+                }
+            }
+        }
+    }
 
     @Test fun validationKeepsColorsUntilReplyAndBlocksBothSubmissionPaths() {
         val old = shell("settings get secure show_ime_with_hard_keyboard")

@@ -23,6 +23,20 @@ import org.junit.Test
 class PaidHintCatalogTest {
     @get:Rule val ui = createEmptyComposeRule()
 
+    private fun checkSpacing(): String {
+        val target = ui.onNodeWithTag("city-hint").fetchSemanticsNode().boundsInWindow
+        val frame = ui.onNodeWithTag("city-hint-frame", true).fetchSemanticsNode().boundsInWindow
+        val editor = ui.onNodeWithTag("city-input").fetchSemanticsNode().boundsInWindow
+        val submit = ui.onNodeWithTag("city-submit").fetchSemanticsNode().boundsInWindow
+        val left = editor.left - frame.right
+        val right = submit.left - editor.right
+        assertTrue(target.right <= editor.left && right > 0f)
+        assertEquals(target.center.x, frame.center.x, 1f)
+        assertEquals("Visible gaps in pixels", right, left, 1f)
+        assertEquals("Scaled 8 dp gap", frame.width * 8f / 40f, right, 1f)
+        return "frame=$frame\neditor=$editor\nsubmit=$submit\n"
+    }
+
     private fun captureRow(activity: ActivityScenario<MenuTestHost>, language: GameLanguage) {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         fun keyboard(): Boolean {
@@ -45,19 +59,22 @@ class PaidHintCatalogTest {
             val editor = ui.onNodeWithTag("city-input").fetchSemanticsNode().boundsInWindow
             assertEquals(editor.top, frame.top, 1f)
             assertEquals(editor.bottom, frame.bottom, 1f)
-            assertEquals(node.boundsInWindow.center.x, frame.center.x, 1f)
+            val geometry = checkSpacing()
             assertEquals(node.boundsInWindow.width * 40f / 48f, frame.width, 1f)
             assertEquals(node.size.height.toFloat(), node.boundsInWindow.height, 1f)
             val visible = android.graphics.Rect()
             activity.onActivity { it.window.decorView.getWindowVisibleDisplayFrame(visible) }
             assertTrue("Hint must stay above the IME", node.boundsInWindow.bottom <= visible.bottom + 1)
             assertEquals(open, keyboard())
-            val image = instrumentation.uiAutomation.takeScreenshot()
+            // Keep display coordinates on rotated API 24 tablets.
+            val image = android.os.ParcelFileDescriptor.AutoCloseInputStream(
+                instrumentation.uiAutomation.executeShellCommand("screencap -p")
+            ).use { requireNotNull(android.graphics.BitmapFactory.decodeStream(it)) }
             val orientation = if (image.width > image.height) "landscape" else "portrait"
             val suffix = if (open) "open" else "closed"
             val dir = File(instrumentation.targetContext.getExternalFilesDir(null), "inline-hint").apply { mkdirs() }
             try {
-                File(dir, "$language-$orientation-$suffix.txt").writeText("frame=$frame\neditor=$editor\n")
+                File(dir, "$language-$orientation-$suffix.txt").writeText(geometry)
                 File(dir, "$language-$orientation-$suffix.png").outputStream().use {
                     check(image.compress(Bitmap.CompressFormat.PNG, 100, it))
                 }
@@ -106,6 +123,7 @@ class PaidHintCatalogTest {
                     val description = GameStrings(context, language).text(R.string.city_hint_cost, price)
                     val bulb = ui.onNodeWithTag("city-hint").assertContentDescriptionEquals(description)
                     bulb.performScrollTo().assert(hasAnyAncestor(hasTestTag("game-input-row")))
+                    checkSpacing()
                     ui.onNode(hasText("−$price") and hasAnyAncestor(hasTestTag("city-hint")),
                         useUnmergedTree = true).assertDoesNotExist()
                     // Tap halfway through the left padding outside the visible frame.

@@ -7,7 +7,7 @@ Let a player request an eligible city during their turn, see its cost in points 
 ## Requirements
 
 ### Requirement: Game-only hint control
-The game SHALL offer a compact rectangular icon-only bulb immediately left of the city editor. It SHALL use the existing bulb artwork, a localized accessible action name including the configured cost, and a distinct touch target of at least 48 × 48 dp. Eligibility SHALL depend on an actionable player turn and be independent of score.
+The game SHALL offer a compact rectangular icon-only bulb immediately left of the city editor. It SHALL use the themed yellow bulb with five rays, a localized accessible action name including the configured cost, and a distinct touch target of at least 48 × 48 dp. Eligibility SHALL depend on an actionable player turn and be independent of score.
 
 #### Scenario: Available during input
 - **WHEN** a player can enter a city, including with the keyboard open or a zero balance
@@ -56,8 +56,8 @@ The game SHALL provide exactly one hint action immediately left of the city edit
 
 #### Scenario: Input row adapts to the display
 - **WHEN** the game is shown in portrait or landscape, including with the keyboard open or adaptive scaling active
-- **THEN** the hint has square corners, a visible outline, the editor surface without a solid accent fill, and top and bottom edges aligned with the editor frame excluding its floating caption
-- **AND** the existing bulb is centered without a visible price, with compact horizontal padding and a distinct touch target of at least 48 × 48 dp
+- **THEN** the hint has the same corner shape as the editor and confirmation button, a visible outline, the editor surface without a solid accent fill, and top and bottom edges aligned with the editor frame excluding its floating caption
+- **AND** the yellow bulb with five rays is centered without a visible price, with compact horizontal padding and a distinct touch target of at least 48 × 48 dp
 - **AND** the field takes the remaining width, with no overlap, clipped controls or inaccessible text in any supported theme or catalog
 
 #### Scenario: Balance differs from the configured cost
@@ -81,12 +81,12 @@ The game SHALL provide exactly one hint action immediately left of the city edit
 
 ### Requirement: Centered icon-only hint with a consistent outline
 
-The inline hint SHALL show only a centered bulb at its original aspect ratio and full natural width, retaining its current height at the same layout scale. The square-cornered frame SHALL match the editor surface and vertical edges. Its stroke SHALL always match the focused editor outline thickness.
+The hint SHALL show only the centered yellow bulb with five rays at its original size and proportions for the current scale. The frame and its background SHALL match the editor surface, vertical alignment and themed corner shape. Both visible editor gaps SHALL match the scaled 8 dp confirmation gap within one pixel. Its stroke SHALL always match the focused editor outline thickness.
 
 #### Scenario: Restore the original silhouette
 - **WHEN** the hint is displayed at the same density and layout scale as the uncompressed original
-- **THEN** the bulb matches the original width and height within pixel rounding, without clipping
-- **AND** the frame, touch bounds and neighboring controls retain their positions and sizes from the compact button layout
+- **THEN** the bulb and base excluding the rays match the original width and height within pixel rounding, with all five rays visible and clear of the frame
+- **AND** both buttons and the hint touch bounds retain their compact layout positions and sizes at the same scale, with the recovered space available to the editor
 
 #### Scenario: Focus and turn changes
 - **WHEN** the editor gains or loses focus, validation runs, a correction is applied or a hint is requested
@@ -104,6 +104,18 @@ The inline hint SHALL show only a centered bulb at its original aspect ratio and
 - **WHEN** an eligible player taps the bulb or the accessible padding
 - **THEN** the existing hint request runs once, retaining draft insertion, explicit confirmation, focus and keyboard behavior
 - **AND** charging, repeat requests, unsuccessful searches and the separate actual deduction animation follow existing rules
+
+#### Scenario: Switch themes during play
+- **WHEN** the player selects Notebook
+- **THEN** the hint border and its background use the same 3 dp rounded corners as the editor and confirmation button, with no square patches outside the outline
+- **WHEN** Light or Dark is selected
+- **THEN** the hint returns to square corners without changing the gaps or hit area
+
+#### Scenario: Equal visible gaps
+- **WHEN** the input row is shown in any theme, in either orientation, at normal or adaptive scale, with the keyboard open or closed
+- **THEN** the distance from the right outer edge of the visible hint frame to the left editor outline equals the distance from the right editor outline to the left edge of the visible confirmation button within one physical pixel
+- **AND** the editor width used to select the adaptive scale accounts for the same spacing as the rendered row
+- **AND** the hint retains its centered 40 dp frame and independent touch area of at least 48 × 48 dp
 
 ### Requirement: Hint selection through Hard and exhaustion
 The game SHALL request HINT mode at every search level, sharing AI eligibility filters for canonical candidates, the current catalog, required letter and played city IDs. Selection SHALL use familiarity alone without accessing letter weights or history or waiting for AI turn pacing. It SHALL start one level above the effective playing difficulty, capped at Hard, then try each higher level in order until the first success or Hard exhaustion.
@@ -129,3 +141,22 @@ The game SHALL request HINT mode at every search level, sharing AI eligibility f
 - **WHEN** two eligible candidates have equal familiarity but different ending letter weights in APP_MOVE
 - **THEN** they have equal selection probability in HINT
 - **AND** neither requesting, reusing nor submitting a hint increments the app move letter counters.
+
+### Requirement: Themed yellow hint bulb and five rays
+
+The hint icon SHALL fill only the glass with solid yellow. The outline, base and exactly five short straight rays SHALL share the theme foreground color. The rays MUST have rounded ends and visible gaps from the glass. The surrounding background MUST remain transparent.
+
+#### Scenario: Symmetric rays
+- **WHEN** the hint is visible
+- **THEN** one ray points up, two point diagonally up and two point horizontally outward, mirrored about the bulb's vertical axis
+
+#### Scenario: Theme changes while playing
+- **WHEN** the active theme changes
+- **THEN** the glass and strokes update together, using #FFD54F and #000000 in Light, #FFE082 and #FFFFFF in Dark, and #FFDA66 and #173E68 in Notebook
+- **AND** the button keeps one localized accessible action without separate announcements for the artwork
+
+#### Scenario: Stable appearance during input
+- **WHEN** input is temporarily locked for validation, correction or hint lookup
+- **THEN** both colors remain at normal opacity
+- **WHEN** the game awaits the app reply
+- **THEN** the complete icon dims once to 38% opacity alongside the input controls and returns to normal when waiting ends

@@ -5,6 +5,13 @@ import androidx.compose.ui.graphics.Color
 import com.example.citygame.data.settings.AppThemeMode
 
 internal val CitiesRed = Color(0xFFB3261E)
+
+internal fun hintBulbFill(mode: AppThemeMode): Color = when (mode) {
+    AppThemeMode.Light -> Color(0xFFFFD54F)
+    AppThemeMode.Dark -> Color(0xFFFFE082)
+    AppThemeMode.Notebook -> Color(0xFFFFDA66)
+}
+
 internal fun citiesColors(mode: AppThemeMode): androidx.compose.material3.ColorScheme {
     if (mode == AppThemeMode.Notebook) return citiesColors(AppThemeMode.Light).copy(
         background = Color(0xFFF8FBFF), surface = Color(0xFFF8FBFF), surfaceVariant = Color(0xFFF8FBFF),
