@@ -9,7 +9,12 @@ interface CityGameplayLookup {
 }
 
 /** requiredFirstLetter is an already normalized game letter; null is the first move. */
-data class AICandidateQuery(val requiredFirstLetter: Char?, val maxCityDifficulty: Int) {
+data class AICandidateQuery(
+    val requiredFirstLetter: Char?,
+    val maxCityDifficulty: Int,
+    /** Stores must supply the normalized game ending when requested. Hints can skip this column. */
+    val requireLastLetter: Boolean = false,
+) {
     init { require(maxCityDifficulty in 1..3) { "maxCityDifficulty must be within [1,3]" } }
 }
 

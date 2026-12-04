@@ -72,8 +72,9 @@ class Stage5PolicySimulationTest {
                 val planner = AIMovePlanner(store, KotlinRandomSource(Random(5005 + run)))
                 val used = HashSet<String>()
                 repeat(expectedCount) { index ->
-                    val candidate = planner.chooseMove(mode, null, used)!!
+                    val candidate = planner.chooseMove(mode, null, used, SelectionMode.APP_MOVE)!!
                     assertTrue("Repeated cityId ${candidate.cityId}", used.add(candidate.cityId))
+                    planner.recordAppMove(requireNotNull(candidate.lastLetter))
                     if (index == 0) {
                         val letter = (rules.firstSymbol(candidate.canonicalName) as CitySymbolResult.Found).letter
                         firstLetters[letters.indexOf(letter)]++
@@ -81,7 +82,7 @@ class Stage5PolicySimulationTest {
                     }
                 }
                 assertEquals(expectedCount, used.size)
-                assertNull(planner.chooseMove(mode, null, used))
+                assertNull(planner.chooseMove(mode, null, used, SelectionMode.APP_MOVE))
                 exhausted++
             }
             assertEquals(100, firstLetters.sum())

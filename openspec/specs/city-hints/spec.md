@@ -106,7 +106,7 @@ The inline hint SHALL show only a centered bulb at its original aspect ratio and
 - **AND** charging, repeat requests, unsuccessful searches and the separate actual deduction animation follow existing rules
 
 ### Requirement: Hint selection through Hard and exhaustion
-The game SHALL use the AI's candidate selection rules, current catalog, required letter and played city IDs. It SHALL start one level above the effective playing difficulty, capped at Hard, then try each higher level in order until the first success or Hard exhaustion.
+The game SHALL request HINT mode at every search level, sharing AI eligibility filters for canonical candidates, the current catalog, required letter and played city IDs. Selection SHALL use familiarity alone without accessing letter weights or history or waiting for AI turn pacing. It SHALL start one level above the effective playing difficulty, capped at Hard, then try each higher level in order until the first success or Hard exhaustion.
 
 #### Scenario: Eligible city on a later level
 - **WHEN** a player on Easy requests a hint and the first eligible city is available on Hard
@@ -124,3 +124,8 @@ The game SHALL use the AI's candidate selection rules, current catalog, required
 #### Scenario: Highest available search
 - **WHEN** the player requests a hint on Medium, Hard or after continuing a victory
 - **THEN** the game searches Hard exactly once, including eligible cities formerly assigned to level 4
+
+#### Scenario: Hint ignores letter distribution
+- **WHEN** two eligible candidates have equal familiarity but different ending letter weights in APP_MOVE
+- **THEN** they have equal selection probability in HINT
+- **AND** neither requesting, reusing nor submitting a hint increments the app move letter counters.

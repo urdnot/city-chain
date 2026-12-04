@@ -1,5 +1,6 @@
 package com.example.citygame.domain.catalog
 
+import com.example.citygame.domain.language.letterIndex
 import com.example.citygame.domain.model.City
 import com.example.citygame.domain.model.GameLanguage
 
@@ -20,7 +21,14 @@ data class CityGameplayData(
 }
 
 /** AI always plays this city's canonical name in the indicators' language. */
-data class AICandidate(val cityId: String, val canonicalName: String, val data: CityGameplayData) {
+data class AICandidate(
+    val cityId: String,
+    val canonicalName: String,
+    val data: CityGameplayData,
+    val lastLetter: Char? = null,
+) {
+    internal val lastLetterIndex = lastLetter?.let(::letterIndex) ?: -1
+
     constructor(city: City, data: CityGameplayData) : this(city.id,
         requireNotNull(city.names[data.language]) { "City has no selected language" }.canonicalName, data)
 

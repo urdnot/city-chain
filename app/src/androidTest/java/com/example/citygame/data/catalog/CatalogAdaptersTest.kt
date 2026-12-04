@@ -49,7 +49,7 @@ class CatalogAdaptersTest {
             catch (_: CancellationException) { }
             assertEquals(beforeAi + 3, opened.get()); assertEquals(opened.get(), closed.get())
             val used = setOf("1", "9000000000")
-            assertNull(AIMovePlanner(owner.aiStore, RandomSource { 0.5 }).chooseMove(Difficulty.Hard, null, used))
+            assertNull(AIMovePlanner(owner.aiStore, RandomSource { 0.5 }).chooseMove(Difficulty.Hard, null, used, SelectionMode.APP_MOVE))
             assertEquals(beforeAi + 4, opened.get()); assertEquals(opened.get(), closed.get())
             owner.close()
             try { owner.aiStore.visitCandidates(query) { }; fail("Closed store accepted") } catch (_: CatalogClosedException) { }
@@ -84,11 +84,16 @@ class CatalogAdaptersTest {
             val candidates = snapshot.cities.values.map { AICandidate(it, snapshot.gameplay.getValue(it.id)) }
             val reference = InMemoryAICitiesStore(candidates, owner.catalogVersion)
             for (level in 1..3) for (letter in listOf<Char?>(null) + ('а'..'я').toList() + listOf('ё', 'ъ', 'ы', 'ь', 'я')) {
-                val query = AICandidateQuery(letter, level)
+                val query = AICandidateQuery(letter, level, requireLastLetter = true)
+                val endings = mutableMapOf<String, Char?>()
                 val expected = mutableMapOf<String, CityGameplayData>()
                 val actual = mutableMapOf<String, CityGameplayData>()
-                reference.visitCandidates(query) { expected[it.cityId] = it.data }
+                reference.visitCandidates(query) {
+                    expected[it.cityId] = it.data
+                    endings[it.cityId] = it.lastLetter
+                }
                 owner.aiStore.visitCandidates(query) {
+                    assertEquals(endings.getValue(it.cityId), it.lastLetter)
                     assertNull(actual.put(it.cityId, it.data))
                     assertEquals(snapshot.cities.getValue(it.cityId).names.getValue(owner.language).canonicalName, it.canonicalName)
                 }

@@ -73,6 +73,11 @@ class GameEngine(
                 is EngineCommand.Abandon -> abandonSession()
             }
             if (result is EngineResult.Applied) {
+                for (event in result.events) {
+                    if (event is EngineEvent.MoveAccepted && event.move.player == Player.App) {
+                        planner.recordAppMove(event.move.gameLetter)
+                    }
+                }
                 applied[header.commandId] = command
                 current = result.snapshot
             }
@@ -108,14 +113,15 @@ class GameEngine(
         return data
     }
 
-    private fun selectAiMove(session: GameSession, difficulty: Difficulty = session.effectiveAiDifficulty): Move? {
-        val candidate = planner.chooseMove(difficulty, session.requiredFirstLetter, session.usedCityIds) ?: return null
+    private fun selectAiMove(session: GameSession, difficulty: Difficulty, mode: SelectionMode): Move? {
+        val candidate = planner.chooseMove(difficulty, session.requiredFirstLetter, session.usedCityIds, mode) ?: return null
         val name = playerLookup.findName(candidate.cityId, candidate.canonicalName)
             ?: inconsistent("Missing canonical name for ${candidate.cityId}")
         val data = indicators(session, candidate.cityId)
         if (name.cityId != candidate.cityId || name.language != session.config.language || name.nameKind != CityNameKind.Canonical ||
             name.playedName != candidate.canonicalName || name.canonicalName != candidate.canonicalName ||
             candidate.data != data || candidate.cityId in session.usedCityIds ||
+            (mode == SelectionMode.APP_MOVE && candidate.lastLetter != name.lastSymbol.letter) ||
             data.difficulty > DifficultyProfile.forDifficulty(difficulty).maxCityDifficulty ||
             (session.requiredFirstLetter != null && session.requiredFirstLetter != name.firstSymbol.letter)) {
             inconsistent("Invalid selected AI candidate ${candidate.cityId}")
@@ -126,7 +132,8 @@ class GameEngine(
     private fun start(command: EngineCommand.Start): EngineResult.Applied {
         checkConfiguration(command.config)
         val initial = GameSession.newGame(command.header.sessionId, command.config)
-        val move = selectAiMove(initial) ?: throw DataFailure(EngineFailure.InitialCatalogEmpty)
+        val move = selectAiMove(initial, initial.effectiveAiDifficulty, SelectionMode.APP_MOVE)
+            ?: throw DataFailure(EngineFailure.InitialCatalogEmpty)
         return EngineResult.Applied(initial.transition(GameStatus.HumanTurn, listOf(move)), listOf(EngineEvent.MoveAccepted(move)))
     }
 
@@ -143,7 +150,7 @@ class GameEngine(
         val levels = Difficulty.entries
         val first = (session.effectiveAiDifficulty.ordinal + 1).coerceAtMost(levels.lastIndex)
         for (index in first..levels.lastIndex) {
-            val move = selectAiMove(session, levels[index]) ?: continue
+            val move = selectAiMove(session, levels[index], SelectionMode.HINT) ?: continue
             val debit = minOf(session.config.hintCostPoints.toLong(), session.humanScore)
             return EngineResult.Applied(session.transition(GameStatus.HumanTurn,
                 hintSpend = session.hintSpend + debit, paidHint = PaidCityHint(move.cityId, move.canonicalName)), emptyList())
@@ -217,7 +224,7 @@ class GameEngine(
 
     private fun aiReply(session: GameSession, continued: Boolean = session.continuedAfterVictory): EngineResult.Applied {
         val difficulty = if (continued) Difficulty.Hard else session.effectiveAiDifficulty
-        val move = selectAiMove(session, difficulty)
+        val move = selectAiMove(session, difficulty, SelectionMode.APP_MOVE)
         if (move != null) {
             val next = session.transition(GameStatus.HumanTurn, session.history.moves + move, continuedAfterVictory = continued)
             return EngineResult.Applied(next, listOf(EngineEvent.MoveAccepted(move)))

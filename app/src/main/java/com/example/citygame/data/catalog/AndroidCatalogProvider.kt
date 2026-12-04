@@ -168,7 +168,8 @@ class SQLiteAICitiesStore internal constructor(private val owner: AndroidCatalog
                 require(rows.getLong(0) > 0 && !rows.isNull(3))
                 val data = CityGameplayData(id, language, rows.getInt(2), rows.getDouble(3))
                 owner.repository.stats.aiCandidates.incrementAndGet()
-                consume(AICandidate(id, rows.getString(1), data))
+                val ending = if (query.requireLastLetter) rows.getString(4).single() else null
+                consume(AICandidate(id, rows.getString(1), data, ending))
                 owner.poll()
             }
         }
@@ -176,7 +177,8 @@ class SQLiteAICitiesStore internal constructor(private val owner: AndroidCatalog
 
     internal companion object {
         fun statement(query: AICandidateQuery, language: GameLanguage = GameLanguage.Russian): Pair<String, Array<String>> {
-            val base = "SELECT cityId,displayName,difficulty,familiarityRank FROM city_names WHERE language=? AND isCanonical=1"
+            val ending = if (query.requireLastLetter) ",lastLetter" else ""
+            val base = "SELECT cityId,displayName,difficulty,familiarityRank$ending FROM city_names WHERE language=? AND isCanonical=1"
             return if (query.requiredFirstLetter == null) "$base AND difficulty<=?" to arrayOf(language.code, query.maxCityDifficulty.toString())
             else "$base AND firstLetter=? AND difficulty<=?" to arrayOf(language.code, query.requiredFirstLetter.toString(), query.maxCityDifficulty.toString())
         }

@@ -27,7 +27,8 @@ class InMemoryAICitiesStore(
             val first = rules.firstSymbol(candidate.canonicalName) as? CitySymbolResult.Found
             val last = rules.lastSymbol(candidate.canonicalName) as? CitySymbolResult.Found
             require(first != null && last != null) { "Unplayable canonical name: ${candidate.canonicalName}" }
-            Prepared(candidate, first.letter)
+            val indexed = if (candidate.lastLetter == last.letter) candidate else candidate.copy(lastLetter = last.letter)
+            Prepared(indexed, first.letter)
         }
         byId = prepared.associate { it.candidate.cityId to it.candidate.data }
     }

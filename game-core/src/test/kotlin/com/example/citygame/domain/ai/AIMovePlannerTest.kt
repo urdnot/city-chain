@@ -24,20 +24,20 @@ class AIMovePlannerTest {
     }
 
     @Test fun emptyUsedAndSingleCandidateRequireNoRandomDraws() {
-        assertNull(AIMovePlanner(store(), noDraws).chooseMove(Difficulty.Easy, null, emptySet()))
+        assertNull(AIMovePlanner(store(), noDraws).chooseMove(Difficulty.Easy, null, emptySet(), SelectionMode.HINT))
         val only = rankedCity("1", "Тверь")
         val planner = AIMovePlanner(store(only), noDraws)
-        assertSame(only, planner.chooseMove(Difficulty.Easy, null, emptySet()))
-        assertSame(only, planner.chooseMove(Difficulty.Easy, 'т', emptySet()))
-        assertNull(planner.chooseMove(Difficulty.Easy, 'м', emptySet()))
-        assertNull(planner.chooseMove(Difficulty.Easy, null, hashSetOf("1")))
+        assertSame(only, planner.chooseMove(Difficulty.Easy, null, emptySet(), SelectionMode.HINT))
+        assertSame(only, planner.chooseMove(Difficulty.Easy, 'т', emptySet(), SelectionMode.HINT))
+        assertNull(planner.chooseMove(Difficulty.Easy, 'м', emptySet(), SelectionMode.HINT))
+        assertNull(planner.chooseMove(Difficulty.Easy, null, hashSetOf("1"), SelectionMode.HINT))
     }
 
     @Test fun strictReplacementBoundaryForEqualAndUnequalWeights() {
         val first = rankedCity("1", rank = 0.0)
         val second = rankedCity("2", rank = 0.0)
         fun choose(a: AICandidate, b: AICandidate, draw: Double): String? =
-            AIMovePlanner(store(a, b), RandomSource { draw }).chooseMove(Difficulty.Easy, null, emptySet())?.cityId
+            AIMovePlanner(store(a, b), RandomSource { draw }).chooseMove(Difficulty.Easy, null, emptySet(), SelectionMode.HINT)?.cityId
         assertEquals("2", choose(first, second, 0.0))
         assertEquals("2", choose(first, second, 0.49))
         assertEquals("1", choose(first, second, 0.5))
@@ -57,7 +57,7 @@ class AIMovePlannerTest {
         var draws = 0
         val planner = AIMovePlanner(store(usedA, first, usedB, second), RandomSource { draws++; 0.49 })
         val used = hashSetOf("used-a", "used-b")
-        assertEquals("b", planner.chooseMove(Difficulty.Easy, null, used)!!.cityId)
+        assertEquals("b", planner.chooseMove(Difficulty.Easy, null, used, SelectionMode.HINT)!!.cityId)
         assertEquals(1, draws)
         assertEquals(setOf("used-a", "used-b"), used)
     }
@@ -66,12 +66,12 @@ class AIMovePlannerTest {
         val catalog = store(rankedCity("1"), rankedCity("2"))
         listOf(-0.01, 1.0, Double.NaN, Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY).forEach { draw ->
             assertThrows(IllegalArgumentException::class.java) {
-                AIMovePlanner(catalog, RandomSource { draw }).chooseMove(Difficulty.Easy, null, emptySet())
+                AIMovePlanner(catalog, RandomSource { draw }).chooseMove(Difficulty.Easy, null, emptySet(), SelectionMode.HINT)
             }
         }
         val failure = IllegalStateException("random unavailable")
         assertSame(failure, assertThrows(IllegalStateException::class.java) {
-            AIMovePlanner(catalog, RandomSource { throw failure }).chooseMove(Difficulty.Easy, null, emptySet())
+            AIMovePlanner(catalog, RandomSource { throw failure }).chooseMove(Difficulty.Easy, null, emptySet(), SelectionMode.HINT)
         })
     }
 
@@ -80,7 +80,7 @@ class AIMovePlannerTest {
         val catalog = InMemoryAICitiesStore(entries, "v1")
         fun selections(): List<String> {
             val planner = AIMovePlanner(catalog, KotlinRandomSource(Random(5005)))
-            return List(30) { planner.chooseMove(Difficulty.Hard, null, emptySet())!!.cityId }
+            return List(30) { planner.chooseMove(Difficulty.Hard, null, emptySet(), SelectionMode.HINT)!!.cityId }
         }
         assertEquals(selections(), selections())
     }
@@ -118,7 +118,7 @@ class AIMovePlannerTest {
         val history = session.history
         val status = session.status
         val source = OneShotStore(listOf(petersburg, samara))
-        val selected = AIMovePlanner(source, noDraws).chooseMove(Difficulty.Medium, 'с', used)!!
+        val selected = AIMovePlanner(source, noDraws).chooseMove(Difficulty.Medium, 'с', used, SelectionMode.HINT)!!
         assertSame(samara, selected)
         assertEquals("Самара", selected.canonicalName)
         assertEquals(AICandidateQuery('с', 2), source.requested)
@@ -135,7 +135,7 @@ class AIMovePlannerTest {
             val source = OneShotStore(listOf(rankedCity("1")), failAfter)
             val planner = AIMovePlanner(source, noDraws)
             assertSame(source.failure, assertThrows(IllegalStateException::class.java) {
-                planner.chooseMove(Difficulty.Hard, null, emptySet())
+                planner.chooseMove(Difficulty.Hard, null, emptySet(), SelectionMode.HINT)
             })
             assertEquals(1, source.visits)
             assertEquals(failAfter, source.emitted)

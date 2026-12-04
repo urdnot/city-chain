@@ -5,18 +5,38 @@ import com.example.citygame.domain.catalog.AICandidateQuery
 import com.example.citygame.domain.catalog.AICitiesStore
 import com.example.citygame.domain.model.Difficulty
 
+enum class SelectionMode { APP_MOVE, HINT }
+
 class AIMovePlanner(private val store: AICitiesStore, private val random: RandomSource) {
+    private val letters by lazy { LetterWeights(store.language) }
+
+    internal fun recordAppMove(letter: Char) = letters.record(letter)
+
     /**
      * One synchronous pass. The caller must not mutate [usedCityIds] during this call.
      * null means successful exhaustion, while source/random failures propagate.
      */
-    fun chooseMove(difficulty: Difficulty, requiredFirstLetter: Char?, usedCityIds: Set<String>): AICandidate? {
-        val query = AICandidateQuery(requiredFirstLetter, DifficultyProfile.forDifficulty(difficulty).maxCityDifficulty)
+    fun chooseMove(
+        difficulty: Difficulty,
+        requiredFirstLetter: Char?,
+        usedCityIds: Set<String>,
+        mode: SelectionMode,
+    ): AICandidate? {
+        val weights = when (mode) {
+            SelectionMode.APP_MOVE -> letters
+            SelectionMode.HINT -> null
+        }
+        val query = AICandidateQuery(requiredFirstLetter, DifficultyProfile.forDifficulty(difficulty).maxCityDifficulty,
+            requireLastLetter = weights != null)
         var selected: AICandidate? = null
         var totalWeight = 0.0
         store.visitCandidates(query) { candidate ->
             if (candidate.cityId !in usedCityIds) {
-                val weight = selectionWeight(candidate.data.familiarityRank)
+                val familiarity = selectionWeight(candidate.data.familiarityRank)
+                val weight = if (weights == null) familiarity else {
+                    check(candidate.lastLetterIndex >= 0) { "Missing game ending for ${candidate.cityId}" }
+                    familiarity * weights[candidate.lastLetterIndex]
+                }
                 totalWeight += weight
                 if (selected == null) {
                     selected = candidate

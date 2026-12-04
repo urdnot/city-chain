@@ -41,7 +41,7 @@ class AISurrenderPolicyTest {
             assertFalse(testSurrender.shouldSurrender(mode, 0, 0, true))
         }
         val planner = AIMovePlanner(InMemoryAICitiesStore(emptyList(), "v1"), RandomSource { error("No candidates") })
-        assertNull(planner.chooseMove(Difficulty.Hard, null, emptySet()))
+        assertNull(planner.chooseMove(Difficulty.Hard, null, emptySet(), SelectionMode.APP_MOVE))
         assertFalse(testSurrender.shouldSurrender(Difficulty.Hard, 100000, 1000, false))
     }
 

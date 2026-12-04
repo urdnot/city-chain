@@ -3,6 +3,8 @@ package com.example.citygame.domain.catalog
 import com.example.citygame.domain.model.City
 import com.example.citygame.domain.model.CityNames
 import com.example.citygame.domain.model.GameLanguage
+import com.example.citygame.domain.language.CitySymbolResult
+import com.example.citygame.domain.language.GameLanguageProfiles
 
 internal fun rankedCity(
     id: String,
@@ -13,7 +15,7 @@ internal fun rankedCity(
 ): AICandidate = AICandidate(
     City(id, mapOf(GameLanguage.Russian to CityNames(name, aliases))),
     CityGameplayData(id, GameLanguage.Russian, difficulty, rank),
-)
+).copy(lastLetter = (GameLanguageProfiles.russian.letterRules.lastSymbol(name) as? CitySymbolResult.Found)?.letter)
 
 /** Names are an independent fixture now that AI candidates intentionally carry no City. */
 internal fun AICandidate.testCity(aliases: List<String> = emptyList()): City =

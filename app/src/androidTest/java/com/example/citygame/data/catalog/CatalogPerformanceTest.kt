@@ -158,7 +158,7 @@ class CatalogPerformanceTest {
                     val difficulty = Difficulty.entries.first { DifficultyProfile.forDifficulty(it).maxCityDifficulty == level }
                     for (pass in -5 until 30) {
                         val (unused, containsNanos) = timed { var remaining = 0; for (id in ids) if (id !in used) remaining++; remaining }
-                        val (selected, aiNanos) = timed { planner.chooseMove(difficulty, letter, used) }
+                        val (selected, aiNanos) = timed { planner.chooseMove(difficulty, letter, used, SelectionMode.APP_MOVE) }
                         assertEquals(unused == 0, selected == null)
                         if (selected != null) assertTrue(selected.cityId in expectedSet && selected.cityId !in used)
                         if (pass >= 0) {
