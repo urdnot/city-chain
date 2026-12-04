@@ -20,8 +20,10 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.test.core.app.ActivityScenario
@@ -397,6 +399,31 @@ class MenuActivityTest {
                 assertEquals(listOf(Difficulty.Medium, Difficulty.Hard), settings.history)
             }
         } finally { settings.pause!!.complete(Unit) }
+    }
+
+    @Test fun englishTitleIsFullyVisibleInMenuAndGame() {
+        fun assertTitle() {
+            val layouts = mutableListOf<TextLayoutResult>()
+            ui.onNodeWithTag("app-bar-title").assertIsDisplayed().assertTextEquals("City Chain")
+                .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+            val layout = layouts.single()
+            assertEquals(1, layout.lineCount)
+            assertFalse("Title was shortened", layout.isLineEllipsized(0))
+            assertEquals("City Chain".length, layout.getLineEnd(0, visibleEnd = true))
+            // Text positions are fractional, but Compose rounds the node size to pixels.
+            assertTrue(layout.getLineLeft(0) >= -1f)
+            assertTrue(layout.getLineRight(0) <= layout.size.width + 1f)
+            assertTrue(layout.getLineBottom(0) <= layout.size.height + 1f)
+        }
+
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val settings = Settings().apply { values.value = LastGameSettings(language = GameLanguage.English) }
+        withHost(Factory(settings, runtime = AndroidGameRuntimeFactory(context))) { _, model ->
+            assertTitle()
+            ui.onNodeWithTag("menu-start").performScrollTo().performClick()
+            waitState(model) { it.route == SessionRoute.Game && it.session?.history?.moves?.isNotEmpty() == true }
+            assertTitle()
+        }
     }
 
     @Test fun productionMainActivityStartsRealAssetWithoutChangingUserSettings() {
