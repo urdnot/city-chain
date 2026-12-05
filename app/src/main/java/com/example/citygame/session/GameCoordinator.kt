@@ -28,7 +28,9 @@ class GameCoordinator(
     availableLanguages: List<GameLanguage> = com.example.citygame.ui.localization.GamePresentationProfiles.production.languages,
     private val aiReplyDelay: AiReplyDelay = RandomAiReplyDelay(),
     internal val nanoTime: () -> Long = System::nanoTime,
+    chooseMessage: (Int) -> Int = java.util.Random()::nextInt,
 ) : AutoCloseable {
+    private val feedback = GameMessages(chooseMessage)
     private val lifetime = Any()
     private val closed = AtomicBoolean()
     private val epoch = AtomicLong()
@@ -451,9 +453,9 @@ class GameCoordinator(
                 cursorRequest = if (suggestedName != null) DraftCursorRequest(++sequence, requireNotNull(snapshot).sessionId, draftVersion, draft)
                     else state.value.game.cursorRequest,
                 lastPlayerLetter = if (acceptedHuman) previous?.requiredFirstLetter else state.value.game.lastPlayerLetter,
-                message = if (result is EngineResult.Rejected) GameMessage.Rejected(result.reason)
+                message = if (result is EngineResult.Rejected) feedback.rejected(result.reason)
                     else if (hintResult) { if (suggestedName == null) GameMessage.HintExhausted else null }
-                    else if (acceptedHuman) GameMessage.Praise else state.value.game.message))
+                    else if (acceptedHuman) feedback.accepted() else state.value.game.message))
         if (work.finishing) {
             publish(resolved)
             if (result is EngineResult.Applied || result is EngineResult.AlreadyApplied) cleanupCompletion()

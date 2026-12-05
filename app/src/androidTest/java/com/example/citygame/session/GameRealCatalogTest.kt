@@ -76,7 +76,7 @@ class GameRealCatalogTest {
             assertEquals(initial.requiredFirstLetter,
                 (RussianCityLetterRules().firstSymbol(input.hint) as CitySymbolResult.Found).letter)
             assertEquals(initial.history.moves, model.state.value.session!!.history.moves)
-            ui.onNodeWithText("Может это '${input.hint}'?").assertExists()
+            ui.onNodeWithText("Может, ты имел в виду «${input.hint}»?").assertExists()
             ui.onNodeWithTag("city-input").performTextReplacement(input.candidate.playedName)
             waitState(model) { it.draft == input.candidate.playedName && it.canSubmit }
             ui.onNodeWithTag("city-input").performImeAction()
@@ -89,7 +89,10 @@ class GameRealCatalogTest {
                 .assertTextEquals(snapshot.history.moves[2].city.countryNames.getValue("ru")).assertIsDisplayed()
             ui.onNodeWithTag("city-input").assertIsFocused()
             ui.onNodeWithTag("game-score").assertTextEquals(snapshot.humanScore.toString())
-            ui.onNodeWithText("Молодец!").assertExists()
+            ui.onNodeWithTag("game-message").assertTextEquals(
+                com.example.citygame.ui.localization.GameStrings(
+                    InstrumentationRegistry.getInstrumentation().targetContext, GameLanguage.Russian
+                ).text((model.state.value.game.message as GameMessage.Praise).text))
             val history = ui.onNodeWithTag("game-history")
             val lastInList = hasTestTag("move-2") and hasAnyAncestor(hasTestTag("game-history") and hasScrollToIndexAction())
             ui.waitUntil(10_000) { ui.onAllNodes(lastInList).fetchSemanticsNodes().size == 1 }

@@ -1,5 +1,8 @@
 package com.example.citygame.session
 
+import com.example.citygame.R
+import com.example.citygame.domain.language.NameIssue
+import com.example.citygame.domain.validation.RejectionReason
 import com.example.citygame.data.settings.*
 import com.example.citygame.data.scores.*
 import com.example.citygame.domain.ai.RandomSource
@@ -63,7 +66,7 @@ class GameInputTest {
             }
         }
     }
-    private class Fixture(val test: TestScope, val factory: Factory = Factory(), deliver: ((() -> Unit) -> Unit) = { it() }) {
+    private class Fixture(val test: TestScope, val factory: Factory = Factory(), choose: (Int) -> Int = { 0 }, deliver: ((() -> Unit) -> Unit) = { it() }) {
         val worker = Worker()
         val parent = SupervisorJob(test.coroutineContext[Job])
         val settings = object : LastGameSettingsRepository {
@@ -81,13 +84,51 @@ class GameInputTest {
         }
         var id = 0
         val coordinator = GameCoordinator(CoroutineScope(test.coroutineContext + parent), settings, scores, factory, worker, { "i-${++id}" }, deliver,
-            aiReplyDelay = AiReplyDelay {})
+            aiReplyDelay = AiReplyDelay {}, chooseMessage = choose)
         val state get() = coordinator.state.value
         fun tick() = test.testScheduler.runCurrent()
         fun pump() { repeat(100) { tick(); if (worker.queue.isEmpty()) return; worker.next() }; error("Work loop") }
         fun start() { tick(); coordinator.start(state.menuContext); pump() }
         fun submit(text: String) { coordinator.changeDraft(text); pump(); coordinator.submit(state.inputContext!!); pump() }
         fun close() { coordinator.close(); pump(); parent.cancel() }
+    }
+
+    @Test fun eachOutcomeUsesExactlyItsOwnVariants() {
+        fun checkGroup(vararg expected: Int, select: (GameMessages) -> Int) {
+            expected.forEachIndexed { index, id ->
+                assertEquals(id, select(GameMessages { size -> assertEquals(expected.size, size); index }))
+            }
+        }
+        fun GameMessages.reject(reason: RejectionReason) = rejected(EngineRejection.InvalidMove(reason)).text
+        checkGroup(R.string.praise, R.string.praise_excellent, R.string.praise_keep_going, R.string.praise_correct) { it.accepted().text }
+        checkGroup(R.string.no_city, R.string.no_city_database, R.string.no_city_unknown) { it.reject(RejectionReason.NoMatch) }
+        checkGroup(R.string.already_used, R.string.already_used_before, R.string.already_used_game, R.string.already_used_another) {
+            it.reject(RejectionReason.CityAlreadyUsed("id"))
+        }
+        checkGroup(R.string.enter_city, R.string.name_city, R.string.type_city, R.string.choose_city) {
+            it.reject(RejectionReason.InvalidName(NameIssue.EmptyInput))
+        }
+        val fixed = GameMessages { error("Unexpected random choice") }
+        assertEquals(R.string.wrong_letter, fixed.reject(RejectionReason.WrongFirstLetter('а', 'б')))
+        assertEquals(R.string.name_too_long, fixed.reject(RejectionReason.InputTooLong(17)))
+        assertEquals(R.string.invalid_city, fixed.reject(RejectionReason.InvalidName(NameIssue.NoGameLetters)))
+        assertEquals(R.string.city_rejected, fixed.reject(RejectionReason.InvalidChoice))
+    }
+
+    @Test fun repeatedSubmissionsDrawAgainAndAiKeepsTheSelectedPraise() = runTest {
+        val choices = ArrayDeque(listOf(0, 2, 2, 1))
+        val f = Fixture(this, choose = { choices.removeFirst() })
+        try {
+            f.start()
+            for (id in listOf(R.string.enter_city, R.string.type_city, R.string.type_city)) {
+                f.submit("")
+                assertEquals(id, (f.state.game.message as GameMessage.Rejected).text)
+            }
+            f.submit("Анапа")
+            assertEquals(3, f.state.session!!.history.moves.size)
+            assertEquals(GameMessage.Praise(R.string.praise_excellent), f.state.game.message)
+            assertTrue(choices.isEmpty())
+        } finally { f.close() }
     }
 
     @Test fun validationNeverUnlocksBetweenCommandsOrDimsRejectedInput() = runTest {
@@ -270,7 +311,7 @@ class GameInputTest {
             assertEquals(1, f.factory.commands.count { it is EngineCommand.Confirm })
             assertEquals("two", f.state.session!!.history.moves[1].cityId)
             assertEquals(3, f.state.session!!.history.moves.size)
-            assertEquals(GameMessage.Praise, f.state.game.message); assertEquals("", f.state.draft)
+            assertEquals(GameMessage.Praise(R.string.praise), f.state.game.message); assertEquals("", f.state.draft)
             assertEquals(2, choice.candidates.size)
         } finally { f.close() }
     }
@@ -380,7 +421,7 @@ class GameInputTest {
             assertTrue(f.state.awaitingAiReply && !f.state.checkingCity)
             val points = f.state.session!!.humanScore
             assertTrue(points > 0); assertEquals(2, f.state.session!!.history.moves.size)
-            assertEquals(GameMessage.Praise, f.state.game.message); assertEquals("", f.state.draft)
+            assertEquals(GameMessage.Praise(R.string.praise), f.state.game.message); assertEquals("", f.state.draft)
             val header = f.factory.commands.last().header
             f.factory.failCommand = { false }; f.coordinator.retryOperation(f.state.operationId!!); f.pump()
             assertEquals(header, f.factory.commands.last().header)

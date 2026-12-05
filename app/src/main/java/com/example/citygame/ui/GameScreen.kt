@@ -14,23 +14,17 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import kotlinx.coroutines.flow.collect
 import androidx.compose.ui.platform.LocalDensity
 import com.example.citygame.domain.engine.EngineRejection
-import com.example.citygame.domain.language.NameIssue
 import com.example.citygame.domain.model.GameStatus
 import com.example.citygame.domain.validation.RejectionReason
 import com.example.citygame.session.*
 import com.example.citygame.ui.game.*
 
-private fun EngineRejection.message(strings: GameStrings): String = when (this) {
-    is EngineRejection.InvalidMove -> when (val reason = reason) {
-        RejectionReason.NoMatch -> strings.text(R.string.no_city)
-        is RejectionReason.WrongFirstLetter -> strings.text(R.string.wrong_letter, reason.expected.toString())
-        is RejectionReason.CityAlreadyUsed -> strings.text(R.string.already_used)
-        is RejectionReason.InputTooLong -> strings.text(R.string.name_too_long, reason.maximum)
-        is RejectionReason.InvalidName -> if (reason.issue == NameIssue.EmptyInput) strings.text(R.string.enter_city) else strings.text(R.string.invalid_city)
-        else -> strings.text(R.string.city_rejected)
+private fun GameMessage.Rejected.message(strings: GameStrings): String =
+    when (val detail = (reason as? EngineRejection.InvalidMove)?.reason) {
+        is RejectionReason.WrongFirstLetter -> strings.text(text, detail.expected.toString())
+        is RejectionReason.InputTooLong -> strings.text(text, detail.maximum)
+        else -> strings.text(text)
     }
-    else -> strings.text(R.string.action_unavailable)
-}
 
 /** Maps the live session to the approved presentation without owning commands or data. */
 @Composable
@@ -75,8 +69,8 @@ internal fun GameScreen(state: AppSessionState, onDraft: (String) -> Unit, onSub
         state.operation == OperationPhase.Executing -> if (state.game.step == GameStep.Ranking) strings.text(R.string.ranking_candidates) else strings.text(R.string.wait)
         else -> when (val feedback = state.game.message) {
             GameMessage.HintExhausted -> strings.text(R.string.city_hint_exhausted, session.requiredFirstLetter?.uppercaseChar().toString())
-            GameMessage.Praise -> strings.text(R.string.praise)
-            is GameMessage.Rejected -> feedback.reason.message(strings)
+            is GameMessage.Praise -> strings.text(feedback.text)
+            is GameMessage.Rejected -> feedback.message(strings)
             null -> ""
         }
     }

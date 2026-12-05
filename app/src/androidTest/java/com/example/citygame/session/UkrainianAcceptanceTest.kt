@@ -40,7 +40,7 @@ class UkrainianAcceptanceTest {
         for(ch in "ҐґЄєІіЇї") assertTrue("Missing Russo One glyph $ch",paint.hasGlyph(ch.toString()))
         val strings=GameStrings(ins.targetContext,GameLanguage.Ukrainian)
         assertEquals("Українська",strings.text(R.string.language_ukrainian))
-        assertEquals("Може, це «Київ»?",strings.text(R.string.city_hint,"Київ"))
+        assertEquals("Може, ти мав на увазі «Київ»?",strings.text(R.string.city_hint,"Київ"))
         assertEquals("Рахунок: 9223372036854775807",strings.text(R.string.score_description,Long.MAX_VALUE.toString()))
         val catalog=File(ins.targetContext.cacheDir,"stage21-inspection.sqlite")
         ins.targetContext.assets.open("catalog/cities-ru.sqlite").use { source -> catalog.outputStream().use { source.copyTo(it) } }

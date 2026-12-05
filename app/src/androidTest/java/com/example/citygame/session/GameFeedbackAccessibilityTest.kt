@@ -20,6 +20,8 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
+import com.example.citygame.domain.model.GameLanguage
+import com.example.citygame.ui.localization.LocalGameLanguage
 import com.example.citygame.domain.model.LetterRange
 import com.example.citygame.ui.game.GameContent
 import com.example.citygame.ui.game.GameContentState
@@ -76,7 +78,8 @@ class GameFeedbackAccessibilityTest {
                     val text = List(words++) { "Анапа" }.joinToString(" ")
                     ui.runOnIdle { state = state.copy(message = text, hint = text.takeIf { hint }) }
                     val lines = layout(tag).lineCount
-                    if (words == 2) assertEquals(1, lines)
+                    // The localized correction can wrap even with a short city name.
+                    if (!hint && words == 2) assertEquals(1, lines)
                     assertTrue("Expected a natural two-line wrap", lines <= 2 && words <= 60)
                     if (lines == 2) {
                         compare("$tag two lines")
@@ -96,6 +99,30 @@ class GameFeedbackAccessibilityTest {
                 ui.runOnIdle { assertTrue(applied) }
                 node("city-input").assertIsFocused()
             }
+        }
+    }
+
+    @Test fun longCorrectionIsReadableAndActionableInEachLanguage() {
+        val city = "Сан-Фернандо-дель-Валье-де-Катамарка"
+        var language by mutableStateOf(GameLanguage.Russian)
+        var taps = 0
+        ui.setContent {
+            CompositionLocalProvider(LocalGameLanguage provides language) {
+                GameContent(GameContentState("long", emptyList(), 0, hint = city), {}, {}, { taps++ }, {}, {})
+            }
+        }
+        val polite = SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite)
+        listOf(
+            GameLanguage.Russian to "Может, ты имел в виду «$city»?",
+            GameLanguage.English to "Did you mean “$city”?",
+            GameLanguage.Ukrainian to "Може, ти мав на увазі «$city»?",
+        ).forEachIndexed { index, (lang, expected) ->
+            ui.runOnIdle { language = lang }
+            val target = node("game-hint").performScrollTo().assertIsDisplayed()
+            target.assertTextEquals(expected).assert(polite or hasAnyAncestor(polite)).assertHasClickAction()
+            assertFalse(layout("game-hint").hasVisualOverflow)
+            target.performClick()
+            ui.runOnIdle { assertEquals(index + 1, taps) }
         }
     }
 
@@ -119,14 +146,14 @@ class GameFeedbackAccessibilityTest {
     @Test fun feedbackUpdatesExposePoliteAnnouncements() {
         var state by mutableStateOf(GameContentState(
             "feedback-accessibility", listOf(PlayedCity("Москва", LetterRange(5, 6), "Россия")),
-            0, requiredLetter = "а", message = "Сорри, нет такого города(",
+            0, requiredLetter = "а", message = "Не удалось найти такой город",
         ))
         ui.setContent { GameContent(state, {}, {}, {}, {}, {}) }
         val polite = SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite)
         for ((message, hint, visibleText) in listOf(
-            Triple("Сорри, нет такого города(", null, "Сорри, нет такого города("),
+            Triple("Не удалось найти такой город", null, "Не удалось найти такой город"),
             Triple("Молодец!", null, "Молодец!"),
-            Triple("", "Анапа", "Может это 'Анапа'?"),
+            Triple("", "Анапа", "Может, ты имел в виду «Анапа»?"),
         )) {
             ui.runOnIdle { state = state.copy(message = message, hint = hint) }
             ui.onNodeWithText(visibleText, useUnmergedTree = true)

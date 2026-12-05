@@ -241,6 +241,7 @@ class CompletionActivityTest {
             assertEquals(0L, model.state.value.session!!.hintSpend)
             ui.onNodeWithTag("city-submit").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
             waitState(model) { it.canSubmit && it.session!!.humanCorrectMoves == 1 }
+            assertTrue(model.state.value.game.message is GameMessage.Praise)
             assertEquals(0L, model.state.value.session!!.humanScore)
             input.performTextReplacement("Аба")
             waitState(model) { it.draft == "Аба" }

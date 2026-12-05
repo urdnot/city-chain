@@ -61,7 +61,7 @@ class EnglishAcceptanceTest {
             assertEquals(0, count("SELECT COUNT(*) FROM city_names WHERE language='ru' AND normalizedKey='london'"))
             assertTrue(count("SELECT COUNT(*) FROM city_names WHERE language='ru' AND normalizedKey='москва'") > 0)
             val strings = GameStrings(ins.targetContext, GameLanguage.English)
-            assertEquals("Perhaps 'London'?", strings.text(R.string.city_hint, "London"))
+            assertEquals("Did you mean “London”?", strings.text(R.string.city_hint, "London"))
             assertEquals("Score: 9223372036854775807", strings.text(R.string.score_description, Long.MAX_VALUE.toString()))
             assertEquals("Retry", strings.text(R.string.retry))
             val paint = Paint().apply { typeface = ResourcesCompat.getFont(ins.targetContext, R.font.russo_one_regular); textSize = 32f }

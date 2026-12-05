@@ -38,12 +38,15 @@ class GameScreenRenderingTest {
         ui.onNodeWithTag("move-0").assertIsDisplayed()
         ui.onNodeWithText("Компьютер:").assertDoesNotExist()
         ui.onNodeWithText("Вы:").assertDoesNotExist()
-        ui.runOnIdle { state = state.copy(game = GamePresentation(message = GameMessage.Rejected(EngineRejection.InvalidMove(RejectionReason.NoMatch)))) }
-        ui.onNodeWithText("Сорри, нет такого города(").assertExists()
+        ui.runOnIdle { state = state.copy(game = GamePresentation(message = GameMessages { 0 }.rejected(EngineRejection.InvalidMove(RejectionReason.NoMatch)))) }
+        ui.onNodeWithText("Не удалось найти такой город").assertExists()
         ui.onNodeWithTag("game-score").assertTextEquals((Long.MAX_VALUE - 10).toString())
         ui.runOnIdle { state = state.copy(session = session.withAcceptedHistory(session.history.moves, GameResult.AppWon())) }
         ui.onNodeWithText("Игра завершена").assertExists()
-        ui.onNodeWithTag("city-input").assertIsEnabled().performTextReplacement("Запрещённая правка")
+        ui.onNodeWithTag("city-input").assertIsNotEnabled()
+            .performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.SetText) {
+                it(androidx.compose.ui.text.AnnotatedString("Запрещённая правка"))
+            }
         assertEquals("", ui.onNodeWithTag("city-input").fetchSemanticsNode().config[SemanticsProperties.EditableText].text)
         ui.onNodeWithContentDescription("Подтвердить город").assertIsNotEnabled()
     }
@@ -84,7 +87,7 @@ class GameScreenRenderingTest {
         restoration.setContent { CityGameTheme { GameScreen(state, {}, {}, {}, {}) } }
         ui.onNodeWithTag("move-2").assertIsDisplayed()
         ui.onNodeWithTag("game-history").performScrollToIndex(0)
-        ui.runOnIdle { state = state.copy(draft = "Анапо", game = GamePresentation(message = GameMessage.Praise)) }
+        ui.runOnIdle { state = state.copy(draft = "Анапо", game = GamePresentation(message = GameMessages { 0 }.accepted())) }
         ui.onNodeWithTag("move-0").assertIsDisplayed()
         restoration.emulateSavedInstanceStateRestore()
         ui.onNodeWithTag("move-0").assertIsDisplayed()

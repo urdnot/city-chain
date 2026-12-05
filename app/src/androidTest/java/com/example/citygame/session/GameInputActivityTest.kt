@@ -97,6 +97,10 @@ class GameInputActivityTest {
         ui.onNodeWithTag("city-input").performTextReplacement(text)
         waitState(model) { it.draft == text && it.canSubmit }
     }
+    private fun russianMessage(id: Int) = com.example.citygame.ui.localization.GameStrings(
+        InstrumentationRegistry.getInstrumentation().targetContext, GameLanguage.Russian
+    ).text(id)
+
     private fun send() {
         val button = ui.onNodeWithContentDescription("Подтвердить город")
         var previous: androidx.compose.ui.geometry.Rect? = null
@@ -481,11 +485,54 @@ class GameInputActivityTest {
         }
     }
 
+    @Test fun emptyFeedbackSurvivesKeyboardThemeAndRotation() = withSoftIme {
+        withGame { scenario, model ->
+            val editor = ui.onNodeWithTag("city-input")
+            enter(model, "Черновик")
+            ui.onNodeWithContentDescription("Очистить город").performClick()
+            waitState(model) { it.draft.isEmpty() && it.canSubmit }
+            assertNull(model.state.value.game.message)
+            send()
+            waitState(model) { it.canSubmit && it.game.message is GameMessage.Rejected }
+            val chosen = model.state.value.game.message as GameMessage.Rejected
+            val expected = russianMessage(chosen.text)
+            assertTrue(expected in listOf("Введи название города", "Назови город", "Напиши название города", "Какой город назовёшь?"))
+            fun verify() {
+                assertEquals(chosen, model.state.value.game.message)
+                ui.onNodeWithTag("game-message").assertTextEquals(expected)
+                assertEquals(1, model.state.value.session!!.history.moves.size)
+            }
+            editor.performClick()
+            ui.waitUntil(10000) { shell("dumpsys input_method").contains("mInputShown=true") }
+            verify()
+            val theme = model.theme.value
+            ui.onNodeWithTag("theme-toggle").performClick()
+            ui.waitUntil(10000) { model.theme.value != theme }
+            verify()
+            Espresso.pressBack()
+            ui.waitUntil(10000) { shell("dumpsys input_method").contains("mInputShown=false") }
+            for (orientation in listOf(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE,
+                android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT)) {
+                scenario.onActivity { it.requestedOrientation = orientation }
+                ui.waitUntil(10000) {
+                    var ready = false
+                    scenario.onActivity {
+                        ready = (it.resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE) ==
+                            (orientation == android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE)
+                    }
+                    ready
+                }
+                ui.waitForIdle()
+                verify()
+            }
+        }
+    }
+
     @Test fun hintTapRecreationAndImeSubmissionRequireSeparateAcceptance() {
         val runtime = InputRuntimeFactory()
         withGame(runtime) { scenario, model ->
             enter(model, "Анапо"); send(); waitState(model) { it.game.hint != null }
-            ui.onNodeWithText("Может это 'Анапа'?").assertExists()
+            ui.onNodeWithText("Может, ты имел в виду «Анапа»?").assertExists()
             assertEquals(1, model.state.value.session!!.history.moves.size)
             val hint = model.state.value.game.hint
             scenario.recreate(); scenario.onActivity { assertSame(model, it.model) }
@@ -503,7 +550,8 @@ class GameInputActivityTest {
             ui.onNodeWithTag("city-input").performImeAction()
             waitState(model) { it.session!!.history.moves.size == 3 && it.operation == OperationPhase.Idle }
             assertEquals("two", model.state.value.session!!.history.moves[1].cityId)
-            ui.onNodeWithText("Молодец!").assertExists()
+            ui.onNodeWithTag("game-message").assertTextEquals(
+                russianMessage((model.state.value.game.message as GameMessage.Praise).text))
             ui.onNodeWithTag("city-input").assertTextContains("")
             assertEquals(1, runtime.commands.count { it is EngineCommand.MakeAiMove })
         }
@@ -593,7 +641,8 @@ class GameInputActivityTest {
                 ui.onNodeWithTag("game-history").performScrollTo()
             }
             reject("Москва")
-            ui.onNodeWithText("Этот город уже называли").assertExists()
+            ui.onNodeWithTag("game-message").assertTextEquals(
+                russianMessage((model.state.value.game.message as GameMessage.Rejected).text))
             assertSame(accepted, model.state.value.session)
             assertEquals(accepted.humanScore, model.state.value.session!!.humanScore)
             ui.onNodeWithTag("move-0").assertIsDisplayed()

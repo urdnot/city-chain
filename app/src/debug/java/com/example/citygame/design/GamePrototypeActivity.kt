@@ -83,8 +83,8 @@ internal object GameFixtures {
             "country-fallback" -> base.copy(history = listOf(PlayedCity("Рим", LetterRange(2, 3), "IT"), PlayedCity("Анапа", LetterRange(4, 5))))
             "long-history" -> base.copy(history = (1..40).map { city("Город $it") } + base.history)
             "hint" -> base.copy(draft = "Рыбинк", hint = "Рыбинск", message = "")
-            "no-match" -> base.copy(draft = "Абракадабра", message = "Сорри, нет такого города(")
-            "wrong-letter" -> base.copy(draft = "Москва", message = "Нужен город на 'р'")
+            "no-match" -> base.copy(draft = "Абракадабра", message = "Не удалось найти такой город")
+            "wrong-letter" -> base.copy(draft = "Москва", message = "Нужен город на «р»")
             "busy" -> base.copy(draft = "Рыбинск", message = "Подождите…", canEdit = false, canSubmit = false)
             "retry" -> base.copy(message = "Не удалось выполнить действие", canRetry = true)
             "long-content" -> base.copy(history = listOf(city("Петропавловск-Камчатский"), city("Сан-Хосе-де-лос-Арройос")),
