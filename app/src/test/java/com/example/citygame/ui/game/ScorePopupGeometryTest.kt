@@ -9,18 +9,13 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class ScorePopupGeometryTest {
-    @Test fun fractionsAndAnimationBoundaries() {
+    @Test fun fractionsAndBalanceBoundaries() {
         assertEquals(0f, scoreFraction(0, 50), 0f)
         assertEquals(.5f, scoreFraction(25, 50), 0f)
         assertEquals(1f, scoreFraction(Long.MAX_VALUE, 50), 0f)
         val debit = com.example.citygame.session.ScoreGainEvent("cross", 1, -50, 125)
         assertEquals(1f, scoreFraction(debit.before, 100), 0f)
         assertEquals(.75f, scoreFraction(debit.after, 100), 0f)
-        assertEquals(0f, gainPreviewAlpha(0f), 0f)
-        assertTrue(gainPreviewAlpha(.1f) > 0f)
-        assertEquals(0f, gainFillProgress(.1f), 0f)
-        assertEquals(1f, gainFillProgress(.5f), 0f)
-        assertEquals(1f, gainFillProgress(1f), 0f)
     }
 
     @Test fun popupUsesFortyPercentOfCurrentScoreTypography() {

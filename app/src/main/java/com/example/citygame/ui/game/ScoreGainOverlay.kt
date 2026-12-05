@@ -2,15 +2,11 @@ package com.example.citygame.ui.game
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.*
-import androidx.compose.ui.graphics.drawscope.*
-import com.example.citygame.ui.theme.hintBulbFill
 import androidx.compose.animation.core.tween
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
-import androidx.compose.ui.zIndex
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.draw.clipToBounds
@@ -49,33 +45,14 @@ internal fun ScoreGainOverlay(events: List<ScoreGainEvent>, anchor: Rect,
     onFinished: (ScoreGainEvent) -> Unit, modifier: Modifier = Modifier,
     onFrame: ((ScorePopupFrame) -> Unit)? = null,
     scoreStyle: TextStyle = scoreTextStyle(MaterialTheme.typography.headlineSmall),
-    target: Long = 6600, clocks: Map<String, Animatable<Float, androidx.compose.animation.core.AnimationVector1D>> = emptyMap(),
-    visibleViewport: Rect = Rect.Zero) {
-    val notebook = LocalAppTheme.current == AppThemeMode.Notebook
-    val fill = if (notebook) hintBulbFill(LocalAppTheme.current) else MaterialTheme.colorScheme.onSurface
-    val outline = MaterialTheme.colorScheme.outline
+    target: Long = 6600, visibleViewport: Rect = Rect.Zero) {
     BoxWithConstraints(modifier.clipToBounds().clearAndSetSemantics { }) {
         val right = if (visibleViewport.width > 0) visibleViewport.right else constraints.maxWidth.toFloat()
         events.forEach { event -> key(event.id) {
-            val progress = clocks[event.id] ?: remember { Animatable(0f) }
             val low = scoreFraction(minOf(event.before, event.after), target)
-            val high = scoreFraction(maxOf(event.before, event.after), target)
-            if (event.points < 0 && high > low && anchor.width > 0) {
-                Canvas(Modifier.matchParentSize().zIndex(-1f)) {
-                    val p = progress.value
-                    val y = anchor.top + 72.dp.toPx() * p * p
-                    translate(anchor.left, y) {
-                        clipRect(anchor.width * low, 0f, anchor.width * high, anchor.height) {
-                            inset(0f, 0f, size.width - anchor.width, size.height - anchor.height) {
-                                drawScoreFill(fill.copy(alpha = 1f - p), high, notebook, outline.copy(alpha = 1f - p))
-                            }
-                        }
-                    }
-                }
-            }
             ScorePopupAnimation(event, anchor, onFinished, onFrame = onFrame,
                 scoreStyle = scoreStyle, changeX = anchor.left + anchor.width * low,
-                right = right, progress = progress)
+                right = right)
         } }
     }
 }
@@ -84,8 +61,8 @@ internal fun ScoreGainOverlay(events: List<ScoreGainEvent>, anchor: Rect,
 private fun ScorePopupAnimation(event: ScoreGainEvent, anchor: Rect,
     onFinished: (ScoreGainEvent) -> Unit, modifier: Modifier = Modifier,
     onFrame: ((ScorePopupFrame) -> Unit)?, scoreStyle: TextStyle,
-    changeX: Float, right: Float,
-    progress: Animatable<Float, androidx.compose.animation.core.AnimationVector1D>) {
+    changeX: Float, right: Float) {
+    val progress = remember(event.id) { Animatable(0f) }
     val finish by rememberUpdatedState(onFinished)
     val visible = anchor.width > 0 && anchor.height > 0
     val latestVisible by rememberUpdatedState(visible)

@@ -19,14 +19,15 @@ internal fun imePlacement(closedHeight: Int, available: Int, ime: Boolean, heigh
     return placeSections(scenario, target, heights, minimum)
 }
 
-internal fun placeSections(scenario: ImeScenario, target: Int, heights: List<Int>, minimum: Int): ImePlacement {
-    val gap = maxOf(minimum.toFloat(), (target - heights.sum()) / 5f)
+internal fun placeSections(scenario: ImeScenario, target: Int, heights: List<Int>, minimum: Int, saved: Int = 0): ImePlacement {
+    val extra = minOf(saved, (target - heights.sum() - 5 * minimum).coerceAtLeast(0))
+    val gap = maxOf(minimum.toFloat(), (target - heights.sum() - extra) / 5f)
     var y = gap
     // Keep measurement indices stable while placing the header above history.
     val offsets = MutableList(4) { 0 }
     for (index in listOf(1, 0, 2, 3)) {
         offsets[index] = y.roundToInt()
-        y += heights[index] + gap
+        y += heights[index] + gap + if (index == 0) extra else 0
     }
     return ImePlacement(scenario, target, target, offsets, gap, heights)
 }

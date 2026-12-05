@@ -135,9 +135,6 @@ internal fun GameContent(
         var viewportBounds by remember { mutableStateOf(Rect.Zero) }
         var scoreBounds by remember { mutableStateOf(Rect.Zero) }
         val goal = scoreTarget ?: androidx.compose.ui.res.integerResource(R.integer.victory_easy_score).toLong()
-        val clocks = scoreGains.associate { event ->
-            event.id to key(event.id) { remember { androidx.compose.animation.core.Animatable(0f) } }
-        }
         val latest = pendingGain ?: scoreGains.lastOrNull()
         val barStyle = scoreBarStyle()
         val title = strings.text(R.string.score_bar_title)
@@ -180,17 +177,12 @@ internal fun GameContent(
             // Keep a usable text area beside the clear target and field padding.
             editor >= maxOf(captionWidth, (48.dp + 48.dp + 32.dp).roundToPx())
         }
+        val amountText = groupedScore(state.score) + " / " + groupedScore(goal)
+        fun labels(width: Int, at: Density) = labelMeasurer.barLabels(width, at, barStyle, title, amountText)
+        fun saved(width: Int, at: Density) = labels(width, at).saved
         fun sectionHeights(width: Int, at: Density): List<Int> = with(at) {
             val history = 2 * historyPairHeight(labelMeasurer, cityStyle, captionStyle, at)
-            fun measure(value: String, space: Int) = labelMeasurer.measure(value, barStyle,
-                constraints = Constraints(maxWidth = space.coerceAtLeast(0)), density = at).size
-            val label = measure(title, width - 30.dp.roundToPx())
-            val amount = measure(groupedScore(state.score) + " / " + groupedScore(goal), width - 20.dp.roundToPx())
-            val stacked = label.width + amount.width + 58.dp.roundToPx() > width
-            val lh = maxOf(label.height, 22.dp.roundToPx())
-            val ah = amount.height + 2 * 3.dp.roundToPx()
-            val score = 8.dp.roundToPx() + 18.dp.roundToPx() +
-                if (stacked) lh + 4.dp.roundToPx() + ah else maxOf(lh, ah)
+            val score = labels(width, at).height
             val ring = if (booster == null) 0 else scoreStyle.lineHeight.roundToPx()
             val space = if (booster == null) width else (width - ring - 12.dp.roundToPx()).coerceAtLeast(0)
             val status = if (state.statusMessage.isEmpty()) 0 else textHeight(state.statusMessage, messageStyle, space, at)
@@ -234,11 +226,11 @@ internal fun GameContent(
                         val labelHalfHeight = with(sectionDensity) { labelClearance(this).toDp() }
                         val inputFrameHeight = with(sectionDensity) { fieldHeight(this).toDp() }
                         PositionedCityHistory(state.sessionId, state.history, onHistoryFrame)
-                        ScoreBar(state.score, goal, gain = latest, progress = { clocks[latest?.id]?.value ?: if (pendingGain != null) 0f else 1f },
-                            trackModifier = Modifier.onGloballyPositioned {
-                                val origin = it.positionInRoot()
-                                scoreBounds = Rect(origin.x, origin.y, origin.x + it.size.width, origin.y + it.size.height)
-                            })
+                        val anchor = Modifier.onGloballyPositioned {
+                            val origin = it.positionInRoot()
+                            scoreBounds = Rect(origin.x, origin.y, origin.x + it.size.width, origin.y + it.size.height)
+                        }
+                        ScoreBar(state.score, goal, latest, anchor, ::labels)
                         val feedback: @Composable () -> Unit = {
                             Column(Modifier.fillMaxWidth().testTag("game-feedback"), horizontalAlignment = Alignment.CenterHorizontally) {
                                 if (state.statusMessage.isNotEmpty()) Text(state.statusMessage, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = messageStyle,
@@ -348,7 +340,7 @@ internal fun GameContent(
                 val bodyModifier = Modifier.fillMaxWidth().padding(horizontal = 28.dp)
                 val motion = motionOverride ?: imeOverride?.let { ImeMotion(if (it) 1 else 0, if (it) 1 else 0, if (it) 1 else 0) }
                 val popupScale = if (landscape) {
-                    LandscapeGameLayout(viewport, ime, inputFocused, bodyModifier, sections)
+                    LandscapeGameLayout(viewport, ime, inputFocused, bodyModifier, ::saved, sections)
                     1f
                 }
                 else {
@@ -362,7 +354,7 @@ internal fun GameContent(
                             editorFits(at, width) &&
                                 labelMeasurer.portraitReferenceWidth(language, cityStyle, captionStyle, at) <= width
                         },
-                        content = sections)
+                        saved = ::saved, content = sections)
                     controller.displayedScale
                 }
                 ScoreGainOverlay(scoreGains, if (scoreBounds.overlaps(viewportBounds)) scoreBounds
@@ -370,7 +362,7 @@ internal fun GameContent(
                     onScoreGainFinished, Modifier.matchParentSize(), onFrame = onScorePopupFrame,
                     scoreStyle = scoreStyle.copy(fontSize = scoreStyle.fontSize * popupScale,
                         lineHeight = scoreStyle.lineHeight * popupScale),
-                    target = goal, clocks = clocks,
+                    target = goal,
                     visibleViewport = viewportBounds.translate(-viewportBounds.left, -viewportBounds.top))
             }
         }

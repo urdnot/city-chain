@@ -8,6 +8,28 @@ class ImeResizePolicyTest {
     private fun place(h: Int, ime: Boolean = true, base: Int? = null, closed: Int = 1500) =
         imePlacement(closed, h, ime, sizes, 8, base)
 
+    @Test fun savedHeightMovesOnlyHistoryAndNeverForcesScrolling() {
+        val old = placeSections(ImeScenario.A, 600, sizes, 8)
+        val compact = listOf(150, 66, 100, 70)
+        val next = placeSections(ImeScenario.A, 600, compact, 8, saved = 24)
+        assertEquals(old.offsets.toMutableList().apply { this[0] -= 24 }, next.offsets)
+        val exact = placeSections(ImeScenario.A, 426, compact, 8, saved = 24)
+        assertEquals(8, exact.offsets[2] - exact.offsets[0] - compact[0])
+        assertEquals(426, exact.offsets.last() + compact.last() + 8)
+        val partial = placeSections(ImeScenario.A, 435, compact, 8, saved = 24)
+        assertEquals(17, partial.offsets[2] - partial.offsets[0] - compact[0])
+    }
+
+    @Test fun wrappedHeaderUsesItsFullHeightAtTheScrollBoundary() {
+        val wrapped = listOf(150, 130, 100, 70)
+        val exact = imePlacement(1500, 490, true, wrapped, 8, 450)
+        assertEquals(ImeScenario.A, exact.scenario)
+        assertEquals(130 + 8, exact.offsets[0] - exact.offsets[1])
+        val smaller = imePlacement(1500, 489, true, wrapped, 8, 450)
+        assertEquals(ImeScenario.C, smaller.scenario)
+        assertEquals(490, smaller.contentHeight)
+    }
+
     @Test fun upperTwoThirdsAndExactScenarioBoundaries() {
         val initial = place(1500, false)
         assertEquals(1000, initial.targetHeight)

@@ -100,7 +100,7 @@ private class Presentation {
 internal fun StableImeLayout(controller: StableImeController, viewport: Int,
     modifier: Modifier = Modifier, motionOverride: ImeMotion? = null,
     referenceWidth: Int, sectionHeights: (Int, Density) -> List<Int>, fitsReference: (Float, Int) -> Boolean,
-    content: @Composable () -> Unit) {
+    saved: (Int, Density) -> Int = { _, _ -> 0 }, content: @Composable () -> Unit) {
     val density = LocalDensity.current
     val current = WindowInsets.ime
     val source = WindowInsets.imeAnimationSource
@@ -193,7 +193,7 @@ internal fun StableImeLayout(controller: StableImeController, viewport: Int,
         val placed = subcompose("game") {
             CompositionLocalProvider(LocalDensity provides sectionDensity) { content() }
         }.map { it.measure(sectionConstraints) }
-        val next = placeSections(original.scenario, original.targetHeight, placed.map { it.height }, minimum)
+        val next = placeSections(original.scenario, original.targetHeight, placed.map { it.height }, minimum, saved(width, sectionDensity))
         controller.displayedScale = scale
         val key = controller.policy.generation to next
         if (measured != key) measured = key

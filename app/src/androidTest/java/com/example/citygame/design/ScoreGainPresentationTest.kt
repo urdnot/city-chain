@@ -56,6 +56,51 @@ class ScoreGainPresentationTest {
             .put("composeTimeMs", ui.mainClock.currentTime).put("fixture", name).toString(2))
     }
 
+    @Test fun reversingBeforeCompletionStartsAtTheVisibleEdge() {
+        var score by mutableLongStateOf(10)
+        val events = mutableStateListOf<ScoreGainEvent>()
+        val ins = InstrumentationRegistry.getInstrumentation()
+        ActivityScenario.launch(GamePrototypeActivity::class.java).use { scenario ->
+            scenario.onActivity { activity -> activity.setContent {
+                CityGameTheme(AppThemeMode.Light, {}) {
+                    GameContent(GameFixtures.state("ready").copy(score = score), {}, {}, {}, {}, {},
+                        scoreTarget = 100, scoreGains = events,
+                        onScoreGainFinished = { events.remove(it) })
+                }
+            } }
+            ui.waitForIdle()
+            ui.mainClock.autoAdvance = false
+            fun fill(): Float {
+                val bounds = ui.onNodeWithTag("game-score").fetchSemanticsNode().layoutInfo.coordinates.boundsInWindow()
+                // Sample above the glyphs, after Android presents the frozen Compose frame.
+                android.os.SystemClock.sleep(250)
+                ins.waitForIdleSync()
+                val image = ins.uiAutomation.takeScreenshot()
+                return try {
+                    val dark = (bounds.left.toInt() until bounds.right.toInt()).count { x ->
+                        android.graphics.Color.red(image.getPixel(x, bounds.top.toInt() + 2)) < 80
+                    }
+                    dark / bounds.width
+                } finally { image.recycle() }
+            }
+            try {
+                assertEquals(.1f, fill(), .02f)
+                ui.runOnUiThread { score = 90; events.add(ScoreGainEvent("reverse", 1, 80, 10)) }
+                step(144)
+                val moving = fill()
+                assertTrue("Intermediate fill = $moving", moving in 0.2f..0.8f)
+                ui.runOnUiThread { score = 15; events.add(ScoreGainEvent("reverse", 2, -75, 90)) }
+                step(32)
+                assertEquals(moving, fill(), .15f)
+                step(432)
+                assertEquals(.15f, fill(), .02f)
+                assertEquals(2, events.size)
+                step(1100)
+                assertTrue(events.isEmpty())
+            } finally { ui.mainClock.autoAdvance = true }
+        }
+    }
+
     @Test fun gainAndDebitFollowActualBalances() {
         val events = mutableStateListOf<ScoreGainEvent>()
         val frames = mutableMapOf<String, ScorePopupFrame>()
@@ -407,7 +452,7 @@ class ScoreGainPresentationTest {
                 }
                 CompositionLocalProvider(LocalConfiguration provides config) {
                     CityGameTheme {
-                        Box(Modifier.fillMaxWidth().height(215.dp)) {
+                        Box(Modifier.fillMaxWidth().height(185.dp)) {
                             GameContent(GameFixtures.state("ready"), {}, {}, {}, {}, {}, imeOverride = true,
                                 scoreGains = events, onScoreGainFinished = { event -> events.removeAll { it.id == event.id } },
                                 onScorePopupFrame = { frames[it.id] = it })
