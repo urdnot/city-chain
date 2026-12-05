@@ -68,6 +68,7 @@ internal fun GameScreen(state: AppSessionState, onDraft: (String) -> Unit, onSub
     val hint = state.game.hint
     val message = when {
         failed -> if (state.operation == OperationPhase.Cancelled) strings.text(R.string.operation_cancelled) else strings.text(R.string.operation_failed)
+        state.operation == OperationPhase.Executing && state.game.silentAiReply -> ""
         state.operation == OperationPhase.Executing -> if (state.game.step == GameStep.Ranking) strings.text(R.string.ranking_candidates) else strings.text(R.string.wait)
         else -> when (val feedback = state.game.message) {
             GameMessage.HintExhausted -> strings.text(R.string.city_hint_exhausted, session.requiredFirstLetter?.uppercaseChar().toString())

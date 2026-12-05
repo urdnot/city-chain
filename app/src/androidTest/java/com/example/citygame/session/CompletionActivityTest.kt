@@ -8,6 +8,7 @@ import android.view.MotionEvent
 import android.view.InputDevice
 import android.view.ViewTreeObserver
 import androidx.compose.ui.test.*
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.lifecycle.*
 import androidx.room.Room
@@ -22,6 +23,7 @@ import com.example.citygame.domain.engine.*
 import com.example.citygame.domain.model.*
 import com.example.citygame.domain.search.InMemoryPlayerCitiesLookup
 import kotlinx.coroutines.*
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.*
 import org.junit.Assert.*
 import org.junit.Rule
@@ -60,6 +62,7 @@ class CompletionActivityTest {
         val commands = CopyOnWriteArrayList<EngineCommand>()
         val closes = AtomicInteger()
         var before: (EngineCommand) -> Unit = {}
+        var replyDelay: AiReplyDelay = RandomAiReplyDelay()
         override fun open(settings: LastGameSettings, cancellation: OperationCancellation): GameRuntime {
             fun candidate(id: String, name: String, difficulty: Int) = AICandidate(
                 City(id, mapOf(GameLanguage.Russian to CityNames(name))), CityGameplayData(id, settings.language, difficulty, 0.0))
@@ -94,7 +97,8 @@ class CompletionActivityTest {
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
             val worker = TrackedWorker().also { workers.add(it) }
             @Suppress("UNCHECKED_CAST")
-            return GameViewModel { GameCoordinator(it, settings, scores, runtime, worker, nanoTime = runtime.clock) } as T
+            return GameViewModel { GameCoordinator(it, settings, scores, runtime, worker,
+                nanoTime = runtime.clock, aiReplyDelay = runtime.replyDelay) } as T
         }
     }
     private fun waitState(model: GameViewModel, predicate: (AppSessionState) -> Boolean) {
@@ -222,6 +226,71 @@ class CompletionActivityTest {
         }
     }
 
+    @Test fun hintedMoveStaysSilentDuringDelayExecutionAndReturn() {
+        for (ime in listOf(false, true)) {
+            val replies = Channel<Unit>(Channel.UNLIMITED)
+            val release = CountDownLatch(1)
+            val entered = CountDownLatch(1)
+            val runtime = Runtime(hintCost = 35).apply {
+                replyDelay = AiReplyDelay { replies.receive() }
+                before = { command ->
+                    if (command is EngineCommand.MakeAiMove) {
+                        entered.countDown()
+                        check(release.await(30, TimeUnit.SECONDS))
+                    }
+                }
+            }
+            withGame(runtime = runtime) { scenario, model, _ ->
+                val message = ui.onNodeWithTag("game-message")
+                val area = ui.onNodeWithTag("game-feedback")
+                val ring = ui.onNodeWithTag("score-booster")
+                val input = ui.onNodeWithTag("city-input")
+                fun geometry() = listOf(area, ring).map { it.fetchSemanticsNode().size }
+                fun silent() {
+                    assertNull(model.state.value.game.message)
+                    message.assertIsDisplayed().assertTextEquals("")
+                        .assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.ContentDescription))
+                    ui.onNodeWithTag("game-hint").assertDoesNotExist()
+                    ring.assertIsDisplayed()
+                }
+                try {
+                    ui.onNodeWithTag("city-hint").performClick()
+                    waitState(model) { it.canSubmit && it.session?.paidHint != null }
+                    if (ime) input.performImeAction() else ui.onNodeWithTag("city-submit").performClick()
+                    waitState(model) { it.game.step == GameStep.WaitingForAi }
+                    silent()
+                    val sizes = geometry()
+                    if (ime) {
+                        scenario.recreate()
+                        waitState(model) { it.game.step == GameStep.WaitingForAi }
+                        silent()
+                    }
+                    replies.trySend(Unit).getOrThrow()
+                    ui.waitUntil(10000) { entered.count == 0L }
+                    silent()
+                    assertEquals(sizes, geometry())
+                    release.countDown()
+                    waitState(model) { it.canSubmit && it.session!!.humanCorrectMoves == 1 }
+                    silent()
+                    assertEquals(sizes, geometry())
+                    input.performTextReplacement("Аба")
+                    waitState(model) { it.draft == "Аба" && it.canSubmit }
+                    ui.onNodeWithTag("city-submit").performClick()
+                    waitState(model) { it.game.step == GameStep.WaitingForAi }
+                    message.assertTextEquals("Подождите…")
+                    replies.trySend(Unit).getOrThrow()
+                    waitState(model) { it.canSubmit && it.session!!.humanCorrectMoves == 2 }
+                    val praise = model.state.value.game.message as GameMessage.Praise
+                    val context = InstrumentationRegistry.getInstrumentation().targetContext
+                    message.assertTextEquals(com.example.citygame.ui.localization.GameStrings(context, GameLanguage.Russian).text(praise.text))
+                } finally {
+                    replies.cancel()
+                    release.countDown()
+                }
+            }
+        }
+    }
+
     @Test fun paidHintRestoresFieldAndChargesActualPriceBeforeManualConfirmation() = softIme {
         val scores = Scores()
         withGame(scores = scores, runtime = Runtime(hintCost = 35)) { _, model, _ ->
@@ -241,7 +310,7 @@ class CompletionActivityTest {
             assertEquals(0L, model.state.value.session!!.hintSpend)
             ui.onNodeWithTag("city-submit").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
             waitState(model) { it.canSubmit && it.session!!.humanCorrectMoves == 1 }
-            assertTrue(model.state.value.game.message is GameMessage.Praise)
+            assertNull(model.state.value.game.message)
             assertEquals(0L, model.state.value.session!!.humanScore)
             input.performTextReplacement("Аба")
             waitState(model) { it.draft == "Аба" }

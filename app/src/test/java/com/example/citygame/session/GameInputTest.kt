@@ -30,6 +30,7 @@ class GameInputTest {
         var startId = "start"
         var rankFailure = false
         var noCandidates = false
+        var onlyCandidate: String? = null
         var rankReads = 0
         var closes = 0
         var failCommand: (EngineCommand) -> Boolean = { false }
@@ -45,7 +46,10 @@ class GameInputTest {
             val ai = object : AICitiesStore by memory {
                 override fun visitCandidates(query: AICandidateQuery, consume: (AICandidate) -> Unit) {
                     if (noCandidates) return
-                    memory.visitCandidates(query) { if (query.requiredFirstLetter != null || it.cityId == startId) consume(it) }
+                    memory.visitCandidates(query) {
+                        val eligible = query.requiredFirstLetter != null || it.cityId == startId
+                        if (eligible && (onlyCandidate == null || it.cityId == onlyCandidate)) consume(it)
+                    }
                 }
             }
             val engine = GameEngine(testScoreTargets, InMemoryPlayerCitiesLookup(cities, "fixture"), memory, ai, RandomSource { 0.99 }, "rules", com.example.citygame.domain.language.GameLanguageProfiles.russian.copy(rulesVersion = "rules"))
@@ -248,7 +252,73 @@ class GameInputTest {
             val city = f.state.draft
             f.submit(city)
             assertEquals(2, f.state.session!!.humanCorrectMoves)
+            assertNull(f.state.game.message)
             assertTrue(f.coordinator.claimScoreGains(host).isEmpty())
+        } finally { f.close() }
+    }
+
+    @Test fun hintedAliasClearsRejectionWithoutDrawingPraiseEvenAtZeroScore() = runTest {
+        var draws = 0
+        val f = Fixture(this, Factory(hintCost = 50), choose = { draws++; 0 })
+        try {
+            f.start()
+            f.factory.onlyCandidate = "alias"
+            f.coordinator.requestCityHint(f.state.inputContext!!); f.pump()
+            f.factory.onlyCandidate = null
+            assertEquals("Астрахань", f.state.draft)
+            assertEquals(0L, f.state.session!!.hintSpend)
+            f.submit("Казань")
+            assertTrue(f.state.game.message is GameMessage.Rejected)
+            val before = draws
+            f.factory.replay = true
+            f.submit("Астрахан")
+            val move = f.state.session!!.history.moves[1]
+            assertEquals("alias", move.cityId)
+            assertEquals(0L, move.points)
+            assertNull(f.state.game.message)
+            assertEquals(before, draws)
+            f.submit("Казань")
+            assertTrue(f.state.game.message is GameMessage.Praise)
+            assertEquals(before + 1, draws)
+        } finally { f.close() }
+    }
+
+    @Test fun anotherCityAfterBulbStillEarnsPointsAndOnePraise() = runTest {
+        var draws = 0
+        val f = Fixture(this, choose = { draws++; 0 })
+        try {
+            f.start()
+            f.factory.onlyCandidate = "alias"
+            f.coordinator.requestCityHint(f.state.inputContext!!); f.pump()
+            f.factory.onlyCandidate = null
+            assertEquals("alias", f.state.session!!.paidHint!!.cityId)
+            f.submit("Афины")
+            assertTrue(f.state.session!!.humanScore > 0)
+            assertTrue(f.state.game.message is GameMessage.Praise)
+            assertEquals(1, draws)
+        } finally { f.close() }
+    }
+
+    @Test fun hintedReplySurvivesFailureAndReplayThenClearsOnReturn() = runTest {
+        val f = Fixture(this)
+        try {
+            f.start()
+            f.factory.onlyCandidate = "alias"
+            f.coordinator.requestCityHint(f.state.inputContext!!); f.pump()
+            f.factory.onlyCandidate = null
+            f.factory.failCommand = { it is EngineCommand.MakeAiMove }
+            f.submit(f.state.draft)
+            assertEquals(OperationPhase.Failed, f.state.operation)
+            assertTrue(f.state.game.silentAiReply)
+            assertNull(f.state.game.message)
+            f.factory.failCommand = { false }
+            f.factory.replay = true
+            f.coordinator.retryOperation(f.state.operationId!!); f.tick()
+            assertTrue(f.state.game.silentAiReply)
+            f.pump()
+            assertTrue(f.state.canSubmit)
+            assertFalse(f.state.game.silentAiReply)
+            assertNull(f.state.game.message)
         } finally { f.close() }
     }
 
@@ -331,6 +401,7 @@ class GameInputTest {
             val context = f.state.inputContext!!
             f.coordinator.submit(context); f.coordinator.submit(context); f.pump()
             f.coordinator.submit(context); f.coordinator.tapHint(hint); f.pump()
+            assertTrue(f.state.game.message is GameMessage.Praise)
             assertEquals(3, f.state.session!!.history.moves.size)
             assertEquals(1, f.factory.commands.count { it is EngineCommand.MakeAiMove })
             assertEquals("", f.state.draft)

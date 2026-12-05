@@ -436,7 +436,11 @@ class GameCoordinator(
         if (work.selection != null) com.example.citygame.diagnostics.StartupProfiling.mark("engine_result_delivered")
         val previous = state.value.session
         val snapshot = result.snapshot ?: state.value.session
-        val acceptedHuman = snapshot?.history?.moves?.drop(previous?.history?.moves?.size ?: 0)?.any { it.player == Player.Human } == true
+        val humanMove = snapshot?.history?.moves?.drop(previous?.history?.moves?.size ?: 0)
+            ?.firstOrNull { it.player == Player.Human }
+        val acceptedHuman = humanMove != null
+        // The engine clears the paid hint when it appends the move.
+        val usedHint = humanMove != null && humanMove.cityId == previous?.paidHint?.cityId
         val hintResult = work.command is EngineCommand.RequestCityHint &&
             (result is EngineResult.Applied || result is EngineResult.AlreadyApplied)
         val suggestedName = if (hintResult) snapshot?.paidHint?.name else null
@@ -453,9 +457,15 @@ class GameCoordinator(
                 cursorRequest = if (suggestedName != null) DraftCursorRequest(++sequence, requireNotNull(snapshot).sessionId, draftVersion, draft)
                     else state.value.game.cursorRequest,
                 lastPlayerLetter = if (acceptedHuman) previous?.requiredFirstLetter else state.value.game.lastPlayerLetter,
-                message = if (result is EngineResult.Rejected) feedback.rejected(result.reason)
-                    else if (hintResult) { if (suggestedName == null) GameMessage.HintExhausted else null }
-                    else if (acceptedHuman) feedback.accepted() else state.value.game.message))
+                silentAiReply = snapshot?.status == GameStatus.AppTurn &&
+                    (usedHint || state.value.game.silentAiReply),
+                message = when {
+                    result is EngineResult.Rejected -> feedback.rejected(result.reason)
+                    hintResult -> if (suggestedName == null) GameMessage.HintExhausted else null
+                    usedHint -> null
+                    acceptedHuman -> feedback.accepted()
+                    else -> state.value.game.message
+                }))
         if (work.finishing) {
             publish(resolved)
             if (result is EngineResult.Applied || result is EngineResult.AlreadyApplied) cleanupCompletion()
