@@ -131,6 +131,7 @@ class GamePrototypeActivity : ComponentActivity() {
         enableEdgeToEdge(statusBarStyle = SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.light(Color.WHITE, Color.BLACK))
         snapshot = GameFixtures.state(intent.getStringExtra("fixture") ?: "ready")
+        val messageSample = intent.getStringExtra("messageSample")
         val bar = intent.getBooleanExtra("scoreBar", false)
         val language = GameLanguage.entries.firstOrNull { it.code == intent.getStringExtra("language") } ?: GameLanguage.Russian
         val target = resources.getInteger(com.example.citygame.R.integer.victory_easy_score).toLong()
@@ -140,14 +141,28 @@ class GamePrototypeActivity : ComponentActivity() {
                 GameLanguage.Ukrainian -> Triple("Київ", "Україна", "Молодець!")
                 else -> Triple("Киев", "Украина", "Молодец!")
             }
+            val examples = when (language) {
+                GameLanguage.English -> listOf("Already used!\nName another city", "The name is too long:\nmaximum 100\ncharacters", "Vienna", "Villanueva de la Cañada")
+                GameLanguage.Ukrainian -> listOf("Уже було!\nНазви інше місто", "Назва задовга:\nмаксимум 100\nсимволів", "Вінниця", "Великий Новгород")
+                else -> listOf("Уже было!\nНазови другой город", "Название слишком\nдлинное: максимум\n100 символов", "Воронеж", "Верхняя Пышма")
+            }
             val name = sample.first
             snapshot = snapshot.copy(
                 history = listOf(PlayedCity(name, LetterRange(name.lastIndex, name.length), sample.second,
                     CityStatus.Capital, 2_900_000)),
                 score = intent.getLongExtra("score", 4290L),
                 requiredLetter = name.last().lowercase(),
-                message = sample.third,
-                hint = intent.getStringExtra("correction"),
+                message = when (messageSample) {
+                    "empty" -> ""
+                    "two" -> examples[0]
+                    "three" -> examples[1]
+                    else -> sample.third
+                },
+                hint = intent.getStringExtra("correction") ?: when (messageSample) {
+                    "short" -> examples[2]
+                    "long" -> examples[3]
+                    else -> null
+                },
             )
         }
         run {

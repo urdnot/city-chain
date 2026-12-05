@@ -62,7 +62,7 @@
     <string name="city_caption_letter">«%1$s»</string>
     <string name="booster_description">Множник очок ×%1$d</string>
     <string name="score_description">Рахунок: %1$s</string>
-    <string name="city_hint">Може, ти мав на увазі «%1$s»?</string>
+    <string name="city_hint">Може, «%1$s»?</string>
     <string name="apply_hint">Використати підказку</string>
     <string name="clear_city">Очистити назву міста</string>
     <string name="submit_city">Підтвердити місто</string>

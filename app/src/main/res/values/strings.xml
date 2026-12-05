@@ -62,7 +62,7 @@
     <string name="city_caption_letter">"'%1$s'"</string>
     <string name="booster_description">Множитель очков ×%1$d</string>
     <string name="score_description">"Очки: %1$s"</string>
-    <string name="city_hint">Может, ты имел в виду «%1$s»?</string>
+    <string name="city_hint">Может, «%1$s»?</string>
     <string name="apply_hint">"Подставить город"</string>
     <string name="clear_city">"Очистить город"</string>
     <string name="submit_city">"Подтвердить город"</string>

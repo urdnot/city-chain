@@ -76,7 +76,7 @@ class GameRealCatalogTest {
             assertEquals(initial.requiredFirstLetter,
                 (RussianCityLetterRules().firstSymbol(input.hint) as CitySymbolResult.Found).letter)
             assertEquals(initial.history.moves, model.state.value.session!!.history.moves)
-            ui.onNodeWithText("Может, ты имел в виду «${input.hint}»?").assertExists()
+            ui.onNodeWithText("Может, «${input.hint}»?").assertExists()
             ui.onNodeWithTag("city-input").performTextReplacement(input.candidate.playedName)
             waitState(model) { it.draft == input.candidate.playedName && it.canSubmit }
             ui.onNodeWithTag("city-input").performImeAction()

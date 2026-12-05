@@ -62,7 +62,7 @@
     <string name="city_caption_letter">"'%1$s'"</string>
     <string name="booster_description">Score multiplier ×%1$d</string>
     <string name="score_description">Score: %1$s</string>
-    <string name="city_hint">Did you mean “%1$s”?</string>
+    <string name="city_hint">Maybe “%1$s”?</string>
     <string name="apply_hint">Use suggested city</string>
     <string name="clear_city">Clear city</string>
     <string name="submit_city">Submit city</string>

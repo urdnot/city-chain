@@ -158,7 +158,10 @@ internal fun GameContent(
         val cityStyle = historyCityStyle()
         val captionStyle = MaterialTheme.typography.bodyMedium
         val retryStyle = MaterialTheme.typography.labelLarge
-        val message = state.hint?.let { strings.text(R.string.city_hint, it) } ?: state.message
+        val rawMessage = state.hint?.let { strings.text(R.string.city_hint, it) } ?: state.message
+        // More than two mandatory breaks cannot fit in three lines at any font size.
+        val message = if (!landscape && rawMessage.count { it == '\n' } >= FeedbackLines)
+            rawMessage.replace('\n', ' ') else rawMessage
         val retryText = strings.text(R.string.retry_action)
         fun textHeight(text: String, style: TextStyle, width: Int, at: Density) =
             labelMeasurer.measure(text, style, constraints = Constraints(maxWidth = width), density = at).size.height
@@ -175,19 +178,19 @@ internal fun GameContent(
             // Match CityInputCaption's outer and inner padding, allowing for pixel rounding.
             val captionWidth = label.size.width + 2 * (12.dp.roundToPx() + 4.dp.roundToPx()) + 1
             // Keep a usable text area beside the clear target and field padding.
-            editor >= maxOf(captionWidth, (48.dp + 48.dp + 32.dp).roundToPx())
+            val side = if (booster != null) feedbackSide(scoreStyle.lineHeight.roundToPx()) else 0
+            editor >= maxOf(captionWidth, (48.dp + 48.dp + 32.dp).roundToPx()) && width - 2 * side >= 48.dp.roundToPx()
         }
         val amountText = groupedScore(state.score) + " / " + groupedScore(goal)
         fun labels(width: Int, at: Density) = labelMeasurer.barLabels(width, at, barStyle, title, amountText)
         fun saved(width: Int, at: Density) = labels(width, at).saved
-        fun sectionHeights(width: Int, at: Density): List<Int> = with(at) {
+        fun portraitSectionHeights(width: Int, at: Density): List<Int> = with(at) {
             val history = 2 * historyPairHeight(labelMeasurer, cityStyle, captionStyle, at)
             val score = labels(width, at).height
-            val ring = if (booster == null) 0 else scoreStyle.lineHeight.roundToPx()
-            val space = if (booster == null) width else (width - ring - 12.dp.roundToPx()).coerceAtLeast(0)
+            val ring = if (booster == null) 0 else portraitRingSize(width, scoreStyle.lineHeight.roundToPx())
+            val space = (width - 2 * feedbackSide(ring)).coerceAtLeast(0)
             val status = if (state.statusMessage.isEmpty()) 0 else textHeight(state.statusMessage, messageStyle, space, at)
-            val feedback = maxOf(48.dp.roundToPx(), textHeight("A\nA", messageStyle, space, at),
-                textHeight(message, messageStyle, space, at))
+            val feedback = labelMeasurer.feedbackHeight(messageStyle, at)
             val retry = if (state.showRetry || state.canRetry) {
                 val padding = ButtonDefaults.TextButtonContentPadding
                 val innerWidth = (space - (padding.calculateLeftPadding(LayoutDirection.Ltr) +
@@ -221,6 +224,8 @@ internal fun GameContent(
                 .onGloballyPositioned { viewportBounds = it.boundsInRoot() }) {
                 val viewport = resizeViewportPx?.coerceIn(1, constraints.maxHeight) ?: constraints.maxHeight
                 val controller = resize ?: remember { StableImeController(com.example.citygame.data.settings.MemoryImeLayoutCache()) }
+                val bodyPadding = 28.dp
+                val bodyWidth = constraints.maxWidth - 2 * with(density) { bodyPadding.roundToPx() }
                 val sections: @Composable () -> Unit = {
                         val sectionDensity = LocalDensity.current
                         val labelHalfHeight = with(sectionDensity) { labelClearance(this).toDp() }
@@ -235,31 +240,52 @@ internal fun GameContent(
                             Column(Modifier.fillMaxWidth().testTag("game-feedback"), horizontalAlignment = Alignment.CenterHorizontally) {
                                 if (state.statusMessage.isNotEmpty()) Text(state.statusMessage, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = messageStyle,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
-                                val twoLines = labelMeasurer.measure("A\nA", messageStyle, density = sectionDensity).size.height
                                 val hint = state.hint
                                 val hintAction = if (hint == null) Modifier else Modifier.clickable(
                                     enabled = state.canEdit, onClickLabel = strings.text(R.string.apply_hint)
                                 ) { retainFocus(); onHint() }
-                                Text(
-                                    text = message,
-                                    modifier = Modifier.fillMaxWidth()
-                                        .testTag(if (hint == null) "game-message" else "game-hint")
-                                        .semantics { liveRegion = LiveRegionMode.Polite }
-                                        .then(hintAction)
-                                        .heightIn(min = maxOf(48.dp, with(sectionDensity) { twoLines.toDp() }))
+                                val target = Modifier.fillMaxWidth()
+                                    .testTag(if (hint == null) "game-message" else "game-hint")
+                                    .semantics { liveRegion = LiveRegionMode.Polite }
+                                    .then(hintAction)
+                                val color = MaterialTheme.colorScheme.onSurfaceVariant
+                                if (!landscape) {
+                                    val height = labelMeasurer.feedbackHeight(messageStyle, sectionDensity)
+                                    BoxWithConstraints(Modifier.fillMaxWidth()) {
+                                        val width = constraints.maxWidth
+                                        val style = remember(message, messageStyle, width, height, sectionDensity, labelMeasurer) {
+                                            labelMeasurer.fitFeedback(message, messageStyle, width, height, sectionDensity)
+                                        }
+                                        Text(message, target.height(with(sectionDensity) { height.toDp() })
+                                            .wrapContentHeight(Alignment.CenterVertically),
+                                            style = style, color = color, textAlign = TextAlign.Center, maxLines = FeedbackLines)
+                                    }
+                                } else {
+                                    val twoLines = labelMeasurer.measure("A\nA", messageStyle, density = sectionDensity).size.height
+                                    Text(message, target.heightIn(min = maxOf(48.dp, with(sectionDensity) { twoLines.toDp() }))
                                         .wrapContentHeight(Alignment.CenterVertically),
-                                    style = messageStyle, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    textAlign = TextAlign.Center,
-                                )
+                                        style = messageStyle, color = color, textAlign = TextAlign.Center)
+                                }
                                 if (state.showRetry || state.canRetry) TextButton(onClick = onRetry, enabled = state.canRetry, modifier = Modifier.heightIn(min = 48.dp)) { Text(retryText) }
                             }
                         }
                         if (booster != null) {
+                            val preferred = with(sectionDensity) { scoreStyle.lineHeight.roundToPx() }
+                            val ring = if (landscape) preferred else with(sectionDensity) {
+                                portraitRingSize(bodyWidth, preferred)
+                            }
+                            val ringStyle = if (ring == preferred) scoreStyle else {
+                                val ratio = ring.toFloat() / preferred
+                                scoreStyle.copy(fontSize = scoreStyle.fontSize * ratio, lineHeight = scoreStyle.lineHeight * ratio)
+                            }
                             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                if (!landscape) Spacer(Modifier.width(with(sectionDensity) {
+                                    feedbackSide(ring).toDp()
+                                }))
                                 Box(Modifier.weight(1f)) { feedback() }
-                                Spacer(Modifier.width(12.dp))
-                                BoosterRing(booster, boosterClock, scoreStyle,
-                                    Modifier.size(with(sectionDensity) { scoreStyle.lineHeight.toDp() }))
+                                Spacer(Modifier.width(FeedbackGap))
+                                BoosterRing(booster, boosterClock, ringStyle,
+                                    Modifier.size(with(sectionDensity) { ring.toDp() }))
                             }
                         } else feedback()
                         Row(Modifier.fillMaxWidth().testTag("game-input-row"),
@@ -337,7 +363,7 @@ internal fun GameContent(
                           }
                         }
                 }
-                val bodyModifier = Modifier.fillMaxWidth().padding(horizontal = 28.dp)
+                val bodyModifier = Modifier.fillMaxWidth().padding(horizontal = bodyPadding)
                 val motion = motionOverride ?: imeOverride?.let { ImeMotion(if (it) 1 else 0, if (it) 1 else 0, if (it) 1 else 0) }
                 val popupScale = if (landscape) {
                     LandscapeGameLayout(viewport, ime, inputFocused, bodyModifier, ::saved, sections)
@@ -348,7 +374,7 @@ internal fun GameContent(
                     val referenceWidth = remember(language, cityStyle, captionStyle, labelMeasurer, density) {
                         labelMeasurer.portraitReferenceWidth(language, cityStyle, captionStyle, density)
                     }
-                    StableImeLayout(controller, viewport, bodyModifier, motion, referenceWidth, ::sectionHeights,
+                    StableImeLayout(controller, viewport, bodyModifier, motion, referenceWidth, ::portraitSectionHeights,
                         fitsReference = { scale, width ->
                             val at = Density(density.density * scale, density.fontScale)
                             editorFits(at, width) &&

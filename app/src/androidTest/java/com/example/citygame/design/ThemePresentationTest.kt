@@ -43,10 +43,11 @@ class ThemePresentationTest {
                 ui.onNodeWithTag("game-history").performTouchInput { swipeDown() }
                 ui.waitForIdle()
                 val before = frame
-                val tags = listOf("game-history", "app-bar-title", "theme-toggle")
-                fun bounds() = tags.map { ui.onNodeWithTag(it).fetchSemanticsNode().boundsInRoot }
+                val tags = listOf("game-history", "app-bar-title", "theme-toggle", "game-feedback")
+                fun bounds() = tags.associateWith { ui.onNodeWithTag(it).fetchSemanticsNode().boundsInRoot }
                 val positions = bounds()
-                val title = positions[1]; val toggle = positions[3]
+                val title = positions.getValue("app-bar-title")
+                val toggle = positions.getValue("theme-toggle")
                 assertTrue(title.right <= toggle.left)
                 val action = ui.onNodeWithTag("theme-toggle").fetchSemanticsNode().config[SemanticsProperties.ContentDescription]
                 assertTrue(action.single().length > 1)

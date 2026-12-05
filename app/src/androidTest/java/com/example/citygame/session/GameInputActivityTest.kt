@@ -532,7 +532,7 @@ class GameInputActivityTest {
         val runtime = InputRuntimeFactory()
         withGame(runtime) { scenario, model ->
             enter(model, "Анапо"); send(); waitState(model) { it.game.hint != null }
-            ui.onNodeWithText("Может, ты имел в виду «Анапа»?").assertExists()
+            ui.onNodeWithText("Может, «Анапа»?").assertExists()
             assertEquals(1, model.state.value.session!!.history.moves.size)
             val hint = model.state.value.game.hint
             scenario.recreate(); scenario.onActivity { assertSame(model, it.model) }

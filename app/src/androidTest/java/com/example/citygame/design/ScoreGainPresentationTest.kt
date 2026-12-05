@@ -84,7 +84,14 @@ class ScoreGainPresentationTest {
                 } finally { image.recycle() }
             }
             try {
-                assertEquals(.1f, fill(), .02f)
+                // After leaving landscape, API 24 may still composite the window transition.
+                // Wait for visible ink with Compose frozen, then check its exact extent.
+                var initial = 0f
+                ui.waitUntil(5_000) {
+                    initial = fill()
+                    initial > 0f
+                }
+                assertEquals(.1f, initial, .02f)
                 ui.runOnUiThread { score = 90; events.add(ScoreGainEvent("reverse", 1, 80, 10)) }
                 step(144)
                 val moving = fill()

@@ -23,7 +23,7 @@ class GameLocalizationTest {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val foreign = context.createConfigurationContext(Configuration(context.resources.configuration).apply { setLocale(Locale.US) })
         val strings = GameStrings(foreign, GameLanguage.Russian)
-        assertEquals("Может, ты имел в виду «Москва»?", strings.text(R.string.city_hint, "Москва"))
+        assertEquals("Может, «Москва»?", strings.text(R.string.city_hint, "Москва"))
         assertEquals("Город на 'а'", strings.text(R.string.city_on_letter, "а"))
         assertEquals("Очки: 9223372036854775807", strings.text(R.string.score_description, Long.MAX_VALUE.toString()))
         assertEquals("Легкая", strings.difficulty(com.example.citygame.domain.model.Difficulty.Easy))
@@ -53,7 +53,7 @@ class GameLocalizationTest {
         check(R.string.already_used_before, "Такой город уже был", "We’ve already had that city", "Таке місто вже було")
         check(R.string.already_used_game, "Этот город уже в игре", "That city is already in the game", "Це місто вже у грі")
         check(R.string.already_used_another, "Уже было! Назови другой город", "Already used! Name another city", "Уже було! Назви інше місто")
-        check(R.string.city_hint, "Может, ты имел в виду «Нью-Йорк»?", "Did you mean “Нью-Йорк”?", "Може, ти мав на увазі «Нью-Йорк»?", "Нью-Йорк")
+        check(R.string.city_hint, "Может, «Нью-Йорк»?", "Maybe “Нью-Йорк”?", "Може, «Нью-Йорк»?", "Нью-Йорк")
         check(R.string.enter_city, "Введи название города", "Enter a city name", "Введи назву міста")
         check(R.string.name_city, "Назови город", "Name a city", "Назви місто")
         check(R.string.type_city, "Напиши название города", "Type a city name", "Напиши назву міста")
