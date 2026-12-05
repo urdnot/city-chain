@@ -13,12 +13,12 @@ class EngineVictoryTest {
             val balance = moves * 600L
             for (delta in -1L..1L) {
                 val target = balance + delta
-                val policy = com.example.citygame.domain.ai.AISurrenderPolicy(
+                val policy = com.example.citygame.domain.scoring.ScoreTargets(
                     if (mode == Difficulty.Easy) target else 6600L,
                     if (mode == Difficulty.Medium) target else 9900L,
                     if (mode == Difficulty.Hard) target else 16500L,
                 )
-                val f = thresholdFixture(mode, moves, surrender = policy)
+                val f = thresholdFixture(mode, moves, targets = policy)
                 assertEquals(balance, f.engine.snapshot()!!.humanScore)
                 val visits = f.visits
                 val result = f.aiMove() as EngineResult.Applied
@@ -34,17 +34,17 @@ class EngineVictoryTest {
             val f = thresholdFixture(mode, moves)
             val before = f.engine.snapshot()!!
             val reads = listOf(f.visits, f.draws, f.nameReads, f.dataReads)
-            f.sourceFailure = IllegalStateException("Should not query after voluntary surrender")
+            f.sourceFailure = IllegalStateException("Should not query after reaching the score target")
             f.randomFailure = IllegalStateException("Should not draw")
             val result = f.aiMove() as EngineResult.Applied
             assertEquals(GameStatus.AwaitingFinishOrContinue, result.snapshot.status)
-            assertEquals(AiDefeatReason.AiVoluntarySurrender, result.snapshot.humanVictory)
+            assertEquals(HumanVictoryReason.ScoreTargetReached, result.snapshot.humanVictory)
             assertNull(result.snapshot.result)
             assertSame(before.history, result.snapshot.history)
             assertEquals(before.revision + 1, result.snapshot.revision)
             assertEquals(moves, result.snapshot.humanCorrectMoves)
             assertEquals(reads, listOf(f.visits, f.draws, f.nameReads, f.dataReads))
-            assertEquals(listOf(EngineEvent.HumanVictoryAchieved(AiDefeatReason.AiVoluntarySurrender)), result.events)
+            assertEquals(listOf(EngineEvent.HumanVictoryAchieved(HumanVictoryReason.ScoreTargetReached)), result.events)
         }
     }
 
@@ -66,7 +66,7 @@ class EngineVictoryTest {
         exhausted.start(exhausted.config.copy(difficulty = Difficulty.Hard))
         exhausted.submit("Афины")
         val result = exhausted.aiMove() as EngineResult.Applied
-        assertEquals(GameResult.HumanWon(AiDefeatReason.AiNoMoves), result.snapshot.result)
+        assertEquals(GameResult.HumanWon(HumanVictoryReason.AiNoMoves), result.snapshot.result)
         assertEquals(CompletionReason.AiNoMoves, result.snapshot.completionReason)
         assertEquals(100L, result.snapshot.humanScore)
         assertEquals(2, result.events.size)

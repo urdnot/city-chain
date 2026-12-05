@@ -4,7 +4,6 @@ import com.example.citygame.domain.catalog.*
 import com.example.citygame.domain.language.CitySymbolResult
 import com.example.citygame.domain.language.RussianCityLetterRules
 import com.example.citygame.domain.model.Difficulty
-import com.example.citygame.domain.scoring.PlayerScoreCalculator
 import org.junit.Assert.*
 import org.junit.Test
 import java.util.Locale
@@ -28,29 +27,6 @@ class Stage5PolicySimulationTest {
     }
 
     private fun runExperiments(): String = buildString {
-        appendLine("City Scoring v1 / AI policy model, not a full game")
-        appendLine("Human model: constant F, at most 1000 accepted human moves; no AI moves counted.")
-        appendLine("mode | F | points/move | surrender move | score at stop")
-        for (mode in Difficulty.entries) {
-            for (rank in listOf(1.0, 0.5, 0.0)) {
-                val points = PlayerScoreCalculator.calculatePoints(rank)
-                var score = 0L
-                var moves = 0
-                var surrendered = false
-                while (moves < 1000 && !surrendered) {
-                    moves++
-                    score += points
-                    surrendered = testSurrender.shouldSurrender(mode, score, true)
-                }
-                assertTrue(surrendered)
-                if (surrendered) {
-                    assertFalse(testSurrender.shouldSurrender(mode, score - points, true))
-                }
-                appendLine("$mode | $rank | $points | ${if (surrendered) moves.toString() else "none/1000"} | $score")
-            }
-        }
-
-        appendLine()
         appendLine("AI model: 16 synthetic IDs in level/name order; names A/M/T/Ya label Russian initial letters.")
         appendLine("Ranks per level in A/M/T/Ya order: $ranks")
         appendLine("100 runs/mode; Kotlin Random seeds 5005..5104 reset for each mode; letter=null at each choice.")

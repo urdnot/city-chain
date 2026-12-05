@@ -1,6 +1,6 @@
 package com.example.citygame.domain.language
 
-import com.example.citygame.domain.ai.testSurrender
+import com.example.citygame.domain.ai.testScoreTargets
 import com.example.citygame.domain.ai.RandomSource
 import com.example.citygame.domain.catalog.*
 import com.example.citygame.domain.engine.*
@@ -74,7 +74,7 @@ class ApostropheLanguageTest {
                 override fun find(cityId: String) = data[cityId]
             }
             val ai = InMemoryAICitiesStore(listOf(AICandidate(start, data.getValue("1"))), "apostrophe", language, profile)
-            val engine = GameEngine(testSurrender, lookup, gameplay, ai, RandomSource { 0.0 }, profile.rulesVersion, profile)
+            val engine = GameEngine(testScoreTargets, lookup, gameplay, ai, RandomSource { 0.0 }, profile.rulesVersion, profile)
             val started = engine.startSession(CommandHeader("start", "s", 0), SessionConfig(language, Difficulty.Easy, profile.rulesVersion, "apostrophe")) as EngineResult.Applied
             val move = engine.submitHumanMove(CommandHeader("human", "s", started.snapshot.revision), display.replace("’", "ʼ")) as EngineResult.Applied
             assertEquals(display, move.snapshot.history.moves.last().playedName)

@@ -49,7 +49,7 @@ sealed interface EngineEvent {
     data class MoveAccepted(val move: Move) : EngineEvent
     data class ChoiceRequested(val choice: GameChoice) : EngineEvent
     data object ChoiceCancelled : EngineEvent
-    data class HumanVictoryAchieved(val reason: AiDefeatReason) : EngineEvent
+    data class HumanVictoryAchieved(val reason: HumanVictoryReason) : EngineEvent
     data class SessionFinished(val result: GameResult, val score: Long, val reason: CompletionReason) : EngineEvent
     data class SessionAbandoned(val result: GameResult, val score: Long) : EngineEvent
 }

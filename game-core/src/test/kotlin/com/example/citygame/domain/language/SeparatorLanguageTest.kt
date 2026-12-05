@@ -1,6 +1,6 @@
 package com.example.citygame.domain.language
 
-import com.example.citygame.domain.ai.testSurrender
+import com.example.citygame.domain.ai.testScoreTargets
 import com.example.citygame.domain.ai.RandomSource
 import com.example.citygame.domain.catalog.*
 import com.example.citygame.domain.engine.*
@@ -56,7 +56,7 @@ class SeparatorLanguageTest {
                 override fun find(cityId:String)=data[cityId]
             }
             val ai=InMemoryAICitiesStore(listOf(AICandidate(start,data.getValue("1"))),"separator",language,profile)
-            val engine=GameEngine(testSurrender, lookup,gameplay,ai,RandomSource { 0.0 },profile.rulesVersion,profile)
+            val engine=GameEngine(testScoreTargets, lookup,gameplay,ai,RandomSource { 0.0 },profile.rulesVersion,profile)
             val started=engine.startSession(CommandHeader("start","s",0),SessionConfig(language,Difficulty.Easy,profile.rulesVersion,"separator")) as EngineResult.Applied
             val input=if(language==GameLanguage.Russian) "АʼБ" else "AʼB"
             val move=engine.submitHumanMove(CommandHeader("move","s",started.snapshot.revision),input) as EngineResult.Applied

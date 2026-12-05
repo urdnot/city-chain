@@ -20,7 +20,7 @@ The game SHALL offer a compact rectangular icon-only bulb immediately left of th
 - **THEN** the player cannot request a hint.
 
 ### Requirement: One purchase per player turn
-On first successful delivery, the game SHALL debit the lesser of the balance and the configured cost (default 50), without multiplication. It SHALL independently subtract the configured reserve penalty (default 50), clamped at zero. Only the actual positive balance debit SHALL animate as a red negative number with unchanged timing, position and motion.
+On first successful delivery, the game SHALL debit the lesser of the balance and the configured cost (default 50), without multiplication. It SHALL independently subtract the configured reserve penalty (default 50), clamped at zero. Only the actual positive balance debit SHALL animate as a red negative number falling from the score bar for one second. The visible debit segment SHALL detach and fade over the same interval.
 
 #### Scenario: Full, partial and zero balance
 - **WHEN** a hint costing 50 is delivered at balances of 80, 30 and 0 respectively, with reserve 120

@@ -1,6 +1,6 @@
 package com.example.citygame.data.catalog
 
-import com.example.citygame.domain.ai.testSurrender
+import com.example.citygame.domain.ai.testScoreTargets
 import android.database.CursorWrapper
 import android.os.CancellationSignal
 import android.os.OperationCanceledException
@@ -61,12 +61,12 @@ class CatalogAdaptersTest {
         val native = AndroidCatalogBundle(CatalogInstaller.Installed(CatalogCompatibility.open(base.databaseFile), base.profile,
             source.info, base.databaseFile, emptyMap()), CatalogCursorFactory { _, _, _, _ -> throw OperationCanceledException() })
         try {
-            val engine = native.newEngine(testSurrender)
+            val engine = native.newEngine(testScoreTargets)
             try { native.execute(engine, EngineCommand.Start(CommandHeader("native", "s", 0), native.sessionConfig(Difficulty.Hard))); fail("Native cancellation swallowed") }
             catch (cancelled: CancellationException) { assertTrue(cancelled.cause is OperationCanceledException) }
             assertNull(engine.snapshot())
             val signal = CancellationSignal()
-            val midstream = base.newEngine(testSurrender, RandomSource { signal.cancel(); 0.5 })
+            val midstream = base.newEngine(testScoreTargets, RandomSource { signal.cancel(); 0.5 })
             try { base.execute(midstream, EngineCommand.Start(CommandHeader("mid", "s", 0), base.sessionConfig(Difficulty.Hard)), signal); fail("Midstream cancellation swallowed") }
             catch (_: CancellationException) { }
             assertNull(midstream.snapshot())
@@ -99,7 +99,7 @@ class CatalogAdaptersTest {
                 }
                 assertEquals("letter=$letter, level=$level", expected, actual)
             }
-            val engine = owner.newEngine(testSurrender, RandomSource { 0.999999 })
+            val engine = owner.newEngine(testScoreTargets, RandomSource { 0.999999 })
             val config = owner.sessionConfig(Difficulty.Hard)
             val started = owner.execute(engine, EngineCommand.Start(CommandHeader("start", "smoke", 0), config)) as EngineResult.Applied
             val before = started.snapshot

@@ -4,7 +4,7 @@ import android.content.Context
 import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
 import android.os.CancellationSignal
-import com.example.citygame.domain.ai.AISurrenderPolicy
+import com.example.citygame.domain.scoring.ScoreTargets
 import com.example.citygame.domain.ai.KotlinRandomSource
 import com.example.citygame.domain.ai.RandomSource
 import com.example.citygame.domain.catalog.*
@@ -112,8 +112,8 @@ class AndroidCatalogBundle internal constructor(
         cursors.query(installed().database, sql, args, signals.get())
     }
 
-    fun newEngine(surrender: AISurrenderPolicy, random: RandomSource = KotlinRandomSource()): GameEngine = read {
-        GameEngine(surrender, playerLookup, gameplayLookup, aiStore, random, rulesVersion, languageProfile = profile)
+    fun newEngine(targets: ScoreTargets, random: RandomSource = KotlinRandomSource()): GameEngine = read {
+        GameEngine(targets, playerLookup, gameplayLookup, aiStore, random, rulesVersion, languageProfile = profile)
     }
     fun sessionConfig(difficulty: Difficulty): SessionConfig = read {
         SessionConfig(language, difficulty, rulesVersion, catalogVersion, PlayerScoreCalculator.VERSION)

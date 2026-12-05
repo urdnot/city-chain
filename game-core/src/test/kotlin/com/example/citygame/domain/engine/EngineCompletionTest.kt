@@ -47,7 +47,7 @@ class EngineCompletionTest {
                 val f = wonFixture(phase)
                 val before = f.engine.snapshot()!!
                 val result = (if (surrender) f.engine.surrenderHuman(f.header()) else f.engine.finishSession(f.header())) as EngineResult.Applied
-                assertEquals(GameResult.HumanWon(AiDefeatReason.AiVoluntarySurrender), result.snapshot.result)
+                assertEquals(GameResult.HumanWon(HumanVictoryReason.ScoreTargetReached), result.snapshot.result)
                 assertEquals(CompletionReason.ExplicitFinish, result.snapshot.completionReason)
                 assertEquals(before.humanScore, result.snapshot.humanScore)
                 assertSame(before.history, result.snapshot.history)

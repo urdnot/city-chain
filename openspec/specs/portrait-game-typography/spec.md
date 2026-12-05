@@ -15,7 +15,7 @@ The game SHALL choose the largest fitting common enlargement for the full portra
 
 #### Scenario: Space available in both dimensions
 - **WHEN** the closed portrait base or confirmed portrait A can accommodate larger text
-- **THEN** history names and captions, score and gain, messages, hints, input text and label grow together, with matching input height and submit button, keeping all four sections and minimum gaps within the base.
+- **THEN** history names and captions, score header, bar, multiplier and floating amounts, messages, hints, input text and label grow together, with matching input height and submit button, keeping the measured header, history, feedback row and input and minimum gaps within the base.
 
 #### Scenario: Reference width limits growth
 - **WHEN** more vertical space is available than the width permits
@@ -23,7 +23,7 @@ The game SHALL choose the largest fitting common enlargement for the full portra
 
 #### Scenario: User font scale or constrained layout
 - **WHEN** the regular text already exceeds either limit at the user's system font scale
-- **THEN** the game uses regular accessible sizing and existing wrapping or scrolling; enlargement is disabled in portrait B/C and landscape.
+- **THEN** the game uses regular accessible sizing and existing wrapping or scrolling; enlargement is disabled in portrait C and landscape.
 
 #### Scenario: Saved scale fits only the bare name
 - **WHEN** a stored scale fits the name but the complete reference exceeds the usable width
@@ -45,7 +45,7 @@ The game SHALL persist the accepted enlargement and reuse it for compatible layo
 - **THEN** the game derives a valid size from the current layout, preserving existing settings.
 
 #### Scenario: Keyboard transition
-- **WHEN** the IME animates or the game returns from B/C to its closed base
+- **WHEN** the IME animates or the game returns from C to its closed base
 - **THEN** intermediate keyboard heights do not overwrite accepted sizing and the settled closed layout uses the scale for its effective base.
 
 ### Requirement: Восстановление видимых размеров после поворота
@@ -68,4 +68,4 @@ The game SHALL persist the accepted enlargement and reuse it for compatible layo
 
 #### Scenario: Обычное взаимодействие с клавиатурой
 - **WHEN** клавиатура открывается или закрывается в прежнем окне либо пользователь временно переходит в альбом
-- **THEN** переходные измерения, альбомная компоновка и режимы B/C сохраняют принятую портретную базу; новая база может быть подтверждена завершённым открытием в портретном режиме A.
+- **THEN** переходные измерения, альбомная компоновка и режим C сохраняют принятую портретную базу; новая база может быть подтверждена завершённым открытием в портретном режиме A.

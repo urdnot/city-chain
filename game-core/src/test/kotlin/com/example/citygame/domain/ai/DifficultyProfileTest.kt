@@ -18,10 +18,10 @@ class DifficultyProfileTest {
             Triple(Difficulty.Medium, 2, 9900L),
             Triple(Difficulty.Hard, 3, 16500L),
         )
-        expected.forEach { (mode, max, surrender) ->
+        expected.forEach { (mode, max, targets) ->
             val profile = DifficultyProfile.forDifficulty(mode)
             assertEquals(max, profile.maxCityDifficulty)
-            assertEquals(surrender, testSurrender.targetFor(mode))
+            assertEquals(targets, testScoreTargets.targetFor(mode))
             val selected = buildList {
                 store.visitCandidates(AICandidateQuery('м', profile.maxCityDifficulty)) { add(it.cityId) }
             }

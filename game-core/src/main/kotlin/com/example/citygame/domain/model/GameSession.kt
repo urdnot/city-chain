@@ -9,7 +9,7 @@ class GameSession private constructor(
     val history: CitiesHistory,
     val status: GameStatus,
     val revision: Long = 0,
-    val humanVictory: AiDefeatReason? = null,
+    val humanVictory: HumanVictoryReason? = null,
     val continuedAfterVictory: Boolean = false,
     val pendingChoice: GameChoice? = null,
     val completionReason: CompletionReason? = null,
@@ -24,8 +24,7 @@ class GameSession private constructor(
     val result: GameResult? get() = (status as? GameStatus.Finished)?.result
     val effectiveAiDifficulty: Difficulty get() = if (continuedAfterVictory) Difficulty.Hard else config.difficulty
 
-    private val continuableVictory: Boolean get() = humanVictory == AiDefeatReason.AiVoluntarySurrender ||
-        humanVictory == AiDefeatReason.AiLevelExhausted
+    private val continuableVictory: Boolean get() = humanVictory == HumanVictoryReason.ScoreTargetReached
 
     init {
         requireSessionId(sessionId)
@@ -53,8 +52,11 @@ class GameSession private constructor(
                 is GameResult.HumanWon -> {
                     require(history.moves.isNotEmpty() && humanVictory == final.reason)
                     require(completionReason != CompletionReason.HumanSurrendered)
-                    if (completionReason == CompletionReason.AiNoMoves) require(activeStatus(history) == GameStatus.AppTurn)
-                    if (humanVictory == AiDefeatReason.AiNoMoves) require(completionReason == CompletionReason.AiNoMoves && !continuedAfterVictory)
+                    if (completionReason == CompletionReason.AiNoMoves) {
+                        require(activeStatus(history) == GameStatus.AppTurn)
+                        require(humanVictory == HumanVictoryReason.AiNoMoves || continuedAfterVictory)
+                    }
+                    if (humanVictory == HumanVictoryReason.AiNoMoves) require(completionReason == CompletionReason.AiNoMoves && !continuedAfterVictory)
                 }
                 is GameResult.AppWon -> {
                     require(humanVictory == null && activeStatus(history) == GameStatus.HumanTurn)
@@ -107,7 +109,7 @@ class GameSession private constructor(
     internal fun transition(
         status: GameStatus,
         moves: List<Move> = history.moves,
-        humanVictory: AiDefeatReason? = this.humanVictory,
+        humanVictory: HumanVictoryReason? = this.humanVictory,
         continuedAfterVictory: Boolean = this.continuedAfterVictory,
         pendingChoice: GameChoice? = null,
         completionReason: CompletionReason? = null,
@@ -134,7 +136,7 @@ class GameSession private constructor(
             if (history.moves.size % 2 == 0) GameStatus.AppTurn else GameStatus.HumanTurn
 
         private fun reasonFor(result: GameResult): CompletionReason = when (result) {
-            is GameResult.HumanWon -> if (result.reason == AiDefeatReason.AiNoMoves) CompletionReason.AiNoMoves else CompletionReason.ExplicitFinish
+            is GameResult.HumanWon -> if (result.reason == HumanVictoryReason.AiNoMoves) CompletionReason.AiNoMoves else CompletionReason.ExplicitFinish
             is GameResult.AppWon -> CompletionReason.HumanSurrendered
             GameResult.Abandoned -> CompletionReason.Abandoned
         }

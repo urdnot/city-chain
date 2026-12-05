@@ -28,7 +28,7 @@
     </integer-array>
     <integer name="booster_transition_ms">200</integer>
 
-    <!-- Voluntary victory requires reaching the original difficulty score. -->
+    <!-- Level victory uses the score target of the original difficulty. -->
     <integer name="victory_easy_score">6600</integer>
     <integer name="victory_medium_score">9900</integer>
     <integer name="victory_hard_score">16500</integer>

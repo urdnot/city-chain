@@ -1,7 +1,7 @@
 package com.example.citygame.session
 
 import android.content.Context
-import com.example.citygame.domain.ai.AISurrenderPolicy
+import com.example.citygame.domain.scoring.ScoreTargets
 import com.example.citygame.R
 import com.example.citygame.domain.scoring.BoosterRules
 import com.example.citygame.diagnostics.StartupProfiling
@@ -14,7 +14,7 @@ import com.example.citygame.domain.engine.EngineCommand
 import com.example.citygame.domain.engine.EngineResult
 import com.example.citygame.domain.catalog.CityGameplayData
 
-internal fun android.content.res.Resources.surrenderPolicy() = AISurrenderPolicy(
+internal fun android.content.res.Resources.scoreTargets() = ScoreTargets(
     getInteger(R.integer.victory_easy_score).toLong(),
     getInteger(R.integer.victory_medium_score).toLong(),
     getInteger(R.integer.victory_hard_score).toLong(),
@@ -22,14 +22,14 @@ internal fun android.content.res.Resources.surrenderPolicy() = AISurrenderPolicy
 
 class AndroidGameRuntimeFactory internal constructor(
     private val provider: AndroidCatalogProvider,
-    internal val surrender: AISurrenderPolicy,
+    internal val targets: ScoreTargets,
     private val hintCostPoints: Int = 0,
     private val rules: BoosterRules = BoosterRules(),
     private val random: () -> RandomSource = { KotlinRandomSource() },
 ) : GameRuntimeFactory {
     constructor(context: Context, random: () -> RandomSource = { KotlinRandomSource() }) : this(
         AndroidCatalogProvider(context.applicationContext),
-        context.resources.surrenderPolicy(),
+        context.resources.scoreTargets(),
         context.resources.getInteger(R.integer.city_hint_cost_points),
         with(context.resources) { BoosterRules(
             bonus = getInteger(R.integer.booster_bonus), hintPenalty = getInteger(R.integer.booster_hint_penalty),
@@ -47,7 +47,7 @@ class AndroidGameRuntimeFactory internal constructor(
             return bundle.read(signal) {
                 require(settings.language == bundle.playerLookup.language) { "Unsupported game language" }
                 val sessionConfig = StartupProfiling.measure("runtime.session_config") { bundle.sessionConfig(settings.difficulty).copy(hintCostPoints = hintCostPoints) }
-                val engine = StartupProfiling.measure("runtime.engine_create") { bundle.newEngine(surrender, random()) }
+                val engine = StartupProfiling.measure("runtime.engine_create") { bundle.newEngine(targets, random()) }
                 object : GameRuntime {
                     override val config = sessionConfig
                     override fun readGameplay(cityIds: List<String>, cancellation: OperationCancellation): List<CityGameplayData> =

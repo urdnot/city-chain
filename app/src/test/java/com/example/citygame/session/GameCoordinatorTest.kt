@@ -82,7 +82,9 @@ class GameCoordinatorTest {
                     }
                 }
             }
-            val engine = GameEngine(testSurrender, InMemoryPlayerCitiesLookup(cities, "fixture"), memory, ai, RandomSource { 0.99999 }, "rules", com.example.citygame.domain.language.GameLanguageProfiles.russian.copy(rulesVersion = "rules"))
+            // Two ordinary moves reach the Easy target in the short completion fixture.
+            val targets = if (threshold) testScoreTargets else com.example.citygame.domain.scoring.ScoreTargets(60, 9900, 16500)
+            val engine = GameEngine(targets, InMemoryPlayerCitiesLookup(cities, "fixture"), memory, ai, RandomSource { 0.99999 }, "rules", com.example.citygame.domain.language.GameLanguageProfiles.russian.copy(rulesVersion = "rules"))
             return object : GameRuntime {
                 override val config = SessionConfig(settings.language, settings.difficulty, "rules", "fixture")
                 override fun readGameplay(cityIds: List<String>, cancellation: OperationCancellation) = cityIds.map { id ->
@@ -348,7 +350,7 @@ class GameCoordinatorTest {
         }
     }
 
-    @Test fun aiSurrenderAndExhaustionWaitButContinueDoesNot() = runTest {
+    @Test fun scoreVictoryAndExhaustionWaitButContinueDoesNot() = runTest {
         for (mode in listOf(Difficulty.Easy, Difficulty.Hard)) {
             var waits = 0
             val f = Fixture(this, mode, aiDelay = AiReplyDelay { waits++; delay(1000) })

@@ -30,14 +30,18 @@ class EngineSessionTest {
 
     @Test fun victoryIsActiveUntilFinishedAndCannotBeErased() {
         val appTurn = humanTurn().transition(GameStatus.AppTurn, listOf(TestCities.appMoscow(), TestCities.humanAthens(50)))
-        val won = appTurn.transition(GameStatus.AwaitingFinishOrContinue, humanVictory = AiDefeatReason.AiVoluntarySurrender)
+        val won = appTurn.transition(GameStatus.AwaitingFinishOrContinue, humanVictory = HumanVictoryReason.ScoreTargetReached)
+        assertThrows(IllegalArgumentException::class.java) {
+            won.transition(GameStatus.Finished(GameResult.HumanWon(HumanVictoryReason.ScoreTargetReached)),
+                completionReason = CompletionReason.AiNoMoves)
+        }
         assertNull(won.result)
         val continued = won.transition(GameStatus.HumanTurn, won.history.moves + TestCities.appNewYork(), continuedAfterVictory = true)
         assertThrows(IllegalArgumentException::class.java) { continued.transition(GameStatus.HumanTurn, humanVictory = null) }
         assertThrows(IllegalArgumentException::class.java) { continued.transition(GameStatus.HumanTurn, continuedAfterVictory = false) }
         assertThrows(IllegalArgumentException::class.java) { continued.withAcceptedHistory(continued.history.moves, GameResult.AppWon()) }
         assertEquals(continued.humanVictory, continued.withAcceptedHistory(continued.history.moves).humanVictory)
-        val finished = continued.transition(GameStatus.Finished(GameResult.HumanWon(AiDefeatReason.AiVoluntarySurrender)),
+        val finished = continued.transition(GameStatus.Finished(GameResult.HumanWon(HumanVictoryReason.ScoreTargetReached)),
             completionReason = CompletionReason.ExplicitFinish)
         assertEquals(Player.Human, finished.result!!.winner)
         assertThrows(IllegalArgumentException::class.java) { finished.transition(GameStatus.HumanTurn) }

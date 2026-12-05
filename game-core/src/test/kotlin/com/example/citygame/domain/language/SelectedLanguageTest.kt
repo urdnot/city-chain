@@ -1,6 +1,6 @@
 package com.example.citygame.domain.language
 
-import com.example.citygame.domain.ai.testSurrender
+import com.example.citygame.domain.scoring.ScoreTargets
 import com.example.citygame.domain.model.*
 import com.example.citygame.domain.search.*
 import com.example.citygame.domain.catalog.*
@@ -38,7 +38,7 @@ class SelectedLanguageTest {
         val lookup = InMemoryPlayerCitiesLookup(listOf(first, next, hard), "fixture", language, profile)
         val data = InMemoryAICitiesStore(listOf(first, next, hard).map { AICandidate(it, CityGameplayData(it.id, language, if (it.id == "3") 3 else 1, .9)) },
             "fixture", language, profile)
-        val engine = GameEngine(testSurrender, lookup, data, data, RandomSource { .999999 }, profile.rulesVersion, profile)
+        val engine = GameEngine(ScoreTargets(1, 1, 1), lookup, data, data, RandomSource { .999999 }, profile.rulesVersion, profile)
         val config = SessionConfig(language, Difficulty.Easy, profile.rulesVersion, "fixture")
         val started = engine.startSession(CommandHeader("start", "fixture", 0), config) as EngineResult.Applied
         assertEquals(language, started.snapshot.config.language)
@@ -60,7 +60,7 @@ class SelectedLanguageTest {
     @Test fun incompatibleProfileVersionCannotCreateSession() {
         val lookup = InMemoryPlayerCitiesLookup(emptyList(), "fixture", language, profile)
         val data = InMemoryAICitiesStore(emptyList(), "fixture", language, profile)
-        val engine = GameEngine(testSurrender, lookup, data, data, RandomSource { error("No random call") }, "other", profile)
+        val engine = GameEngine(ScoreTargets(1, 1, 1), lookup, data, data, RandomSource { error("No random call") }, "other", profile)
         val result = engine.startSession(CommandHeader("s", "fixture", 0), SessionConfig(language, Difficulty.Easy, "other", "fixture"))
         assertTrue(result is EngineResult.Failed)
         assertNull(engine.snapshot())

@@ -5,7 +5,7 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class EngineContinuationTest {
-    @Test fun continuationAnswersOnceAndKeepsScoringWithoutAnotherSurrender() {
+    @Test fun continuationAnswersOnceAndKeepsScoringWithoutAnotherVictory() {
         val f = thresholdFixture(Difficulty.Easy, 11, futureRank = 0.5)
         val victory = (f.aiMove() as EngineResult.Applied).snapshot
         val command = EngineCommand.Continue(f.header("continue"))
@@ -29,7 +29,7 @@ class EngineContinuationTest {
         val nextHuman = f.submit(f.entries.first { it.cityId == "human-11" }.canonicalName) as EngineResult.Applied
         assertEquals(victory.humanScore + 50, nextHuman.snapshot.humanScore)
         assertEquals(GameStatus.HumanTurn, (f.aiMove() as EngineResult.Applied).snapshot.status)
-        assertEquals(AiDefeatReason.AiVoluntarySurrender, f.engine.snapshot()!!.humanVictory)
+        assertEquals(HumanVictoryReason.ScoreTargetReached, f.engine.snapshot()!!.humanVictory)
         assertFalse(victory.continuedAfterVictory)
     }
 
@@ -59,7 +59,7 @@ class EngineContinuationTest {
             f.overrideCandidates = emptyList()
             val result = if (immediate) f.engine.execute(EngineCommand.Continue(f.header())) else f.aiMove()
             val finished = (result as EngineResult.Applied).snapshot
-            assertEquals(GameResult.HumanWon(AiDefeatReason.AiVoluntarySurrender), finished.result)
+            assertEquals(GameResult.HumanWon(HumanVictoryReason.ScoreTargetReached), finished.result)
             assertEquals(CompletionReason.AiNoMoves, finished.completionReason)
             assertEquals(before.humanScore + if (immediate) 0 else 100, finished.humanScore)
             assertEquals(1, result.events.size)

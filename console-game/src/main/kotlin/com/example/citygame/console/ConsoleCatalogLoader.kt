@@ -22,7 +22,7 @@ class ConsoleCatalog internal constructor(cities: List<City>, indicators: Map<St
     val aiStore = InMemoryAICitiesStore(this.cities.map { AICandidate(it, this.indicators.getValue(it.id)) }, version, profile.language, profile)
 
     fun config(difficulty: Difficulty) = SessionConfig(profile.language, difficulty, rulesVersion, version, PlayerScoreCalculator.VERSION)
-    fun newEngine(random: RandomSource = KotlinRandomSource()) = GameEngine(consoleSurrender, playerLookup, aiStore, aiStore, random, rulesVersion, languageProfile = profile)
+    fun newEngine(random: RandomSource = KotlinRandomSource()) = GameEngine(consoleScoreTargets, playerLookup, aiStore, aiStore, random, rulesVersion, languageProfile = profile)
 }
 
 object ConsoleCatalogLoader {

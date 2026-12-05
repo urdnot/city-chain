@@ -112,9 +112,8 @@ class ConsoleGame(
             is EngineEvent.MoveAccepted -> if (event.move.player == Player.App) line("Компьютер: ${event.move.playedName}")
                 else line("Город принят. Очки: ${result.snapshot.humanScore}")
             is EngineEvent.HumanVictoryAchieved -> line(when (event.reason) {
-                AiDefeatReason.AiNoMoves -> "У компьютера нет ходов."
-                AiDefeatReason.AiVoluntarySurrender -> "Компьютер сдался."
-                AiDefeatReason.AiLevelExhausted -> "У компьютера закончились города текущего уровня."
+                HumanVictoryReason.AiNoMoves -> "У компьютера нет ходов."
+                HumanVictoryReason.ScoreTargetReached -> "Достигнута цель по очкам."
             })
             else -> Unit
         }

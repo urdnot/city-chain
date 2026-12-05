@@ -1,6 +1,6 @@
 package com.example.citygame.data.catalog
 
-import com.example.citygame.domain.ai.testSurrender
+import com.example.citygame.domain.ai.testScoreTargets
 import android.content.pm.ApplicationInfo
 import android.os.Build
 import android.os.SystemClock
@@ -33,7 +33,7 @@ class CatalogMemoryQualificationTest {
         save()
         assertEquals("Acceptance requires the original 256 MiB managed heap", 268435456L, heap.maxMemory())
         val provider = AndroidCatalogProvider(context)
-        val factory = AndroidGameRuntimeFactory(provider, testSurrender) { RandomSource { .999999 } }
+        val factory = AndroidGameRuntimeFactory(provider, testScoreTargets) { RandomSource { .999999 } }
         // Retain shells, adapters and old runtimes intentionally; never retain a snapshot/City collection.
         val closedBundles = mutableListOf<AndroidCatalogBundle>()
         val closedRuntimes = mutableListOf<GameRuntime>()

@@ -12,7 +12,7 @@ class EngineLetterHistoryTest {
             val f = EngineFixture(listOf(
                 rankedCity("start", "Москва"), rankedCity("human", "Анапа", level),
                 rankedCity("a", "Алма-Ата", level), rankedCity("n", "Астрахань", level),
-            ))
+            ), targets = com.example.citygame.domain.scoring.ScoreTargets(if (level == 3) 1L else 6600L, 9900, 16500))
             f.start()
             assertTrue(f.start() is EngineResult.AlreadyApplied)
             f.randomValue = 0.45

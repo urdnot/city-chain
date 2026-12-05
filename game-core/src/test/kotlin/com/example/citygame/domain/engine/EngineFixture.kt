@@ -1,6 +1,6 @@
 package com.example.citygame.domain.engine
 
-import com.example.citygame.domain.ai.testSurrender
+import com.example.citygame.domain.ai.testScoreTargets
 import com.example.citygame.domain.ai.RandomSource
 import com.example.citygame.domain.catalog.*
 import com.example.citygame.domain.model.*
@@ -8,7 +8,7 @@ import com.example.citygame.domain.search.*
 
 internal class EngineFixture(val entries: List<AICandidate> = listOf(
     rankedCity("moscow", "Москва", 1, 0.9), rankedCity("athens", "Афины", 2, 0.5), rankedCity("ny", "Нью-Йорк", 1, 0.7),
-), cities: List<City> = entries.map { it.testCity() }, surrender: com.example.citygame.domain.ai.AISurrenderPolicy = testSurrender) {
+), cities: List<City> = entries.map { it.testCity() }, targets: com.example.citygame.domain.scoring.ScoreTargets = testScoreTargets) {
     val config = SessionConfig(GameLanguage.Russian, Difficulty.Easy, "engine-rules", "engine-catalog")
     private val originalNames = InMemoryPlayerCitiesLookup(cities, config.catalogVersion)
     val originalData = InMemoryAICitiesStore(entries, config.catalogVersion)
@@ -18,6 +18,7 @@ internal class EngineFixture(val entries: List<AICandidate> = listOf(
     var exactCalls = 0
     var nameReads = 0
     var dataReads = 0
+    val levels = mutableListOf<Int>()
     var visits = 0
     var draws = 0
     var sourceFailure: Exception? = null
@@ -61,6 +62,7 @@ internal class EngineFixture(val entries: List<AICandidate> = listOf(
         override val catalogVersion get() = aiVersion
         override fun visitCandidates(query: AICandidateQuery, consume: (AICandidate) -> Unit) {
             visits++
+            levels += query.maxCityDifficulty
             onVisit?.invoke()
             if (!failAfterEmission) sourceFailure?.let { throw it }
             val forced = overrideCandidates
@@ -68,7 +70,7 @@ internal class EngineFixture(val entries: List<AICandidate> = listOf(
             sourceFailure?.let { throw it }
         }
     }
-    val engine = GameEngine(surrender, names, data, ai, RandomSource {
+    val engine = GameEngine(targets, names, data, ai, RandomSource {
         draws++
         randomFailure?.let { throw it }
         randomValue

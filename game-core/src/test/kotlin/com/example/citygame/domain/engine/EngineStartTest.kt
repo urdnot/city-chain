@@ -38,6 +38,7 @@ class EngineStartTest {
         val empty = EngineFixture(emptyList())
         assertEquals(EngineFailure.InitialCatalogEmpty, (empty.start() as EngineResult.Failed).failure)
         assertNull(empty.engine.snapshot())
+        assertEquals(listOf(1), empty.levels)
         val f = EngineFixture()
         f.sourceFailure = IllegalStateException("offline source failure")
         f.failAfterEmission = true

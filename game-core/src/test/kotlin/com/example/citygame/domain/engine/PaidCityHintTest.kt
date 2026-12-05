@@ -83,11 +83,21 @@ class PaidCityHintTest {
         f.submit(state.paidHint!!.name)
         assertEquals(11, f.engine.snapshot()!!.humanCorrectMoves)
         assertEquals(GameStatus.HumanTurn, f.aiMove().snapshot!!.status)
-        val g = thresholdFixture(Difficulty.Easy, 11)
+        val g = thresholdFixture(Difficulty.Easy, 11, hintCostPoints = 50)
         g.aiMove()
         g.engine.execute(EngineCommand.Continue(g.header()))
         val visits = g.visits
-        assertEquals(Difficulty.Hard, g.hint().effectiveAiDifficulty)
+        val hinted = g.hint()
+        assertEquals(6550L, hinted.humanScore)
+        assertEquals(Difficulty.Hard, hinted.effectiveAiDifficulty)
         assertEquals(visits + 1, g.visits)
+        val other = g.entries.first { it.cityId.startsWith("human-") &&
+            it.cityId !in hinted.usedCityIds && it.canonicalName != hinted.paidHint!!.name }
+        g.submit(other.canonicalName)
+        val reply = g.aiMove() as EngineResult.Applied
+        assertEquals(6650L, reply.snapshot.humanScore)
+        assertEquals(GameStatus.HumanTurn, reply.snapshot.status)
+        assertEquals(HumanVictoryReason.ScoreTargetReached, reply.snapshot.humanVictory)
+        assertTrue(reply.events.single() is EngineEvent.MoveAccepted)
     }
 }

@@ -9,7 +9,7 @@ class GameResultTest {
     private val humanMove get() = appMove + TestCities.humanAthens()
 
     @Test fun everyAppDefeatHasHumanWinnerAndNoNextPlayer() {
-        AiDefeatReason.entries.forEach { reason ->
+        HumanVictoryReason.entries.forEach { reason ->
             val active = newGame().withAcceptedHistory(humanMove)
             val finished = active.withAcceptedHistory(active.history.moves, GameResult.HumanWon(reason))
             assertEquals(Player.Human, finished.result?.winner)
@@ -38,11 +38,11 @@ class GameResultTest {
     }
 
     @Test fun rejectsSurrenderWithEmptyHistoryOrWrongTurn() {
-        listOf(GameResult.HumanWon(AiDefeatReason.AiNoMoves), GameResult.HumanWon(AiDefeatReason.AiVoluntarySurrender), GameResult.AppWon()).forEach { result ->
+        listOf(GameResult.HumanWon(HumanVictoryReason.AiNoMoves), GameResult.HumanWon(HumanVictoryReason.ScoreTargetReached), GameResult.AppWon()).forEach { result ->
             assertThrows(IllegalArgumentException::class.java) { newGame().withAcceptedHistory(emptyList(), result) }
         }
         assertThrows(IllegalArgumentException::class.java) {
-            newGame().withAcceptedHistory(appMove, GameResult.HumanWon(AiDefeatReason.AiNoMoves))
+            newGame().withAcceptedHistory(appMove, GameResult.HumanWon(HumanVictoryReason.AiNoMoves))
         }
         assertThrows(IllegalArgumentException::class.java) { newGame().withAcceptedHistory(humanMove, GameResult.AppWon()) }
     }

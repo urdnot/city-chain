@@ -1,6 +1,6 @@
 package com.example.citygame.session
 
-import com.example.citygame.domain.ai.testSurrender
+import com.example.citygame.domain.scoring.ScoreTargets
 
 import android.os.ParcelFileDescriptor
 import android.os.SystemClock
@@ -76,7 +76,7 @@ class CompletionActivityTest {
                     }
                 }
             }
-            val engine = GameEngine(testSurrender, InMemoryPlayerCitiesLookup(entries.map { City(it.cityId, mapOf(settings.language to CityNames(it.canonicalName))) }, "completion"), memory, ai, RandomSource { .99 }, "rules", com.example.citygame.domain.language.GameLanguageProfiles.russian.copy(rulesVersion = "rules"))
+            val engine = GameEngine(ScoreTargets(100, 9900, 16500), InMemoryPlayerCitiesLookup(entries.map { City(it.cityId, mapOf(settings.language to CityNames(it.canonicalName))) }, "completion"), memory, ai, RandomSource { .99 }, "rules", com.example.citygame.domain.language.GameLanguageProfiles.russian.copy(rulesVersion = "rules"))
             return object : GameRuntime {
                 override val config = SessionConfig(settings.language, settings.difficulty, "rules", "completion", hintCostPoints = hintCost)
                 override fun execute(command: EngineCommand, cancellation: OperationCancellation): EngineResult {
@@ -424,6 +424,28 @@ class CompletionActivityTest {
                 assertEquals(3, model.state.value.session!!.history.moves.size)
             }
         } finally { release.countDown() }
+    }
+
+    @Test fun mediumUsesHardRepliesUntilFullVictoryAndSavesActualScore() {
+        val scores = Scores()
+        withGame(Difficulty.Medium, scores) { _, model, _ ->
+            for (name in listOf("Аба", "Ана", "Аса")) {
+                submit(model, name)
+                waitState(model) { it.canSubmit }
+                assertNull(model.state.value.completion)
+                assertEquals(Difficulty.Medium, model.state.value.session!!.effectiveAiDifficulty)
+            }
+            submit(model, "Ата")
+            waitState(model) { it.completion?.kind == CompletionKind.FullWin }
+            val score = model.state.value.session!!.humanScore
+            assertTrue(score in 1L until 9900L)
+            assertEquals(0, scores.calls.get())
+            ui.onNodeWithTag("record-name").performTextReplacement("ACE")
+            ui.onNodeWithText("Сохранить и выйти").performClick()
+            waitState(model) { it.canStart }
+            assertEquals(listOf(HighScore("ACE", score)), scores.topTen.value)
+            assertEquals(1, scores.calls.get())
+        }
     }
 
     @Test fun lowScoreFromGameAppearsOnlyOnPersonalPage() {

@@ -33,7 +33,7 @@ private class Dialogue(cities: List<City> = listOf(city("1", "Москва"), ci
             ai.visitCandidates(query, consume)
         }
     }
-    val engine = GameEngine(consoleSurrender, lookup, ai, source, RandomSource { 0.999999 }, com.example.citygame.domain.language.GameLanguageProfiles.RUSSIAN_VERSION)
+    val engine = GameEngine(consoleScoreTargets, lookup, ai, source, RandomSource { 0.999999 }, com.example.citygame.domain.language.GameLanguageProfiles.RUSSIAN_VERSION)
     val config = SessionConfig(GameLanguage.Russian, difficulty, com.example.citygame.domain.language.GameLanguageProfiles.RUSSIAN_VERSION, "fixture", PlayerScoreCalculator.VERSION)
     val snapshots = mutableListOf<GameSession>()
     val output = FlushedWriter()
@@ -130,24 +130,24 @@ class ConsoleGameTest {
         val dialogue = Dialogue(listOf(city("1", "Москва"), city("2", "Астрахань")))
         assertEquals(0, dialogue.run("Астрахань"))
         assertEquals(1, dialogue.snapshots.size)
-        assertEquals(GameResult.HumanWon(AiDefeatReason.AiNoMoves), dialogue.engine.snapshot()!!.result)
+        assertEquals(GameResult.HumanWon(HumanVictoryReason.AiNoMoves), dialogue.engine.snapshot()!!.result)
         assertTrue(dialogue.output.toString().contains("У компьютера нет ходов."))
         assertTrue(dialogue.output.toString().contains("Вы победили. Итоговый счёт:"))
     }
 
-    @Test fun voluntarySurrenderFinishesWithoutContinue() {
+    @Test fun scoreVictoryFinishesWithoutContinue() {
         val alphabet = "бвгджзклмнпрстфхцчшщ"
         val names = (0 until 140).map { "А${alphabet[it / alphabet.length]}${alphabet[it % alphabet.length]}а" }
         val cities = listOf(city("1", "Москва")) + names.mapIndexed { index, name -> city((index + 2).toString(), name) }
         val dialogue = Dialogue(cities, Difficulty.Easy, rank = 0.0)
-        // AI selects the first unused entry, so human chooses even entries; 66 human moves satisfy both thresholds.
+        // AI selects the first unused entry, so human chooses even entries; 66 human moves reach the score target.
         assertEquals(0, dialogue.run(*(0 until 66).map { names[it * 2] }.toTypedArray()))
         val result = dialogue.engine.snapshot()!!
-        assertEquals(GameResult.HumanWon(AiDefeatReason.AiVoluntarySurrender), result.result)
+        assertEquals(GameResult.HumanWon(HumanVictoryReason.ScoreTargetReached), result.result)
         assertFalse(result.continuedAfterVictory)
         assertEquals(66, result.humanCorrectMoves)
         assertEquals(6600L, result.humanScore)
-        assertTrue(dialogue.output.toString().contains("Компьютер сдался."))
+        assertTrue(dialogue.output.toString().contains("Достигнута цель по очкам."))
     }
 
     @Test fun aiFailureDoesNotEraseHumanMoveOrDeclareVictory() {

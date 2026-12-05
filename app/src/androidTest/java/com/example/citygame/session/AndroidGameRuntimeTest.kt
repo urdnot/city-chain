@@ -1,6 +1,6 @@
 package com.example.citygame.session
 
-import com.example.citygame.domain.ai.testSurrender
+import com.example.citygame.domain.ai.testScoreTargets
 import android.os.Looper
 import com.example.citygame.domain.model.Difficulty
 import androidx.test.platform.app.InstrumentationRegistry
@@ -25,16 +25,14 @@ class AndroidGameRuntimeTest {
 
     @Test fun configuredVictoryThresholds() {
         val alternate = InstrumentationRegistry.getArguments().getString("alternateBalance") == "true"
-        val policy = AndroidGameRuntimeFactory(instrumentation.targetContext).surrender
+        val targets = AndroidGameRuntimeFactory(instrumentation.targetContext).targets
         val expected = mapOf(
             Difficulty.Easy to if (alternate) 7000L else 6600L,
             Difficulty.Medium to 9900L,
             Difficulty.Hard to 16500L,
         )
-        for ((mode, pair) in expected) {
-            assertEquals(pair, policy.targetFor(mode))
-            assertTrue(policy.shouldSurrender(mode, pair, true))
-            assertFalse(policy.shouldSurrender(mode, pair - 1, true))
+        for ((mode, target) in expected) {
+            assertEquals(target, targets.targetFor(mode))
         }
     }
 
@@ -58,11 +56,45 @@ class AndroidGameRuntimeTest {
         }
     }
 
+    @Test fun bundledCatalogRepliesBelowTargetOnEveryLanguageAndDifficulty() {
+        val factory = AndroidGameRuntimeFactory(instrumentation.targetContext) { RandomSource { .999999 } }
+        for (language in listOf(GameLanguage.Russian, GameLanguage.English, GameLanguage.Ukrainian)) {
+            for (mode in Difficulty.entries) {
+                val runtime = factory.open(LastGameSettings(mode, language), OperationCancellation())
+                try {
+                    fun apply(command: EngineCommand): com.example.citygame.domain.model.GameSession {
+                        val result = runtime.execute(command, OperationCancellation())
+                        check(result is EngineResult.Applied) { "$language $mode $command returned $result" }
+                        return result.snapshot
+                    }
+                    val start = apply(EngineCommand.Start(CommandHeader("start", "s", 0), runtime.config))
+                    val hint = apply(EngineCommand.RequestCityHint(CommandHeader("hint", "s", start.revision)))
+                    val city = requireNotNull(hint.paidHint) { "$language $mode" }
+                    val submitted = apply(EngineCommand.Submit(CommandHeader("play", "s", hint.revision), city.name))
+                    // A suggested name can match several cities in the real catalog.
+                    val move = submitted.pendingChoice?.let { choice ->
+                        apply(EngineCommand.Confirm(CommandHeader("confirm", "s", submitted.revision),
+                            choice.token, city.cityId))
+                    } ?: submitted
+                    val reply = apply(EngineCommand.MakeAiMove(CommandHeader("reply", "s", move.revision)))
+                    assertNull("$language $mode", reply.humanVictory)
+                    assertEquals(0L, reply.humanScore)
+                    assertEquals(3, reply.usedCityIds.size)
+                    assertEquals(mode, reply.effectiveAiDifficulty)
+                    android.util.Log.i("CatalogReply", "$language $mode " +
+                        reply.history.moves.joinToString { "${it.playedName} (${it.cityId})" })
+                } finally {
+                    runtime.close()
+                }
+            }
+        }
+    }
+
     @Test fun realAssetStartsOnWorkerAndMainThreadGuardRemains() {
         val context = instrumentation.targetContext
         val directory = File(context.cacheDir, "runtime-${UUID.randomUUID()}")
         val provider = AndroidCatalogProvider(CatalogInstaller(directory, BundledCatalogSource(context)))
-        val factory = AndroidGameRuntimeFactory(provider, testSurrender)
+        val factory = AndroidGameRuntimeFactory(provider, testScoreTargets)
         try {
             instrumentation.runOnMainSync {
                 try { factory.open(LastGameSettings(language = GameLanguage.Russian), OperationCancellation()); fail("Main accepted") }
@@ -99,11 +131,11 @@ class AndroidGameRuntimeTest {
 
     @Test fun failedOpenAndCancellationReleaseOwnedResourcesAndAllowReopen() = withProvider { provider, source, dir ->
         val primed = provider.getOrOpen()
-        val broken = AndroidGameRuntimeFactory(provider, testSurrender) { throw IOException("engine factory") }
+        val broken = AndroidGameRuntimeFactory(provider, testScoreTargets) { throw IOException("engine factory") }
         try { broken.open(LastGameSettings(language = GameLanguage.Russian), OperationCancellation()); fail("Failure hidden") }
         catch (_: IOException) { }
         assertTrue(primed.isClosed)
-        val factory = AndroidGameRuntimeFactory(provider, testSurrender)
+        val factory = AndroidGameRuntimeFactory(provider, testScoreTargets)
         val cancelled = OperationCancellation().apply { cancel() }
         try { factory.open(LastGameSettings(language = GameLanguage.Russian), cancelled); fail("Cancellation hidden") }
         catch (_: CancellationException) { }
@@ -133,7 +165,7 @@ class AndroidGameRuntimeTest {
         val release = CountDownLatch(1)
         val worker = TrackedWorker()
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
-        val factory = AndroidGameRuntimeFactory(provider, testSurrender) {
+        val factory = AndroidGameRuntimeFactory(provider, testScoreTargets) {
             RandomSource { entered.countDown(); check(release.await(20, TimeUnit.SECONDS)); 0.9 }
         }
         val coordinator = GameCoordinator(scope, TestSettings, TestScores, factory, worker)
@@ -151,7 +183,7 @@ class AndroidGameRuntimeTest {
     }
 
     @Test fun activeRankReadIsCancelledBeforeWorkerCleanup() = withProvider { provider, _, _ ->
-        val runtime = AndroidGameRuntimeFactory(provider, testSurrender).open(LastGameSettings(language = GameLanguage.Russian), OperationCancellation())
+        val runtime = AndroidGameRuntimeFactory(provider, testScoreTargets).open(LastGameSettings(language = GameLanguage.Russian), OperationCancellation())
         val bundle = provider.getOrOpen()
         val entered = CountDownLatch(1); val release = CountDownLatch(1); val cancelled = CountDownLatch(1)
         val signal = OperationCancellation(); val worker = TrackedWorker()

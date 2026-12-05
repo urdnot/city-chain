@@ -1,5 +1,6 @@
 package com.example.citygame.domain.engine
 
+import com.example.citygame.domain.scoring.ScoreTargets
 import com.example.citygame.domain.ai.*
 import com.example.citygame.domain.catalog.*
 import com.example.citygame.domain.model.*
@@ -12,7 +13,7 @@ import java.util.concurrent.CancellationException
 
 /** One in-memory session owner. Sources are synchronous and must not retain callbacks. */
 class GameEngine(
-    private val surrender: AISurrenderPolicy,
+    private val targets: ScoreTargets,
     private val playerLookup: PlayerCitiesLookup,
     private val gameplayLookup: CityGameplayLookup,
     private val aiStore: AICitiesStore,
@@ -214,27 +215,21 @@ class GameEngine(
         val session = requireNotNull(current)
         if (session.status != GameStatus.AppTurn) return rejected(EngineRejection.WrongPhase)
         checkConfiguration(session.config)
-        if (session.humanVictory == null && surrender.shouldSurrender(
-                session.config.difficulty, session.humanScore, true)) {
-            val next = session.transition(GameStatus.AwaitingFinishOrContinue, humanVictory = AiDefeatReason.AiVoluntarySurrender)
-            return EngineResult.Applied(next, listOf(EngineEvent.HumanVictoryAchieved(AiDefeatReason.AiVoluntarySurrender)))
+        if (session.humanVictory == null && session.humanScore >= targets.targetFor(session.config.difficulty)) {
+            val next = session.transition(GameStatus.AwaitingFinishOrContinue, humanVictory = HumanVictoryReason.ScoreTargetReached)
+            return EngineResult.Applied(next, listOf(EngineEvent.HumanVictoryAchieved(HumanVictoryReason.ScoreTargetReached)))
         }
         return aiReply(session)
     }
 
     private fun aiReply(session: GameSession, continued: Boolean = session.continuedAfterVictory): EngineResult.Applied {
-        val difficulty = if (continued) Difficulty.Hard else session.effectiveAiDifficulty
-        val move = selectAiMove(session, difficulty, SelectionMode.APP_MOVE)
-        if (move != null) {
+        val first = if (continued) Difficulty.Hard else session.config.difficulty
+        for (index in first.ordinal..Difficulty.Hard.ordinal) {
+            val move = selectAiMove(session, Difficulty.entries[index], SelectionMode.APP_MOVE) ?: continue
             val next = session.transition(GameStatus.HumanTurn, session.history.moves + move, continuedAfterVictory = continued)
             return EngineResult.Applied(next, listOf(EngineEvent.MoveAccepted(move)))
         }
-        if (difficulty != Difficulty.Hard) {
-            val reason = AiDefeatReason.AiLevelExhausted
-            val next = session.transition(GameStatus.AwaitingFinishOrContinue, humanVictory = reason)
-            return EngineResult.Applied(next, listOf(EngineEvent.HumanVictoryAchieved(reason)))
-        }
-        val victory = session.humanVictory ?: AiDefeatReason.AiNoMoves
+        val victory = session.humanVictory ?: HumanVictoryReason.AiNoMoves
         val next = session.transition(GameStatus.Finished(GameResult.HumanWon(victory)), humanVictory = victory,
             continuedAfterVictory = continued, completionReason = CompletionReason.AiNoMoves)
         val events = if (session.humanVictory == null) listOf(EngineEvent.HumanVictoryAchieved(victory)) else emptyList()
