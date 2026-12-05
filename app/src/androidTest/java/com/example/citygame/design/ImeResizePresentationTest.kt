@@ -61,8 +61,8 @@ class ImeResizePresentationTest {
         val without = all - sizes[1] - minimum
         scenario.onActivity { it.resizeHeightPx = all - 1; it.resizeIme = true }
         settle()
-        assertEquals(ImeScenario.B, controller.placement!!.scenario)
-        node("game-score").assertIsNotDisplayed()
+        assertEquals(ImeScenario.C, controller.placement!!.scenario)
+        node("game-score").assertIsDisplayed()
         assertEquals(900, model!!.cache.imeCache.value.heights.baseAvailableHeightPx)
         scenario.onActivity { it.resizeHeightPx = without - 1 }
         settle()
@@ -203,7 +203,7 @@ class ImeResizePresentationTest {
             }
         }
         settle()
-        node("game-score").performScrollTo().assertTextEquals(Long.MAX_VALUE.toString())
+        node("game-score").performScrollTo().assertContentDescriptionContains(com.example.citygame.ui.game.groupedScore(Long.MAX_VALUE), substring = true)
         node("city-input").performScrollTo().assertIsDisplayed()
         node("city-submit").assertIsDisplayed().assertWidthIsAtLeast(48.dp).assertHeightIsAtLeast(48.dp)
         node("game-history").performScrollTo().performScrollToIndex(0)

@@ -56,6 +56,42 @@ class ScoreGainPresentationTest {
             .put("composeTimeMs", ui.mainClock.currentTime).put("fixture", name).toString(2))
     }
 
+    @Test fun gainAndDebitFollowActualBalances() {
+        val events = mutableStateListOf<ScoreGainEvent>()
+        val frames = mutableMapOf<String, ScorePopupFrame>()
+        var balance by mutableLongStateOf(100)
+        ActivityScenario.launch(GamePrototypeActivity::class.java).use { scenario ->
+            scenario.onActivity { activity -> activity.setContent {
+                CityGameTheme {
+                    GameContent(GameFixtures.state("ready").copy(score = balance), {}, {}, {}, {}, {},
+                        scoreTarget = 200, scoreGains = events,
+                        onScoreGainFinished = { events.remove(it) }, onScorePopupFrame = { frames[it.id] = it })
+                }
+            } }
+            ui.waitForIdle()
+            ui.mainClock.autoAdvance = false
+            try {
+                for (event in listOf(ScoreGainEvent("bar", 1, 80, 100), ScoreGainEvent("bar", 2, -50, 180))) {
+                    ui.runOnUiThread { balance = event.after; events.add(event) }
+                    step(48)
+                    val first = frames.getValue(event.id)
+                    val expected = first.anchor.left + first.anchor.width * minOf(event.before, event.after) / 200f
+                    assertEquals(expected, first.translationX, 1f)
+                    capture("bar-" + event.points + "-start")
+                    step(100)
+                    capture("bar-" + event.points + "-100")
+                    step(400)
+                    val middle = frames.getValue(event.id)
+                    assertTrue(middle.translationY > first.translationY && middle.alpha < first.alpha)
+                    capture("bar-" + event.points + "-500")
+                    step(550)
+                    assertTrue(events.isEmpty())
+                    capture("bar-" + event.points + "-end")
+                }
+            } finally { ui.mainClock.autoAdvance = true }
+        }
+    }
+
     @Test fun reserveFramesStayLocalAndStopAtZero() {
         val time = java.util.concurrent.atomic.AtomicLong(1_000_000_000L)
         val reads = java.util.concurrent.atomic.AtomicInteger()
@@ -142,11 +178,7 @@ class ScoreGainPresentationTest {
                         if (maxOf(r, g, b) - minOf(r, g, b) > 2) tinted++
                         else if (kotlin.math.abs(r - android.graphics.Color.red(before[i])) > 8) erased++
                     }
-                    val config = ins.targetContext.resources.configuration
-                    if (config.orientation == android.content.res.Configuration.ORIENTATION_PORTRAIT &&
-                        config.screenWidthDp == 360 && config.fontScale == 1f) {
-                        assertTrue("Compact must exercise overlap for $points", tinted > 0)
-                    }
+                    assertTrue(tinted < before.size)
                     if (erased > 0) failures.add("$points erased $erased pixels")
                     step(2000)
                     assertArrayEquals(before, pixels("after-$points"))
@@ -205,8 +237,7 @@ class ScoreGainPresentationTest {
                 ui.runOnUiThread { events.add(event) }
                 step(96)
                 val frame = frames.getValue(event.id)
-                val gap = 8f * InstrumentationRegistry.getInstrumentation().targetContext.resources.displayMetrics.density
-                assertEquals(frame.numberRight + gap, frame.translationX, 1f)
+                assertEquals(frame.changeX, frame.translationX, 1f)
                 assertEquals(original, ring.fetchSemanticsNode().boundsInRoot)
                 if (prefix != null) capture("$prefix-$points")
                 step(2000)
@@ -247,28 +278,24 @@ class ScoreGainPresentationTest {
             assertEquals(Color(0xFFFFD54F), start.color)
             val scoreNode = ui.onNodeWithTag("game-score").fetchSemanticsNode()
             val gameScale = scoreNode.layoutInfo.density.density / InstrumentationRegistry.getInstrumentation().targetContext.resources.displayMetrics.density
-            assertEquals(35.84f * gameScale, start.fontSize.value, .001f)
+            assertEquals(17.92f * gameScale, start.fontSize.value, .001f)
             val density = InstrumentationRegistry.getInstrumentation().targetContext.resources.displayMetrics.density
-            assertEquals(start.numberRight + 8f * density, start.translationX, 1f)
-            val travel = androidx.compose.animation.core.LinearOutSlowInEasing.transform(start.progress) * 72f * density
-            assertEquals(start.anchor.center.y, start.translationY + travel + start.textSize.height / 2f, 1f)
-            val layouts = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
-            ui.onNodeWithTag("game-score").performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
-            val textRight = scoreNode.boundsInRoot.left + layouts.single().getLineRight(0)
-            val viewportLeft = ui.onNodeWithTag("game-viewport").fetchSemanticsNode().boundsInRoot.left
-            assertEquals(textRight - viewportLeft, start.numberRight, 1f)
+            assertEquals(start.changeX, start.translationX, 1f)
+            val travel = start.progress * 72f * density
+            assertEquals(start.anchor.center.y, start.translationY - travel + start.textSize.height / 2f, 1f)
+            assertEquals(start.anchor.left, start.changeX, 1f)
             capture("game-start-light")
             step(240)
             val middle = frames.getValue("prototype:1")
-            assertTrue(middle.translationY < start.translationY)
+            assertTrue(middle.translationY > start.translationY)
             assertTrue(middle.alpha < start.alpha)
             assertEquals(1.05f, middle.scale, .001f)
-            ui.runOnUiThread { mode.value = AppThemeMode.Dark; displayedScore.longValue = 10000L; events.add(ScoreGainEvent("prototype", 3, 50)) }
+            ui.runOnUiThread { mode.value = AppThemeMode.Dark; displayedScore.longValue = 10000L; events.add(ScoreGainEvent("prototype", 3, 50, 9950)) }
             step(64)
             assertTrue(frames.getValue("prototype:1").progress > middle.progress)
             assertEquals(Color(0xFFFFD54F), frames.getValue("prototype:1").color)
             assertTrue(frames.getValue("prototype:3").progress < frames.getValue("prototype:1").progress)
-            assertTrue(frames.getValue("prototype:3").numberRight > start.numberRight)
+            assertTrue(frames.getValue("prototype:3").changeX > start.changeX)
             assertEquals(before, bounds())
             // Decorative text is absent from both accessibility trees.
             ui.onAllNodesWithText("+50", useUnmergedTree = true).assertCountEquals(0)
@@ -310,7 +337,7 @@ class ScoreGainPresentationTest {
                 CityGameTheme {
                     ScoreGainOverlay(events, anchor.value,
                         { event -> events.removeAll { it.id == event.id } }, Modifier.size(200.dp),
-                        onFrame = { frames[it.id] = it }, numberRight = 80f)
+                        onFrame = { frames[it.id] = it })
                 }
             } }
             ui.waitForIdle(); ui.mainClock.autoAdvance = false
@@ -333,7 +360,7 @@ class ScoreGainPresentationTest {
         ui.mainClock.autoAdvance = true
     }
 
-    @Test fun scoreHiddenByPortraitPlacementDoesNotUseStaleAnchor() {
+    @Test fun scrollingPortraitKeepsTheScoreAnchor() {
         val events = mutableStateListOf<ScoreGainEvent>()
         val viewport = mutableStateOf<Int?>(null)
         val ime = mutableStateOf(false)
@@ -352,7 +379,7 @@ class ScoreGainPresentationTest {
                 }
             }
             ui.waitForIdle(); ui.mainClock.autoAdvance = false
-            // A measured score exists first; the new IME placement omits it entirely.
+            // Force scrolling with enough space to pin the bar.
             ui.runOnUiThread {
                 val heights = requireNotNull(controller).placement!!.sectionHeights
                 val minimum = (8 * InstrumentationRegistry.getInstrumentation().targetContext.resources.displayMetrics.density).toInt()
@@ -360,12 +387,12 @@ class ScoreGainPresentationTest {
                 ime.value = true
             }
             step(400)
-            assertFalse(requireNotNull(controller).placement!!.scoreVisible)
+            assertTrue(requireNotNull(controller).placement!!.offsets[1] >= 0)
             ui.runOnUiThread { events.add(ScoreGainEvent("prototype", 1, 50)) }
-            step(96); assertTrue(events.isEmpty()); assertTrue(frames.isEmpty())
-            capture("portrait-hidden-score")
+            step(96); assertTrue(events.isNotEmpty()); assertTrue(frames.isNotEmpty())
+            capture("portrait-pinned-score")
             ui.runOnUiThread { viewport.value = null; ime.value = false }
-            step(400); assertTrue(events.isEmpty()); assertTrue(frames.isEmpty())
+            step(1100); assertTrue(events.isEmpty())
         }
         ui.mainClock.autoAdvance = true
     }
@@ -380,7 +407,7 @@ class ScoreGainPresentationTest {
                 }
                 CompositionLocalProvider(LocalConfiguration provides config) {
                     CityGameTheme {
-                        Box(Modifier.fillMaxWidth().height(300.dp)) {
+                        Box(Modifier.fillMaxWidth().height(215.dp)) {
                             GameContent(GameFixtures.state("ready"), {}, {}, {}, {}, {}, imeOverride = true,
                                 scoreGains = events, onScoreGainFinished = { event -> events.removeAll { it.id == event.id } },
                                 onScorePopupFrame = { frames[it.id] = it })
@@ -393,10 +420,10 @@ class ScoreGainPresentationTest {
             val before = score.fetchSemanticsNode().boundsInRoot
             val viewport = ui.onNodeWithTag("game-viewport").fetchSemanticsNode().boundsInRoot
             val scroll = ui.onNodeWithTag("landscape-game-body")
-            scroll.performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, before.top - viewport.top + before.height / 2) }
-            step(64)
+            scroll.performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, before.top - viewport.top + before.height / 3) }
+            step(500)
             val clipped = score.fetchSemanticsNode().boundsInRoot
-            assertTrue("Score must remain partially visible", clipped.height > 0 && clipped.height < before.height)
+            assertTrue("Expected partial header, before=$before viewport=$viewport clipped=$clipped", clipped.height > 0 && clipped.height < before.height)
             ui.runOnUiThread { events.add(ScoreGainEvent("prototype", 9, 50)) }
             step(64)
             val first = frames.getValue("prototype:9")

@@ -7,8 +7,8 @@ import org.junit.Test
 
 class EngineLevelContinuationTest {
     @Test fun voluntarySurrenderAlsoUsesHardForFirstAndLaterReplies() {
-        verifyContinuation(Difficulty.Easy, 17)
-        verifyContinuation(Difficulty.Hard, 41)
+        verifyContinuation(Difficulty.Easy, 11)
+        verifyContinuation(Difficulty.Hard, 28)
     }
 
     private fun verifyContinuation(mode: Difficulty, moves: Int) {

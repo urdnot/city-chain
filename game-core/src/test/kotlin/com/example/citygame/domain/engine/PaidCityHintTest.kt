@@ -76,14 +76,14 @@ class PaidCityHintTest {
     }
 
     @Test fun netBalanceControlsVictoryAndContinuationUsesHard() {
-        val f = thresholdFixture(Difficulty.Easy, 16, hintCostPoints = 4000)
+        val f = thresholdFixture(Difficulty.Easy, 10, hintCostPoints = 400)
         f.aiMove()
         val state = f.hint()
         assertEquals(5600L, state.humanScore)
         f.submit(state.paidHint!!.name)
-        assertEquals(17, f.engine.snapshot()!!.humanCorrectMoves)
+        assertEquals(11, f.engine.snapshot()!!.humanCorrectMoves)
         assertEquals(GameStatus.HumanTurn, f.aiMove().snapshot!!.status)
-        val g = thresholdFixture(Difficulty.Easy, 17)
+        val g = thresholdFixture(Difficulty.Easy, 11)
         g.aiMove()
         g.engine.execute(EngineCommand.Continue(g.header()))
         val visits = g.visits

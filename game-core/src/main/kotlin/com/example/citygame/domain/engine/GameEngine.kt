@@ -215,7 +215,7 @@ class GameEngine(
         if (session.status != GameStatus.AppTurn) return rejected(EngineRejection.WrongPhase)
         checkConfiguration(session.config)
         if (session.humanVictory == null && surrender.shouldSurrender(
-                session.config.difficulty, session.humanScore, session.humanCorrectMoves, true)) {
+                session.config.difficulty, session.humanScore, true)) {
             val next = session.transition(GameStatus.AwaitingFinishOrContinue, humanVictory = AiDefeatReason.AiVoluntarySurrender)
             return EngineResult.Applied(next, listOf(EngineEvent.HumanVictoryAchieved(AiDefeatReason.AiVoluntarySurrender)))
         }

@@ -28,13 +28,10 @@
     </integer-array>
     <integer name="booster_transition_ms">200</integer>
 
-    <!-- Voluntary victory requires both points and accepted player moves. -->
+    <!-- Voluntary victory requires reaching the original difficulty score. -->
     <integer name="victory_easy_score">6600</integer>
-    <integer name="victory_easy_moves">17</integer>
     <integer name="victory_medium_score">9900</integer>
-    <integer name="victory_medium_moves">25</integer>
     <integer name="victory_hard_score">16500</integer>
-    <integer name="victory_hard_moves">41</integer>
 
     <!-- General leaderboard only. Keep names and point totals in matching order. -->
     <string-array name="general_record_names" translatable="false">

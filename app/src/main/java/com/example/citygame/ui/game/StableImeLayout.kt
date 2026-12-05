@@ -63,9 +63,8 @@ internal suspend fun <T : Any> sampleStableIme(now: () -> Long, sample: () -> T?
     }
 }
 
-private data class Pose(val offsets: List<Float>, val score: Float) {
-    fun towards(to: Pose, fraction: Float) = Pose(offsets.zip(to.offsets) { a, b -> a + (b - a) * fraction },
-        score + (to.score - score) * fraction)
+private data class Pose(val offsets: List<Float>) {
+    fun towards(to: Pose, fraction: Float) = Pose(offsets.zip(to.offsets) { a, b -> a + (b - a) * fraction })
 }
 private class Presentation {
     var target: ImePlacement? = null
@@ -76,16 +75,14 @@ private class Presentation {
     var startedRevision = -1
     val progress = Animatable(0f)
     fun resolve(next: ImePlacement, phase: ImePhase): Pose {
-        val destination = Pose(next.offsets.map { y ->
-            (if (y < 0) next.offsets[0] + next.sectionHeights[0] else y).toFloat()
-        }, if (next.scoreVisible) 1f else 0f)
+        val destination = Pose(next.offsets.map { it.toFloat() })
         if (shown == null) { shown = destination; target = next }
         if (phase == ImePhase.Closing && target?.sectionHeights == next.sectionHeights) {
             if (active) { active = false; revision++ }
             from = null; target = next
             return requireNotNull(shown)
         }
-        if (target?.offsets != next.offsets || target?.scoreVisible != next.scoreVisible) {
+        if (target?.offsets != next.offsets) {
             from = shown; target = next; active = true; revision++
         }
         if (active) {
@@ -103,7 +100,7 @@ private class Presentation {
 internal fun StableImeLayout(controller: StableImeController, viewport: Int,
     modifier: Modifier = Modifier, motionOverride: ImeMotion? = null,
     referenceWidth: Int, sectionHeights: (Int, Density) -> List<Int>, fitsReference: (Float, Int) -> Boolean,
-    onScoreVisibility: (Boolean) -> Unit = {}, content: @Composable () -> Unit) {
+    content: @Composable () -> Unit) {
     val density = LocalDensity.current
     val current = WindowInsets.ime
     val source = WindowInsets.imeAnimationSource
@@ -121,6 +118,7 @@ internal fun StableImeLayout(controller: StableImeController, viewport: Int,
             render.progress.animateTo(1f, tween(200))
         }
     }
+    var pinViewport by remember { mutableIntStateOf(viewport) }
     val policy = controller.policy
     val observing = policy.phase == ImePhase.Opening || policy.phase == ImePhase.Opened
     val latestViewport by rememberUpdatedState(viewport)
@@ -166,6 +164,7 @@ internal fun StableImeLayout(controller: StableImeController, viewport: Int,
         val ordinary = probe(width)
         // Read insets in measure, the same phase in which imePadding applies them.
         val motion = motionOverride ?: ImeMotion(current.getBottom(density), source.getBottom(density), target.getBottom(density))
+        if (motion.phase != ImePhase.Closing) pinViewport = viewport
         val dpi = (density.density * 160).roundToInt()
         if (motion.phase == ImePhase.Closed && width > 0) {
             controller.closedHeight = viewport
@@ -182,7 +181,7 @@ internal fun StableImeLayout(controller: StableImeController, viewport: Int,
                 (h0 - (motion.target-navigation.getBottom(density)).coerceAtLeast(0)).coerceAtLeast(1) else null,
             portraitWindow = window)
         val contentWidth = when {
-            original.scenario == ImeScenario.B || original.scenario == ImeScenario.C || width == 0 -> width
+            original.scenario == ImeScenario.C || width == 0 -> width
             motion.phase == ImePhase.Opening || motion.phase == ImePhase.Closing ->
                 (width / controller.displayedScale).roundToInt().coerceIn(1, width)
             else -> fittingContentWidth(width, referenceWidth, cache.portraitScale) { candidate ->
@@ -203,10 +202,14 @@ internal fun StableImeLayout(controller: StableImeController, viewport: Int,
         val height = maxOf(viewport + if (controller.policy.phase == ImePhase.Closing) scroll.value else 0,
             next.contentHeight, offsets.last() + placed.last().height)
         layout(constraints.maxWidth, height) {
-            onScoreVisibility(next.scoreVisible && pose.score > 0f)
+            val pin = offsets[1] + placed[1].height + placed.last().height + 2 * minimum <= pinViewport
+            val header = offsets[1] + if (pin) scroll.value else 0
             placed.forEachIndexed { index, child ->
-                if (index != 1 || next.scoreVisible) child.placeWithLayer(0, offsets[index]) {
-                    alpha = if (index == 1) pose.score else 1f
+                if (index == 1) child.place(0, header, zIndex = 1f)
+                else child.placeWithLayer(0, offsets[index]) {
+                    val cut = header + placed[1].height - offsets[index]
+                    clip = pin && cut > 0
+                    shape = BelowHeader(cut)
                 }
             }
             val frame = ImeFrame(System.nanoTime(), controller.policy.phase, next.scenario, viewport,

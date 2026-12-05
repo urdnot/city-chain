@@ -30,8 +30,7 @@ class ImeCacheIntegrationTest {
     private data class LayoutSample(val height: Int, val scrollable: Boolean, val scoreVisible: Boolean) {
         val openScenario get() = when {
             scrollable -> ImeScenario.C
-            scoreVisible -> ImeScenario.A
-            else -> ImeScenario.B
+            else -> ImeScenario.A
         }
     }
 
@@ -116,7 +115,8 @@ class ImeCacheIntegrationTest {
                 ui.onNodeWithTag("city-input").performClick()
                 awaitKeyboard(true)
                 val opened = awaitLayout { it.height < closed.height }
-                assertEquals(opened.scoreVisible, ui.onNodeWithTag("score-booster").isDisplayed())
+                assertTrue(opened.scoreVisible)
+                ui.onNodeWithTag("score-booster").assertExists()
                 expectedBase = if (opened.openScenario == ImeScenario.A) minOf(opened.height, seededBase) else seededBase
                 ui.waitUntil(10000) { first.imeCache.value.let { !it.pending && it.heights.imeAvailableHeightPx == opened.height } }
                 val observed = first.imeCache.value.heights

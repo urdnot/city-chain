@@ -111,10 +111,10 @@ class StableImePresentationTest {
             step(s, available, ImeMotion(800, 800, 800))
             ui.mainClock.advanceTimeBy(250); ui.waitForIdle()
             val open = frames(s).last()
-            assertEquals(if (available == all - 1) ImeScenario.B else ImeScenario.C, open.scenario)
+            assertEquals(ImeScenario.C, open.scenario)
             assertEquals(1f, open.scale, 0f)
             s.onActivity { assertEquals(closed.scale, it.resizeModel!!.cache.imeCache.value.portraitScale) }
-            if (open.scenario == ImeScenario.B) node("game-score").assertIsNotDisplayed()
+            node("game-score").assertExists()
             val start = frames(s).size
             for (i in 3 downTo 1) {
                 val remaining = (closed.available - available) * i / 4

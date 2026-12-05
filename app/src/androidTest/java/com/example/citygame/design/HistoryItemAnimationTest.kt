@@ -83,7 +83,7 @@ class HistoryItemAnimationTest {
             history = a.snapshot.history + PlayedCity(names[0], LetterRange(2, 3), "Италия")) }
         until(s) { it.phase == HistoryPhase.ScrollToTail }
         node("move-name-$first").assertDoesNotExist()
-        node("game-score").assertTextEquals("1500")
+        node("game-score").assertContentDescriptionContains(com.example.citygame.ui.game.groupedScore(1500), substring = true)
         capture("two-phase-scroll").recycle()
         // Another accepted move arrives while the first is still scrolling.
         s.onActivity { a -> a.snapshot = a.snapshot.copy(history = a.snapshot.history + PlayedCity(names[1], LetterRange(4, 5), "Италия")) }

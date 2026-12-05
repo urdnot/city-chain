@@ -6,8 +6,31 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class EngineVictoryTest {
-    @Test fun bothThresholdsCauseActiveVictoryBeforeSourceAndRandomCalls() {
-        for ((mode, moves) in listOf(Difficulty.Easy to 17, Difficulty.Medium to 25, Difficulty.Hard to 41)) {
+    @Test fun changingOnlyTheConfiguredTargetMovesTheBoundaryForAnyChainLength() {
+        for (mode in Difficulty.values()) for (moves in listOf(1, 42)) {
+            // Each fixture move earns exactly 600. Shift just this mode's target by one
+            // to exercise both neighbours even when ordinary rewards come in larger steps.
+            val balance = moves * 600L
+            for (delta in -1L..1L) {
+                val target = balance + delta
+                val policy = com.example.citygame.domain.ai.AISurrenderPolicy(
+                    if (mode == Difficulty.Easy) target else 6600L,
+                    if (mode == Difficulty.Medium) target else 9900L,
+                    if (mode == Difficulty.Hard) target else 16500L,
+                )
+                val f = thresholdFixture(mode, moves, surrender = policy)
+                assertEquals(balance, f.engine.snapshot()!!.humanScore)
+                val visits = f.visits
+                val result = f.aiMove() as EngineResult.Applied
+                assertEquals(if (delta <= 0) GameStatus.AwaitingFinishOrContinue else GameStatus.HumanTurn,
+                    result.snapshot.status)
+                assertEquals(if (delta <= 0) visits else visits + 1, f.visits)
+            }
+        }
+    }
+
+    @Test fun scoreAloneCausesActiveVictoryBeforeSourceAndRandomCalls() {
+        for ((mode, moves) in listOf(Difficulty.Easy to 11, Difficulty.Medium to 17, Difficulty.Hard to 28)) {
             val f = thresholdFixture(mode, moves)
             val before = f.engine.snapshot()!!
             val reads = listOf(f.visits, f.draws, f.nameReads, f.dataReads)
@@ -25,12 +48,10 @@ class EngineVictoryTest {
         }
     }
 
-    @Test fun eitherThresholdAloneIsInsufficient() {
-        for ((mode, moves, scoreOnlyMoves) in listOf(
-            Triple(Difficulty.Easy, 17, 11), Triple(Difficulty.Medium, 25, 17), Triple(Difficulty.Hard, 41, 28))) {
-            val scoreOnly = thresholdFixture(mode, scoreOnlyMoves)
-            val movesOnly = thresholdFixture(mode, moves, 1.0)
-            for (f in listOf(scoreOnly, movesOnly)) {
+    @Test fun longChainBelowTargetStillGetsReply() {
+        for (mode in Difficulty.values()) {
+            for (moves in listOf(1, 41)) {
+                val f = thresholdFixture(mode, moves, 1.0)
                 val visits = f.visits
                 val state = (f.aiMove() as EngineResult.Applied).snapshot
                 assertEquals(GameStatus.HumanTurn, state.status)

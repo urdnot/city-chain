@@ -69,7 +69,7 @@ internal class StableImePolicy {
         previousAvailable = available
         previousTarget = motion.target
         previousMotion = motion
-        // A return to Closed is intentionally a single base restoration for B/C.
+        // A return to Closed is intentionally a single base restoration for C.
         check(oldPhase != ImePhase.Closing || phase != ImePhase.Closing || old == null || changedGeometry || next == old)
         return next
     }

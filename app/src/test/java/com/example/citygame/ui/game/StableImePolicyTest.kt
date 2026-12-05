@@ -116,11 +116,11 @@ class StableImePolicyTest {
         p.accept(p.generation, 800)
         assertEquals(last, p.at(1500).offsets)
     }
-    @Test fun bAndCFreezeUntilClosedThenRestoreAndKeepBaseline() {
+    @Test fun scrollOffsetsFreezeUntilClosedThenRestoreAndKeepBaseline() {
         for (available in listOf(400, 300)) {
             val p = StableImePolicy(); val base = p.at(1500, base = 900)
             val open = p.at(available, opened(1500-available))
-            assertEquals(if (available == 400) ImeScenario.B else ImeScenario.C, open.scenario)
+            assertEquals(ImeScenario.C, open.scenario)
             assertEquals(available to null, p.observation(p.generation, available))
             for (a in listOf(available+10, 800, 1400))
                 assertEquals(open, p.at(a, ImeMotion(1500-a, 1500-available, 0)))
@@ -149,7 +149,7 @@ class StableImePolicyTest {
         val result = p.at(800, opened(700), heights = huge)
         assertEquals(ImeScenario.C, result.scenario)
         assertTrue(result.contentHeight > 800)
-        assertTrue(result.scoreVisible)
+        assertTrue(result.offsets[1] >= 0)
     }
     @Test fun ambiguousGrowingViewportWithStaleInsetsNeverConfirmsAnObservation() {
         val p = StableImePolicy(); p.at(1500); val motion = opened(700)

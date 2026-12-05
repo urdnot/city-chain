@@ -404,6 +404,8 @@ class GameCoordinatorTest {
             assertEquals(3, gains.map { it.id }.distinct().size)
             assertTrue(gains.all { it.points > 0 })
             assertEquals(listOf(100L, 200L, 300L), gains.map { it.points })
+            assertEquals(listOf(0L, 100L, 300L), gains.map { it.before })
+            assertEquals(listOf(100L, 300L, 600L), gains.map { it.after })
             assertEquals(f.state.session!!.humanScore, gains.sumOf { it.points })
             val receipt = async { f.coordinator.claimScoreGains(host) }; f.control()
             assertEquals(gains, receipt.await())

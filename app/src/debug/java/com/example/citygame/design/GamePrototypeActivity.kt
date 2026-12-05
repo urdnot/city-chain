@@ -22,6 +22,10 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusTarget
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
+import com.example.citygame.domain.model.GameLanguage
+import com.example.citygame.domain.scoring.ScoreBooster
+import com.example.citygame.ui.localization.*
+import com.example.citygame.ui.theme.CityGameTheme
 import com.example.citygame.domain.model.LetterRange
 import com.example.citygame.ui.game.*
 import com.example.citygame.data.settings.*
@@ -127,6 +131,25 @@ class GamePrototypeActivity : ComponentActivity() {
         enableEdgeToEdge(statusBarStyle = SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.light(Color.WHITE, Color.BLACK))
         snapshot = GameFixtures.state(intent.getStringExtra("fixture") ?: "ready")
+        val bar = intent.getBooleanExtra("scoreBar", false)
+        val language = GameLanguage.entries.firstOrNull { it.code == intent.getStringExtra("language") } ?: GameLanguage.Russian
+        val target = resources.getInteger(com.example.citygame.R.integer.victory_easy_score).toLong()
+        if (bar) {
+            val sample = when (language) {
+                GameLanguage.English -> Triple("Kyiv", "Ukraine", "Well done!")
+                GameLanguage.Ukrainian -> Triple("Київ", "Україна", "Молодець!")
+                else -> Triple("Киев", "Украина", "Молодец!")
+            }
+            val name = sample.first
+            snapshot = snapshot.copy(
+                history = listOf(PlayedCity(name, LetterRange(name.lastIndex, name.length), sample.second,
+                    CityStatus.Capital, 2_900_000)),
+                score = intent.getLongExtra("score", 4290L),
+                requiredLetter = name.last().lowercase(),
+                message = sample.third,
+                hint = intent.getStringExtra("correction"),
+            )
+        }
         run {
             resizeModel = ViewModelProvider(this)[ResizeFixtureModel::class.java]
             if (intent.getBooleanExtra("recordFrames", false)) {
@@ -187,9 +210,22 @@ class GamePrototypeActivity : ComponentActivity() {
                 onHistoryFrame = { historyFrame = it; Log.i("GameCorrectionHistory", it.toString()) },
                 onEditorInfo = { inputType, options -> editorFlags = inputType to options; Log.i("GameCorrectionInput", "inputType=$inputType imeOptions=$options") },
                 resize = resizeModel?.controller, resizeViewportPx = resizeHeightPx, imeOverride = resizeIme,
-                motionOverride = motionOverride)
+                motionOverride = motionOverride, scoreTarget = target.takeIf { bar },
+                onCityHint = if (bar) ({ event("CityHint") }) else null, hintCostPoints = 50,
+                booster = if (bar) remember { ScoreBooster().reward(0L).penalize(0L) } else null)
               }
-              if (intent.getBooleanExtra("recordInputConnection", false)) {
+              if (bar) {
+                  var theme by rememberSaveable {
+                      mutableStateOf(AppThemeMode.entries.firstOrNull { it.code == intent.getStringExtra("theme") }
+                          ?: AppThemeMode.Notebook)
+                  }
+                  CompositionLocalProvider(LocalGameLanguage provides language,
+                      LocalGamePresentation provides GamePresentationProfiles.production.require(language)) {
+                      CityGameTheme(theme, { theme = theme.next() }) {
+                          content()
+                      }
+                  }
+              } else if (intent.getBooleanExtra("recordInputConnection", false)) {
                   androidx.compose.ui.platform.InterceptPlatformTextInput(observeInput) { content() }
               } else content()
             }

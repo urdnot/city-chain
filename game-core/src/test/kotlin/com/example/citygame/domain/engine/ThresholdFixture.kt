@@ -5,7 +5,8 @@ import com.example.citygame.domain.model.Difficulty
 import org.junit.Assert.assertTrue
 
 /** Generated names/IDs are synthetic; all have the playable first/last letter а. */
-internal fun thresholdFixture(mode: Difficulty, humanMoves: Int, humanRank: Double = 0.0, futureRank: Double = humanRank, hintCostPoints: Int = 0): EngineFixture {
+internal fun thresholdFixture(mode: Difficulty, humanMoves: Int, humanRank: Double = 0.0, futureRank: Double = humanRank, hintCostPoints: Int = 0,
+    surrender: com.example.citygame.domain.ai.AISurrenderPolicy = com.example.citygame.domain.ai.testSurrender): EngineFixture {
     val alphabet = "бвгджзклмнпрстфхцчш"
     fun suffix(index: Int) = "${alphabet[index / alphabet.length]}${alphabet[index % alphabet.length]}"
     fun level(rank: Double) = when {
@@ -19,7 +20,7 @@ internal fun thresholdFixture(mode: Difficulty, humanMoves: Int, humanRank: Doub
             val rank = if (it >= humanMoves) futureRank else humanRank
             rankedCity("human-$it", "А${suffix(it)}ва", level(rank), rank)
         }
-    val fixture = EngineFixture(entries)
+    val fixture = EngineFixture(entries, surrender = surrender)
     assertTrue(fixture.start(fixture.config.copy(difficulty = mode, hintCostPoints = hintCostPoints)) is EngineResult.Applied)
     repeat(humanMoves) { index ->
         assertTrue(fixture.submit(entries.first { it.cityId == "human-$index" }.canonicalName, multiplier = 6) is EngineResult.Applied)

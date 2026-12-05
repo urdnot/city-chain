@@ -14,14 +14,14 @@ class DifficultyProfileTest {
         val entries = (1..3).map { rankedCity("$it", difficulty = it) }
         val store = InMemoryAICitiesStore(entries, "v1")
         val expected = listOf(
-            Triple(Difficulty.Easy, 1, SurrenderThresholds(6600, 17)),
-            Triple(Difficulty.Medium, 2, SurrenderThresholds(9900, 25)),
-            Triple(Difficulty.Hard, 3, SurrenderThresholds(16500, 41)),
+            Triple(Difficulty.Easy, 1, 6600L),
+            Triple(Difficulty.Medium, 2, 9900L),
+            Triple(Difficulty.Hard, 3, 16500L),
         )
         expected.forEach { (mode, max, surrender) ->
             val profile = DifficultyProfile.forDifficulty(mode)
             assertEquals(max, profile.maxCityDifficulty)
-            assertEquals(surrender, testSurrender.thresholdsFor(mode))
+            assertEquals(surrender, testSurrender.targetFor(mode))
             val selected = buildList {
                 store.visitCandidates(AICandidateQuery('м', profile.maxCityDifficulty)) { add(it.cityId) }
             }

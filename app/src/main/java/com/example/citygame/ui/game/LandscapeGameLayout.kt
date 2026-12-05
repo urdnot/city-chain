@@ -63,8 +63,15 @@ internal fun LandscapeGameLayout(viewport: Int, ime: Boolean, inputFocused: Bool
         if (placement != next) placement = next
         layout(constraints.maxWidth, next.height) {
             history.placeRelative(0, next.top)
-            score.placeRelative(left + gapX, next.top)
-            message.placeRelative(left + gapX, next.top + score.height + next.gap)
+            val pin = next.top + score.height + input.height + 2 * next.gap <= viewport
+            val header = next.top + if (pin) scroll.value else 0
+            score.place(left + gapX, header, zIndex = 1f)
+            val messageY = next.top + score.height + next.gap
+            message.placeWithLayer(left + gapX, messageY) {
+                val cut = header + score.height - messageY
+                clip = pin && cut > 0
+                shape = BelowHeader(cut)
+            }
             input.placeRelative(0, next.top + next.band + next.gap)
         }
     }

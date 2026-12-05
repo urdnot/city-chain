@@ -29,7 +29,7 @@ class GameScreenRenderingTest {
             .withAcceptedHistory(listOf(start, human, app))
         var state by mutableStateOf(AppSessionState(route = SessionRoute.Game, session = session))
         ui.setContent { CityGameTheme { GameScreen(state, {}, {}, {}, {}) } }
-        ui.onNodeWithTag("game-score").assertTextEquals((Long.MAX_VALUE - 10).toString())
+        ui.onNodeWithTag("game-score").assertContentDescriptionContains(com.example.citygame.ui.game.groupedScore((Long.MAX_VALUE - 10)), substring = true)
         ui.onNodeWithTag("game-history").performScrollToIndex(1)
         val text = ui.onNodeWithTag("move-name-1", useUnmergedTree = true).fetchSemanticsNode().config[SemanticsProperties.Text].single()
         assertEquals("Астрахан", text.text); assertEquals(7, text.spanStyles.single().start); assertEquals(8, text.spanStyles.single().end)
@@ -40,7 +40,7 @@ class GameScreenRenderingTest {
         ui.onNodeWithText("Вы:").assertDoesNotExist()
         ui.runOnIdle { state = state.copy(game = GamePresentation(message = GameMessages { 0 }.rejected(EngineRejection.InvalidMove(RejectionReason.NoMatch)))) }
         ui.onNodeWithText("Не удалось найти такой город").assertExists()
-        ui.onNodeWithTag("game-score").assertTextEquals((Long.MAX_VALUE - 10).toString())
+        ui.onNodeWithTag("game-score").assertContentDescriptionContains(com.example.citygame.ui.game.groupedScore((Long.MAX_VALUE - 10)), substring = true)
         ui.runOnIdle { state = state.copy(session = session.withAcceptedHistory(session.history.moves, GameResult.AppWon())) }
         ui.onNodeWithText("Игра завершена").assertExists()
         ui.onNodeWithTag("city-input").assertIsNotEnabled()

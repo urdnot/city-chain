@@ -238,6 +238,8 @@ class GameInputTest {
             f.coordinator.startScoreGainHost(host, before.sessionId); f.tick()
             f.coordinator.requestCityHint(f.state.inputContext!!); f.pump()
             val event = f.coordinator.claimScoreGains(host).single()
+            assertEquals(before.humanScore, event.before)
+            assertEquals(0L, event.after)
             assertEquals(-before.humanScore, event.points)
             assertEquals("−" + before.humanScore, event.label)
             assertNotEquals(ScoreGainEvent(before.sessionId, event.moveIndex, 10).id, event.id)

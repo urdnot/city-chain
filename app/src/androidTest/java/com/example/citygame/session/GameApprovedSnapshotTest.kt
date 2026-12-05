@@ -108,7 +108,7 @@ class GameApprovedSnapshotTest {
                 ui.onNodeWithText("Старт").performClick()
                 ui.waitUntil(20000) { model.state.value.canSubmit }
                 ui.onNodeWithTag("move-name-2", useUnmergedTree = true).assertTextEquals("Днепр")
-                ui.onNodeWithTag("game-score").assertTextEquals("1000")
+                ui.onNodeWithTag("game-score").assertContentDescriptionContains(com.example.citygame.ui.game.groupedScore(1000), substring = true)
                 ui.onNodeWithTag("move-caption-2", useUnmergedTree = true).assertTextEquals("Украина")
                 capture("game-ime-closed")
                 val closedViewportHeight = ui.onNodeWithTag("game-viewport").fetchSemanticsNode().boundsInWindow.height

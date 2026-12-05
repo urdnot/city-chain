@@ -40,11 +40,11 @@ class Stage5PolicySimulationTest {
                 while (moves < 1000 && !surrendered) {
                     moves++
                     score += points
-                    surrendered = testSurrender.shouldSurrender(mode, score, moves, true)
+                    surrendered = testSurrender.shouldSurrender(mode, score, true)
                 }
                 assertTrue(surrendered)
                 if (surrendered) {
-                    assertFalse(testSurrender.shouldSurrender(mode, score - points, moves - 1, true))
+                    assertFalse(testSurrender.shouldSurrender(mode, score - points, true))
                 }
                 appendLine("$mode | $rank | $points | ${if (surrendered) moves.toString() else "none/1000"} | $score")
             }

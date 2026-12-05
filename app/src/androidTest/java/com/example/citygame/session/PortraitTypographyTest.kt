@@ -425,7 +425,7 @@ class PortraitTypographyTest {
                         assertEquals(1f, history.boundsInRoot.width / history.size.width, .005f)
                         assertTrue(row.boundsInRoot.bottom <= viewport.bottom + 1)
                     } else assertEquals(1f, scale, .005f)
-                    val firstGap = history.boundsInRoot.top - viewport.top
+                    val firstGap = node("game-score").fetchSemanticsNode().boundsInRoot.top - viewport.top
                     if (fits) acceptedBase = row.boundsInRoot.bottom - viewport.top + firstGap
                     node("city-input").assertIsDisplayed()
                     node("city-submit").assertIsDisplayed()

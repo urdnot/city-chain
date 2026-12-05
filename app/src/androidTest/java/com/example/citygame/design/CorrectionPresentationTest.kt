@@ -86,10 +86,10 @@ class CorrectionPresentationTest {
         assertEquals(4, annotated.spanStyles.single().start)
         assertEquals(5, annotated.spanStyles.single().end)
         val history = node("game-history").fetchSemanticsNode().boundsInRoot
-        val score = node("game-score").assertTextEquals("1000").fetchSemanticsNode().boundsInRoot
+        val score = node("game-score").assertContentDescriptionContains(com.example.citygame.ui.game.groupedScore(1000), substring = true).fetchSemanticsNode().boundsInRoot
         val message = node("game-message").fetchSemanticsNode().boundsInRoot
         val input = node("city-input").fetchSemanticsNode().boundsInRoot
-        assertTrue(history.bottom <= score.top && score.bottom <= message.top && message.bottom <= input.top)
+        assertTrue(score.bottom <= history.top && history.bottom <= message.top && message.bottom <= input.top)
         listOf("В главное меню", "Подтвердить город").forEach {
             ui.onNodeWithContentDescription(it).assertHeightIsAtLeast(48.dp).assertWidthIsAtLeast(48.dp)
         }
@@ -205,7 +205,7 @@ class CorrectionPresentationTest {
                 assertTrue(node("city-submit").fetchSemanticsNode().boundsInRoot.bottom <= keyboardTop + 2)
                 probe.record.set(false)
                 Espresso.pressBack(); ui.waitUntil(10000) { !probe.shown.get() }
-                node("game-score").performScrollTo().assertTextEquals(Long.MAX_VALUE.toString())
+                node("game-score").performScrollTo().assertContentDescriptionContains(com.example.citygame.ui.game.groupedScore(Long.MAX_VALUE), substring = true)
                 node("game-history").performScrollTo().performScrollToIndex(0)
                 node("move-name-0").assertTextEquals("Петропавловск-Камчатский")
             } finally { scenario.onActivity { probe.stop() } }

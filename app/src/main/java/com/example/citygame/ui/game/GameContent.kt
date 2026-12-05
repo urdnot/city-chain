@@ -113,6 +113,8 @@ internal fun GameContent(
     hintCostPoints: Int = 0,
     booster: com.example.citygame.domain.scoring.ScoreBooster? = null,
     boosterClock: () -> Long = System::nanoTime,
+    scoreTarget: Long? = null,
+    pendingGain: com.example.citygame.session.ScoreGainEvent? = null,
 ) {
     val strings = gameStrings()
     if (com.example.citygame.diagnostics.StartupProfiling.enabled) LaunchedEffect(state.sessionId) {
@@ -132,9 +134,13 @@ internal fun GameContent(
         val density = LocalDensity.current
         var viewportBounds by remember { mutableStateOf(Rect.Zero) }
         var scoreBounds by remember { mutableStateOf(Rect.Zero) }
-        var scoreOriginX by remember { mutableFloatStateOf(0f) }
-        var scoreLineRight by remember { mutableFloatStateOf(0f) }
-        var scorePlaced by remember { mutableStateOf(false) }
+        val goal = scoreTarget ?: androidx.compose.ui.res.integerResource(R.integer.victory_easy_score).toLong()
+        val clocks = scoreGains.associate { event ->
+            event.id to key(event.id) { remember { androidx.compose.animation.core.Animatable(0f) } }
+        }
+        val latest = pendingGain ?: scoreGains.lastOrNull()
+        val barStyle = scoreBarStyle()
+        val title = strings.text(R.string.score_bar_title)
         val scoreStyle = scoreTextStyle(MaterialTheme.typography.headlineSmall)
         val inputLabel = state.requiredLetter?.let { strings.text(R.string.city_on_letter, it) } ?: strings.text(R.string.city_name)
         val quotedLetter = state.requiredLetter?.let { strings.text(R.string.city_caption_letter, it) }
@@ -174,26 +180,30 @@ internal fun GameContent(
             // Keep a usable text area beside the clear target and field padding.
             editor >= maxOf(captionWidth, (48.dp + 48.dp + 32.dp).roundToPx())
         }
-        fun ringBelow(width: Int, at: Density): Boolean = with(at) {
-            if (booster == null) return false
-            val number = labelMeasurer.measure(state.score.toString(), scoreStyle, softWrap = false, density = at)
-            return number.size.width + 2 * (scoreStyle.lineHeight.roundToPx() + 4.dp.roundToPx()) > width
-        }
         fun sectionHeights(width: Int, at: Density): List<Int> = with(at) {
             val history = 2 * historyPairHeight(labelMeasurer, cityStyle, captionStyle, at)
-            val score = textHeight(state.score.toString(), scoreStyle, width, at) +
-                if (ringBelow(width, at)) scoreStyle.lineHeight.roundToPx() else 0
-            val status = if (state.statusMessage.isEmpty()) 0 else textHeight(state.statusMessage, messageStyle, width, at)
-            val feedback = maxOf(48.dp.roundToPx(), textHeight("A\nA", messageStyle, width, at),
-                textHeight(message, messageStyle, width, at))
+            fun measure(value: String, space: Int) = labelMeasurer.measure(value, barStyle,
+                constraints = Constraints(maxWidth = space.coerceAtLeast(0)), density = at).size
+            val label = measure(title, width - 30.dp.roundToPx())
+            val amount = measure(groupedScore(state.score) + " / " + groupedScore(goal), width - 20.dp.roundToPx())
+            val stacked = label.width + amount.width + 58.dp.roundToPx() > width
+            val lh = maxOf(label.height, 22.dp.roundToPx())
+            val ah = amount.height + 2 * 3.dp.roundToPx()
+            val score = 8.dp.roundToPx() + 18.dp.roundToPx() +
+                if (stacked) lh + 4.dp.roundToPx() + ah else maxOf(lh, ah)
+            val ring = if (booster == null) 0 else scoreStyle.lineHeight.roundToPx()
+            val space = if (booster == null) width else (width - ring - 12.dp.roundToPx()).coerceAtLeast(0)
+            val status = if (state.statusMessage.isEmpty()) 0 else textHeight(state.statusMessage, messageStyle, space, at)
+            val feedback = maxOf(48.dp.roundToPx(), textHeight("A\nA", messageStyle, space, at),
+                textHeight(message, messageStyle, space, at))
             val retry = if (state.showRetry || state.canRetry) {
                 val padding = ButtonDefaults.TextButtonContentPadding
-                val innerWidth = (width - (padding.calculateLeftPadding(LayoutDirection.Ltr) +
+                val innerWidth = (space - (padding.calculateLeftPadding(LayoutDirection.Ltr) +
                     padding.calculateRightPadding(LayoutDirection.Ltr)).roundToPx()).coerceAtLeast(0)
                 maxOf(48.dp.roundToPx(), textHeight(retryText, retryStyle, innerWidth, at) +
                     padding.calculateTopPadding().roundToPx() + padding.calculateBottomPadding().roundToPx())
             } else 0
-            listOf(history, score, status + feedback + retry, labelClearance(at).roundToInt() + fieldHeight(at))
+            listOf(history, score, maxOf(ring, status + feedback + retry), labelClearance(at).roundToInt() + fieldHeight(at))
         }
         val ime = imeOverride ?: (WindowInsets.ime.getBottom(density) > 0)
         val focus = remember(state.sessionId) { FocusRequester() }
@@ -224,44 +234,42 @@ internal fun GameContent(
                         val labelHalfHeight = with(sectionDensity) { labelClearance(this).toDp() }
                         val inputFrameHeight = with(sectionDensity) { fieldHeight(this).toDp() }
                         PositionedCityHistory(state.sessionId, state.history, onHistoryFrame)
-                        BoxWithConstraints(Modifier.fillMaxWidth()) {
-                            val below = ringBelow(constraints.maxWidth, sectionDensity)
-                            val diameter = with(sectionDensity) { scoreStyle.lineHeight.toDp() }
-                            Box(Modifier.fillMaxWidth().padding(bottom = if (below) diameter else 0.dp)) {
-                                Text(state.score.toString(), Modifier.fillMaxWidth().onGloballyPositioned {
-                                    scoreBounds = it.boundsInRoot()
-                                    scoreOriginX = it.positionInRoot().x
-                                }.testTag("game-score").semantics {
-                                    contentDescription = strings.text(R.string.score_description, state.score.toString())
-                                }, style = scoreStyle, textAlign = TextAlign.Center,
-                                    onTextLayout = { layout -> scoreLineRight = (0 until layout.lineCount).maxOf { layout.getLineRight(it) } })
+                        ScoreBar(state.score, goal, gain = latest, progress = { clocks[latest?.id]?.value ?: if (pendingGain != null) 0f else 1f },
+                            trackModifier = Modifier.onGloballyPositioned {
+                                val origin = it.positionInRoot()
+                                scoreBounds = Rect(origin.x, origin.y, origin.x + it.size.width, origin.y + it.size.height)
+                            })
+                        val feedback: @Composable () -> Unit = {
+                            Column(Modifier.fillMaxWidth().testTag("game-feedback"), horizontalAlignment = Alignment.CenterHorizontally) {
+                                if (state.statusMessage.isNotEmpty()) Text(state.statusMessage, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = messageStyle,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+                                val twoLines = labelMeasurer.measure("A\nA", messageStyle, density = sectionDensity).size.height
+                                val hint = state.hint
+                                val hintAction = if (hint == null) Modifier else Modifier.clickable(
+                                    enabled = state.canEdit, onClickLabel = strings.text(R.string.apply_hint)
+                                ) { retainFocus(); onHint() }
+                                Text(
+                                    text = message,
+                                    modifier = Modifier.fillMaxWidth()
+                                        .testTag(if (hint == null) "game-message" else "game-hint")
+                                        .semantics { liveRegion = LiveRegionMode.Polite }
+                                        .then(hintAction)
+                                        .heightIn(min = maxOf(48.dp, with(sectionDensity) { twoLines.toDp() }))
+                                        .wrapContentHeight(Alignment.CenterVertically),
+                                    style = messageStyle, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    textAlign = TextAlign.Center,
+                                )
+                                if (state.showRetry || state.canRetry) TextButton(onClick = onRetry, enabled = state.canRetry, modifier = Modifier.heightIn(min = 48.dp)) { Text(retryText) }
                             }
-                            if (booster != null) {
+                        }
+                        if (booster != null) {
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                Box(Modifier.weight(1f)) { feedback() }
+                                Spacer(Modifier.width(12.dp))
                                 BoosterRing(booster, boosterClock, scoreStyle,
-                                    Modifier.align(if (below) Alignment.BottomEnd else Alignment.CenterEnd).size(diameter))
+                                    Modifier.size(with(sectionDensity) { scoreStyle.lineHeight.toDp() }))
                             }
-                        }
-                        Column(Modifier.fillMaxWidth().testTag("game-feedback"), horizontalAlignment = Alignment.CenterHorizontally) {
-                            if (state.statusMessage.isNotEmpty()) Text(state.statusMessage, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = messageStyle,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
-                            val twoLines = labelMeasurer.measure("A\nA", messageStyle, density = sectionDensity).size.height
-                            val hint = state.hint
-                            val hintAction = if (hint == null) Modifier else Modifier.clickable(
-                                enabled = state.canEdit, onClickLabel = strings.text(R.string.apply_hint)
-                            ) { retainFocus(); onHint() }
-                            Text(
-                                text = message,
-                                modifier = Modifier.fillMaxWidth()
-                                    .testTag(if (hint == null) "game-message" else "game-hint")
-                                    .semantics { liveRegion = LiveRegionMode.Polite }
-                                    .then(hintAction)
-                                    .heightIn(min = maxOf(48.dp, with(sectionDensity) { twoLines.toDp() }))
-                                    .wrapContentHeight(Alignment.CenterVertically),
-                                style = messageStyle, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                textAlign = TextAlign.Center,
-                            )
-                            if (state.showRetry || state.canRetry) TextButton(onClick = onRetry, enabled = state.canRetry, modifier = Modifier.heightIn(min = 48.dp)) { Text(retryText) }
-                        }
+                        } else feedback()
                         Row(Modifier.fillMaxWidth().testTag("game-input-row"),
                             verticalAlignment = Alignment.Top) {
                           if (onCityHint != null) {
@@ -340,7 +348,6 @@ internal fun GameContent(
                 val bodyModifier = Modifier.fillMaxWidth().padding(horizontal = 28.dp)
                 val motion = motionOverride ?: imeOverride?.let { ImeMotion(if (it) 1 else 0, if (it) 1 else 0, if (it) 1 else 0) }
                 val popupScale = if (landscape) {
-                    SideEffect { scorePlaced = true }
                     LandscapeGameLayout(viewport, ime, inputFocused, bodyModifier, sections)
                     1f
                 }
@@ -355,15 +362,15 @@ internal fun GameContent(
                             editorFits(at, width) &&
                                 labelMeasurer.portraitReferenceWidth(language, cityStyle, captionStyle, at) <= width
                         },
-                        onScoreVisibility = { scorePlaced = it }, content = sections)
+                        content = sections)
                     controller.displayedScale
                 }
-                ScoreGainOverlay(scoreGains, if (scorePlaced) scoreBounds.intersect(viewportBounds)
+                ScoreGainOverlay(scoreGains, if (scoreBounds.overlaps(viewportBounds)) scoreBounds
                     .translate(-viewportBounds.left, -viewportBounds.top) else Rect.Zero,
                     onScoreGainFinished, Modifier.matchParentSize(), onFrame = onScorePopupFrame,
                     scoreStyle = scoreStyle.copy(fontSize = scoreStyle.fontSize * popupScale,
                         lineHeight = scoreStyle.lineHeight * popupScale),
-                    numberRight = scoreOriginX + scoreLineRight - viewportBounds.left,
+                    target = goal, clocks = clocks,
                     visibleViewport = viewportBounds.translate(-viewportBounds.left, -viewportBounds.top))
             }
         }

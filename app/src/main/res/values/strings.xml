@@ -1,4 +1,6 @@
 <resources>
+    <string name="score_bar_title">Очки</string>
+    <string name="score_bar_description">Очки: %1$s из %2$s</string>
     <string name="app_name">City Chain</string>
     <string name="game_title">"Города"</string>
     <string name="scores">"Рекорды"</string>

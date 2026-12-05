@@ -2,7 +2,6 @@ package com.example.citygame.session
 
 import android.content.Context
 import com.example.citygame.domain.ai.AISurrenderPolicy
-import com.example.citygame.domain.ai.SurrenderThresholds
 import com.example.citygame.R
 import com.example.citygame.domain.scoring.BoosterRules
 import com.example.citygame.diagnostics.StartupProfiling
@@ -15,6 +14,12 @@ import com.example.citygame.domain.engine.EngineCommand
 import com.example.citygame.domain.engine.EngineResult
 import com.example.citygame.domain.catalog.CityGameplayData
 
+internal fun android.content.res.Resources.surrenderPolicy() = AISurrenderPolicy(
+    getInteger(R.integer.victory_easy_score).toLong(),
+    getInteger(R.integer.victory_medium_score).toLong(),
+    getInteger(R.integer.victory_hard_score).toLong(),
+)
+
 class AndroidGameRuntimeFactory internal constructor(
     private val provider: AndroidCatalogProvider,
     internal val surrender: AISurrenderPolicy,
@@ -24,14 +29,7 @@ class AndroidGameRuntimeFactory internal constructor(
 ) : GameRuntimeFactory {
     constructor(context: Context, random: () -> RandomSource = { KotlinRandomSource() }) : this(
         AndroidCatalogProvider(context.applicationContext),
-        with(context.resources) {
-            fun pair(score: Int, moves: Int) = SurrenderThresholds(getInteger(score).toLong(), getInteger(moves))
-            AISurrenderPolicy(
-                pair(R.integer.victory_easy_score, R.integer.victory_easy_moves),
-                pair(R.integer.victory_medium_score, R.integer.victory_medium_moves),
-                pair(R.integer.victory_hard_score, R.integer.victory_hard_moves),
-            )
-        },
+        context.resources.surrenderPolicy(),
         context.resources.getInteger(R.integer.city_hint_cost_points),
         with(context.resources) { BoosterRules(
             bonus = getInteger(R.integer.booster_bonus), hintPenalty = getInteger(R.integer.booster_hint_penalty),

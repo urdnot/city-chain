@@ -12,22 +12,22 @@ class ImeResizePolicyTest {
         val initial = place(1500, false)
         assertEquals(1000, initial.targetHeight)
         assertEquals(ImeScenario.A, place(450).scenario)
-        assertEquals(ImeScenario.B, place(449).scenario)
-        assertEquals(ImeScenario.B, place(352).scenario)
+        assertEquals(ImeScenario.C, place(449).scenario)
+        assertEquals(ImeScenario.C, place(352).scenario)
         val c = place(351)
-        assertEquals(ImeScenario.C, c.scenario); assertTrue(c.scoreVisible)
+        assertEquals(ImeScenario.C, c.scenario); assertTrue(c.offsets[1] < c.offsets[0])
         assertTrue(c.contentHeight > 351)
     }
-    @Test fun successfulBaseSurvivesBAndCAndInvalidBaseFallsBack() {
+    @Test fun successfulBaseSurvivesScrollingAndInvalidBaseFallsBack() {
         val a = place(900)
         assertEquals(place(1500, false, 900).offsets, a.offsets)
-        assertFalse(place(400, base = 900).scoreVisible)
-        assertTrue(place(300, base = 900).scoreVisible)
+        assertEquals(ImeScenario.C, place(400, base = 900).scenario)
+        assertTrue(place(300, base = 900).offsets.all { it >= 0 })
         assertEquals(900, place(1500, false, 900).targetHeight)
         assertEquals(1000, place(1500, false, 2000).targetHeight)
         assertEquals(1000, place(1500, false, 100).targetHeight)
         val large = place(400, false, closed = 400)
         assertEquals(450, large.contentHeight)
-        assertTrue(large.scoreVisible)
+        assertTrue(large.offsets.all { it >= 0 })
     }
 }

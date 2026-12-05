@@ -3,7 +3,6 @@ package com.example.citygame.session
 import com.example.citygame.domain.ai.testSurrender
 import android.os.Looper
 import com.example.citygame.domain.model.Difficulty
-import com.example.citygame.domain.ai.SurrenderThresholds
 import androidx.test.platform.app.InstrumentationRegistry
 import com.example.citygame.data.catalog.*
 import com.example.citygame.domain.model.GameLanguage
@@ -28,15 +27,14 @@ class AndroidGameRuntimeTest {
         val alternate = InstrumentationRegistry.getArguments().getString("alternateBalance") == "true"
         val policy = AndroidGameRuntimeFactory(instrumentation.targetContext).surrender
         val expected = mapOf(
-            Difficulty.Easy to if (alternate) SurrenderThresholds(7000, 18) else SurrenderThresholds(6600, 17),
-            Difficulty.Medium to SurrenderThresholds(9900, 25),
-            Difficulty.Hard to SurrenderThresholds(16500, 41),
+            Difficulty.Easy to if (alternate) 7000L else 6600L,
+            Difficulty.Medium to 9900L,
+            Difficulty.Hard to 16500L,
         )
         for ((mode, pair) in expected) {
-            assertEquals(pair, policy.thresholdsFor(mode))
-            assertTrue(policy.shouldSurrender(mode, pair.score, pair.correctMoves, true))
-            assertFalse(policy.shouldSurrender(mode, pair.score - 1, pair.correctMoves, true))
-            assertFalse(policy.shouldSurrender(mode, pair.score, pair.correctMoves - 1, true))
+            assertEquals(pair, policy.targetFor(mode))
+            assertTrue(policy.shouldSurrender(mode, pair, true))
+            assertFalse(policy.shouldSurrender(mode, pair - 1, true))
         }
     }
 

@@ -1,5 +1,7 @@
 package com.example.citygame.ui
 
+import com.example.citygame.session.surrenderPolicy
+
 import com.example.citygame.R
 import com.example.citygame.ui.localization.GameStrings
 import com.example.citygame.ui.localization.gameStrings
@@ -82,6 +84,8 @@ internal fun GameScreen(state: AppSessionState, onDraft: (String) -> Unit, onSub
     val history = remember(session.history.moves) {
         session.history.moves.map { it.toPlayedCity() }
     }
+    val resources = androidx.compose.ui.platform.LocalContext.current.resources
+    val policy = remember(resources) { resources.surrenderPolicy() }
     GameContent(GameContentState(
         sessionId = session.sessionId, history = history, score = session.humanScore,
         draft = state.draft, requiredLetter = state.playerInputLetter?.toString(),
@@ -93,6 +97,8 @@ internal fun GameScreen(state: AppSessionState, onDraft: (String) -> Unit, onSub
         onBack = onExit, onCityHint = onCityHint,
         hintCostPoints = session.config.hintCostPoints,
         booster = state.booster, boosterClock = scoreFeedback?.nanoTime ?: System::nanoTime,
+        scoreTarget = policy.targetFor(session.config.difficulty),
+        pendingGain = state.scoreGains.lastOrNull(),
         resize = resize, scoreGains = popups,
         onScoreGainFinished = { event -> popups.removeAll { it.id == event.id } },
         onScorePopupFrame = onScorePopupFrame)

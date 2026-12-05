@@ -88,7 +88,7 @@ class GameRealCatalogTest {
             ui.onNodeWithTag("move-caption-2", useUnmergedTree = true)
                 .assertTextEquals(snapshot.history.moves[2].city.countryNames.getValue("ru")).assertIsDisplayed()
             ui.onNodeWithTag("city-input").assertIsFocused()
-            ui.onNodeWithTag("game-score").assertTextEquals(snapshot.humanScore.toString())
+            ui.onNodeWithTag("game-score").assertContentDescriptionContains(com.example.citygame.ui.game.groupedScore(snapshot.humanScore), substring = true)
             ui.onNodeWithTag("game-message").assertTextEquals(
                 com.example.citygame.ui.localization.GameStrings(
                     InstrumentationRegistry.getInstrumentation().targetContext, GameLanguage.Russian

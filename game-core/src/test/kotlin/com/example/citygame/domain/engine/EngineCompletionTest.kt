@@ -5,10 +5,10 @@ import org.junit.Assert.*
 import org.junit.Test
 
 internal fun wonFixture(phase: Int): EngineFixture {
-    val f = thresholdFixture(Difficulty.Easy, 17)
+    val f = thresholdFixture(Difficulty.Easy, 11)
     assertTrue(f.aiMove() is EngineResult.Applied)
     if (phase > 0) assertTrue(f.engine.continueAfterVictory(f.header()) is EngineResult.Applied)
-    if (phase == 2) assertTrue(f.submit(f.entries.first { it.cityId == "human-17" }.canonicalName) is EngineResult.Applied)
+    if (phase == 2) assertTrue(f.submit(f.entries.first { it.cityId == "human-11" }.canonicalName) is EngineResult.Applied)
     if (phase == 3) {
         assertTrue(f.submit("Абва") is EngineResult.Applied)
         assertEquals(GameStatus.AwaitingChoice, f.engine.snapshot()!!.status)
