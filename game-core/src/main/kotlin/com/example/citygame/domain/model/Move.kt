@@ -19,6 +19,7 @@ data class Move(
     }.canonicalName,
     val usedCityHint: Boolean = false,
 ) {
+    val isIndependentAnswer: Boolean get() = player == Player.Human && !usedCityHint
     val cityId: String get() = city.id
     val canonicalName: String = requireNotNull(city.names[language]) {
         "city must have a canonical name for $language"

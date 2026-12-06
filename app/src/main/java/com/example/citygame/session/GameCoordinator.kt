@@ -620,7 +620,7 @@ class GameCoordinator(
         val generation = epoch.get()
         control.launch(saveDispatcher) {
             val saved = try {
-                repository.append(session.config.language, session.sessionId, length)
+                repository.append(session.config.language, session.sessionId, length, session.countryCounts)
                 true
             } catch (cancelled: CancellationException) {
                 throw cancelled

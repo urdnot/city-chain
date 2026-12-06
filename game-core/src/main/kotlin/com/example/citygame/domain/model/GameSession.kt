@@ -19,7 +19,18 @@ class GameSession private constructor(
     val humanScore: Long get() = history.humanScore - hintSpend
     val humanCorrectMoves: Int get() = history.humanCorrectMoves
     val independentChainLength: Int? get() = if (humanCorrectMoves == 0) null else
-        history.moves.count { it.player == Player.Human && !it.usedCityHint }
+        history.moves.count { it.isIndependentAnswer }
+
+    val countryCounts: Map<String, Int> by lazy {
+        val counts = history.moves.asSequence()
+            .filter { it.isIndependentAnswer }
+            .mapNotNull { it.city.countryCode?.trim() }
+            .filter { code -> code.length == 2 && code.all { it in 'a'..'z' || it in 'A'..'Z' } }
+            .groupingBy { it.uppercase(java.util.Locale.ROOT) }
+            .eachCount()
+        java.util.Collections.unmodifiableMap(counts)
+    }
+
     val usedCityIds: Set<String> get() = history.usedCityIds
     val requiredFirstLetter: Char? get() = history.moves.lastOrNull()?.gameLetter
     val nextPlayer: Player? get() = status.nextPlayer

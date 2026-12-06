@@ -4,4 +4,9 @@
     <string name="statistics_range">Партии %1$d–%2$d из %3$d. Максимум %4$d</string>
     <string name="statistics_save_failed">Не удалось сохранить статистику. Повторите попытку или выйдите без записи этой партии в статистику.</string>
     <string name="statistics_read_failed">Не удалось прочитать статистику</string>
+    <string name="country_map_title">Географическая эрудиция</string>
+    <string name="country_map_description">Чем насыщеннее цвет страны, тем чаще вы самостоятельно называли её города во всех партиях.</string>
+    <string name="country_map_empty">Пока нет самостоятельно названных городов.</string>
+    <string name="country_map_legend">Серый означает 0 ответов. Цветовая шкала от 1 до 100 и более ответов.</string>
+    <string name="country_map_failed">Не удалось загрузить карту</string>
 </resources>

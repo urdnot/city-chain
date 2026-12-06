@@ -59,7 +59,10 @@ class PaidCityHintTest {
         val entries = listOf(rankedCity("m", "Москва", 1, .9), rankedCity("a", "Афины", 2, .5),
             rankedCity("b", "Афины", 3, .4))
         for (input in listOf("Афины", "Афина")) for (selected in listOf("a", "b")) {
-            val f = EngineFixture(entries, entries.map { it.testCity(if (it.cityId != "m") listOf("Афина") else emptyList()) })
+            val f = EngineFixture(entries, entries.map {
+                val city = it.testCity(if (it.cityId != "m") listOf("Афина") else emptyList())
+                City(city.id, city.names, if (city.id == "m") "RU" else " gr ")
+            })
             f.start(f.config.copy(hintCostPoints = 50))
             val hinted = f.hint()
             assertNull(hinted.independentChainLength)
@@ -71,9 +74,25 @@ class PaidCityHintTest {
             assertEquals(1, accepted.humanCorrectMoves)
             assertEquals(GameStatus.AppTurn, accepted.status)
             assertEquals(if (selected == "a") 0 else 1, accepted.independentChainLength)
+            assertEquals(if (selected == "a") emptyMap() else mapOf("GR" to 1), accepted.countryCounts)
             assertEquals(selected, accepted.history.moves.last().cityId)
             assertEquals(selected == "a", accepted.humanScore == 0L)
             assertNull(accepted.paidHint)
+        }
+    }
+
+    @Test fun missingOrInvalidCountryDoesNotChangeTheChain() {
+        val entries = listOf(rankedCity("m", "Москва"), rankedCity("a", "Афины"))
+        for (code in listOf(null, "", "???", "1A", "XK")) {
+            val f = EngineFixture(entries, entries.map { City(it.cityId, it.testCity().names, code) })
+            f.overrideCandidates = listOf(entries.first())
+            f.start()
+            val command = EngineCommand.Submit(f.header(), "Афины")
+            val session = f.engine.execute(command).snapshot!!
+            assertEquals(1, session.independentChainLength)
+            assertEquals(if (code == "XK") mapOf("XK" to 1) else emptyMap(), session.countryCounts)
+            assertTrue(f.engine.execute(command) is EngineResult.AlreadyApplied)
+            assertEquals(session.countryCounts, f.engine.snapshot()!!.countryCounts)
         }
     }
 

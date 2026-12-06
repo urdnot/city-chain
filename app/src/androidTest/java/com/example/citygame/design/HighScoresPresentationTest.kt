@@ -225,12 +225,92 @@ class HighScoresPresentationTest {
         }
     }
 
-    private fun chains(read: (GameLanguage) -> kotlinx.coroutines.flow.Flow<List<Int>>) =
+    private fun chains(
+        totals: kotlinx.coroutines.flow.Flow<Map<String, Long>> = kotlinx.coroutines.flow.flowOf(emptyMap()),
+        read: (GameLanguage) -> kotlinx.coroutines.flow.Flow<List<Int>>,
+    ) =
         object : com.example.citygame.data.statistics.ChainStatistics {
             override fun history(language: GameLanguage) = read(language)
-            override suspend fun append(language: GameLanguage, sessionId: String, length: Int) =
+            override val countries = totals
+            override suspend fun append(language: GameLanguage, sessionId: String, length: Int, countries: Map<String, Int>) =
                 error("Opening statistics must never write")
         }
+
+    @Test fun countryMapAcrossLanguagesThemesAndGestures() = withHost { scenario ->
+        val totals = kotlinx.coroutines.flow.MutableStateFlow(emptyMap<String, Long>())
+        val repo = chains(totals) { kotlinx.coroutines.flow.flowOf(listOf(5, 10, 3)) }
+        val selected = androidx.compose.runtime.mutableStateOf(GameLanguage.English)
+        val capture = InstrumentationRegistry.getArguments().getString("captureCountries") == "true"
+        scenario.onActivity { it.setContent {
+            val lang = selected.value
+            val theme = when (lang) {
+                GameLanguage.Russian -> AppThemeMode.Dark
+                GameLanguage.Ukrainian -> AppThemeMode.Notebook
+                else -> AppThemeMode.Light
+            }
+            CompositionLocalProvider(LocalGameLanguage provides lang, LocalAppTheme provides theme,
+                LocalDensity provides Density(LocalDensity.current.density, if (lang == GameLanguage.Ukrainian) 1.6f else 1f)) {
+                MenuDesignTheme { HighScoresContent(HighScoresUiState.Loading, {}, {}, statistics = repo) }
+            }
+        } }
+        node("scores-page-2").performClick()
+        fun map() = node("country-map")
+        fun awaitMap() = ui.waitUntil(15000) {
+            ui.onAllNodesWithTag("country-map", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+        }
+        awaitMap()
+        node("country-legend").performScrollTo()
+        map().assert(hasContentDescription("No cities named without hints yet.", substring = true))
+        if (capture) capturePage("countries-empty.png")
+        totals.value = mapOf("US" to 1L, "CA" to 5L, "BR" to 10L, "AR" to 50L, "AU" to 101L,
+            "JP" to 80L, "CN" to 25L, "IN" to 40L, "UA" to 100L, "DE" to 30L, "FR" to 14L,
+            "RU" to 6L, "ZA" to 70L, "EG" to 9L, "ID" to 65L, "XK" to 2L)
+        ui.waitUntil(5000) {
+            !map().fetchSemanticsNode().config[SemanticsProperties.ContentDescription].single().contains("No cities")
+        }
+        for ((language, title) in listOf(GameLanguage.English to "Geography knowledge",
+            GameLanguage.Russian to "Географическая эрудиция", GameLanguage.Ukrainian to "Географічна ерудиція")) {
+            ui.runOnIdle { selected.value = language }
+            awaitMap()
+            node("country-title").performScrollTo().assertTextEquals(title)
+                .assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
+            if (capture) capturePage("countries-top-" + language.code + ".png")
+            val legend = node("country-legend").performScrollTo().assertIsDisplayed()
+            legend.assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.ContentDescription))
+            assertTrue(legend.fetchSemanticsNode().boundsInRoot.bottom <=
+                node("scores-page-2").fetchSemanticsNode().boundsInRoot.top + 1)
+            if (capture) capturePage("countries-" + language.code + ".png")
+            map().performScrollTo().assertHasNoClickAction()
+            val before = map().fetchSemanticsNode().boundsInRoot
+            assertEquals(before.width / 2f, before.height, 2f)
+            map().performTouchInput {
+                val near = androidx.compose.ui.geometry.Offset(width * .08f, 0f)
+                val far = androidx.compose.ui.geometry.Offset(width * .30f, 0f)
+                pinch(center - near, center + near, center - far, center + far)
+                doubleClick()
+            }
+            node("scores-page-2").assertIsSelected()
+            assertEquals(before, map().fetchSemanticsNode().boundsInRoot)
+            map().performTouchInput { swipeRight() }
+            node("scores-page-1").assertIsSelected()
+            node("scores-page-2").performClick()
+        }
+        awaitMap()
+        node("country-legend").performScrollTo().performTouchInput { swipeRight() }
+        node("scores-page-1").assertIsSelected()
+    }
+
+    @Test fun geometryIsCachedAndMalformedInputRejected() {
+        val geometry = CountryGeometry
+        val assets = InstrumentationRegistry.getInstrumentation().targetContext.assets
+        kotlinx.coroutines.runBlocking {
+            val shapes = geometry.load(assets)
+            assertSame(shapes, geometry.load(assets))
+            assertTrue(shapes.any { it.code == "XK" && !it.path.isEmpty })
+            assertTrue(shapes.any { it.code == "ID" && !it.path.isEmpty })
+        }
+        assertTrue(runCatching { geometry.parse(org.json.JSONObject("{}")) }.isFailure)
+    }
 
     @Test fun chartScrollScaleAndThemes() = withHost { scenario ->
         val repo = chains { language ->

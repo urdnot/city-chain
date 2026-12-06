@@ -10,7 +10,8 @@ import kotlinx.coroutines.flow.*
 
 interface ChainStatistics {
     fun history(language: GameLanguage): Flow<List<Int>>
-    suspend fun append(language: GameLanguage, sessionId: String, length: Int)
+    val countries: Flow<Map<String, Long>>
+    suspend fun append(language: GameLanguage, sessionId: String, length: Int, countries: Map<String, Int>)
 }
 
 private val Context.chainStore by preferencesDataStore("chain_statistics")
@@ -34,13 +35,25 @@ internal class StoredChains(private val store: DataStore<Preferences>, private v
     override fun history(language: GameLanguage) =
         store.data.map { decode(it[key(language)]) }.distinctUntilChanged()
 
-    override suspend fun append(language: GameLanguage, sessionId: String, length: Int) {
+    private val countryPrefix = "country_"
+    override val countries = store.data.map { prefs ->
+        prefs.asMap().entries.filter { it.key.name.startsWith(countryPrefix) }.associate {
+            it.key.name.removePrefix(countryPrefix) to (it.value as Long)
+        }
+    }.distinctUntilChanged()
+
+    override suspend fun append(language: GameLanguage, sessionId: String, length: Int, countries: Map<String, Int>) {
         require(length >= 0)
         val last = stringPreferencesKey("last_" + language.code)
         store.edit { prefs ->
             if (prefs[last] == sessionId) return@edit
             val key = key(language)
             prefs[key] = (decode(prefs[key]) + length).takeLast(capacity).joinToString(",", "[", "]")
+            for ((code, count) in countries) {
+                require(code.length == 2 && code.all { it in 'A'..'Z' } && count > 0)
+                val total = longPreferencesKey(countryPrefix + code)
+                prefs[total] = Math.addExact(prefs[total] ?: 0L, count.toLong())
+            }
             prefs[last] = sessionId
         }
     }

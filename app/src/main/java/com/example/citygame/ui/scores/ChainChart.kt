@@ -47,22 +47,33 @@ internal fun StatisticsPage(repository: ChainStatistics?, position: MutableFloat
             value = SourceState.Error(failure)
         }
     }
-    Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
-        Text(
-            strings.text(R.string.chain_chart_title),
-            modifier = Modifier.fillMaxWidth().testTag("chain-title").semantics { heading() },
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onSurface,
-            textAlign = TextAlign.Center,
-        )
-        Spacer(Modifier.height(8.dp))
-        when (val current = state) {
-            SourceState.Loading -> Unit
-            is SourceState.Error -> {
-                Text(strings.text(R.string.statistics_read_failed))
-                TextButton(onClick = { attempt++ }) { Text(strings.text(R.string.retry)) }
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        // Keep the entire world visible even when the page is short in landscape.
+        val mapHeight = maxOf(maxHeight - 64.dp, maxHeight * .65f)
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
+            Text(
+                strings.text(R.string.chain_chart_title),
+                modifier = Modifier.fillMaxWidth().testTag("chain-title").semantics { heading() },
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                textAlign = TextAlign.Center,
+            )
+            Spacer(Modifier.height(8.dp))
+            when (val current = state) {
+                SourceState.Loading -> Unit
+                is SourceState.Error -> {
+                    Text(strings.text(R.string.statistics_read_failed))
+                    TextButton(onClick = { attempt++ }) { Text(strings.text(R.string.retry)) }
+                }
+                is SourceState.Ready -> ChainChart(current.value, position)
             }
-            is SourceState.Ready -> ChainChart(current.value, position)
+            Spacer(Modifier.height(24.dp))
+            Box(Modifier.fillMaxWidth(), contentAlignment = androidx.compose.ui.Alignment.TopCenter) {
+                Column(Modifier.widthIn(max = mapHeight * 2)) {
+                    CountryStatisticsSection(repository)
+                }
+            }
+            Spacer(Modifier.height(16.dp))
         }
     }
 }

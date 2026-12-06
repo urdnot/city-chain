@@ -62,7 +62,7 @@ class GameCoordinatorTest {
             opens++
             cancellation.throwIfCancelled()
             if (failOpen) throw IOException("open")
-            fun city(id: String, name: String) = City(id, mapOf(GameLanguage.Russian to CityNames(name)))
+            fun city(id: String, name: String) = City(id, mapOf(GameLanguage.Russian to CityNames(name)), "RU")
             val cities = if (threshold) listOf(city("app-start", "Аба")) +
                 (0..25).map { city("app-$it", "А${('б'.code + it).toChar()}ба") } +
                 humanNames.mapIndexed { index, name -> city("human-$index", name) }
@@ -115,11 +115,14 @@ class GameCoordinatorTest {
         val parent = SupervisorJob(test.coroutineContext[Job])
         var now = 0L
         val lengths = mutableListOf<Int>()
+        val contributions = mutableListOf<Map<String, Int>>()
         var failStatistics = false
         val statistics = object : com.example.citygame.data.statistics.ChainStatistics {
             override fun history(language: GameLanguage) = flowOf(lengths.toList())
-            override suspend fun append(language: GameLanguage, sessionId: String, length: Int) {
+            override val countries = flowOf(emptyMap<String, Long>())
+            override suspend fun append(language: GameLanguage, sessionId: String, length: Int, countries: Map<String, Int>) {
                 if (failStatistics) throw IOException()
+                contributions.add(countries)
                 lengths.add(length)
             }
         }
@@ -496,6 +499,7 @@ class GameCoordinatorTest {
             f.coordinator.confirmCompletion(f.state.completion!!.id)
             f.pump()
             assertEquals(listOf(1), f.lengths)
+            assertEquals(listOf(mapOf("RU" to 1)), f.contributions)
             assertTrue(f.scores.saves.isEmpty())
         } finally { f.close() }
     }
@@ -514,6 +518,7 @@ class GameCoordinatorTest {
             f.coordinator.retryCompletion(id)
             f.pump()
             assertEquals(listOf(2), f.lengths)
+            assertEquals(listOf(mapOf("RU" to 2)), f.contributions)
             assertEquals(1, f.scores.saves.size)
             assertEquals(1, f.factory.closes)
         } finally { f.close() }
@@ -533,6 +538,7 @@ class GameCoordinatorTest {
                     f.coordinator.changeRecordName(modal.id, name); f.control()
                     f.coordinator.confirmCompletion(modal.id); f.coordinator.confirmCompletion(modal.id); f.pump()
                     assertEquals(expected, f.lengths)
+                    assertEquals(expected.map { mapOf("RU" to it) }, f.contributions)
                     assertNull(f.state.session); assertNull(f.state.completion)
                     assertEquals(if (name.isEmpty()) emptyList<HighScore>() else listOf(HighScore(name, score)), f.scores.saves)
                     assertEquals(1, f.factory.closes)
@@ -558,6 +564,7 @@ class GameCoordinatorTest {
             val full = f.state.completion!!
             f.coordinator.changeRecordName(full.id, "WIN"); f.control()
             f.coordinator.dismissCompletion(full.id); f.pump()
+            assertEquals(listOf(mapOf("RU" to 2)), f.contributions)
             assertEquals("WIN", f.scores.saves.single().playerName)
             assertNull(f.state.session)
         } finally { f.close() }
@@ -611,6 +618,7 @@ class GameCoordinatorTest {
                     assertNull(f.state.session); assertNull(f.state.completion)
                     assertEquals(SessionRoute.Menu, f.state.route)
                     assertEquals(saveCalls, f.scores.saves.size)
+                    assertEquals(if (kind == CompletionKind.Exit) emptyList() else listOf(mapOf("RU" to 2)), f.contributions)
                     assertEquals(commands, f.factory.commands.size)
                     assertEquals(closeAttempts + 1, f.factory.closeAttempts)
                     assertEquals("", f.state.draft)
