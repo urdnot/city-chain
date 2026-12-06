@@ -59,7 +59,7 @@ class UkrainianAcceptanceTest {
                     ui.onNodeWithContentDescription(label).performClick()
                     ui.waitUntil(10000) { model.state.value.displayedSettings!!.language!=language }
                 }
-                ui.onNodeWithText("Старт").assertIsDisplayed();ui.onNodeWithText("Рекорди").assertIsDisplayed()
+                ui.onNodeWithText("Старт").assertIsDisplayed();ui.onNodeWithText("Досягнення").assertIsDisplayed()
                 capture("uk-menu")
                 ui.onNodeWithTag("menu-start").performClick()
                 ui.waitUntil(90000) { model.state.value.canEdit }

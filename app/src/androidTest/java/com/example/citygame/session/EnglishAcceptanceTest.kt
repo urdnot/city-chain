@@ -80,7 +80,7 @@ class EnglishAcceptanceTest {
                 originalLanguage = model.state.value.displayedSettings!!.language
                 selectLanguage(model, GameLanguage.English)
                 ui.onNodeWithText("Start").assertIsDisplayed()
-                ui.onNodeWithText("Scores").assertIsDisplayed()
+                ui.onNodeWithText("Achievements").assertIsDisplayed()
                 capture("english-menu")
                 // Start immediately after selection; persistence is not a gate.
                 ui.onNodeWithTag("menu-start").performClick()

@@ -98,7 +98,7 @@ class ThemeActivityTest {
         toggle()
         assertEquals(menu, bounds(tags))
         verify("notebook")
-        for ((title, route) in listOf("Об игре" to SessionRoute.About, "Рекорды" to SessionRoute.Scores)) {
+        for ((title, route) in listOf("Об игре" to SessionRoute.About, "Достижения" to SessionRoute.Scores)) {
             ui.onNodeWithText(title).performClick()
             ui.waitUntil(10000) { model.state.value.route == route }
             verify(route.name)
@@ -159,7 +159,7 @@ class ThemeActivityTest {
         ui.onNodeWithText("Об игре").performClick()
         checkHeader(SessionRoute.About)
         ui.onNodeWithContentDescription("В главное меню").performClick()
-        ui.onNodeWithText("Рекорды").performClick()
+        ui.onNodeWithText("Достижения").performClick()
         checkHeader(SessionRoute.Scores)
         ui.onNodeWithContentDescription("В главное меню").performClick()
         ui.onNodeWithText("Старт").performClick()
@@ -185,7 +185,7 @@ class ThemeActivityTest {
         ui.waitUntil(10000) { model.state.value.route == SessionRoute.About }
         screenshot("about-notebook")
         ui.onNodeWithContentDescription("В главное меню").performClick()
-        ui.onNodeWithText("Рекорды").performClick()
+        ui.onNodeWithText("Достижения").performClick()
         ui.waitUntil(10000) { model.state.value.route == SessionRoute.Scores }
         screenshot("scores-notebook")
         val scores = bounds(listOf("app-bar-title", "theme-toggle"))

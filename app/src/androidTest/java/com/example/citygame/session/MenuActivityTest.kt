@@ -140,27 +140,35 @@ class MenuActivityTest {
     }
 
     @Test fun personalPageSurvivesThemeAndRecreationButNewVisitsStartOnOverall() {
+        verifyPageRestoration(1, "Личные")
+    }
+
+    @Test fun statisticsSurvivesThemeAndRecreationButNewVisitsStartOnOverall() {
+        verifyPageRestoration(2, "Статистика")
+    }
+
+    private fun verifyPageRestoration(index: Int, title: String) {
         withHost(Factory(Settings())) { scenario, model ->
             fun open() {
-                ui.onNodeWithText("Рекорды").performClick()
+                ui.onNodeWithText("Достижения").performClick()
                 waitState(model) { it.route == SessionRoute.Scores }
                 ui.onNodeWithTag("scores-page-0").assertIsSelected()
-                ui.onNodeWithTag("scores-page-1").performClick()
+                ui.onNodeWithTag("scores-page-$index").performClick()
             }
             open()
             ui.onNodeWithTag("theme-toggle").performClick()
-            ui.onNodeWithText("Личные").assertIsDisplayed()
+            ui.onNodeWithText(title).assertIsDisplayed()
             rotateMenu(scenario, true)
-            ui.onNodeWithTag("scores-page-1").assertIsSelected()
+            ui.onNodeWithTag("scores-page-$index").assertIsSelected()
             rotateMenu(scenario, false)
             scenario.recreate()
-            ui.onNodeWithTag("scores-page-1").assertIsSelected()
+            ui.onNodeWithTag("scores-page-$index").assertIsSelected()
             Espresso.pressBack()
             waitState(model) { it.route == SessionRoute.Menu }
             open()
             ui.onNodeWithContentDescription("В главное меню").performClick()
             waitState(model) { it.route == SessionRoute.Menu }
-            ui.onNodeWithText("Рекорды").performClick()
+            ui.onNodeWithText("Достижения").performClick()
             ui.onNodeWithTag("scores-page-0").assertIsSelected()
         }
     }
@@ -174,9 +182,9 @@ class MenuActivityTest {
                     ui.onNodeWithContentDescription("Следующая сложность").performClick()
                     waitState(original) { it.canStart && it.displayedSettings?.difficulty?.ordinal == index + 1 }
                 }
-                ui.onNodeWithText("Рекорды").performClick(); waitState(original) { it.route == SessionRoute.Scores }
+                ui.onNodeWithText("Достижения").performClick(); waitState(original) { it.route == SessionRoute.Scores }
                 scenario.recreate(); assertSame(original, model(scenario))
-                ui.onNodeWithText("Рекорды").assertExists()
+                ui.onNodeWithText("Достижения").assertExists()
                 ui.onNodeWithContentDescription("В главное меню").performClick(); waitState(original) { it.canStart }
                 val oldToken = original.state.value.menuContext
                 ui.onNodeWithText("Старт").performClick()
@@ -245,7 +253,7 @@ class MenuActivityTest {
 
     @Test fun keyboardConsumesFirstBackBeforeScoresNavigation() {
         withHost(Factory()) { scenario, model ->
-            ui.onNodeWithText("Рекорды").performClick(); waitState(model) { it.route == SessionRoute.Scores }
+            ui.onNodeWithText("Достижения").performClick(); waitState(model) { it.route == SessionRoute.Scores }
             val ime = AtomicBoolean()
             scenario.onActivity { activity ->
                 activity.setContent {
@@ -297,7 +305,7 @@ class MenuActivityTest {
                     waitState(model) { it.canStart && it.settingsChange == SettingsChange.Idle }
                     assertEquals(listOf(Difficulty.Medium, Difficulty.Hard), writes)
                     runBlocking { assertEquals(Difficulty.Hard, firstSettings.read().difficulty) }
-                    ui.onNodeWithText("Рекорды").performClick()
+                    ui.onNodeWithText("Достижения").performClick()
                     waitState(model) { it.route == SessionRoute.Scores && it.highScores is SourceState.Ready }
                     ui.onNodeWithTag("score-0").assert(hasText("1.")).assert(hasText("ACE")).assert(hasText("21000"))
                     runBlocking { assertEquals(SaveScoreResult.Saved, scores.save("REAL", 24000)) }
@@ -315,7 +323,7 @@ class MenuActivityTest {
                 withHost(Factory(reopenedSettings, RoomHighScoresRepository(secondDb, configuredStarters))) { _, model ->
                     assertNull(model.state.value.session); assertEquals("", model.state.value.draft)
                     assertEquals(Difficulty.Hard, model.state.value.displayedSettings!!.difficulty)
-                    ui.onNodeWithText("Рекорды").performClick()
+                    ui.onNodeWithText("Достижения").performClick()
                     waitState(model) { it.highScores is SourceState.Ready && it.route == SessionRoute.Scores }
                     ui.onNodeWithTag("score-0").assert(hasText("1.")).assert(hasText("REAL")).assert(hasText("24000"))
                     ui.onNodeWithTag("scores-page-1").performClick()

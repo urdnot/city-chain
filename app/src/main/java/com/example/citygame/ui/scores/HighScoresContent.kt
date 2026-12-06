@@ -62,7 +62,11 @@ internal fun HighScoresContent(
         containerColor = androidx.compose.ui.graphics.Color.Transparent,
         topBar = { CitiesTopAppBar(strings.text(R.string.scores), onBack = onBack) },
     ) { padding ->
-        val titles = listOf(strings.text(R.string.scores_overall), strings.text(R.string.scores_personal))
+        val titles = listOf(
+            strings.text(R.string.scores_overall),
+            strings.text(R.string.scores_personal),
+            strings.text(R.string.scores_statistics),
+        )
         val pager = rememberPagerState { titles.size }
         val listState = rememberLazyListState()
         val personalListState = rememberLazyListState()
@@ -76,10 +80,10 @@ internal fun HighScoresContent(
                         style = MaterialTheme.typography.titleLarge,
                         textAlign = TextAlign.Center,
                     )
-                    if (page == 0) {
-                        ScorePage(state, listState, onRetry, "")
-                    } else {
-                        ScorePage(personal, personalListState, onRetryPersonal, "personal-")
+                    when (page) {
+                        0 -> ScorePage(state, listState, onRetry, "")
+                        1 -> ScorePage(personal, personalListState, onRetryPersonal, "personal-")
+                        2 -> Unit // Statistics currently has only its heading.
                     }
                 }
             }

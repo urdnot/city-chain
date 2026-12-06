@@ -26,7 +26,7 @@ class MenuScreensTest {
         }
         ui.onNodeWithText("Загрузка настроек…").assertExists()
         ui.onNodeWithText("Старт").assertIsNotEnabled()
-        ui.onNodeWithText("Рекорды").assertIsEnabled()
+        ui.onNodeWithText("Достижения").assertIsEnabled()
         ui.onNodeWithContentDescription("Предыдущий язык").assertIsNotEnabled()
         ui.onNodeWithContentDescription("Следующий язык").assertIsNotEnabled()
         for (mode in Difficulty.entries) {
@@ -66,7 +66,7 @@ class MenuScreensTest {
         ui.onNodeWithText("Повторить запуск").performScrollTo().performClick()
         ui.runOnIdle { state = AppSessionState(operation = OperationPhase.Starting) }
         ui.onNodeWithText("Запуск игры…").assertExists()
-        ui.onNodeWithText("Рекорды").assertIsNotEnabled()
+        ui.onNodeWithText("Достижения").assertIsNotEnabled()
         ui.runOnIdle { assertEquals(2, retries) }
     }
 

@@ -3,7 +3,8 @@
     <string name="score_bar_description">Очки: %1$s из %2$s</string>
     <string name="app_name">City Chain</string>
     <string name="game_title">"Города"</string>
-    <string name="scores">"Рекорды"</string>
+    <string name="scores">Достижения</string>
+    <string name="scores_statistics">Статистика</string>
     <string name="scores_overall">Общие</string>
     <string name="scores_personal">Личные</string>
     <string name="scores_page">%1$s, страница %2$d из %3$d</string>

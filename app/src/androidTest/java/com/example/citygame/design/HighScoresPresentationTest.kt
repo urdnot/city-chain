@@ -39,7 +39,7 @@ class HighScoresPresentationTest {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         ActivityScenario.launch<HighScoresPrototypeActivity>(Intent(context, HighScoresPrototypeActivity::class.java)
             .putExtra("fixture", fixture)).use { scenario ->
-            ui.onNodeWithText("Рекорды").assertExists()
+            ui.onNodeWithText("Достижения").assertExists()
             block(scenario)
         }
     }
@@ -128,19 +128,31 @@ class HighScoresPresentationTest {
     @Test fun swipeBothWaysAndSelectAccessibleDots() = withHost { _ ->
         val first = node("scores-page-0")
         val second = node("scores-page-1")
-        first.assertIsSelected().assertContentDescriptionEquals("Общие, страница 1 из 2")
-        second.assertIsNotSelected().assertContentDescriptionEquals("Личные, страница 2 из 2")
-        for (dot in listOf(first, second)) {
+        val third = node("scores-page-2")
+        first.assertIsSelected().assertContentDescriptionEquals("Общие, страница 1 из 3")
+        second.assertIsNotSelected().assertContentDescriptionEquals("Личные, страница 2 из 3")
+        third.assertIsNotSelected().assertContentDescriptionEquals("Статистика, страница 3 из 3")
+        for (dot in listOf(first, second, third)) {
             dot.assertWidthIsAtLeast(48.dp).assertHeightIsAtLeast(48.dp).assertHasClickAction()
         }
         val bounds = first.fetchSemanticsNode().boundsInRoot
         assertTrue(bounds.right <= second.fetchSemanticsNode().boundsInRoot.left)
+        assertTrue(second.fetchSemanticsNode().boundsInRoot.right <= third.fetchSemanticsNode().boundsInRoot.left)
         node("scores-pager").performTouchInput { swipeLeft() }
         second.assertIsSelected()
         ui.onNodeWithText("Личные").assertIsDisplayed()
             .assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
         node("scores-list").assertIsNotDisplayed()
         node("personal-score-0").assertDoesNotExist()
+        node("scores-pager").performTouchInput { swipeLeft() }
+        third.assertIsSelected()
+        second.assertIsNotSelected()
+        ui.onNodeWithText("Статистика").assertIsDisplayed()
+            .assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
+        node("scores-pager").performTouchInput { swipeLeft() }
+        third.assertIsSelected()
+        node("scores-pager").performTouchInput { swipeRight() }
+        second.assertIsSelected()
         node("scores-pager").performTouchInput { swipeRight() }
         first.assertIsSelected()
         ui.onNodeWithText("Общие").assertIsDisplayed()
@@ -157,9 +169,9 @@ class HighScoresPresentationTest {
 
     @Test fun localizedPagesAndThemes() = withHost { scenario ->
         val cases = listOf(
-            Triple(GameLanguage.English, AppThemeMode.Light, listOf("Overall", "Personal")),
-            Triple(GameLanguage.Russian, AppThemeMode.Dark, listOf("Общие", "Личные")),
-            Triple(GameLanguage.Ukrainian, AppThemeMode.Notebook, listOf("Загальні", "Особисті")),
+            Triple(GameLanguage.English, AppThemeMode.Light, listOf("Overall", "Personal", "Statistics")),
+            Triple(GameLanguage.Russian, AppThemeMode.Dark, listOf("Общие", "Личные", "Статистика")),
+            Triple(GameLanguage.Ukrainian, AppThemeMode.Notebook, listOf("Загальні", "Особисті", "Статистика")),
         )
         for ((language, theme, titles) in cases) {
             scenario.onActivity { activity -> activity.setContent {
@@ -167,10 +179,22 @@ class HighScoresPresentationTest {
                     MenuDesignTheme { HighScoresContent(HighScoresFixtures.state("ready"), {}, {}, personal = HighScoresFixtures.personal) }
                 }
             } }
+            val screen = when (language.code) {
+                "en" -> "Achievements"
+                "uk" -> "Досягнення"
+                else -> "Достижения"
+            }
             titles.forEachIndexed { index, title ->
                 val dot = node("scores-page-$index")
                 dot.performClick()
                 dot.assertIsSelected()
+                node("app-bar-title").assertTextEquals(screen)
+                val position = when (language.code) {
+                    "en" -> "page ${index + 1} of 3"
+                    "uk" -> "сторінка ${index + 1} із 3"
+                    else -> "страница ${index + 1} из 3"
+                }
+                dot.assertContentDescriptionEquals("$title, $position")
                 val heading = ui.onNodeWithText(title).assertIsDisplayed().fetchSemanticsNode().boundsInRoot
                 val pager = node("scores-pager").fetchSemanticsNode().boundsInRoot
                 assertEquals(pager.center.x, heading.center.x, 1f)
@@ -179,7 +203,7 @@ class HighScoresPresentationTest {
                     val last = node("score-9").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
                     assertTrue(last.bottom <= dot.fetchSemanticsNode().boundsInRoot.top)
                     node("scores-list").performScrollToIndex(0)
-                } else {
+                } else if (index == 1) {
                     node("scores-list").assertIsNotDisplayed()
                     val list = node("personal-scores-list")
                     list.performScrollToIndex(2)
@@ -190,10 +214,31 @@ class HighScoresPresentationTest {
                     val last = node("personal-score-9").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
                     assertTrue(last.bottom <= dot.fetchSemanticsNode().boundsInRoot.top)
                     list.performScrollToIndex(0)
+                } else {
+                    node("scores-list").assertIsNotDisplayed()
+                    node("personal-scores-list").assertIsNotDisplayed()
                 }
                 if (InstrumentationRegistry.getArguments().getString("captureScores") == "true") {
                     capturePage("${language.code}-$index.png")
                 }
+            }
+        }
+    }
+
+    @Test fun statisticsStaysEmptyAcrossBothReadStates() = withHost { scenario ->
+        val data = androidx.compose.runtime.mutableStateOf<HighScoresUiState>(HighScoresUiState.Loading)
+        scenario.onActivity { activity -> activity.setContent {
+            MenuDesignTheme { HighScoresContent(data.value, {}, {}, personal = data.value) }
+        } }
+        node("scores-page-2").performClick()
+        for (value in listOf(HighScoresUiState.Loading, HighScoresUiState.Error, HighScoresFixtures.mixed)) {
+            ui.runOnIdle { data.value = value }
+            node("scores-page-2").assertIsSelected()
+            ui.onNodeWithText("Статистика").assertIsDisplayed()
+            node("scores-list").assertIsNotDisplayed()
+            node("personal-scores-list").assertIsNotDisplayed()
+            for (text in listOf("Загрузка рекордов…", "Не удалось прочитать рекорды", "Повторить чтение рекордов")) {
+                ui.onNodeWithText(text).assertIsNotDisplayed()
             }
         }
     }
@@ -299,7 +344,7 @@ class HighScoresPresentationTest {
     }
 
     @Test fun headerAndRowsHaveAccessibleSemantics() = withHost { _ ->
-        ui.onNodeWithText("Рекорды").assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
+        ui.onNodeWithText("Достижения").assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
         ui.onNodeWithContentDescription("В главное меню").assertWidthIsAtLeast(48.dp).assertHeightIsAtLeast(48.dp)
         ui.onNodeWithTag("score-0").assert(hasText("1.")).assert(hasText("ACE")).assert(hasText("21000"))
             .assert(SemanticsMatcher.keyNotDefined(SemanticsActions.OnClick))
@@ -372,6 +417,8 @@ class HighScoresPresentationTest {
         node("personal-score-0").assertIsDisplayed()
         node("personal-scores-list").performScrollToIndex(5)
         val fifth = node("personal-score-5").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        node("scores-page-2").performClick()
+        ui.onNodeWithText("Статистика").assertIsDisplayed()
         node("scores-page-0").performClick()
         assertEquals(last, node("score-9").fetchSemanticsNode().boundsInRoot)
         node("scores-page-1").performClick()

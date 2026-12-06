@@ -531,7 +531,7 @@ class CompletionActivityTest {
                 ui.onNodeWithTag("record-name").performTextReplacement("  Тест  ")
                 ui.onNodeWithText("Сохранить и выйти").performClick()
                 waitState(model) { it.canStart && (it.personalScores as? SourceState.Ready)?.value == listOf(HighScore("Тест", score)) }
-                ui.onNodeWithText("Рекорды").performClick()
+                ui.onNodeWithText("Достижения").performClick()
                 waitState(model) { it.route == SessionRoute.Scores && it.highScores is SourceState.Ready }
                 ui.waitUntil(10000) { ui.onAllNodesWithTag("score-0").fetchSemanticsNodes().size == 1 }
                 ui.onNodeWithTag("score-name-0", true).assertTextEquals("ACE")

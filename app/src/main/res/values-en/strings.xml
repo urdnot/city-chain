@@ -3,7 +3,8 @@
     <string name="score_bar_description">Points: %1$s out of %2$s</string>
     <string name="app_name">City Chain</string>
     <string name="game_title">City Chain</string>
-    <string name="scores">Scores</string>
+    <string name="scores">Achievements</string>
+    <string name="scores_statistics">Statistics</string>
     <string name="scores_overall">Overall</string>
     <string name="scores_personal">Personal</string>
     <string name="scores_page">%1$s, page %2$d of %3$d</string>

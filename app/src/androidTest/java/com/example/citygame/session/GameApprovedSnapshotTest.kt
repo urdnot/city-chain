@@ -101,7 +101,7 @@ class GameApprovedSnapshotTest {
                     shell("cp ${metadata.absolutePath} /data/local/tmp/country-caption-integrated/${metadata.name}")
                 }
                 capture("menu-ready")
-                ui.onNodeWithText("Рекорды").performClick()
+                ui.onNodeWithText("Достижения").performClick()
                 ui.onNodeWithTag("scores-list").assertExists()
                 capture("scores-ready")
                 ui.onNodeWithContentDescription("В главное меню").performClick()

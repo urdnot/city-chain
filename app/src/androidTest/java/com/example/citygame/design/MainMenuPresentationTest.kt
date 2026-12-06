@@ -42,7 +42,7 @@ class MainMenuPresentationTest {
         val density = InstrumentationRegistry.getInstrumentation().targetContext.resources.displayMetrics.density
         assertEquals(14 * density, bounds.last().top - bounds[bounds.lastIndex - 1].bottom, 1f)
         ui.onNodeWithText("Старт").assertIsEnabled()
-        ui.onNodeWithText("Рекорды").assertIsEnabled()
+        ui.onNodeWithText("Достижения").assertIsEnabled()
         ui.onNodeWithTag("menu-scroll").assert(SemanticsMatcher("No scrolling needed for baseline") {
             it.config[androidx.compose.ui.semantics.SemanticsProperties.VerticalScrollAxisRange].maxValue() == 0f
         })
@@ -57,7 +57,7 @@ class MainMenuPresentationTest {
         ui.onNodeWithContentDescription("Следующий язык").assertIsNotEnabled()
         ui.onNodeWithText("Старт").performClick()
         scenario.onActivity { assertEquals("Start:2", it.lastEvent) }
-        ui.onNodeWithText("Рекорды").performClick()
+        ui.onNodeWithText("Достижения").performClick()
         scenario.onActivity { assertEquals("Scores", it.lastEvent) }
         ui.onNodeWithText("Об игре").performClick()
         scenario.onActivity { assertEquals("About", it.lastEvent) }
@@ -121,7 +121,7 @@ class MainMenuPresentationTest {
     @Test fun bundledFontHasCyrillicOffline() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val paint = Paint().apply { typeface = ResourcesCompat.getFont(context, R.font.russo_one_regular) }
-        "ГородаСтартЛегкаяРусскийРекордыёЁ".toSet().forEach { assertTrue("Missing glyph $it", paint.hasGlyph(it.toString())) }
+        "ГородаСтартЛегкаяРусскийДостиженияёЁ".toSet().forEach { assertTrue("Missing glyph $it", paint.hasGlyph(it.toString())) }
         assertTrue(context.resources.openRawResource(R.raw.russo_one_license).bufferedReader().readText().contains("SIL OPEN FONT LICENSE"))
     }
 }
