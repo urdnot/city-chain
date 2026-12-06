@@ -151,7 +151,7 @@ class HighScoresPresentationTest {
             .assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
         node("scores-pager").performTouchInput { swipeLeft() }
         third.assertIsSelected()
-        node("scores-pager").performTouchInput { swipeRight() }
+        ui.onNodeWithText("Статистика").performTouchInput { swipeRight() }
         second.assertIsSelected()
         node("scores-pager").performTouchInput { swipeRight() }
         first.assertIsSelected()
@@ -225,7 +225,143 @@ class HighScoresPresentationTest {
         }
     }
 
-    @Test fun statisticsStaysEmptyAcrossBothReadStates() = withHost { scenario ->
+    private fun chains(read: (GameLanguage) -> kotlinx.coroutines.flow.Flow<List<Int>>) =
+        object : com.example.citygame.data.statistics.ChainStatistics {
+            override fun history(language: GameLanguage) = read(language)
+            override suspend fun append(language: GameLanguage, sessionId: String, length: Int) =
+                error("Opening statistics must never write")
+        }
+
+    @Test fun chartScrollScaleAndThemes() = withHost { scenario ->
+        val repo = chains { language ->
+            kotlinx.coroutines.flow.flowOf(if (language == GameLanguage.English) listOf(3, 0, 6, 9)
+                else List(500) { if (it == 499) 100 else it % 17 })
+        }
+        for ((language, theme) in listOf(GameLanguage.English to AppThemeMode.Light,
+            GameLanguage.Russian to AppThemeMode.Dark, GameLanguage.Ukrainian to AppThemeMode.Notebook)) {
+            scenario.onActivity { activity -> activity.setContent {
+                val density = LocalDensity.current
+                CompositionLocalProvider(LocalGameLanguage provides language, LocalAppTheme provides theme,
+                    LocalDensity provides Density(density.density, if (language == GameLanguage.Ukrainian) 2f else 1f)) {
+                    MenuDesignTheme { HighScoresContent(HighScoresUiState.Loading, {}, {}, statistics = repo) }
+                }
+            } }
+            node("scores-page-2").performClick()
+            val (title, oldCaption) = when (language) {
+                GameLanguage.English -> "Longest chain" to "Chain"
+                GameLanguage.Ukrainian -> "Максимальний ланцюжок" to "Ланцюжок"
+                else -> "Максимальная цепочка" to "Цепочка"
+            }
+            ui.onNodeWithText(oldCaption).assertDoesNotExist()
+            node("chain-title").assertTextEquals(title)
+                .assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
+            fun assertCenteredTitle() {
+                val text = layout("chain-title")
+                assertEquals(20f, text.layoutInput.style.fontSize.value, .01f)
+                assertFalse(text.hasVisualOverflow)
+                val titleLeft = node("chain-title").fetchSemanticsNode().positionInRoot.x
+                val chartCenter = node("chain-chart").fetchSemanticsNode().boundsInRoot.center.x
+                for (line in 0 until text.lineCount) {
+                    val center = (text.getLineLeft(line) + text.getLineRight(line)) / 2f
+                    assertEquals(chartCenter, titleLeft + center, 1f)
+                }
+            }
+            assertCenteredTitle()
+            val chart = node("chain-chart").performScrollTo().assertIsDisplayed()
+            val bounds = chart.fetchSemanticsNode().boundsInRoot
+            val dots = node("scores-page-2").fetchSemanticsNode().boundsInRoot
+            assertTrue(bounds.bottom <= dots.top)
+            chart.assertHeightIsAtLeast(160.dp)
+            fun description() = chart.fetchSemanticsNode().config[SemanticsProperties.ContentDescription].single()
+            val full = language != GameLanguage.English
+            assertTrue(description(), description().endsWith(if (full) "100" else "9"))
+            if (InstrumentationRegistry.getArguments().getString("captureScores") == "true")
+                capturePage("chain-" + language.code + ".png")
+            chart.performTouchInput { swipeRight() }
+            node("scores-page-2").assertIsSelected()
+            if (full) {
+                assertTrue(description(), description().endsWith("16"))
+                assertCenteredTitle()
+                chart.performSemanticsAction(SemanticsActions.ScrollBy) { it(-100000f, 0f) }
+                assertTrue(description(), description().contains(" 1–"))
+                chart.performTouchInput { swipeRight() }
+                node("scores-page-2").assertIsSelected()
+                node("scores-page-1").performClick()
+                node("scores-page-2").performClick()
+                assertTrue(description(), description().contains(" 1–"))
+                chart.performSemanticsAction(SemanticsActions.ScrollBy) { it(100000f, 0f) }
+                assertTrue(description(), description().endsWith("100"))
+            }
+        }
+    }
+
+    @Test fun dashedGuideMovesBetweenEqualPeaksAndDisappearsForZeros() = withHost { scenario ->
+        val history = kotlinx.coroutines.flow.MutableStateFlow(List(500) {
+            if (it == 2 || it == 499) 10 else 0
+        })
+        val repo = chains { history }
+        scenario.onActivity { it.setContent {
+            CompositionLocalProvider(LocalAppTheme provides AppThemeMode.Light) {
+                MenuDesignTheme { HighScoresContent(HighScoresUiState.Loading, {}, {}, statistics = repo) }
+            }
+        } }
+        node("scores-page-2").performClick()
+        val chart = node("chain-chart").performScrollTo()
+        // On API 24 use the same screen capture path as the visual fixtures.
+        fun hasDashesInRightHalf(): Boolean {
+            ui.waitForIdle()
+            val bounds = chart.fetchSemanticsNode().boundsInWindow
+            val capture = InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand("screencap -p")
+            val bitmap = android.os.ParcelFileDescriptor.AutoCloseInputStream(capture).use {
+                requireNotNull(android.graphics.BitmapFactory.decodeStream(it))
+            }
+            try {
+                val y = (bounds.top + bounds.height * .1f).toInt()
+                return (y - 2..y + 2).any { row ->
+                    var runs = 0
+                    var ink = false
+                    for (x in bounds.center.x.toInt() until (bounds.right - bounds.width * .1f).toInt()) {
+                        val dark = android.graphics.Color.red(bitmap.getPixel(x, row)) < 230
+                        if (dark && !ink) runs++
+                        ink = dark
+                    }
+                    runs >= 3
+                }
+            } finally { bitmap.recycle() }
+        }
+        // On API 24 the shell capture can still show the previous frame after Compose is idle.
+        fun awaitDashes(expected: Boolean) {
+            ui.waitUntil(5000) { hasDashesInRightHalf() == expected }
+        }
+        awaitDashes(true)
+        chart.performSemanticsAction(SemanticsActions.ScrollBy) { it(-100000f, 0f) }
+        awaitDashes(false)
+        chart.performSemanticsAction(SemanticsActions.ScrollBy) { it(100000f, 0f) }
+        awaitDashes(true)
+        history.value = List(500) { 0 }
+        ui.waitUntil(5000) {
+            chart.fetchSemanticsNode().config[SemanticsProperties.ContentDescription].single().endsWith(" 0")
+        }
+        awaitDashes(false)
+    }
+
+    @Test fun statisticsReadRetryIsIndependent() = withHost { scenario ->
+        var attempts = 0
+        val repo = chains { kotlinx.coroutines.flow.flow {
+            if (++attempts == 1) throw java.io.IOException()
+            emit(listOf(0))
+        } }
+        scenario.onActivity { it.setContent {
+            MenuDesignTheme { HighScoresContent(HighScoresUiState.Error, {}, {}, statistics = repo) }
+        } }
+        node("scores-page-2").performClick()
+        node("chain-title").assertTextEquals("Максимальная цепочка")
+        ui.onNodeWithText("Не удалось прочитать статистику").assertIsDisplayed()
+        ui.onNodeWithText("Повторить").performClick()
+        node("chain-chart").assertContentDescriptionEquals("Партии 1–1 из 1. Максимум 0")
+    }
+
+    @Test fun statisticsIndependentAcrossBothReadStates() = withHost { scenario ->
         val data = androidx.compose.runtime.mutableStateOf<HighScoresUiState>(HighScoresUiState.Loading)
         scenario.onActivity { activity -> activity.setContent {
             MenuDesignTheme { HighScoresContent(data.value, {}, {}, personal = data.value) }
@@ -237,6 +373,8 @@ class HighScoresPresentationTest {
             ui.onNodeWithText("Статистика").assertIsDisplayed()
             node("scores-list").assertIsNotDisplayed()
             node("personal-scores-list").assertIsNotDisplayed()
+            node("chain-title").assertTextEquals("Максимальная цепочка")
+            node("chain-chart").assertContentDescriptionEquals("Нет завершённых партий")
             for (text in listOf("Загрузка рекордов…", "Не удалось прочитать рекорды", "Повторить чтение рекордов")) {
                 ui.onNodeWithText(text).assertIsNotDisplayed()
             }

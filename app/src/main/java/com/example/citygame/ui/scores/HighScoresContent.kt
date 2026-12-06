@@ -19,6 +19,8 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -55,6 +57,7 @@ internal fun HighScoresContent(
     modifier: Modifier = Modifier,
     personal: HighScoresUiState = HighScoresUiState.Ready(emptyList()),
     onRetryPersonal: () -> Unit = {},
+    statistics: com.example.citygame.data.statistics.ChainStatistics? = null,
 ) {
     val strings = gameStrings()
     Scaffold(
@@ -70,6 +73,8 @@ internal fun HighScoresContent(
         val pager = rememberPagerState { titles.size }
         val listState = rememberLazyListState()
         val personalListState = rememberLazyListState()
+        // Start at the newest game once the viewport is measured. Keep the offset across page disposal.
+        val chartPosition = rememberSaveable(strings.language) { mutableFloatStateOf(Float.MAX_VALUE) }
         val scope = rememberCoroutineScope()
         Column(Modifier.fillMaxSize().padding(padding)) {
             HorizontalPager(pager, Modifier.weight(1f).fillMaxWidth().testTag("scores-pager")) { page ->
@@ -83,7 +88,7 @@ internal fun HighScoresContent(
                     when (page) {
                         0 -> ScorePage(state, listState, onRetry, "")
                         1 -> ScorePage(personal, personalListState, onRetryPersonal, "personal-")
-                        2 -> Unit // Statistics currently has only its heading.
+                        2 -> StatisticsPage(statistics, chartPosition)
                     }
                 }
             }

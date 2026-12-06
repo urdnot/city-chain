@@ -30,16 +30,19 @@ class GameViewModelFactory(
     private val runtime: () -> GameRuntimeFactory,
     private val availableLanguages: List<com.example.citygame.domain.model.GameLanguage> =
         com.example.citygame.ui.localization.GamePresentationProfiles.production.languages,
+    private val statistics: com.example.citygame.data.statistics.ChainStatistics? = null,
 ) : ViewModelProvider.Factory {
     constructor(context: Context) : this(SettingsStorage.get(context.applicationContext),
-        HighScoresStorage.get(context.applicationContext), productionRuntime(context), productionLanguages())
+        HighScoresStorage.get(context.applicationContext), productionRuntime(context), productionLanguages(),
+        com.example.citygame.data.statistics.chainStatistics(context))
 
     override fun <T : ViewModel> create(modelClass: Class<T>): T {
         require(modelClass == GameViewModel::class.java)
         @Suppress("UNCHECKED_CAST")
         return GameViewModel(settings as? ImeLayoutCachePort ?: MemoryImeLayoutCache(),
             settings as? AppearanceSettingsPort ?: MemoryAppearanceSettings()) {
-            scope -> GameCoordinator(scope, settings, scores, runtime(), availableLanguages = availableLanguages) } as T
+            scope -> GameCoordinator(scope, settings, scores, runtime(), availableLanguages = availableLanguages,
+                statistics = statistics) } as T
     }
 }
 

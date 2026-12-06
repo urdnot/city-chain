@@ -1,0 +1,7 @@
+<resources>
+    <integer name="statistics_capacity">500</integer>
+    <integer name="statistics_peak_percent">90</integer>
+    <dimen name="statistics_bar_width">4dp</dimen>
+    <dimen name="statistics_bar_gap">2dp</dimen>
+    <dimen name="statistics_plot_height">160dp</dimen>
+</resources>

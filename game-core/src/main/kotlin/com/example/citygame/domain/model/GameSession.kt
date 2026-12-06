@@ -18,6 +18,8 @@ class GameSession private constructor(
 ) {
     val humanScore: Long get() = history.humanScore - hintSpend
     val humanCorrectMoves: Int get() = history.humanCorrectMoves
+    val independentChainLength: Int? get() = if (humanCorrectMoves == 0) null else
+        history.moves.count { it.player == Player.Human && !it.usedCityHint }
     val usedCityIds: Set<String> get() = history.usedCityIds
     val requiredFirstLetter: Char? get() = history.moves.lastOrNull()?.gameLetter
     val nextPlayer: Player? get() = status.nextPlayer

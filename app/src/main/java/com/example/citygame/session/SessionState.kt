@@ -11,7 +11,7 @@ enum class SessionRoute { Menu, Game, Scores, About }
 data class ExitRequest(val ready: Boolean = false)
 enum class CompletionKind { Exit, LevelWin, FullWin }
 enum class CompletionPhase { Ready, Saving, SaveFailed, Finalizing, FinalizeFailed }
-enum class CompletionError { Finalize, Save, Dispose, SaveRetry, FinalizeRetry }
+enum class CompletionError { Finalize, Save, Dispose, SaveRetry, FinalizeRetry, Statistics }
 data class CompletionState(
     val id: String,
     val kind: CompletionKind,

@@ -114,8 +114,17 @@ class GameCoordinatorTest {
         var id = 0
         val parent = SupervisorJob(test.coroutineContext[Job])
         var now = 0L
+        val lengths = mutableListOf<Int>()
+        var failStatistics = false
+        val statistics = object : com.example.citygame.data.statistics.ChainStatistics {
+            override fun history(language: GameLanguage) = flowOf(lengths.toList())
+            override suspend fun append(language: GameLanguage, sessionId: String, length: Int) {
+                if (failStatistics) throw IOException()
+                lengths.add(length)
+            }
+        }
         val coordinator = GameCoordinator(CoroutineScope(test.coroutineContext + parent), settings, scores, factory,
-            worker, { "id-${++id}" }, deliver, StandardTestDispatcher(test.testScheduler), languages, aiDelay, nanoTime = { now })
+            worker, { "id-${++id}" }, deliver, StandardTestDispatcher(test.testScheduler), languages, aiDelay, nanoTime = { now }, statistics = statistics)
         val state get() = coordinator.state.value
         fun control() = test.testScheduler.runCurrent()
         fun pump() {
@@ -145,6 +154,7 @@ class GameCoordinatorTest {
             f.pump()
             assertEquals(1, f.factory.commands.filterIsInstance<EngineCommand.Confirm>().last().multiplier)
             assertEquals(first * 2, f.state.session!!.humanScore)
+            assertEquals(2, f.state.session!!.independentChainLength)
             assertEquals(112, f.state.booster!!.value(f.now))
         } finally { f.close() }
     }
@@ -471,6 +481,44 @@ class GameCoordinatorTest {
         assertEquals(kind, state.completion!!.kind)
     }
 
+    @Test fun cancelledExitDoesNotRecordAndConfirmedExitRecordsWithoutName() = runTest {
+        val f = Fixture(this)
+        try {
+            f.start()
+            f.submit("Афины")
+            f.coordinator.requestExit()
+            f.pump()
+            f.coordinator.dismissCompletion(f.state.completion!!.id)
+            f.pump()
+            assertTrue(f.lengths.isEmpty())
+            f.coordinator.requestExit()
+            f.pump()
+            f.coordinator.confirmCompletion(f.state.completion!!.id)
+            f.pump()
+            assertEquals(listOf(1), f.lengths)
+            assertTrue(f.scores.saves.isEmpty())
+        } finally { f.close() }
+    }
+
+    @Test fun retryStatisticsDoesNotRepeatScoreOrClose() = runTest {
+        val f = Fixture(this, Difficulty.Easy)
+        try {
+            f.reach(CompletionKind.LevelWin)
+            val id = f.state.completion!!.id
+            f.failStatistics = true
+            f.coordinator.changeRecordName(id, "ACE")
+            f.coordinator.confirmCompletion(id)
+            f.pump()
+            assertEquals(CompletionError.Statistics, f.state.completion!!.error)
+            f.failStatistics = false
+            f.coordinator.retryCompletion(id)
+            f.pump()
+            assertEquals(listOf(2), f.lengths)
+            assertEquals(1, f.scores.saves.size)
+            assertEquals(1, f.factory.closes)
+        } finally { f.close() }
+    }
+
     @Test fun completionMatrixOptionalNameAndQualification() = runTest {
         for (kind in CompletionKind.entries) for (name in listOf("", "ACE"))
             for (saved in listOf(true, false)) {
@@ -480,9 +528,11 @@ class GameCoordinatorTest {
                     f.reach(kind)
                     val modal = f.state.completion!!
                     assertEquals("", modal.name); assertTrue(modal.canDecide)
+                    val expected = listOfNotNull(f.state.session!!.independentChainLength)
                     val score = f.state.session!!.humanScore
                     f.coordinator.changeRecordName(modal.id, name); f.control()
                     f.coordinator.confirmCompletion(modal.id); f.coordinator.confirmCompletion(modal.id); f.pump()
+                    assertEquals(expected, f.lengths)
                     assertNull(f.state.session); assertNull(f.state.completion)
                     assertEquals(if (name.isEmpty()) emptyList<HighScore>() else listOf(HighScore(name, score)), f.scores.saves)
                     assertEquals(1, f.factory.closes)
@@ -499,6 +549,7 @@ class GameCoordinatorTest {
             f.coordinator.changeRecordName(modal.id, "ACE"); f.control()
             f.coordinator.dismissCompletion(modal.id); f.coordinator.dismissCompletion(modal.id); f.pump()
             assertEquals(1, f.factory.commands.count { it is EngineCommand.Continue })
+            assertTrue(f.lengths.isEmpty())
             assertEquals(Difficulty.Easy, f.state.selectedSettings!!.difficulty)
             assertEquals(Difficulty.Hard, f.state.session!!.effectiveAiDifficulty)
             assertEquals(CompletionKind.FullWin, f.state.completion!!.kind)

@@ -1,0 +1,7 @@
+<resources>
+    <string name="chain_chart_title">Максимальний ланцюжок</string>
+    <string name="statistics_empty">Немає завершених партій</string>
+    <string name="statistics_range">Партії %1$d–%2$d із %3$d. Максимум %4$d</string>
+    <string name="statistics_save_failed">Не вдалося зберегти статистику. Спробуйте ще раз або вийдіть без запису цієї партії до статистики.</string>
+    <string name="statistics_read_failed">Не вдалося прочитати статистику</string>
+</resources>

@@ -17,6 +17,7 @@ data class Move(
     val playedName: String = requireNotNull(city.names[language]) {
         "city must have a canonical name for $language"
     }.canonicalName,
+    val usedCityHint: Boolean = false,
 ) {
     val cityId: String get() = city.id
     val canonicalName: String = requireNotNull(city.names[language]) {

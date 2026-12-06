@@ -62,6 +62,7 @@ class PaidCityHintTest {
             val f = EngineFixture(entries, entries.map { it.testCity(if (it.cityId != "m") listOf("Афина") else emptyList()) })
             f.start(f.config.copy(hintCostPoints = 50))
             val hinted = f.hint()
+            assertNull(hinted.independentChainLength)
             assertEquals(0L, hinted.hintSpend)
             assertEquals("a", hinted.paidHint!!.cityId)
             assertTrue(f.submit("Москва") is EngineResult.Rejected)
@@ -69,6 +70,7 @@ class PaidCityHintTest {
             val accepted = f.engine.execute(EngineCommand.Confirm(f.header(), choice.token, selected)).snapshot!!
             assertEquals(1, accepted.humanCorrectMoves)
             assertEquals(GameStatus.AppTurn, accepted.status)
+            assertEquals(if (selected == "a") 0 else 1, accepted.independentChainLength)
             assertEquals(selected, accepted.history.moves.last().cityId)
             assertEquals(selected == "a", accepted.humanScore == 0L)
             assertNull(accepted.paidHint)

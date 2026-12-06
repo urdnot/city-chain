@@ -102,6 +102,7 @@ internal fun CompletionDialogPresentation(
                                 CompletionError.Finalize -> R.string.finalize_failed
                                 CompletionError.Save -> R.string.save_failed
                                 CompletionError.Dispose -> R.string.dispose_failed
+                                CompletionError.Statistics -> R.string.statistics_save_failed
                                 CompletionError.SaveRetry -> R.string.save_failed_retry
                                 CompletionError.FinalizeRetry -> R.string.finalize_failed_retry
                             }), error = true) }

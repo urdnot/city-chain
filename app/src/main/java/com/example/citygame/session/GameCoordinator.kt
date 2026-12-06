@@ -29,6 +29,7 @@ class GameCoordinator(
     private val aiReplyDelay: AiReplyDelay = RandomAiReplyDelay(),
     internal val nanoTime: () -> Long = System::nanoTime,
     chooseMessage: (Int) -> Int = java.util.Random()::nextInt,
+    val statistics: com.example.citygame.data.statistics.ChainStatistics? = null,
 ) : AutoCloseable {
     private val feedback = GameMessages(chooseMessage)
     private val lifetime = Any()
@@ -588,6 +589,7 @@ class GameCoordinator(
         if (modal.phase == CompletionPhase.SaveFailed) { confirmCompletionNow(id); return@post }
         if (modal.phase != CompletionPhase.FinalizeFailed) return@post
         publish(state.value.copy(completion = modal.copy(phase = CompletionPhase.Finalizing, error = null)))
+        if (modal.error == CompletionError.Statistics) { leaveCompletion(); return@post }
         val failed = retry
         if (failed?.finishing == true) launch(failed.copy(attempt = ++sequence)) else cleanupCompletion()
     }
@@ -595,6 +597,7 @@ class GameCoordinator(
     fun exitAfterCompletionFailure(id: String) = post {
         val modal = state.value.completion ?: return@post
         if (modal.id != id || modal.phase !in setOf(CompletionPhase.SaveFailed, CompletionPhase.FinalizeFailed)) return@post
+        if (modal.error == CompletionError.Statistics) { returnToMenu(); return@post }
         val generation = epoch.get()
         publish(state.value.copy(operation = OperationPhase.Disposing,
             completion = modal.copy(phase = CompletionPhase.Finalizing, error = null)))
@@ -610,6 +613,30 @@ class GameCoordinator(
     }
 
     private fun leaveCompletion() {
+        val session = state.value.session ?: return returnToMenu()
+        val length = session.independentChainLength ?: return returnToMenu()
+        val repository = statistics ?: return returnToMenu()
+        val modal = state.value.completion ?: return
+        val generation = epoch.get()
+        control.launch(saveDispatcher) {
+            val saved = try {
+                repository.append(session.config.language, session.sessionId, length)
+                true
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                false
+            }
+            post {
+                if (epoch.get() != generation || state.value.completion?.id != modal.id) return@post
+                if (saved) returnToMenu()
+                else publish(state.value.copy(operation = OperationPhase.Failed, completion = modal.copy(
+                    phase = CompletionPhase.FinalizeFailed, error = CompletionError.Statistics)))
+            }
+        }
+    }
+
+    private fun returnToMenu() {
         cancelAiWait()
         active = null; retry = null; scheduledAi.clear()
         publish(state.value.copy(route = SessionRoute.Menu, menuContext = state.value.menuContext + 1,

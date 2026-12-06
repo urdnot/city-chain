@@ -88,6 +88,7 @@ fun HighScoresScreen(
     onBack: () -> Unit,
     onRetry: () -> Unit,
     onRetryPersonal: () -> Unit = onRetry,
+    statistics: com.example.citygame.data.statistics.ChainStatistics? = null,
 ) {
     fun scores(source: SourceState<List<HighScore>>) = when (source) {
         SourceState.Loading -> HighScoresUiState.Loading
@@ -96,7 +97,7 @@ fun HighScoresScreen(
     }
     MenuDesignTheme {
         HighScoresContent(scores(state.highScores), onBack, onRetry,
-            personal = scores(state.personalScores), onRetryPersonal = onRetryPersonal)
+            personal = scores(state.personalScores), onRetryPersonal = onRetryPersonal, statistics = statistics)
     }
 }
 
@@ -135,7 +136,7 @@ fun AppRoot(state: AppSessionState, coordinator: GameCoordinator,
                 onRetryStart = { state.operationId?.let(coordinator::retryOperation) },
                 onAbout = { coordinator.openAbout(state.menuContext) })
             SessionRoute.Scores -> HighScoresScreen(state, { coordinator.backToMenu(state.menuContext) },
-                coordinator::retryScores, coordinator::retryPersonalScores)
+                coordinator::retryScores, coordinator::retryPersonalScores, coordinator.statistics)
             SessionRoute.About -> AboutScreen({ coordinator.backToMenu(state.menuContext) })
             SessionRoute.Game -> GameScreen(state, coordinator::changeDraft,
                 { state.inputContext?.let(coordinator::submit) }, coordinator::tapHint,

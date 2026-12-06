@@ -174,10 +174,11 @@ class GameEngine(
     private fun acceptHuman(session: GameSession, candidate: ValidatedCandidate, multiplier: Int): EngineResult.Applied {
         require(multiplier > 0)
         val data = indicators(session, candidate.cityId)
+        val usedHint = candidate.cityId == session.paidHint?.cityId
         val move = Move(Player.Human, candidate.city, session.config.language, candidate.nextLetter, candidate.letterRange,
-            if (candidate.cityId == session.paidHint?.cityId) 0 else
+            if (usedHint) 0 else
                 Math.multiplyExact(PlayerScoreCalculator.calculatePoints(data.familiarityRank), multiplier.toLong()),
-            candidate.playedName)
+            candidate.playedName, usedCityHint = usedHint)
         val next = session.transition(GameStatus.AppTurn, session.history.moves + move)
         return EngineResult.Applied(next, listOf(EngineEvent.MoveAccepted(move)))
     }
