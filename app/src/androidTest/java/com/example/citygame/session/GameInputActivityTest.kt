@@ -190,6 +190,79 @@ class GameInputActivityTest {
         } finally { image.recycle() }
     }
 
+    private fun submitFill(evidence: String? = null): List<Int> {
+        val button = ui.onNodeWithContentDescription("Подтвердить город").performScrollTo()
+        ui.waitForIdle()
+        val rect = button.assertIsDisplayed().fetchSemanticsNode().boundsInWindow
+        val ins = InstrumentationRegistry.getInstrumentation()
+        val screen = ParcelFileDescriptor.AutoCloseInputStream(ins.uiAutomation.executeShellCommand("screencap -p"))
+            .use { requireNotNull(android.graphics.BitmapFactory.decodeStream(it)) }
+        return try {
+            if (evidence != null && InstrumentationRegistry.getArguments().getString("captureSubmit") == "true") {
+                java.io.File(ins.targetContext.getExternalFilesDir(null), "submit-$evidence.png").outputStream().use {
+                    screen.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)
+                }
+            }
+            // Sample both sides away from the triangle and rounded corners.
+            listOf(.1f, .5f, .9f).flatMap { y ->
+                listOf(.15f, .85f).map { x ->
+                    screen.getPixel((rect.left + rect.width * x).toInt(), (rect.top + rect.height * y).toInt())
+                }
+            }
+        } finally { screen.recycle() }
+    }
+
+    @Test fun submitFillTracksTurnAndTheme() {
+        val runtime = InputRuntimeFactory()
+        withGame(runtime) { _, model ->
+            enter(model, "Астрахань")
+            for (mode in AppThemeMode.entries) {
+                if (model.theme.value != mode) ui.onNodeWithTag("theme-toggle").performClick()
+                ui.waitUntil(5000) { model.theme.value == mode }
+                ui.onNodeWithTag("city-submit").assertIsEnabled()
+                val samples = submitFill(mode.name)
+                val expected = when (mode) {
+                    AppThemeMode.Light -> List(3) { 0 }
+                    AppThemeMode.Dark -> List(3) { 0xFFFFFF }
+                    AppThemeMode.Notebook -> listOf(0x4378A3, 0x305E89, 0x1C446F)
+                }
+                samples.forEachIndexed { i, pixel ->
+                    for (shift in 0..16 step 8) {
+                        val delta = ((pixel shr shift) and 255) - ((expected[i / 2] shr shift) and 255)
+                        assertTrue("$mode sample $i was ${pixel.toUInt().toString(16)}", kotlin.math.abs(delta) <= 5)
+                    }
+                }
+            }
+            val active = submitFill()
+            val submit = CountDownLatch(1)
+            val ai = CountDownLatch(1)
+            runtime.before = {
+                when (it) {
+                    is EngineCommand.Submit -> check(submit.await(30, TimeUnit.SECONDS))
+                    is EngineCommand.MakeAiMove -> check(ai.await(30, TimeUnit.SECONDS))
+                    else -> Unit
+                }
+            }
+            try {
+                ui.onNodeWithTag("city-input").performImeAction()
+                waitState(model) { !it.canSubmit }
+                ui.onNodeWithTag("city-submit").assertIsNotEnabled()
+                assertEquals(active, submitFill())
+                submit.countDown()
+                waitState(model) { it.session!!.history.moves.size == 2 }
+                ui.onNodeWithTag("city-submit").assertIsNotEnabled()
+                val muted = submitFill("waiting")
+                assertTrue(muted.all { android.graphics.Color.red(it) > 120 })
+                ai.countDown()
+                waitState(model) { it.canSubmit && it.session!!.history.moves.size == 3 }
+                assertEquals(active, submitFill())
+            } finally {
+                submit.countDown()
+                ai.countDown()
+            }
+        }
+    }
+
     @Test fun paidLookupKeepsOutlineAndBulbWhileBlockingDuplicateRequests() {
         val runtime = InputRuntimeFactory()
         withGame(runtime) { _, model ->

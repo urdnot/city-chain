@@ -3,6 +3,8 @@ package com.example.citygame.ui.game
 import com.example.citygame.ui.theme.citiesScreenBackground
 import com.example.citygame.ui.theme.LocalCitiesAppearance
 import com.example.citygame.ui.theme.LocalAppTheme
+import com.example.citygame.data.settings.AppThemeMode
+import androidx.compose.ui.graphics.Brush
 import com.example.citygame.ui.theme.hintBulbFill
 
 import com.example.citygame.R
@@ -350,11 +352,21 @@ internal fun GameContent(
                           }
                           Spacer(Modifier.width(inputGap))
                           Box(Modifier.padding(top = labelHalfHeight)) {
-                            FilledIconButton(onClick = { submit() }, enabled = state.canSubmit, shape = LocalCitiesAppearance.current.actionShape,
+                            val shape = LocalCitiesAppearance.current.actionShape
+                            val gradient = LocalAppTheme.current == AppThemeMode.Notebook && !state.awaitingAiReply
+                            val background = if (gradient) {
+                                val brush = remember { Brush.verticalGradient(listOf(Color(0xFF487EA9), Color(0xFF173E68))) }
+                                Modifier.background(brush, shape)
+                            } else Modifier
+                            FilledIconButton(onClick = { submit() }, enabled = state.canSubmit, shape = shape,
                                 colors = IconButtonDefaults.filledIconButtonColors().let { colors ->
-                                    if (!state.awaitingAiReply) colors.copy(disabledContainerColor = colors.containerColor) else colors
+                                    when {
+                                        gradient -> colors.copy(containerColor = Color.Transparent, disabledContainerColor = Color.Transparent)
+                                        state.awaitingAiReply -> colors
+                                        else -> colors.copy(disabledContainerColor = colors.containerColor)
+                                    }
                                 },
-                                modifier = Modifier.size(inputFrameHeight).testTag("city-submit").semantics { contentDescription = strings.text(R.string.submit_city) }) {
+                                modifier = Modifier.size(inputFrameHeight).then(background).testTag("city-submit").semantics { contentDescription = strings.text(R.string.submit_city) }) {
                                 val color = if (!state.awaitingAiReply) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface.copy(alpha = .38f)
                                 Canvas(Modifier.size(20.dp)) {
                                     drawPath(Path().apply { moveTo(size.width * .2f, 0f); lineTo(size.width, size.height / 2); lineTo(size.width * .2f, size.height); close() }, color)
