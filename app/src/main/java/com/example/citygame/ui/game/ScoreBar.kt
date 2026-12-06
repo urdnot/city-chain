@@ -13,13 +13,9 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
-import androidx.compose.ui.graphics.compositeOver
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.platform.LocalDensity
@@ -33,6 +29,7 @@ import com.example.citygame.session.ScoreGainEvent
 import com.example.citygame.ui.localization.gameStrings
 import com.example.citygame.ui.theme.LocalAppTheme
 import com.example.citygame.ui.theme.hintBulbFill
+import com.example.citygame.ui.theme.scoreTrackColor
 
 internal fun scoreFraction(score: Long, target: Long): Float {
     require(target > 0)
@@ -95,9 +92,8 @@ internal fun ScoreBar(score: Long, target: Long, event: ScoreGainEvent?, modifie
     val colors = MaterialTheme.colorScheme
     val ink = colors.onSurface
     val fill = if (notebook) hintBulbFill(mode) else ink
-    val track = if (notebook) colors.outlineVariant else ink.copy(alpha = .18f).compositeOver(colors.background)
-    val corner = if (notebook) 12.dp else 0.dp
-    val shape = if (notebook) RoundedCornerShape(corner) else RectangleShape
+    val track = colors.scoreTrackColor(mode)
+    val shape = if (notebook) RoundedCornerShape(12.dp) else RectangleShape
     val fraction = scoreFraction(score, target)
     val description = gameStrings().text(R.string.score_bar_description, groupedScore(score), groupedScore(target))
     val motion = remember(event?.sessionId, target) {
@@ -119,30 +115,19 @@ internal fun ScoreBar(score: Long, target: Long, event: ScoreGainEvent?, modifie
                 progressBarRangeInfo = ProgressBarRangeInfo(fraction, 0f..1f)
             }) {
             val progress = if (event == null || disabled) fraction else motion.value
-            drawScoreFill(fill, progress, colors.outline, corner.toPx())
+            val edge = size.width * progress
+            if (progress > 0f) drawRect(fill, size = Size(edge, size.height))
+            if (notebook && progress > 0f && progress < 1f) {
+                drawLine(colors.outline, Offset(edge, 0f), Offset(edge, size.height), 1.dp.toPx())
+            }
             fun paint(color: Color) {
                 drawText(labels.title, color, labels.left)
                 drawText(labels.amount, color, labels.right)
             }
             if (notebook) paint(ink) else {
-                val edge = size.width * progress
                 clipRect(right = edge) { paint(colors.background) }
                 clipRect(left = edge) { paint(ink) }
             }
-        }
-    }
-}
-
-private fun DrawScope.drawScoreFill(color: Color, fraction: Float, edge: Color, maxRadius: Float) {
-    val width = size.width * fraction
-    if (width <= 0f) return
-    val radius = minOf(width / 2f, size.height / 2f, maxRadius)
-    val filled = Size(width, size.height)
-    drawRoundRect(color, size = filled, cornerRadius = CornerRadius(radius))
-    // Yellow and pale blue have similar luminance. Trace only the moving end cap.
-    if (radius > 0f && fraction < 1f) {
-        clipRect(left = width - radius) {
-            drawRoundRect(edge, size = filled, cornerRadius = CornerRadius(radius), style = Stroke(1.dp.toPx()))
         }
     }
 }

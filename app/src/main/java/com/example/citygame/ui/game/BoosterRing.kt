@@ -22,6 +22,9 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.example.citygame.R
 import com.example.citygame.domain.scoring.ScoreBooster
 import com.example.citygame.ui.localization.gameStrings
+import com.example.citygame.ui.theme.LocalAppTheme
+import com.example.citygame.ui.theme.LocalCitiesSemanticColors
+import com.example.citygame.ui.theme.scoreTrackColor
 
 @Composable
 internal fun BoosterRing(
@@ -49,6 +52,8 @@ internal fun BoosterRing(
     }
     val description = gameStrings().text(R.string.booster_description, level)
     val ink = MaterialTheme.colorScheme.onSurface
+    val track = MaterialTheme.colorScheme.scoreTrackColor(LocalAppTheme.current)
+    val arc = LocalCitiesSemanticColors.current.historyLetter
     val density = LocalDensity.current
     val measurer = rememberTextMeasurer()
     val labels = remember(measurer, density, style, ink, booster.rules) {
@@ -62,8 +67,8 @@ internal fun BoosterRing(
         val label = labels[booster.rules.visualLevel(reserve) - 1]
         val inset = stroke.width / 2
         val diameter = size.minDimension - stroke.width
-        drawCircle(ink, diameter / 2, alpha = .12f, style = stroke)
-        drawArc(ink, -90f, 360f * booster.rules.fraction(reserve), false,
+        drawCircle(track, diameter / 2, style = stroke)
+        drawArc(arc, -90f, 360f * booster.rules.fraction(reserve), false,
             Offset(inset, inset), Size(diameter, diameter), style = stroke)
         drawText(label, topLeft = center - Offset(label.size.width / 2f, label.size.height / 2f))
     }

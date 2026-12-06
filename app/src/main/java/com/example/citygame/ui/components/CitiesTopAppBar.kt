@@ -86,8 +86,8 @@ internal fun CitiesTopAppBar(
                 actionIconContentColor = MaterialTheme.colorScheme.onSurface),
             windowInsets = WindowInsets(0, 0, 0, 0),
         )
-        Box(Modifier.fillMaxWidth().height(1.dp).background(Brush.horizontalGradient(
-            listOf(MaterialTheme.colorScheme.surface, citiesDivider(mode), MaterialTheme.colorScheme.surface))))
+        Box(Modifier.fillMaxWidth().height(1.dp).testTag("app-bar-divider")
+            .background(Brush.horizontalGradient(MaterialTheme.colorScheme.citiesDivider(mode))))
       }
     }
 }

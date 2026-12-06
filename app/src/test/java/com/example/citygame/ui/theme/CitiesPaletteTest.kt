@@ -8,6 +8,16 @@ import org.junit.Test
 import kotlin.math.pow
 
 class CitiesPaletteTest {
+    @Test fun scoreAndBoosterShareTheOpaqueTrackColor() {
+        for ((mode, expected) in mapOf(
+            AppThemeMode.Light to Color(0xFFD1D1D1),
+            AppThemeMode.Dark to Color(0xFF2E2E2E),
+            AppThemeMode.Notebook to Color(0xFFBEDAF4),
+        )) {
+            assertEquals(expected, citiesColors(mode).scoreTrackColor(mode))
+        }
+    }
+
     @Test fun notebookLetterIsIndependentOfErrorsAndScoring() {
         val orange = Color(0xFFAD4700)
         for (mode in AppThemeMode.entries) {
@@ -34,7 +44,15 @@ class CitiesPaletteTest {
             assertEquals(colors.surface, colors.surfaceContainerHigh)
             assertEquals(Color.Transparent, colors.surfaceTint)
         }
-        assertEquals(Color(0xFF2F2F2F), citiesDivider(AppThemeMode.Dark))
+    }
+
+    @Test fun dividerUsesNotebookInkAndPreservesNeutralGradients() {
+        fun check(mode: AppThemeMode, edge: Color, center: Color) {
+            assertEquals(listOf(edge, center, edge), citiesColors(mode).citiesDivider(mode))
+        }
+        check(AppThemeMode.Light, Color.White, Color(0xFFD0D0D0))
+        check(AppThemeMode.Dark, Color.Black, Color(0xFF2F2F2F))
+        check(AppThemeMode.Notebook, Color(0xFF86B9E6), citiesColors(AppThemeMode.Notebook).onSurface)
     }
 
     @Test fun activeNeutralTextMeetsContrastAndRedExceptionIsExplicit() {

@@ -45,7 +45,7 @@ class ThemeActivityTest {
     }
     private fun bounds(tags: List<String>) = tags.associateWith { ui.onNodeWithTag(it).fetchSemanticsNode().boundsInRoot }
     private fun toggle() { ui.onNodeWithTag("theme-toggle").performClick(); ui.waitForIdle() }
-    private fun screenshot(name: String) {
+    private fun screenshot(name: String, inspect: (Bitmap) -> Unit = {}) {
         ui.waitForIdle()
         // Compose idle precedes SurfaceFlinger presentation and the end of the touch ripple.
         Thread.sleep(550)
@@ -62,13 +62,59 @@ class ThemeActivityTest {
                 assertTrue("Score must remain visible on black", white > 20)
             }
             File(dir, "$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
-            bitmap.recycle()
+            try { inspect(bitmap) } finally { bitmap.recycle() }
         }
     }
     private fun ime(scenario: ActivityScenario<MenuTestHost>): Boolean {
         var shown = false
         scenario.onActivity { shown = ViewCompat.getRootWindowInsets(it.window.decorView)?.isVisible(WindowInsetsCompat.Type.ime()) == true }
         return shown
+    }
+
+    @Test fun dividerFollowsThemeAcrossScreensAndRotation() = host { scenario, model ->
+        val tags = listOf("app-bar-title", "theme-toggle", "app-bar-divider")
+        val menu = bounds(tags)
+        fun verify(name: String, edge: Int = 0x86B9E6, middle: Int = 0x173E68) {
+            val line = ui.onNodeWithTag("app-bar-divider").assertIsDisplayed().assertHeightIsEqualTo(1.dp)
+                .fetchSemanticsNode().boundsInWindow
+            screenshot("divider-$name") { image ->
+                for (i in 0..4) {
+                    val x = line.left.toInt() + (line.width.toInt() - 1) * i / 4
+                    val pixel = image.getPixel(x, line.center.y.toInt())
+                    for (shift in listOf(16, 8, 0)) {
+                        fun channel(rgb: Int) = (rgb shr shift) and 255
+                        val weight = minOf(i, 4 - i)
+                        val expected = (channel(edge) * (2 - weight) + channel(middle) * weight) / 2
+                        // Pixel centers and gradient interpolation can round individual channels.
+                        assertEquals("$name x=$x channel=$shift", expected.toDouble(), channel(pixel).toDouble(), 3.0)
+                    }
+                }
+            }
+        }
+        verify("light", 0xFFFFFF, 0xD0D0D0)
+        toggle()
+        assertEquals(menu, bounds(tags))
+        verify("dark", 0, 0x2F2F2F)
+        toggle()
+        assertEquals(menu, bounds(tags))
+        verify("notebook")
+        for ((title, route) in listOf("Об игре" to SessionRoute.About, "Рекорды" to SessionRoute.Scores)) {
+            ui.onNodeWithText(title).performClick()
+            ui.waitUntil(10000) { model.state.value.route == route }
+            verify(route.name)
+            ui.onNodeWithContentDescription("В главное меню").performClick()
+            ui.waitUntil(10000) { model.state.value.route == SessionRoute.Menu }
+        }
+        ui.onNodeWithText("Старт").performClick()
+        ui.waitUntil(20000) { model.state.value.canSubmit }
+        verify("game")
+        val portraitWidth = bounds(tags).getValue("app-bar-divider").width
+        scenario.onActivity { it.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE }
+        ui.waitUntil(10000) { bounds(tags).getValue("app-bar-divider").width > portraitWidth }
+        verify("landscape")
+        scenario.onActivity { it.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT }
+        ui.waitUntil(10000) { bounds(tags).getValue("app-bar-divider").width == portraitWidth }
+        verify("portrait")
     }
 
     @Test fun trailingPaletteKeepsRouteAndGameOnEveryScreen() = host { _, model ->

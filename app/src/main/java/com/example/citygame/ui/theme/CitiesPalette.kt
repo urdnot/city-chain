@@ -1,10 +1,16 @@
 package com.example.citygame.ui.theme
 
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import com.example.citygame.data.settings.AppThemeMode
 
 internal val CitiesRed = Color(0xFFB3261E)
+
+internal fun ColorScheme.scoreTrackColor(mode: AppThemeMode): Color =
+    if (mode == AppThemeMode.Notebook) outlineVariant
+    else onSurface.copy(alpha = .18f).compositeOver(background)
 
 internal fun hintBulbFill(mode: AppThemeMode): Color = when (mode) {
     AppThemeMode.Light -> Color(0xFFFFD54F)
@@ -12,7 +18,7 @@ internal fun hintBulbFill(mode: AppThemeMode): Color = when (mode) {
     AppThemeMode.Notebook -> Color(0xFFFFDA66)
 }
 
-internal fun citiesColors(mode: AppThemeMode): androidx.compose.material3.ColorScheme {
+internal fun citiesColors(mode: AppThemeMode): ColorScheme {
     if (mode == AppThemeMode.Notebook) return citiesColors(AppThemeMode.Light).copy(
         background = Color(0xFFF8FBFF), surface = Color(0xFFF8FBFF), surfaceVariant = Color(0xFFF8FBFF),
         primary = Color(0xFF173E68), onPrimary = Color.White,
@@ -39,5 +45,12 @@ internal fun citiesColors(mode: AppThemeMode): androidx.compose.material3.ColorS
     )
 }
 
-internal fun citiesDivider(mode: AppThemeMode) =
-    if (mode == AppThemeMode.Dark) Color(0xFF2F2F2F) else Color(0xFFD0D0D0)
+internal fun ColorScheme.citiesDivider(mode: AppThemeMode): List<Color> {
+    val edge = if (mode == AppThemeMode.Notebook) Color(0xFF86B9E6) else surface
+    val center = when (mode) {
+        AppThemeMode.Light -> Color(0xFFD0D0D0)
+        AppThemeMode.Dark -> Color(0xFF2F2F2F)
+        AppThemeMode.Notebook -> onSurface
+    }
+    return listOf(edge, center, edge)
+}

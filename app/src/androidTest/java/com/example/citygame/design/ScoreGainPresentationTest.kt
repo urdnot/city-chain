@@ -56,6 +56,100 @@ class ScoreGainPresentationTest {
             .put("composeTimeMs", ui.mainClock.currentTime).put("fixture", name).toString(2))
     }
 
+    @Test fun notebookBoundaryIsVerticalAndOnlyTheTrackHasRoundedCorners() {
+        var score by mutableLongStateOf(50)
+        var event by mutableStateOf<ScoreGainEvent?>(null)
+        val ins = InstrumentationRegistry.getInstrumentation()
+        ActivityScenario.launch(GamePrototypeActivity::class.java).use { scenario ->
+            scenario.onActivity { activity -> activity.setContent {
+                CityGameTheme(AppThemeMode.Notebook, {}) {
+                    GameContent(GameFixtures.state("ready").copy(score = score), {}, {}, {}, {}, {},
+                        scoreTarget = 100, pendingGain = event)
+                }
+            } }
+            ui.waitForIdle()
+            val node = ui.onNodeWithTag("game-score")
+            val bar = node.fetchSemanticsNode().boundsInWindow
+            val w = bar.width.toInt()
+            val h = bar.height.toInt()
+            val dp = ins.targetContext.resources.displayMetrics.density
+            val inset = (2 * dp).toInt()
+            val yellow = 0xffda66
+            val track = 0xbedaf4
+            val outline = 0x416f9d
+            // A 1 dp stroke can straddle pixels. Accept a blend with either
+            // background, excluding the darker navy label ink.
+            fun isStroke(rgb: Int) = android.graphics.Color.green(rgb) < 180 &&
+                android.graphics.Color.blue(rgb) >= 135
+            fun checkFrame(check: ((Int, Int) -> Int) -> Unit) {
+                ui.waitForIdle()
+                assertEquals(bar, node.fetchSemanticsNode().boundsInWindow)
+                // API 24 presents the window independently of the Compose clock.
+                android.os.SystemClock.sleep(300)
+                val image = ins.uiAutomation.takeScreenshot()
+                try {
+                    check { x, y -> image.getPixel(bar.left.toInt() + x, bar.top.toInt() + y) and 0xffffff }
+                } finally { image.recycle() }
+            }
+            fun boundary(): Double {
+                var edge = 0.0
+                checkFrame { pixel ->
+                    for (y in listOf(inset, h / 2, h - inset - 1)) {
+                        val line = (w / 3 until 2 * w / 3).filter { isStroke(pixel(it, y)) }
+                        assertTrue("Missing vertical stroke at y=$y", line.isNotEmpty())
+                        assertEquals("Stroke width", dp.toDouble(), line.size.toDouble(), 1.0)
+                        val center = line.average() + .5
+                        if (y == inset) edge = center
+                        assertEquals("Boundary at y=$y", edge, center, 1.0)
+                        assertEquals(yellow, pixel(center.toInt() - inset, y))
+                        assertEquals(track, pixel(center.toInt() + inset, y))
+                    }
+                }
+                return edge
+            }
+            capture("notebook-half")
+            assertEquals(w / 2.0, boundary(), 1.0)
+            for (value in listOf(0L, 2L, 98L, 100L, 125L)) {
+                ui.runOnUiThread { score = value }
+                checkFrame { pixel ->
+                    for (x in listOf(0, w - 1)) {
+                        for (y in listOf(0, h - 1)) {
+                            assertFalse(pixel(x, y) in listOf(yellow, track, outline))
+                        }
+                    }
+                    if (value == 2L || value == 98L) {
+                        val x = w * value.toInt() / 100
+                        // On tablets 2% may already reach the label. Sample above it
+                        // when there is enough room beyond the rounded corner.
+                        val y = if (w * .02f > 12 * dp + inset) inset else h / 2
+                        assertEquals(yellow, pixel(x - inset, y))
+                        assertEquals(track, pixel(x + inset, y))
+                        assertTrue((x - 1..x + 1).any { isStroke(pixel(it, y)) })
+                    } else {
+                        val expected = if (value == 0L) track else yellow
+                        // Above the labels, clear of the outer curves.
+                        for (x in (12 * dp).toInt() until w - (12 * dp).toInt()) {
+                            assertEquals(expected, pixel(x, inset))
+                        }
+                        for (x in listOf(inset, w - inset - 1)) assertEquals(expected, pixel(x, h / 2))
+                    }
+                }
+            }
+            ui.mainClock.autoAdvance = false
+            try {
+                ui.runOnUiThread { score = 60; event = ScoreGainEvent("edge", 1, 20, 40) }
+                step(176)
+                val rising = boundary()
+                assertTrue(rising > w * .40 && rising < w * .60)
+                step(432)
+                ui.runOnUiThread { score = 40; event = ScoreGainEvent("edge", 2, -20, 60) }
+                step(176)
+                val falling = boundary()
+                assertTrue(falling > w * .40 && falling < w * .60)
+            } finally { ui.mainClock.autoAdvance = true }
+        }
+    }
+
     @Test fun reversingBeforeCompletionStartsAtTheVisibleEdge() {
         var score by mutableLongStateOf(10)
         val events = mutableStateListOf<ScoreGainEvent>()
@@ -178,17 +272,89 @@ class ScoreGainPresentationTest {
         }
     }
 
+    @Test fun ringMatchesScoreTrackAndHistoryLetterAcrossThemes() {
+        val ins = InstrumentationRegistry.getInstrumentation()
+        val half = ScoreBooster().reward(0).penalize(0, 45)
+        var reserve by mutableStateOf(half)
+        var mode by mutableStateOf(AppThemeMode.Light)
+        ActivityScenario.launch(GamePrototypeActivity::class.java).use { scenario ->
+            scenario.onActivity { it.setContent {
+                CityGameTheme(mode, {}) {
+                    GameContent(GameFixtures.state("ready"), {}, {}, {}, {}, {},
+                        imeOverride = false, booster = reserve, boosterClock = { 1_000_000_000L })
+                }
+            } }
+            fun bounds(tag: String) = ui.onNodeWithTag(tag).fetchSemanticsNode().boundsInWindow
+            fun verify(leftActive: Boolean, rightActive: Boolean, level: Int, hasArc: Boolean = leftActive || rightActive) {
+                ui.waitForIdle()
+                ui.onNodeWithTag("score-booster").assertContentDescriptionEquals("Множитель очков ×$level")
+                val ring = bounds("score-booster")
+                val bar = bounds("game-score")
+                val history = bounds("game-history")
+                val arc = if (mode == AppThemeMode.Notebook) 0xad4700 else 0xb3261e
+                val ink = when (mode) {
+                    AppThemeMode.Light -> 0
+                    AppThemeMode.Dark -> 0xffffff
+                    AppThemeMode.Notebook -> 0x173e68
+                }
+                // API 24 can still be presenting the previous window after Compose goes idle.
+                android.os.SystemClock.sleep(500)
+                val image = ins.uiAutomation.takeScreenshot()
+                try {
+                    fun rgb(x: Int, y: Int) = image.getPixel(x, y) and 0xffffff
+                    fun contains(area: Rect, color: Int): Boolean {
+                        for (y in area.top.toInt() until area.bottom.toInt())
+                            for (x in area.left.toInt() until area.right.toInt())
+                                if (rgb(x, y) == color) return true
+                        return false
+                    }
+                    val track = rgb(bar.center.x.toInt(), bar.center.y.toInt())
+                    assertTrue("Highlighted letter in $mode", contains(history, arc))
+                    assertEquals("Visible arc in $mode", hasArc, contains(ring, arc))
+                    assertTrue("Level text in $mode", contains(ring.deflate(ring.width / 4), ink))
+                    // Sample inside the stroke, away from antialiasing and the arc endpoints.
+                    val y = ring.center.y.toInt()
+                    val radius = ring.width * .46f
+                    assertEquals(if (leftActive) arc else track, rgb((ring.center.x - radius).toInt(), y))
+                    assertEquals(if (rightActive) arc else track, rgb((ring.center.x + radius).toInt(), y))
+                } finally { image.recycle() }
+            }
+            for (theme in AppThemeMode.entries) {
+                ui.runOnIdle { mode = theme }
+                verify(leftActive = false, rightActive = true, level = 1)
+            }
+            // Switch while running at a fixed instant, then pause with the same reserve.
+            ui.runOnIdle { reserve = half.active(true, 1_000_000_000L) }
+            ui.runOnIdle { mode = AppThemeMode.Light }
+            verify(leftActive = false, rightActive = true, level = 1)
+            ui.runOnIdle { reserve = reserve.active(false, 1_000_000_000L) }
+            verify(leftActive = false, rightActive = true, level = 1)
+            ui.runOnIdle { reserve = ScoreBooster() }
+            verify(leftActive = false, rightActive = false, level = 1)
+            ui.runOnIdle { repeat(60) { reserve = reserve.reward(0) } }
+            verify(leftActive = true, rightActive = true, level = 9)
+            ui.runOnIdle {
+                mode = AppThemeMode.Dark
+                reserve = half.penalize(0, 23)
+            }
+            verify(leftActive = false, rightActive = false, level = 1, hasArc = true)
+            if (InstrumentationRegistry.getArguments().getString("boosterCapture") != null) capture("dark-short")
+        }
+    }
+
     @Test fun popupNeverErasesRingPixels() {
         val ins = InstrumentationRegistry.getInstrumentation()
         val prefix = InstrumentationRegistry.getArguments().getString("boosterCapture")
         val events = mutableStateListOf<ScoreGainEvent>()
         val reserve = ScoreBooster().reward(0)
+        var popup: ScorePopupFrame? = null
         ActivityScenario.launch(GamePrototypeActivity::class.java).use { scenario ->
             scenario.onActivity { it.setContent {
                 CityGameTheme(AppThemeMode.Light, {}) {
                     GameContent(GameFixtures.state("ready").copy(score = 1000), {}, {}, {}, {}, {},
                         modifier = Modifier.widthIn(max = 360.dp), imeOverride = false,
                         booster = reserve, boosterClock = { 1_000_000_000L },
+                        onScorePopupFrame = { frame -> popup = frame },
                         scoreGains = events, onScoreGainFinished = { e -> events.removeAll { it.id == e.id } })
                 }
             } }
@@ -211,31 +377,34 @@ class ScoreGainPresentationTest {
             }
             val before = pixels("idle")
             assertTrue(before.any { it == android.graphics.Color.BLACK })
-            val failures = mutableListOf<String>()
+            val score = ui.onNodeWithTag("game-score").fetchSemanticsNode().boundsInWindow
+            val arc = android.graphics.Color.rgb(179, 38, 30)
             ui.mainClock.autoAdvance = false
             try {
                 for (points in listOf(900L, -50L)) {
                     ui.runOnUiThread { events.add(ScoreGainEvent("prototype", 1, points)) }
                     step(96)
                     val during = pixels("during-$points")
-                    // In the light theme the label, track and arc are neutral. Ignore only
-                    // pixels tinted by the yellow/red popup, including its antialiased edges.
-                    var tinted = 0
-                    var erased = 0
+                    // Map the scaled popup from viewport coordinates into the window.
+                    // Its pivot is the left midpoint. The penalty and arc can share a color.
+                    val frame = ui.runOnIdle { requireNotNull(popup) }
+                    val left = score.left - frame.anchor.left + frame.translationX
+                    val top = score.top - frame.anchor.top + frame.translationY +
+                        frame.textSize.height * (1f - frame.scale) / 2
+                    val covered = Rect(left, top, left + frame.textSize.width * frame.scale,
+                        top + frame.textSize.height * frame.scale).inflate(1f)
+                    var checkedArc = 0
                     for (i in before.indices) {
-                        val pixel = during[i]
-                        val r = android.graphics.Color.red(pixel)
-                        val g = android.graphics.Color.green(pixel)
-                        val b = android.graphics.Color.blue(pixel)
-                        if (maxOf(r, g, b) - minOf(r, g, b) > 2) tinted++
-                        else if (kotlin.math.abs(r - android.graphics.Color.red(before[i])) > 8) erased++
+                        val x = rect.left + i % width + .5f
+                        val y = rect.top + i / width + .5f
+                        if (x >= covered.left && x < covered.right && y >= covered.top && y < covered.bottom) continue
+                        if (before[i] == arc) checkedArc++
+                        assertEquals(before[i], during[i])
                     }
-                    assertTrue(tinted < before.size)
-                    if (erased > 0) failures.add("$points erased $erased pixels")
+                    assertTrue("No visible arc checked for $points", checkedArc > 0)
                     step(2000)
                     assertArrayEquals(before, pixels("after-$points"))
                 }
-                assertTrue(failures.toString(), failures.isEmpty())
             } finally { ui.mainClock.autoAdvance = true }
         }
     }
