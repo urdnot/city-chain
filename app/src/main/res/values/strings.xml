@@ -106,6 +106,7 @@
     <string name="city_hint_cost">Подсказка за %1$d очков</string>
     <string name="city_hint_exhausted">"Города на букву '%1$s' исчерпаны"</string>
     <string name="history_capital">Столица</string>
+    <string name="history_open_geonames">Открыть страницу города на GeoNames</string>
     <string name="history_region">Областной центр</string>
     <string name="history_population">Население %1$s</string>
 </resources>

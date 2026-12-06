@@ -37,8 +37,10 @@ class HistoryCountryTest {
             GameLanguage.Russian, 'а', LetterRange(5, 6), playedName = "Виенна").toPlayedCity()
         val human = played(Player.Human, "PPLC", 100)
         val app = played(Player.App, "PPLA", 200)
-        assertEquals(PlayedCity("Виенна", LetterRange(5, 6), "—", CityStatus.Capital, 100), human)
-        assertEquals(human.copy(status = CityStatus.RegionalCenter, population = 200), app)
+        assertEquals(PlayedCity("Виенна", LetterRange(5, 6), "—", CityStatus.Capital, 100, "100"), human)
+        assertEquals(human.copy(status = CityStatus.RegionalCenter, population = 200, cityId = "200"), app)
+        assertEquals("https://www.geonames.org/100/", human.geoNamesUrl)
+        assertEquals("https://www.geonames.org/200/", app.geoNamesUrl)
         listOf(null, "PPLA2", "PPL", "pplc").forEach { assertNull(played(Player.App, it, 1).status) }
     }
 
@@ -64,6 +66,14 @@ class HistoryCountryTest {
     private fun move(id: String = "one", code: String? = "AT", translations: Map<String, String> = emptyMap()) =
         Move(Player.Human, City(id, mapOf(GameLanguage.Russian to CityNames("Вена", listOf("Виенна"))),
             countryCode = code, countryNames = translations), GameLanguage.Russian, 'а', LetterRange(5, 6), playedName = "Виенна")
+
+    @Test fun onlyPositiveDecimalCatalogIdsProvideLinks() {
+        val city = move("616052").toPlayedCity()
+        assertEquals("https://www.geonames.org/616052/", city.geoNamesUrl)
+        listOf(null, "", "0", "-1", "+1", "1/other", "preview").forEach {
+            assertNull(city.copy(cityId = it).geoNamesUrl)
+        }
+    }
 
     @Test fun fallbackUsesMoveLanguageThenEnglishThenCodeThenDash() {
         assertEquals("Австрия", move(translations = mapOf("ru" to "Австрия", "en" to "Austria")).toPlayedCity().countryName)

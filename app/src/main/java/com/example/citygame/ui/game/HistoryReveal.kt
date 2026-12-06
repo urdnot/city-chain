@@ -13,6 +13,9 @@ import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.onLongClick
+import com.example.citygame.R
+import com.example.citygame.ui.localization.gameStrings
 import androidx.compose.ui.text.TextStyle
 import kotlin.math.roundToInt
 
@@ -45,15 +48,23 @@ internal fun HistoryRevealLayer(scene: HistoryReveal, history: List<PlayedCity>,
 internal fun HistoryCityPair(index: Int, city: PlayedCity, style: TextStyle, frame: () -> HistoryFrame,
     modifier: Modifier = Modifier, tagged: Boolean = true) {
     fun Modifier.tag(value: String) = if (tagged) testTag(value) else this
+    // During reveal only the visible copy owns the gesture and accessibility action.
+    val open = if (tagged) city.geoNamesUrl?.let { historyLinkAction(it) } else null
+    val label = if (open != null) gameStrings().text(R.string.history_open_geonames) else null
     Box(modifier.fillMaxWidth().tag("move-$index"), contentAlignment = Alignment.Center) {
-        Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}.graphicsLayer {
+        Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {
+            if (open != null) onLongClick(label) {
+                open()
+                true
+            }
+        }.graphicsLayer {
             val item = frame().items.firstOrNull { it.index == index }
             val scale = item?.scale ?: (1f / 1.1f)
             scaleX = scale; scaleY = scale
             alpha = item?.alpha ?: .9f
             transformOrigin = TransformOrigin(.5f, 1f)
         }, horizontalAlignment = Alignment.CenterHorizontally) {
-            HistoryDetails(city, style) { part -> Modifier.tag("move-$part-$index") }
+            HistoryDetails(city, style, open) { part -> Modifier.tag("move-$part-$index") }
         }
     }
 }

@@ -106,6 +106,7 @@
     <string name="city_hint_cost">Підказка за %1$d очок</string>
     <string name="city_hint_exhausted">"Міста на літеру '%1$s' вичерпано"</string>
     <string name="history_capital">Столиця</string>
+    <string name="history_open_geonames">Відкрити сторінку міста на GeoNames</string>
     <string name="history_region">Обласний центр</string>
     <string name="history_population">Населення %1$s</string>
 </resources>
