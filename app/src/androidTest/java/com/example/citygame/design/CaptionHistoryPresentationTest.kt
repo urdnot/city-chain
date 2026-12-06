@@ -25,6 +25,8 @@ import com.example.citygame.ui.theme.LocalAppTheme
 import com.example.citygame.ui.theme.citiesColors
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.text.TextLayoutResult
@@ -46,6 +48,81 @@ import org.junit.Test
 import java.io.File
 
 class CaptionHistoryPresentationTest {
+    @Test fun geoNamesTargetsOnlyNameAndPreservesMergedAction() = host { scenario ->
+        val opened = mutableListOf<String>()
+        val handler = object : UriHandler {
+            override fun openUri(uri: String) { opened.add(uri) }
+        }
+        val city = PlayedCity("New Amsterdam", LetterRange(0, 1), "NL", CityStatus.Capital, 12000, "123")
+        scenario.onActivity { activity -> activity.setContent {
+            CompositionLocalProvider(LocalUriHandler provides handler) {
+                MenuDesignTheme {
+                    Box(Modifier.width(190.dp)) {
+                        HistoryCityPair(0, city, historyCityStyle(), { HistoryFrame(0, 0, emptyList()) })
+                    }
+                }
+            }
+        } }
+        node("move-name-0").performTouchInput { click() }
+        node("move-name-0").performTouchInput { down(center); cancel() }
+        for (part in listOf("status", "caption", "population", "people", "country")) {
+            node("move-$part-0").performTouchInput { longClick() }
+        }
+        ui.runOnIdle { assertTrue(opened.isEmpty()) }
+        node("move-name-0").performTouchInput { longClick() }
+        node("move-name-line-1-0").performTouchInput { longClick() }
+        val action = SemanticsMatcher.keyIsDefined(SemanticsActions.OnLongClick)
+        ui.onAllNodes(action).assertCountEquals(1)
+        ui.onNode(action).assertTextContains(city.playedName).assertTextContains("NL")
+            .performSemanticsAction(SemanticsActions.OnLongClick)
+        ui.runOnIdle { assertEquals(List(3) { "https://www.geonames.org/123/" }, opened) }
+    }
+
+    @Test fun geoNamesFollowsHistoryThroughScrollAndReveal() = host { scenario ->
+        val opened = mutableListOf<String>()
+        val handler = object : UriHandler {
+            override fun openUri(uri: String) { opened.add(uri) }
+        }
+        val history = mutableStateOf((1..8).map {
+            PlayedCity("City", LetterRange(0, 1), "US", cityId = it.toString())
+        })
+        var phase = HistoryPhase.Idle
+        scenario.onActivity { activity -> activity.setContent {
+            CompositionLocalProvider(LocalUriHandler provides handler) {
+                MenuDesignTheme { PositionedCityHistory("links", history.value) { phase = it.phase } }
+            }
+        } }
+        node("move-name-7").performTouchInput { longClick() }
+        node("move-name-7").performTouchInput { swipe(center, center + androidx.compose.ui.geometry.Offset(0f, 350f), 250) }
+        node("move-name-7").assertIsNotDisplayed()
+        node("game-history").performScrollToIndex(0)
+        node("move-name-0").performTouchInput { longClick() }
+        node("game-history").performScrollToIndex(7)
+        ui.mainClock.autoAdvance = false
+        try {
+            ui.runOnIdle { history.value = history.value + history.value.last().copy(playedName = "Next", cityId = "9") }
+            ui.mainClock.advanceTimeUntil(3000) { phase == HistoryPhase.Reveal }
+            ui.mainClock.advanceTimeBy(96)
+            val withAction = SemanticsMatcher.keyIsDefined(SemanticsActions.OnLongClick)
+            ui.onNode(hasText("Next") and withAction).performSemanticsAction(SemanticsActions.OnLongClick)
+            ui.runOnIdle { assertEquals(HistoryPhase.Reveal, phase) }
+        } finally {
+            ui.mainClock.autoAdvance = true
+        }
+        ui.runOnIdle {
+            assertEquals(listOf("8", "1", "9").map { "https://www.geonames.org/$it/" }, opened)
+            assertEquals(9, history.value.size)
+        }
+    }
+
+    @Test fun unavailableBrowserReportsFailureOnce() {
+        var failures = 0
+        openHistoryLink("https://www.geonames.org/616052/", {
+            throw android.content.ActivityNotFoundException()
+        }) { failures++ }
+        assertEquals(1, failures)
+    }
+
     @Test fun regionalMetadataAcrossThemesLanguagesAndLargeText() = host { scenario ->
         val mode = mutableStateOf(AppThemeMode.Light)
         val locale = mutableStateOf("ru")

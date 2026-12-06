@@ -106,6 +106,7 @@
     <string name="city_hint_cost">City hint for %1$d points</string>
     <string name="city_hint_exhausted">"No cities left starting with %1$s"</string>
     <string name="history_capital">Capital</string>
+    <string name="history_open_geonames">Open city page on GeoNames</string>
     <string name="history_region">Regional center</string>
     <string name="history_population">Population %1$s</string>
 </resources>

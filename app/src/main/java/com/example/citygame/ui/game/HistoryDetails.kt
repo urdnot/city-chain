@@ -27,7 +27,8 @@ private val spacing = Arrangement.spacedBy(historyGap, Alignment.CenterHorizonta
 internal fun Density.statusSize(style: TextStyle) = (style.fontSize * .5f).roundToPx()
 
 @Composable
-internal fun HistoryDetails(city: PlayedCity, style: TextStyle, tag: (String) -> Modifier) {
+internal fun HistoryDetails(city: PlayedCity, style: TextStyle, open: (() -> Unit)?,
+    tag: (String) -> Modifier) {
     val colors = MaterialTheme.colorScheme
     val strings = gameStrings()
     val density = LocalDensity.current
@@ -63,7 +64,8 @@ internal fun HistoryDetails(city: PlayedCity, style: TextStyle, tag: (String) ->
                             index == 0 -> tag("name").semantics { text = name }
                             else -> tag("name-line-$index").clearAndSetSemantics {}
                         }
-                        Text(part, modifier.weight(1f, fill = false), style = style, color = colors.onSurface)
+                        Text(part, modifier.weight(1f, fill = false).historyLongPress(city.cityId, open),
+                            style = style, color = colors.onSurface)
                     }
                 }
             }

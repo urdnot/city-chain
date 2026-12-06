@@ -69,7 +69,12 @@ internal data class PlayedCity(
     val countryName: String = "—",
     val status: CityStatus? = null,
     val population: Long? = null,
-)
+    val cityId: String? = null,
+) {
+    val geoNamesUrl: String? = cityId?.takeIf { id ->
+        id.all { it in '0'..'9' } && (id.toLongOrNull() ?: 0L) > 0
+    }?.let { "https://www.geonames.org/$it/" }
+}
 
 internal data class GameContentState(
     val sessionId: String,
