@@ -1,7 +1,12 @@
 <resources>
     <integer name="statistics_capacity">500</integer>
     <integer name="statistics_peak_percent">90</integer>
-    <dimen name="statistics_bar_width">4dp</dimen>
-    <dimen name="statistics_bar_gap">2dp</dimen>
+    <!-- At the preferred step, 28 dp × 70% gives approximately 20 dp. -->
+    <dimen name="statistics_bar_min">12dp</dimen>
+    <dimen name="statistics_bar_max">32dp</dimen>
+    <dimen name="statistics_preferred_step">28dp</dimen>
+    <integer name="statistics_bar_percent">70</integer>
+    <integer name="statistics_visible_limit">30</integer>
+    <dimen name="statistics_label_gap">2dp</dimen>
     <dimen name="statistics_plot_height">160dp</dimen>
 </resources>

@@ -1,6 +1,7 @@
 package com.example.citygame.ui.scores
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -12,6 +13,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.inset
 import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -72,14 +74,17 @@ internal fun CountryMap(shapes: List<CountryShape>, counts: Map<String, Long>) {
     }
     val description = strings.text(R.string.country_map_description) +
         if (scaleModel.maximum == 0L) " " + strings.text(R.string.country_map_empty) else ""
-    Canvas(Modifier.fillMaxWidth().aspectRatio(2f).testTag("country-map")
+    Canvas(Modifier.fillMaxWidth().aspectRatio(2f).border(2.dp, MaterialTheme.colorScheme.onSurface).testTag("country-map")
         .semantics { contentDescription = description }) {
-        val factor = size.width / 360f
+        val padding = 2.dp.toPx() + .5.dp.toPx()
+        val factor = minOf((size.width - 2 * padding) / 360f, (size.height - 2 * padding) / 180f)
         if (factor <= 0f) return@Canvas
         val outline = Stroke(width = .45.dp.toPx() / factor)
-        scale(factor, factor, Offset.Zero) {
-            shapes.forEachIndexed { i, shape -> drawPath(shape.path, fills[i]) }
-            shapes.forEach { drawPath(it.path, palette.border, style = outline) }
+        translate((size.width - 360f * factor) / 2, (size.height - 180f * factor) / 2) {
+            scale(factor, factor, Offset.Zero) {
+                shapes.forEachIndexed { i, shape -> drawPath(shape.path, fills[i]) }
+                shapes.forEach { drawPath(it.path, palette.border, style = outline) }
+            }
         }
     }
     Spacer(Modifier.height(8.dp))

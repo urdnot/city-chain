@@ -1,32 +1,53 @@
 package com.example.citygame.ui.scores
 
+import kotlin.math.floor
 import kotlin.math.roundToInt
 
-internal class ChainPlot(val values: List<Int>, private val bar: Float, gap: Float, val fraction: Float) {
-    private val step = bar + gap
-    fun left(i: Int) = (i * step).roundToInt()
-    fun right(i: Int) = (i * step + bar).roundToInt()
-    val width = if (values.isEmpty()) 0 else right(values.lastIndex)
+internal data class PlotRules(
+    val minimum: Float, val maximum: Float, val preferredStep: Float,
+    val barFraction: Float, val limit: Int, val peakFraction: Float,
+)
 
-    fun visible(offset: Int, viewport: Int): IntRange {
-        if (viewport <= 0) return IntRange.EMPTY
-        val first = (offset / step).toInt().coerceAtLeast(0)
-        var start = first
-        while (start < values.size && right(start) <= offset) start++
-        var end = start
-        while (end < values.size && left(end) < offset + viewport) end++
-        return start until end
+/** All dimensions are pixels. Round absolute edges only, so errors never accumulate. */
+internal class ChainPlot(val values: List<Int>, val width: Int, private val rules: PlotRules) {
+    val count = if (width <= 0 || values.isEmpty()) 0 else
+        minOf(values.size, rules.limit, floor(width / rules.preferredStep).toInt().coerceAtLeast(1))
+    val step = if (count == 0) 0f else width.toFloat() / count
+    val bar = minOf(step, (step * rules.barFraction).coerceIn(rules.minimum, rules.maximum))
+    val limit = if (count == 0) 0f else (values.size - count) * step
+
+    fun center(i: Int) = (i + .5f) * step
+    fun left(i: Int) = (center(i) - bar / 2).roundToInt()
+    fun right(i: Int) = (center(i) + bar / 2).roundToInt()
+
+    fun visible(scroll: Float): IntRange {
+        if (count == 0) return IntRange.EMPTY
+        var first = (scroll / step).toInt().coerceAtLeast(0)
+        while (first < values.size && right(first) <= scroll) first++
+        var end = first
+        while (end < values.size && left(end) < scroll + width) end++
+        return first until end
     }
 
-    data class Peak(val value: Int, val guideWidth: Int)
-
-    fun peak(range: IntRange, offset: Int): Peak? {
-        // maxByOrNull retains the first equal maximum, nearest the Y axis.
-        val index = range.maxByOrNull { values[it] } ?: return null
-        val value = values[index]
-        return Peak(value, if (value == 0) 0 else (left(index) - offset).coerceAtLeast(0))
-    }
+    fun peak(range: IntRange) = range.maxOfOrNull { values[it] }
 
     fun height(index: Int, peak: Int, available: Float) =
-        if (peak == 0) 0f else available * fraction * (values[index].toFloat() / peak)
+        if (peak == 0) 0f else available * rules.peakFraction * (values[index].toFloat() / peak)
+
+    // Store the first visible game plus progress until its right edge leaves the viewport.
+    // The newest end stays pinned even when the number of slots changes.
+    private fun start(i: Int) = if (i == 0) 0f else right(i - 1).toFloat()
+
+    fun anchor(scroll: Float): Float {
+        if (scroll >= limit) return Float.MAX_VALUE
+        val i = visible(scroll).first
+        return i + (scroll - start(i)) / (right(i) - start(i))
+    }
+
+    fun offset(anchor: Float): Float {
+        if (count == 0) return 0f
+        if (anchor >= values.size) return limit
+        val i = anchor.toInt()
+        return (start(i) + (anchor - i) * (right(i) - start(i))).coerceIn(0f, limit)
+    }
 }

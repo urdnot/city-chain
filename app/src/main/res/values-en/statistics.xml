@@ -1,6 +1,7 @@
 <resources>
     <string name="chain_chart_title">Results history</string>
     <string name="statistics_empty">No completed games</string>
+    <string name="statistics_values">Chain lengths: %1$s.</string>
     <string name="statistics_range">Games %1$d–%2$d of %3$d. Maximum %4$d</string>
     <string name="statistics_save_failed">Could not save statistics. Retry or exit without recording this game in statistics.</string>
     <string name="statistics_read_failed">Could not load statistics</string>

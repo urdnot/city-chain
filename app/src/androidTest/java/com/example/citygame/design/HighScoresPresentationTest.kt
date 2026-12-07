@@ -481,7 +481,11 @@ class HighScoresPresentationTest {
             for (tag in listOf("chain-title", "country-title")) {
                 node(tag).assert(hasAnyAncestor(SemanticsMatcher.expectValue(SemanticsProperties.IsTraversalGroup, true)))
             }
-            assertEquals(left.positionInRoot.y, right.positionInRoot.y, 1f)
+            fun bottom(tag: String) = node(tag).fetchSemanticsNode().run { positionInRoot.y + this.size.height }
+            val chartHeight = bottom("chain-chart") - left.positionInRoot.y
+            val mapHeight = bottom("country-legend") - right.positionInRoot.y
+            assertEquals(right.positionInRoot.y + maxOf(0f, (mapHeight - chartHeight) / 2),
+                left.positionInRoot.y, 1f)
             assertTrue(left.positionInRoot.x + left.size.width < right.positionInRoot.x)
         } else {
             assertEquals(left.positionInRoot.x, right.positionInRoot.x, 1f)
@@ -541,7 +545,11 @@ class HighScoresPresentationTest {
                 capturePage("chain-" + language.code + ".png")
             chart.performTouchInput { swipeRight() }
             node("scores-page-2").assertIsSelected()
-            assertTrue(description(), description().endsWith("16"))
+            val range = Regex("""(\d+)–(\d+)""").find(description())!!.groupValues
+            val last = range[2].toInt()
+            assertTrue(last < 500)
+            val peak = (range[1].toInt()..last).maxOf { (it - 1) % 17 }
+            assertTrue(description(), description().endsWith(" $peak"))
             assertCenteredTitle()
             chart.performSemanticsAction(SemanticsActions.ScrollBy) { it(-100000f, 0f) }
             assertTrue(description(), description().contains(" 1–"))
@@ -555,10 +563,8 @@ class HighScoresPresentationTest {
         }
     }
 
-    @Test fun dashedGuideMovesBetweenEqualPeaksAndDisappearsForZeros() = withHost { scenario ->
-        val history = kotlinx.coroutines.flow.MutableStateFlow(List(500) {
-            if (it == 2 || it == 499) 10 else 0
-        })
+    @Test fun valuesAboveBarsReplaceAxisMaximumAndGuide() = withHost { scenario ->
+        val history = kotlinx.coroutines.flow.MutableStateFlow(listOf(12345, 24690, 0))
         val repo = chains { history }
         scenario.onActivity { it.setContent {
             CompositionLocalProvider(LocalAppTheme provides AppThemeMode.Light) {
@@ -566,43 +572,31 @@ class HighScoresPresentationTest {
             }
         } }
         node("scores-page-2").performClick()
+        ui.waitUntil(15000) {
+            ui.onAllNodesWithTag("chain-chart", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+        }
         val chart = node("chain-chart").performScrollTo()
-        // On API 24 use the same screen capture path as the visual fixtures.
-        fun hasDashesInRightHalf(): Boolean {
-            ui.waitForIdle()
-            val bounds = chart.fetchSemanticsNode().boundsInWindow
+        chart.assert(hasContentDescription("12345, 24690, 0", substring = true))
+        if (InstrumentationRegistry.getArguments().getString("captureScores") == "true")
+            capturePage("short.png")
+        // API 24 requires a window screenshot. Wait for the rendered frame.
+        ui.waitUntil(5000) {
+            val b = chart.fetchSemanticsNode().boundsInWindow
             val capture = InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand("screencap -p")
             val bitmap = android.os.ParcelFileDescriptor.AutoCloseInputStream(capture).use {
                 requireNotNull(android.graphics.BitmapFactory.decodeStream(it))
             }
             try {
-                val y = (bounds.top + bounds.height * .1f).toInt()
-                return (y - 2..y + 2).any { row ->
-                    var runs = 0
-                    var ink = false
-                    for (x in bounds.center.x.toInt() until (bounds.right - bounds.width * .1f).toInt()) {
-                        val dark = android.graphics.Color.red(bitmap.getPixel(x, row)) < 230
-                        if (dark && !ink) runs++
-                        ink = dark
-                    }
-                    runs >= 3
+                fun ink(left: Float, right: Float, top: Float, bottom: Float): Boolean {
+                    for (y in (b.top + top * b.height).toInt() until (b.top + bottom * b.height).toInt())
+                        for (x in (b.left + left * b.width).toInt() until (b.left + right * b.width).toInt())
+                            if (android.graphics.Color.red(bitmap.getPixel(x, y)) < 180) return true
+                    return false
                 }
+                ink(.06f, .28f, .45f, .54f) && ink(.4f, .6f, 0f, .095f) &&
+                    ink(.74f, .93f, .9f, .99f) && !ink(.007f, .35f, .04f, .16f)
             } finally { bitmap.recycle() }
         }
-        // On API 24 the shell capture can still show the previous frame after Compose is idle.
-        fun awaitDashes(expected: Boolean) {
-            ui.waitUntil(5000) { hasDashesInRightHalf() == expected }
-        }
-        awaitDashes(true)
-        chart.performSemanticsAction(SemanticsActions.ScrollBy) { it(-100000f, 0f) }
-        awaitDashes(false)
-        chart.performSemanticsAction(SemanticsActions.ScrollBy) { it(100000f, 0f) }
-        awaitDashes(true)
-        history.value = List(500) { 0 }
-        ui.waitUntil(5000) {
-            chart.fetchSemanticsNode().config[SemanticsProperties.ContentDescription].single().endsWith(" 0")
-        }
-        awaitDashes(false)
     }
 
     @Test fun statisticsReadRetryIsIndependent() = withHost { scenario ->
@@ -620,7 +614,7 @@ class HighScoresPresentationTest {
         ui.waitUntil(10000) { ui.onAllNodesWithText(failure).fetchSemanticsNodes().isNotEmpty() }
         ui.onNodeWithText(failure).performScrollTo().assertIsDisplayed()
         ui.onNodeWithText("Повторить").performScrollTo().performClick()
-        node("chain-chart").assertContentDescriptionEquals("Партии 1–1 из 1. Максимум 0")
+        node("chain-chart").assertContentDescriptionEquals("Длины цепочек: 0. Партии 1–1 из 1. Максимум 0")
     }
 
     @Test fun statisticsIndependentAcrossBothReadStates() = withHost { scenario ->
