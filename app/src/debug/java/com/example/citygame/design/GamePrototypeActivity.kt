@@ -226,7 +226,8 @@ class GamePrototypeActivity : ComponentActivity() {
                 onEditorInfo = { inputType, options -> editorFlags = inputType to options; Log.i("GameCorrectionInput", "inputType=$inputType imeOptions=$options") },
                 resize = resizeModel?.controller, resizeViewportPx = resizeHeightPx, imeOverride = resizeIme,
                 motionOverride = motionOverride, scoreTarget = target.takeIf { bar },
-                onCityHint = if (bar) ({ event("CityHint") }) else null, hintCostPoints = 50,
+                onCityHint = if (bar) ({ event("CityHint") }) else null,
+                hintCostPoints = resources.getInteger(com.example.citygame.R.integer.city_hint_cost_points),
                 booster = if (bar) remember { ScoreBooster().reward(0L).penalize(0L) } else null)
               }
               if (bar) {

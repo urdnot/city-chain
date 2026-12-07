@@ -29,6 +29,7 @@ import com.example.citygame.domain.model.Difficulty
 import com.example.citygame.session.*
 import com.example.citygame.ui.menu.*
 import com.example.citygame.ui.completion.CompletionImeMonitor
+import com.example.citygame.ui.completion.completionDialogVisible
 import com.example.citygame.ui.completion.CompletionImeObserver
 import com.example.citygame.ui.scores.HighScoresContent
 import com.example.citygame.ui.scores.HighScoresUiState
@@ -122,6 +123,7 @@ fun AppRoot(state: AppSessionState, coordinator: GameCoordinator,
     val completionIme = remember { CompletionImeMonitor() }
     Box(Modifier.fillMaxSize()) {
         CompletionImeObserver(completionIme, Modifier.matchParentSize())
+        val visibleDialog = state.completion?.takeIf { completionDialogVisible(it.id, completionIme) }
         val resize = remember(imeLayoutCache) { StableImeController(imeLayoutCache ?: MemoryImeLayoutCache()) }
         val portrait = LocalConfiguration.current.orientation != Configuration.ORIENTATION_LANDSCAPE
         SideEffect { resize.observationsEnabled = portrait && state.route == SessionRoute.Game && state.completion == null }
@@ -141,12 +143,13 @@ fun AppRoot(state: AppSessionState, coordinator: GameCoordinator,
             SessionRoute.Game -> GameScreen(state, coordinator::changeDraft,
                 { state.inputContext?.let(coordinator::submit) }, coordinator::tapHint,
                 { state.operationId?.let(coordinator::retryOperation) }, coordinator::requestExit, resize, coordinator,
-                onCityHint = { state.inputContext?.let(coordinator::requestCityHint) })
+                onCityHint = { state.inputContext?.let(coordinator::requestCityHint) },
+                dialogVisible = visibleDialog != null)
         }
-        state.completion?.let { modal -> CompletionDialog(modal, state.session?.config?.difficulty,
+        visibleDialog?.let { modal -> CompletionDialog(modal, state.session?.config?.difficulty,
             { coordinator.changeRecordName(modal.id, it) }, { coordinator.confirmCompletion(modal.id) },
             { coordinator.dismissCompletion(modal.id) }, { coordinator.retryCompletion(modal.id) },
-            { coordinator.exitAfterCompletionFailure(modal.id) }, completionIme) }
+            { coordinator.exitAfterCompletionFailure(modal.id) }) }
     }
     }
 }

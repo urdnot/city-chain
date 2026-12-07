@@ -57,17 +57,20 @@ class CompletionActivityTest {
         }
     }
     internal class Runtime(private val hintCost: Int = 0, private val emptyHints: Boolean = false,
+        private val answerRanks: Map<String, Double> = emptyMap(),
         // Freeze active time unless a test explicitly advances it.
         val clock: () -> Long = { 0L }) : GameRuntimeFactory {
         val commands = CopyOnWriteArrayList<EngineCommand>()
         val closes = AtomicInteger()
         var before: (EngineCommand) -> Unit = {}
+        var beforeClose: () -> Unit = {}
         var replyDelay: AiReplyDelay = RandomAiReplyDelay()
         override fun open(settings: LastGameSettings, cancellation: OperationCancellation): GameRuntime {
             fun candidate(id: String, name: String, difficulty: Int) = AICandidate(
-                City(id, mapOf(GameLanguage.Russian to CityNames(name))), CityGameplayData(id, settings.language, difficulty, 0.0))
+                City(id, mapOf(GameLanguage.Russian to CityNames(name))), CityGameplayData(id, settings.language, difficulty, answerRanks[name] ?: 0.0))
+            val replies = listOf("Ава", "Ага", "Ада") + if (answerRanks.isEmpty()) emptyList() else listOf("Ажа", "Аза")
             val entries = listOf(candidate("start", "Москва", 1)) +
-                listOf("Ава", "Ага", "Ада").mapIndexed { i, name -> candidate("app-$i", name, 3) } +
+                replies.mapIndexed { i, name -> candidate("app-$i", name, 3) } +
                 listOf("Аба", "Ана", "Аса", "Ата").mapIndexed { i, name -> candidate("human-$i", name, 3) }
             val memory = InMemoryAICitiesStore(entries, "completion")
             var searchingHint = false
@@ -88,7 +91,7 @@ class CompletionActivityTest {
                     return engine.execute(command)
                 }
                 override fun readGameplay(cityIds: List<String>, cancellation: OperationCancellation) = cityIds.map { id -> memory.find(id)!! }
-                override fun close() { closes.incrementAndGet() }
+                override fun close() { beforeClose(); closes.incrementAndGet() }
             }
         }
     }
@@ -376,6 +379,82 @@ class CompletionActivityTest {
             ui.onNodeWithTag("game-message").assertTextEquals("Города на букву 'А' исчерпаны")
             assertEquals("Черновик", model.state.value.draft)
             assertSame(original, model.state.value.session)
+        }
+    }
+
+    @Test fun configuredHintDebitsOnlyAvailablePointsOnce() = softIme {
+        val resources = instrumentation.targetContext.resources
+        val price = resources.getInteger(com.example.citygame.R.integer.city_hint_cost_points)
+        val target = resources.scoreTargets().targetFor(Difficulty.Hard)
+        val capture = InstrumentationRegistry.getArguments().getString("captureHintDebit") == "true"
+        val landscape = capture && InstrumentationRegistry.getArguments().getString("hintLandscape") == "true"
+        // Frozen time gives successive multipliers 1, 2, 3, 3. Earn the balances through real moves.
+        val cases = listOf(
+            800L to listOf(1.0, .08, 0.0, 0.0),
+            500L to listOf(0.0, .48, 0.0),
+            120L to listOf(1.0, .48),
+            0L to emptyList(),
+        )
+        for ((balance, ranks) in cases) {
+            val answers = listOf("Аба", "Ана", "Аса", "Ата").zip(ranks).toMap()
+            val runtime = Runtime(hintCost = price, answerRanks = answers).apply { replyDelay = AiReplyDelay {} }
+            withGame(runtime = runtime) { scenario, model, _ ->
+                answers.keys.forEach { submit(model, it); waitState(model) { s -> s.canSubmit } }
+                if (landscape) {
+                    scenario.onActivity { it.requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE }
+                    ui.waitUntil(10000) {
+                        var ready = false
+                        scenario.onActivity { ready = it.window.decorView.run { hasWindowFocus() && width > height } }
+                        ready
+                    }
+                }
+                val bulb = ui.onNodeWithTag("city-hint")
+                fun checkBalance(expected: Long) {
+                    assertEquals(expected, model.state.value.session!!.humanScore)
+                    bulb.assertContentDescriptionEquals("Подсказка за 500 очков")
+                    // Compact landscape can scroll the bar outside the keyboard viewport.
+                    if (landscape) return
+                    val bar = ui.onNodeWithTag("game-score").fetchSemanticsNode()
+                    assertEquals(expected.toFloat() / target, bar.config[SemanticsProperties.ProgressBarRangeInfo].current, .000001f)
+                }
+                if (capture) {
+                    ui.onNodeWithTag("city-input").performClick()
+                    ui.waitUntil(10000) { shell("dumpsys input_method").contains("mInputShown=true") }
+                    SystemClock.sleep(1100)
+                }
+                checkBalance(balance)
+                ui.mainClock.autoAdvance = false
+                try {
+                    val after = (balance - 500).coerceAtLeast(0)
+                    fun frame(name: String, millis: Long) {
+                        ui.mainClock.advanceTimeBy(millis)
+                        ui.waitForIdle()
+                        if (!capture) return
+                        SystemClock.sleep(350)
+                        val folder = if (landscape) "hint-debit-landscape" else "hint-debit"
+                        val dir = File(instrumentation.targetContext.getExternalFilesDir(null), folder).apply { mkdirs() }
+                        ParcelFileDescriptor.AutoCloseInputStream(instrumentation.uiAutomation.executeShellCommand("screencap -p")).use { input ->
+                            File(dir, "$balance-$name.png").outputStream().use { input.copyTo(it) }
+                        }
+                    }
+                    bulb.performClick()
+                    ui.waitUntil(10000) { model.state.value.session!!.paidHint != null && model.state.value.canSubmit }
+                    val purchased = model.state.value.session!!
+                    assertEquals(balance - after, purchased.hintSpend)
+                    frame("start", 96)
+                    frame("middle", 448)
+                    frame("end", 640)
+                    checkBalance(after)
+                    ui.onNodeWithTag("city-input").performTextClearance()
+                    ui.mainClock.advanceTimeBy(64)
+                    assertTrue(model.state.value.draft.isEmpty())
+                    bulb.performClick()
+                    ui.waitUntil(10000) { model.state.value.draft == purchased.paidHint!!.name }
+                    frame("repeat", 160)
+                    assertEquals(purchased.hintSpend, model.state.value.session!!.hintSpend)
+                    checkBalance(after)
+                } finally { ui.mainClock.autoAdvance = true }
+            }
         }
     }
 
@@ -701,6 +780,80 @@ class CompletionActivityTest {
             }
         }
     }
+    @Test fun exitKeepsGameGeometryUntilMenu() = softIme {
+        val capture = InstrumentationRegistry.getArguments().getString("captureExit") == "true"
+        for (landscape in listOf(false, true)) for (save in listOf(false, true)) {
+            val release = CountDownLatch(1)
+            val runtime = Runtime().apply { beforeClose = { check(release.await(40, TimeUnit.SECONDS)) } }
+            val scores = Scores()
+            val saving = CompletableDeferred<Unit>()
+            withGame(scores = scores, runtime = runtime) { scenario, model, _ ->
+                try {
+                    scenario.onActivity { it.requestedOrientation = if (landscape)
+                        android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+                    else android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT }
+                    ui.waitUntil(10000) {
+                        var ready = false
+                        scenario.onActivity { ready = it.window.decorView.run {
+                            hasWindowFocus() && width > 0 && height > 0 && (width > height) == landscape
+                        } }
+                        ready
+                    }
+                    submit(model, "Аба")
+                    waitState(model) { it.canSubmit && it.session!!.humanScore == 100L }
+                    ui.onNodeWithContentDescription("В главное меню").performClick()
+                    waitState(model) { it.completion != null }
+                    val tags = listOf("game-score", "game-history", "chain-length", "score-booster", "city-submit")
+                    fun geometry() = tags.associateWith { ui.onNodeWithTag(it, true).fetchSemanticsNode().boundsInRoot }
+                    fun captureFrame(stage: String) {
+                        if (!capture) return
+                        val dir = File(instrumentation.targetContext.getExternalFilesDir(null), "exit-frames").apply { mkdirs() }
+                        val name = "landscape-$landscape-save-$save-$stage"
+                        File(dir, "$name.txt").writeText(geometry().toString())
+                        ParcelFileDescriptor.AutoCloseInputStream(instrumentation.uiAutomation.executeShellCommand("screencap -p")).use { input ->
+                            File(dir, "$name.png").outputStream().use { input.copyTo(it) }
+                        }
+                    }
+                    ui.waitForIdle()
+                    val before = geometry()
+                    fun checkFrame(stage: String) {
+                        captureFrame(stage)
+                        geometry().forEach { (tag, actual) ->
+                            val expected = before.getValue(tag)
+                            val label = "$stage $tag (landscape=$landscape, save=$save)"
+                            assertEquals(label, expected.left, actual.left, 1f)
+                            assertEquals(label, expected.top, actual.top, 1f)
+                            assertEquals(label, expected.width, actual.width, 1f)
+                            assertEquals(label, expected.height, actual.height, 1f)
+                        }
+                    }
+                    captureFrame("ready")
+                    if (save) {
+                        scores.gate = saving
+                        scores.failure = java.io.IOException("retry")
+                        ui.onNodeWithTag("record-name").performClick().performTextReplacement("Alex")
+                        ui.waitUntil(10000) { shell("dumpsys input_method").contains("mInputShown=true") }
+                        checkFrame("keyboard")
+                        ui.onNodeWithText("Сохранить и выйти").performClick()
+                        waitState(model) { it.completion?.phase == CompletionPhase.Saving }
+                        checkFrame("saving")
+                        saving.complete(Unit)
+                        waitState(model) { it.completion?.phase == CompletionPhase.SaveFailed }
+                        checkFrame("failure")
+                        scores.failure = null
+                        ui.onNodeWithTag("completion-retry").performClick()
+                    } else ui.onNodeWithText("Выйти без сохранения").performClick()
+                    waitState(model) { it.session?.status is GameStatus.Finished && it.operation == OperationPhase.Disposing }
+                    checkFrame("finished")
+                    release.countDown()
+                    waitState(model) { it.canStart }
+                    assertEquals(if (save) 2 else 0, scores.calls.get())
+                    assertEquals(1, runtime.closes.get())
+                } finally { saving.complete(Unit); release.countDown() }
+            }
+        }
+    }
+
     @Test fun integratedDialogReturnsSameGameWithoutPollutingImeCacheInBothOrientations() = softIme {
         for (landscape in listOf(false, true)) withGame { scenario, model, _ ->
             scenario.onActivity { it.requestedOrientation = if (landscape)

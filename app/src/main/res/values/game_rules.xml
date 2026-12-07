@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <integer name="city_hint_cost_points">50</integer>
+    <integer name="city_hint_cost_points">500</integer>
     <integer name="booster_bonus">70</integer>
     <integer name="booster_hint_penalty">50</integer>
     <!-- Both arrays are ordered by multiplier, from ×1 through ×9. -->

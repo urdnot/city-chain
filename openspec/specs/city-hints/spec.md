@@ -20,11 +20,11 @@ The game SHALL offer a compact rectangular icon-only bulb immediately left of th
 - **THEN** the player cannot request a hint.
 
 ### Requirement: One purchase per player turn
-On first successful delivery, the game SHALL debit the lesser of the balance and the configured cost (default 50), without multiplication. It SHALL independently subtract the configured reserve penalty (default 50), clamped at zero. Only the actual positive balance debit SHALL animate as a red negative number falling from the score bar for one second. The visible debit segment SHALL detach and fade over the same interval.
+On first successful delivery, the game SHALL debit the lesser of the balance and the configured cost (default 500), without multiplication. It SHALL independently subtract the configured reserve penalty (default 50), clamped at zero. For a positive debit, the game SHALL display the actual amount once as a red negative number rising above the input and fading according to score-gain-feedback. The score bar follows its normal balance transition.
 
 #### Scenario: Full, partial and zero balance
-- **WHEN** a hint costing 50 is delivered at balances of 80, 30 and 0 respectively, with reserve 120
-- **THEN** balances become 30, 0 and 0, with animations −50, −30 and none respectively
+- **WHEN** a hint costing 500 is delivered at balances of 800, 500, 120 and 0 respectively, with reserve 120
+- **THEN** balances become 300, 0, 0 and 0, with animations −500, −500, −120 and none respectively
 - **AND** reserve becomes 70 in every case, even during the search pause
 
 #### Scenario: Restoring the current hint
@@ -61,9 +61,9 @@ The game SHALL provide exactly one hint action immediately left of the city edit
 - **AND** the field takes the remaining width, with no overlap, clipped controls or inaccessible text in any supported theme or catalog
 
 #### Scenario: Balance differs from the configured cost
-- **WHEN** the configured cost is 50 and the balance is 100, 20 or 0
-- **THEN** the accessible name still identifies a cost of 50 before and after use, including when the same hint is available again
-- **AND** a successful first purchase deducts 50, 20 or 0 respectively, animating only a positive deduction with its actual negative amount
+- **WHEN** the configured cost is 500 and the balance is 800, 20 or 0
+- **THEN** the accessible name still identifies a cost of 500 before and after use, including when the same hint is available again
+- **AND** a successful first purchase deducts 500, 20 or 0 respectively, animating only a positive deduction with its actual negative amount
 - **AND** a repeated hint on the same turn or unsuccessful lookup causes no additional charge or penalty animation
 
 #### Scenario: Configuration and accessibility

@@ -10,6 +10,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.ime
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -34,6 +35,7 @@ internal fun GameScreen(state: AppSessionState, onDraft: (String) -> Unit, onSub
     onExit: () -> Unit = {}, resize: StableImeController? = null,
     scoreFeedback: GameCoordinator? = null,
     onCityHint: (() -> Unit)? = null,
+    dialogVisible: Boolean = false,
     onScorePopupFrame: ((ScorePopupFrame) -> Unit)? = null) {
     val strings = gameStrings()
     val session = state.session ?: return
@@ -64,12 +66,19 @@ internal fun GameScreen(state: AppSessionState, onDraft: (String) -> Unit, onSub
     }
     val imeVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
     BackHandler(enabled = !imeVisible && state.completion == null) { onExit() }
-    val failed = state.operation == OperationPhase.Failed || state.operation == OperationPhase.Cancelled
+    // Completion owns its progress and retry controls. Keep them out of the measured game rows.
+    val modal = state.completion
+    val operation = if (modal == null) state.operation else OperationPhase.Idle
+    val failed = operation == OperationPhase.Failed || operation == OperationPhase.Cancelled
     val hint = state.game.hint
+    val displayedHint = if (modal != null) {
+        // Finishing clears the correction even while the dialog is still visible.
+        rememberSaveable(session.sessionId, modal.id) { hint?.playedName.orEmpty() }.ifEmpty { null }
+    } else hint?.playedName?.takeIf { !failed && operation != OperationPhase.Executing }
     val message = when {
-        failed -> if (state.operation == OperationPhase.Cancelled) strings.text(R.string.operation_cancelled) else strings.text(R.string.operation_failed)
-        state.operation == OperationPhase.Executing && state.game.silentAiReply -> ""
-        state.operation == OperationPhase.Executing -> if (state.game.step == GameStep.Ranking) strings.text(R.string.ranking_candidates) else strings.text(R.string.wait)
+        failed -> if (operation == OperationPhase.Cancelled) strings.text(R.string.operation_cancelled) else strings.text(R.string.operation_failed)
+        operation == OperationPhase.Executing && state.game.silentAiReply -> ""
+        operation == OperationPhase.Executing -> if (state.game.step == GameStep.Ranking) strings.text(R.string.ranking_candidates) else strings.text(R.string.wait)
         else -> when (val feedback = state.game.message) {
             GameMessage.HintExhausted -> strings.text(R.string.city_hint_exhausted, session.requiredFirstLetter?.uppercaseChar().toString())
             is GameMessage.Praise -> strings.text(feedback.text)
@@ -77,10 +86,17 @@ internal fun GameScreen(state: AppSessionState, onDraft: (String) -> Unit, onSub
             null -> ""
         }
     }
-    val status = when (session.status) {
-        GameStatus.AwaitingFinishOrContinue -> strings.text(R.string.awaiting_decision)
-        is GameStatus.Finished -> strings.text(R.string.game_finished)
-        else -> ""
+    // The engine can reach Finished before cleanup returns to the menu. The dialog kind
+    // still identifies the original status row, including after activity recreation.
+    val backgroundKind = modal?.kind ?: when (session.status) {
+        GameStatus.AwaitingFinishOrContinue -> CompletionKind.LevelWin
+        is GameStatus.Finished -> CompletionKind.FullWin
+        else -> null
+    }
+    val status = when (backgroundKind) {
+        CompletionKind.Exit, null -> ""
+        CompletionKind.LevelWin -> strings.text(R.string.awaiting_decision)
+        CompletionKind.FullWin -> strings.text(R.string.game_finished)
     }
     val history = remember(session.history.moves) {
         session.history.moves.map { it.toPlayedCity() }
@@ -90,7 +106,7 @@ internal fun GameScreen(state: AppSessionState, onDraft: (String) -> Unit, onSub
     GameContent(GameContentState(
         sessionId = session.sessionId, history = history, score = session.humanScore,
         draft = state.draft, requiredLetter = state.playerInputLetter?.toString(),
-        message = message, hint = hint?.playedName?.takeIf { !failed && state.operation != OperationPhase.Executing },
+        message = message, hint = displayedHint,
         canEdit = state.canEdit, canSubmit = state.canSubmit, awaitingAiReply = state.awaitingAiReply,
         canRetry = failed && state.operationId != null, showRetry = failed, statusMessage = status,
         cursorRequest = state.game.cursorRequest?.takeIf { it.draftVersion == state.draftVersion },
@@ -100,7 +116,7 @@ internal fun GameScreen(state: AppSessionState, onDraft: (String) -> Unit, onSub
         booster = state.booster, boosterClock = scoreFeedback?.nanoTime ?: System::nanoTime,
         scoreTarget = targets.targetFor(session.config.difficulty),
         pendingGain = state.scoreGains.lastOrNull(),
-        resize = resize, scoreGains = popups,
+        resize = resize, scoreGains = popups, dialogVisible = dialogVisible,
         onScoreGainFinished = { event -> popups.removeAll { it.id == event.id } },
         onScorePopupFrame = onScorePopupFrame)
 }

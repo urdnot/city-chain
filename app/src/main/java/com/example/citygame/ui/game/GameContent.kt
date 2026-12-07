@@ -123,6 +123,7 @@ internal fun GameContent(
     boosterClock: () -> Long = System::nanoTime,
     scoreTarget: Long? = null,
     pendingGain: com.example.citygame.session.ScoreGainEvent? = null,
+    dialogVisible: Boolean = false,
 ) {
     val strings = gameStrings()
     if (com.example.citygame.diagnostics.StartupProfiling.enabled) LaunchedEffect(state.sessionId) {
@@ -208,7 +209,9 @@ internal fun GameContent(
             } else 0
             listOf(history, score, maxOf(ring, status + feedback + retry), labelClearance(at).roundToInt() + fieldHeight(at))
         }
-        val ime = imeOverride ?: (WindowInsets.ime.getBottom(density) > 0)
+        // The opening gate has already closed the game keyboard. Further insets belong to the dialog.
+        val gameIme = if (dialogVisible) false else imeOverride
+        val ime = gameIme ?: (WindowInsets.ime.getBottom(density) > 0)
         val focus = remember(state.sessionId) { FocusRequester() }
         var inputFocused by remember { mutableStateOf(false) }
         var editor by rememberSaveable(state.sessionId, stateSaver = TextFieldValue.Saver) {
@@ -229,7 +232,7 @@ internal fun GameContent(
         Column(modifier.fillMaxSize().citiesScreenBackground()
             .windowInsetsPadding(WindowInsets.systemBars.union(WindowInsets.displayCutout))) {
             CitiesTopAppBar(strings.text(R.string.game_title), onBack = onBack)
-            GameViewport(Modifier.weight(1f), { viewportBounds = it }) { shortSide ->
+            GameViewport(Modifier.weight(1f), dialogVisible, { viewportBounds = it }) { shortSide ->
                 val viewport = resizeViewportPx?.coerceIn(1, constraints.maxHeight) ?: constraints.maxHeight
                 val controller = resize ?: remember { StableImeController(com.example.citygame.data.settings.MemoryImeLayoutCache()) }
                 val bodyPadding = 28.dp
@@ -360,7 +363,7 @@ internal fun GameContent(
                         }
                 }
                 val bodyModifier = Modifier.fillMaxWidth().padding(horizontal = bodyPadding)
-                val motion = motionOverride ?: imeOverride?.let { ImeMotion(if (it) 1 else 0, if (it) 1 else 0, if (it) 1 else 0) }
+                val motion = motionOverride ?: gameIme?.let { ImeMotion(if (it) 1 else 0, if (it) 1 else 0, if (it) 1 else 0) }
                 if (landscape) {
                     LandscapeGameLayout(viewport, ime, inputFocused, bodyModifier, ::saved, sections)
                 } else {
@@ -387,12 +390,14 @@ internal fun GameContent(
 @Composable
 private fun GameViewport(
     modifier: Modifier,
+    dialogVisible: Boolean,
     onBounds: (Rect) -> Unit,
     content: @Composable BoxWithConstraintsScope.(Dp) -> Unit,
 ) {
     BoxWithConstraints(modifier.fillMaxWidth()) {
         val shortSide = minOf(maxWidth, maxHeight)
-        BoxWithConstraints(Modifier.fillMaxSize().imePadding().testTag("game-viewport")
+        val viewport = Modifier.fillMaxSize().let { if (dialogVisible) it else it.imePadding() }
+        BoxWithConstraints(viewport.testTag("game-viewport")
             .onGloballyPositioned { onBounds(it.boundsInRoot()) }) {
             content(shortSide)
         }

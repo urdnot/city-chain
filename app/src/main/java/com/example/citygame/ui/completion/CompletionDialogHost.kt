@@ -21,6 +21,11 @@ import kotlinx.coroutines.flow.first
 /** Logical completion already blocks gameplay; this gate only delays creating its window. */
 @Composable
 internal fun CompletionDialogHost(id: String, monitor: CompletionImeMonitor, content: @Composable () -> Unit) {
+    if (completionDialogVisible(id, monitor)) content()
+}
+
+@Composable
+internal fun completionDialogVisible(id: String, monitor: CompletionImeMonitor): Boolean {
     var shown by rememberSaveable(id) { mutableStateOf(false) }
     val gate = remember(id) { DialogOpeningGate(id, shown) }
     val neutralFocus = remember(id) { FocusRequester() }
@@ -52,5 +57,5 @@ internal fun CompletionDialogHost(id: String, monitor: CompletionImeMonitor, con
         CompletionHandoffTrace.emit("visible id=$id")
         shown = true
     }
-    if (shown) content()
+    return shown
 }

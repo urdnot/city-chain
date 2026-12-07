@@ -92,6 +92,7 @@ class PaidHintCatalogTest {
     @Test fun bundledCatalogsProvideEditableHintsUsingConfiguredPrice() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val price = context.resources.getInteger(R.integer.city_hint_cost_points)
+        assertEquals(500, price)
         for (language in listOf(GameLanguage.English, GameLanguage.Russian, GameLanguage.Ukrainian)) {
             val selection = LastGameSettings(language = language)
             val settings = object : com.example.citygame.data.settings.LastGameSettingsRepository by TestSettings {
