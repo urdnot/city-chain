@@ -10,14 +10,14 @@ internal const val FeedbackLines = 3
 internal val FeedbackGap = 12.dp
 
 // Even the unscaled layout can be narrow at a large system font setting.
-internal fun Density.portraitRingSize(width: Int, preferred: Int): Int {
+internal fun Density.feedbackRingSize(width: Int, preferred: Int): Int {
     val sideLimit = (width - 48.dp.roundToPx()) / 2
     return preferred.coerceAtMost((sideLimit - FeedbackGap.roundToPx()).coerceAtLeast(1))
 }
 
-/** The same rounded inset is used for the layout probe and the empty side of the row. */
+/** Reserve the same space in the portrait layout probe as in the rendered row. */
 internal fun Density.feedbackSide(ringPx: Int) =
-    if (ringPx == 0) 0 else ringPx + FeedbackGap.roundToPx()
+    ringPx + FeedbackGap.roundToPx()
 
 internal fun TextMeasurer.feedbackHeight(style: TextStyle, at: Density): Int =
     maxOf(with(at) { 48.dp.roundToPx() },

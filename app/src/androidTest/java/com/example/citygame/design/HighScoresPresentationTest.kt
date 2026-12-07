@@ -261,22 +261,41 @@ class HighScoresPresentationTest {
         awaitMap()
         node("country-legend").performScrollTo()
         map().assert(hasContentDescription("No cities named without hints yet.", substring = true))
+        fun awaitLegend(expected: String) {
+            ui.waitUntil(5000) {
+                node("country-legend").fetchSemanticsNode().config[SemanticsProperties.ContentDescription]
+                    .single().contains(expected)
+            }
+            node("country-legend").performScrollTo()
+        }
+        node("country-legend").assertContentDescriptionEquals("Gray means 0 answers.")
         if (capture) capturePage("countries-empty.png")
-        totals.value = mapOf("US" to 1L, "CA" to 5L, "BR" to 10L, "AR" to 50L, "AU" to 101L,
+        totals.value = mapOf("AU" to 1L)
+        awaitLegend("Scale marks in answers: 1.")
+        if (capture) capturePage("countries-one.png")
+        // A leader without a drawable contour still changes the scale for Australia.
+        totals.value = mapOf("AU" to 1L, "ZZ" to 16L)
+        awaitLegend("1, 4, 9, 16.")
+        if (capture) capturePage("countries-unmapped.png")
+        totals.value = mapOf("AU" to Long.MAX_VALUE)
+        awaitLegend(Long.MAX_VALUE.toString())
+        if (capture) capturePage("countries-long.png")
+        totals.value = mapOf("US" to 1L, "CA" to 5L, "BR" to 10L, "AR" to 50L, "AU" to 500L,
             "JP" to 80L, "CN" to 25L, "IN" to 40L, "UA" to 100L, "DE" to 30L, "FR" to 14L,
             "RU" to 6L, "ZA" to 70L, "EG" to 9L, "ID" to 65L, "XK" to 2L)
         ui.waitUntil(5000) {
             !map().fetchSemanticsNode().config[SemanticsProperties.ContentDescription].single().contains("No cities")
         }
-        for ((language, title) in listOf(GameLanguage.English to "Geography knowledge",
-            GameLanguage.Russian to "Географическая эрудиция", GameLanguage.Ukrainian to "Географічна ерудиція")) {
+        for ((language, title) in listOf(GameLanguage.English to "Cities by country",
+            GameLanguage.Russian to "Города по странам", GameLanguage.Ukrainian to "Міста за країнами")) {
             ui.runOnIdle { selected.value = language }
             awaitMap()
             node("country-title").performScrollTo().assertTextEquals(title)
                 .assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
             if (capture) capturePage("countries-top-" + language.code + ".png")
             val legend = node("country-legend").performScrollTo().assertIsDisplayed()
-            legend.assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.ContentDescription))
+            awaitLegend("1, 31, 125, 281, 500")
+            legend.assert(!hasContentDescription("100+", substring = true))
             assertTrue(legend.fetchSemanticsNode().boundsInRoot.bottom <=
                 node("scores-page-2").fetchSemanticsNode().boundsInRoot.top + 1)
             if (capture) capturePage("countries-" + language.code + ".png")
@@ -296,6 +315,11 @@ class HighScoresPresentationTest {
             node("scores-page-2").performClick()
         }
         awaitMap()
+        totals.value = mapOf("AU" to Long.MAX_VALUE)
+        awaitLegend(Long.MAX_VALUE.toString())
+        if (capture) capturePage("countries-large-font.png")
+        totals.value = emptyMap()
+        awaitLegend("Сірий означає 0 відповідей.")
         node("country-legend").performScrollTo().performTouchInput { swipeRight() }
         node("scores-page-1").assertIsSelected()
     }

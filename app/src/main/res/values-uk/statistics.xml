@@ -4,9 +4,12 @@
     <string name="statistics_range">Партії %1$d–%2$d із %3$d. Максимум %4$d</string>
     <string name="statistics_save_failed">Не вдалося зберегти статистику. Спробуйте ще раз або вийдіть без запису цієї партії до статистики.</string>
     <string name="statistics_read_failed">Не вдалося прочитати статистику</string>
-    <string name="country_map_title">Географічна ерудиція</string>
-    <string name="country_map_description">Що насиченіший колір країни, то частіше ви самостійно називали її міста в усіх партіях.</string>
+    <string name="country_map_title">Міста за країнами</string>
+    <string name="country_map_description">Що насиченіший колір, то частіше ви самостійно називали міста країни. Найнасиченіший колір відповідає найбільшій кількості відповідей за всі ігри.</string>
     <string name="country_map_empty">Поки немає самостійно названих міст.</string>
-    <string name="country_map_legend">Сірий означає 0 відповідей. Колірна шкала від 1 до 100 і більше відповідей.</string>
+    <string name="country_map_zero">Сірий означає 0 відповідей.</string>
+    <string name="country_map_legend">Позначки шкали за кількістю відповідей: %1$s.</string>
+    <string name="country_map_none">Не відкрита</string>
+    <string name="country_map_more">Більше міст</string>
     <string name="country_map_failed">Не вдалося завантажити карту</string>
 </resources>

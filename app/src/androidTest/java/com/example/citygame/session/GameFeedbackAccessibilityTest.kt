@@ -121,6 +121,12 @@ class GameFeedbackAccessibilityTest {
             GameLanguage.Ukrainian to "Може, «$city»?",
         ).forEachIndexed { index, (lang, expected) ->
             ui.runOnIdle { language = lang }
+            val label = mapOf(
+                GameLanguage.Russian to "Длина цепочки, 0",
+                GameLanguage.English to "Chain length, 0",
+                GameLanguage.Ukrainian to "Довжина ланцюжка, 0",
+            ).getValue(lang)
+            node("chain-length").assertContentDescriptionEquals(label).assertHasNoClickAction()
             val target = node("game-hint").performScrollTo().assertIsDisplayed()
             target.assertTextEquals(expected).assert(polite or hasAnyAncestor(polite)).assertHasClickAction()
             assertFalse(layout("game-hint").hasVisualOverflow)

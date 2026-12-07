@@ -185,7 +185,7 @@ internal fun GameContent(
             // Match CityInputCaption's outer and inner padding, allowing for pixel rounding.
             val captionWidth = label.size.width + 2 * (12.dp.roundToPx() + 4.dp.roundToPx()) + 1
             // Keep a usable text area beside the clear target and field padding.
-            val side = if (booster != null) feedbackSide(scoreStyle.lineHeight.roundToPx()) else 0
+            val side = feedbackSide(scoreStyle.lineHeight.roundToPx())
             editor >= maxOf(captionWidth, (48.dp + 48.dp + 32.dp).roundToPx()) && width - 2 * side >= 48.dp.roundToPx()
         }
         val amountText = groupedScore(state.score) + " / " + groupedScore(goal)
@@ -194,7 +194,7 @@ internal fun GameContent(
         fun portraitSectionHeights(width: Int, at: Density): List<Int> = with(at) {
             val history = 2 * historyPairHeight(labelMeasurer, cityStyle, captionStyle, at)
             val score = labels(width, at).height
-            val ring = if (booster == null) 0 else portraitRingSize(width, scoreStyle.lineHeight.roundToPx())
+            val ring = feedbackRingSize(width, scoreStyle.lineHeight.roundToPx())
             val space = (width - 2 * feedbackSide(ring)).coerceAtLeast(0)
             val status = if (state.statusMessage.isEmpty()) 0 else textHeight(state.statusMessage, messageStyle, space, at)
             val feedback = labelMeasurer.feedbackHeight(messageStyle, at)
@@ -232,7 +232,6 @@ internal fun GameContent(
                 val viewport = resizeViewportPx?.coerceIn(1, constraints.maxHeight) ?: constraints.maxHeight
                 val controller = resize ?: remember { StableImeController(com.example.citygame.data.settings.MemoryImeLayoutCache()) }
                 val bodyPadding = 28.dp
-                val bodyWidth = constraints.maxWidth - 2 * with(density) { bodyPadding.roundToPx() }
                 val sections: @Composable () -> Unit = {
                         val sectionDensity = LocalDensity.current
                         val labelHalfHeight = with(sectionDensity) { labelClearance(this).toDp() }
@@ -276,25 +275,7 @@ internal fun GameContent(
                                 if (state.showRetry || state.canRetry) TextButton(onClick = onRetry, enabled = state.canRetry, modifier = Modifier.heightIn(min = 48.dp)) { Text(retryText) }
                             }
                         }
-                        if (booster != null) {
-                            val preferred = with(sectionDensity) { scoreStyle.lineHeight.roundToPx() }
-                            val ring = if (landscape) preferred else with(sectionDensity) {
-                                portraitRingSize(bodyWidth, preferred)
-                            }
-                            val ringStyle = if (ring == preferred) scoreStyle else {
-                                val ratio = ring.toFloat() / preferred
-                                scoreStyle.copy(fontSize = scoreStyle.fontSize * ratio, lineHeight = scoreStyle.lineHeight * ratio)
-                            }
-                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                                if (!landscape) Spacer(Modifier.width(with(sectionDensity) {
-                                    feedbackSide(ring).toDp()
-                                }))
-                                Box(Modifier.weight(1f)) { feedback() }
-                                Spacer(Modifier.width(FeedbackGap))
-                                BoosterRing(booster, boosterClock, ringStyle,
-                                    Modifier.size(with(sectionDensity) { ring.toDp() }))
-                            }
-                        } else feedback()
+                        ChainFeedbackRow(state.history.size, scoreStyle, booster, boosterClock, feedback)
                         Row(Modifier.fillMaxWidth().testTag("game-input-row"),
                             verticalAlignment = Alignment.Top) {
                           if (onCityHint != null) {

@@ -44,6 +44,86 @@ class MessagePresentationTest {
         }
     }
 
+    @Test fun chainWithoutMultiplierKeepsMessageCentered() {
+        val intent = Intent(InstrumentationRegistry.getInstrumentation().targetContext, GamePrototypeActivity::class.java)
+            .putExtra("previewOrientation", ActivityInfo.SCREEN_ORIENTATION_PORTRAIT)
+        ActivityScenario.launch<GamePrototypeActivity>(intent).use {
+            node("score-booster").assertDoesNotExist()
+            node("chain-length").assertIsDisplayed().assertHasNoClickAction()
+            assertEquals(bounds("game-viewport").center.x, bounds("game-feedback").center.x, 1f)
+        }
+    }
+
+    @Test fun chainRowFitsAndStaysCentered() = withKeyboard {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val args = InstrumentationRegistry.getArguments()
+        val capture = args.getString("captureChain") == "true"
+        for (land in listOf(false, true)) {
+            val intent = Intent(instrumentation.targetContext, GamePrototypeActivity::class.java)
+                .putExtra("scoreBar", true)
+                .putExtra("previewOrientation", if (land) ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+                    else ActivityInfo.SCREEN_ORIENTATION_PORTRAIT)
+            ActivityScenario.launch<GamePrototypeActivity>(intent).use { s ->
+                ui.waitUntil(15000) { ui.onAllNodesWithTag(if (land) "landscape-game-body" else "game-body")
+                    .fetchSemanticsNodes().isNotEmpty() }
+                lateinit var base: com.example.citygame.ui.game.GameContentState
+                s.onActivity { base = it.snapshot }
+                val last = base.history.single()
+                val previous = last.copy(playedName = "Минск", countryName = "Беларусь",
+                    letterRange = com.example.citygame.domain.model.LetterRange(4, 5), population = 2_000_000)
+                fun show(count: Int, message: String = "", hint: String? = null) {
+                    s.onActivity { activity ->
+                        activity.snapshot = base.copy(history = List(count) { i ->
+                            when (i) {
+                                count - 1 -> last
+                                count - 2 -> previous
+                                else -> last.copy(playedName = "Город $i")
+                            }
+                        }, message = message, hint = hint)
+                    }
+                    ui.waitForIdle()
+                }
+                val center = bounds(if (land) "game-score" else "game-viewport").center.x
+                val normal = layout("chain-digits").layoutInput.style.fontSize
+                for (count in listOf(0, 9, 10, 99, 100, 999, 1000)) {
+                    show(count)
+                    node("chain-digits").assertTextEquals(count.toString())
+                    val digits = layout("chain-digits")
+                    assertFalse("Clipped chain length $count, landscape=$land", digits.hasVisualOverflow)
+                    assertEquals(count.toString().length, digits.getLineEnd(0))
+                    if (count < 1000) assertEquals(normal, digits.layoutInput.style.fontSize)
+                    assertEquals(center, bounds("game-feedback").center.x, 1f)
+                    assertEquals(bounds("chain-length").width, bounds("score-booster").width, 1f)
+                }
+                show(123, hint = "Сан-Фернандо-дель-Валье-де-Катамарка")
+                node("game-hint").assertHasClickAction().assertWidthIsAtLeast(48.dp)
+                assertFalse(layout("game-hint").hasVisualOverflow)
+                if (capture) {
+                    show(123, "Молодец!")
+                    fun shot(open: Boolean) {
+                        ui.waitUntil(10000) {
+                            var ready = false
+                            s.onActivity { ready = ViewCompat.getRootWindowInsets(it.window.decorView)
+                                ?.isVisible(WindowInsetsCompat.Type.ime()) == open }
+                            ready
+                        }
+                        android.os.SystemClock.sleep(1300)
+                        ui.waitForIdle()
+                        val name = (if (land) "landscape" else "portrait") + (if (open) "-open" else "-closed")
+                        val file = java.io.File(instrumentation.targetContext.getExternalFilesDir(null), "$name.png")
+                        val fd = instrumentation.uiAutomation.executeShellCommand("screencap -p")
+                        ParcelFileDescriptor.AutoCloseInputStream(fd).use { input ->
+                            file.outputStream().use { check(input.copyTo(it) > 0) }
+                        }
+                    }
+                    shot(false)
+                    node("city-input").performClick()
+                    shot(true)
+                }
+            }
+        }
+    }
+
     @Test fun centeredReserveAndLocalFitSurviveRotation() = withKeyboard {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val intent = Intent(context, GamePrototypeActivity::class.java)

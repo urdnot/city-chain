@@ -79,6 +79,10 @@ class LandscapeGamePresentationTest {
         val score = node("game-score").fetchSemanticsNode().boundsInRoot
         val input = node("game-input-row").fetchSemanticsNode().boundsInRoot
         val density = ins.targetContext.resources.displayMetrics.density
+        val feedback = node("game-feedback").fetchSemanticsNode().boundsInRoot
+        val length = node("chain-length").fetchSemanticsNode().boundsInRoot
+        assertEquals(score.center.x, feedback.center.x, 1f)
+        assertTrue(length.right <= feedback.left)
         assertEquals(history.top, score.top, 1f)
         assertEquals(history.width, score.width, 1f)
         assertEquals(16 * density, score.left - history.right, 2f)

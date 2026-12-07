@@ -5,10 +5,12 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.inset
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -19,6 +21,7 @@ import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.citygame.R
 import com.example.citygame.data.statistics.ChainStatistics
 import com.example.citygame.session.SourceState
@@ -67,11 +70,12 @@ internal fun CountryStatisticsSection(repository: ChainStatistics?) {
 internal fun CountryMap(shapes: List<CountryShape>, counts: Map<String, Long>) {
     val strings = gameStrings()
     val palette = LocalCitiesSemanticColors.current.countries
+    val scaleModel = remember(counts) { CountryScale(counts) }
     val fills = remember(shapes, counts, palette) {
-        shapes.map { CountryScale.color(it.code?.let(counts::get) ?: 0L, palette) }
+        shapes.map { scaleModel.color(it.code?.let(counts::get) ?: 0L, palette) }
     }
     val description = strings.text(R.string.country_map_description) +
-        if (counts.values.none { it > 0 }) " " + strings.text(R.string.country_map_empty) else ""
+        if (scaleModel.maximum == 0L) " " + strings.text(R.string.country_map_empty) else ""
     Canvas(Modifier.fillMaxWidth().aspectRatio(2f).testTag("country-map")
         .semantics { contentDescription = description }) {
         val factor = size.width / 360f
@@ -83,58 +87,80 @@ internal fun CountryMap(shapes: List<CountryShape>, counts: Map<String, Long>) {
         }
     }
     Spacer(Modifier.height(8.dp))
-    CountryLegend()
+    CountryLegend(scaleModel)
 }
 
-private data class Tick(val label: TextLayoutResult, val x: Float, val left: Float, val row: Int)
+private data class Tick(val label: TextLayoutResult, val left: Float, val row: Int)
 
 @Composable
-private fun CountryLegend() {
+private fun CountryLegend(model: CountryScale) {
     val palette = LocalCitiesSemanticColors.current.countries
-    val description = gameStrings().text(R.string.country_map_legend)
+    val strings = gameStrings()
+    val populated = model.maximum > 0
+    val zero = strings.text(R.string.country_map_zero)
     val ink = MaterialTheme.colorScheme.onSurface
     val style = MaterialTheme.typography.labelMedium
     val measure = rememberTextMeasurer()
     val density = LocalDensity.current
-    val labels = remember(measure, style) {
-        CountryScale.marks.map { measure.measure(CountryScale.label(it), style) }
+    val gradient = remember(model, palette) {
+        if (populated) Brush.horizontalGradient(List(65) { model.colorAt(it / 64f, palette) }) else null
     }
     BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val width = constraints.maxWidth.toFloat()
-        val gap = with(density) { 4.dp.toPx() }
-        val neutralWidth = (labels[0].size.width + labels[1].size.width + 2 * gap).coerceAtMost(width / 4)
-        val first = CountryScale.intensity(1)
-        fun position(n: Long) = if (n == 0L) neutralWidth / 2 else
-            neutralWidth + (width - neutralWidth) * (CountryScale.intensity(n) - first) / (1 - first)
-        // Stagger nearby labels on narrow screens without changing their scale positions.
-        val ticks = remember(labels, width, gap) {
-            val ends = mutableListOf<Float>()
-            CountryScale.marks.mapIndexed { i, n ->
-                val label = labels[i]
-                val x = position(n)
-                val left = (x - label.size.width / 2f).coerceIn(0f, (width - label.size.width).coerceAtLeast(0f))
-                val row = ends.indexOfFirst { it + gap <= left }.let { if (it < 0) ends.size else it }
-                if (row == ends.size) ends.add(0f)
-                ends[row] = left + label.size.width
-                Tick(label, x, left, row)
+        val width = constraints.maxWidth
+        if (width <= 0) return@BoxWithConstraints
+        val gap = with(density) { 6.dp.toPx() }
+        val bar = with(density) { 14.dp.toPx() }
+        val zeroLabel = remember(measure, style) { measure.measure("0", style) }
+        val neutral = maxOf(bar * 1.6f, zeroLabel.size.width + gap)
+        val start = neutral + gap
+        val ticks = remember(model, measure, style, width, gap, start) {
+            fun layout(marks: List<CountryScale.Mark>): List<Tick> {
+                var row = 0
+                var end = neutral
+                return marks.map { mark ->
+                    val text = mark.count.toString()
+                    var label = measure.measure(text, style)
+                    if (label.size.width > width) {
+                        val ratio = width.toFloat() / label.size.width * .98f
+                        label = measure.measure(text, style.copy(fontSize = style.fontSize * ratio,
+                            letterSpacing = 0.sp), maxLines = 1)
+                    }
+                    val x = start + (width - start) * mark.position
+                    val anchor = if (mark.position == 0f) start else x - label.size.width / 2f
+                    val left = anchor.coerceIn(0f, (width - label.size.width).coerceAtLeast(0).toFloat())
+                    if (left < end + gap) row++
+                    end = left + label.size.width
+                    Tick(label, left, row)
+                }
             }
+            val all = layout(model.marks)
+            if (all.any { it.row > 1 }) layout(listOf(model.marks.first(), model.marks.last())) else all
         }
-        val rowHeight = labels.maxOf { it.size.height } + gap
-        val height = 12.dp + with(density) { (gap + rowHeight * (ticks.maxOf { it.row } + 1)).toDp() }
-        val gradient = remember(palette, width, neutralWidth) {
-            Brush.horizontalGradient(*CountryScale.marks.drop(1).map { n ->
-                (CountryScale.intensity(n) - first) / (1 - first) to CountryScale.color(n, palette)
-            }.toTypedArray(), startX = neutralWidth, endX = width)
-        }
-        Canvas(Modifier.fillMaxWidth().height(height).testTag("country-legend")
-            .semantics { contentDescription = description }) {
-            val bar = 12.dp.toPx()
-            drawRect(palette.neutral, size = Size(neutralWidth, bar))
-            drawRect(gradient, topLeft = Offset(neutralWidth, 0f), size = Size(width - neutralWidth, bar))
-            drawRect(palette.border, size = Size(width, bar), style = Stroke(.5.dp.toPx()))
-            for (tick in ticks) {
-                drawLine(ink, Offset(tick.x, bar), Offset(tick.x, bar + gap), 1.dp.toPx())
-                drawText(tick.label, color = ink, topLeft = Offset(tick.left, bar + gap + rowHeight * tick.row))
+        val description = if (populated) zero + " " + strings.text(R.string.country_map_legend,
+            ticks.joinToString(", ") { it.label.layoutInput.text.text }) else zero
+        Column(Modifier.fillMaxWidth().testTag("country-legend")
+            .clearAndSetSemantics { contentDescription = description }) {
+            val line = maxOf(zeroLabel.size.height, ticks.maxOfOrNull { it.label.size.height } ?: 0) + gap
+            val rows = 1 + (ticks.maxOfOrNull { it.row } ?: 0)
+            val height = with(density) { (bar + gap + rows * line).toDp() }
+            Canvas(Modifier.fillMaxWidth().height(height)) {
+                val radius = CornerRadius(4.dp.toPx())
+                drawRoundRect(palette.neutral, size = Size(neutral, bar), cornerRadius = radius)
+                if (gradient != null && size.width > start) {
+                    // Resolve the brush against the colored strip, excluding the neutral swatch.
+                    inset(start, 0f, 0f, size.height - bar) {
+                        drawRoundRect(gradient, cornerRadius = radius)
+                    }
+                }
+                drawText(zeroLabel, color = ink, topLeft = Offset((neutral - zeroLabel.size.width) / 2, bar + gap))
+                ticks.forEach {
+                    drawText(it.label, color = ink, topLeft = Offset(it.left, bar + gap + line * it.row))
+                }
+            }
+            if (populated) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(strings.text(R.string.country_map_none), Modifier.weight(1f), style = style, color = ink)
+                Text(strings.text(R.string.country_map_more), Modifier.weight(1f), style = style,
+                    color = ink, textAlign = TextAlign.End)
             }
         }
     }

@@ -226,7 +226,7 @@ class CompletionActivityTest {
         }
     }
 
-    @Test fun hintedMoveStaysSilentDuringDelayExecutionAndReturn() {
+    @Test fun hintedMoveStaysSilentDuringDelayExecutionAndReturn() = softIme {
         for (ime in listOf(false, true)) {
             val replies = Channel<Unit>(Channel.UNLIMITED)
             val release = CountDownLatch(1)
@@ -246,7 +246,12 @@ class CompletionActivityTest {
                 val ring = ui.onNodeWithTag("score-booster")
                 val input = ui.onNodeWithTag("city-input")
                 fun geometry() = listOf(area, ring).map { it.fetchSemanticsNode().size }
+                fun checkLength() {
+                    ui.onNodeWithTag("chain-digits", useUnmergedTree = true)
+                        .assertTextEquals(model.state.value.session!!.history.moves.size.toString())
+                }
                 fun silent() {
+                    checkLength()
                     assertNull(model.state.value.game.message)
                     message.assertIsDisplayed().assertTextEquals("")
                         .assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.ContentDescription))
@@ -254,8 +259,26 @@ class CompletionActivityTest {
                     ring.assertIsDisplayed()
                 }
                 try {
+                    // Compare turns at the same adaptive scale, after the first keyboard measurement.
+                    input.performClick()
+                    if (instrumentation.targetContext.resources.configuration.orientation ==
+                        android.content.res.Configuration.ORIENTATION_PORTRAIT) {
+                        ui.waitUntil(10000) {
+                            model.imeLayoutCache.imeCache.value.heights.imeAvailableHeightPx != null
+                        }
+                        if (ime) {
+                            // Compare two restored windows. The first live keyboard measurement
+                            // and the restored portrait baseline can yield different scales.
+                            scenario.recreate()
+                            waitState(model) { it.canSubmit }
+                            input.performClick()
+                            ui.waitUntil(10000) { shell("dumpsys input_method").contains("mInputShown=true") }
+                        }
+                        ui.waitForIdle()
+                    }
                     ui.onNodeWithTag("city-hint").performClick()
                     waitState(model) { it.canSubmit && it.session?.paidHint != null }
+                    checkLength()
                     if (ime) input.performImeAction() else ui.onNodeWithTag("city-submit").performClick()
                     waitState(model) { it.game.step == GameStep.WaitingForAi }
                     silent()
@@ -487,6 +510,7 @@ class CompletionActivityTest {
                 scenario.recreate(); scenario.onActivity { assertSame(model, it.model) }
                 release.countDown(); waitState(model) { it.canSubmit }
                 assertEquals(Difficulty.Hard, model.state.value.session!!.effectiveAiDifficulty)
+                ui.onNodeWithTag("chain-digits", useUnmergedTree = true).assertTextEquals("3")
                 assertEquals(Difficulty.Easy, model.state.value.selectedSettings!!.difficulty)
                 assertEquals(4, runtime.commands.size)
                 assertEquals(0, scores.calls.get())

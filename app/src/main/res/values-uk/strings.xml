@@ -110,4 +110,5 @@
     <string name="history_open_geonames">Відкрити сторінку міста на GeoNames</string>
     <string name="history_region">Обласний центр</string>
     <string name="history_population">Населення %1$s</string>
+    <string name="game_chain_length">Довжина ланцюжка, %1$d</string>
 </resources>

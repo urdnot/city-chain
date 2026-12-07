@@ -11,6 +11,7 @@ import androidx.compose.ui.test.*
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.core.view.doOnPreDraw
 import androidx.lifecycle.*
 import androidx.test.core.app.ActivityScenario
 import androidx.test.espresso.Espresso
@@ -220,6 +221,7 @@ class GameInputActivityTest {
                 if (model.theme.value != mode) ui.onNodeWithTag("theme-toggle").performClick()
                 ui.waitUntil(5000) { model.theme.value == mode }
                 ui.onNodeWithTag("city-submit").assertIsEnabled()
+                ui.onNodeWithTag("chain-digits", useUnmergedTree = true).assertIsDisplayed().assertTextEquals("1")
                 val samples = submitFill(mode.name)
                 val expected = when (mode) {
                     AppThemeMode.Light -> List(3) { 0 }
@@ -573,6 +575,7 @@ class GameInputActivityTest {
             fun verify() {
                 assertEquals(chosen, model.state.value.game.message)
                 ui.onNodeWithTag("game-message").assertTextEquals(expected)
+                ui.onNodeWithTag("chain-digits", useUnmergedTree = true).assertTextEquals("1")
                 assertEquals(1, model.state.value.session!!.history.moves.size)
             }
             editor.performClick()
@@ -586,15 +589,25 @@ class GameInputActivityTest {
             ui.waitUntil(10000) { shell("dumpsys input_method").contains("mInputShown=false") }
             for (orientation in listOf(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE,
                 android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT)) {
+                val landscape = orientation == android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
                 scenario.onActivity { it.requestedOrientation = orientation }
+                // Resources can already report the new orientation on the outgoing window.
                 ui.waitUntil(10000) {
                     var ready = false
                     scenario.onActivity {
-                        ready = (it.resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE) ==
-                            (orientation == android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE)
+                        val view = it.window.decorView
+                        ready = view.hasWindowFocus() && view.width > 0 && view.height > 0 &&
+                            (view.width > view.height) == landscape
                     }
                     ready
                 }
+                val drawn = CountDownLatch(1)
+                scenario.onActivity { activity ->
+                    val decor = activity.window.decorView
+                    decor.doOnPreDraw { decor.post { drawn.countDown() } }
+                    decor.invalidate()
+                }
+                assertTrue("Rotated game window did not draw", drawn.await(10, TimeUnit.SECONDS))
                 ui.waitForIdle()
                 verify()
             }
@@ -604,7 +617,10 @@ class GameInputActivityTest {
     @Test fun hintTapRecreationAndImeSubmissionRequireSeparateAcceptance() {
         val runtime = InputRuntimeFactory()
         withGame(runtime) { scenario, model ->
+            val length = ui.onNodeWithTag("chain-digits", useUnmergedTree = true)
+            length.assertTextEquals("1")
             enter(model, "Анапо"); send(); waitState(model) { it.game.hint != null }
+            length.assertTextEquals("1")
             ui.onNodeWithText("Может, «Анапа»?").assertExists()
             assertEquals(1, model.state.value.session!!.history.moves.size)
             val hint = model.state.value.game.hint
@@ -622,6 +638,7 @@ class GameInputActivityTest {
             assertEquals(0, runtime.commands.count { it is EngineCommand.Confirm })
             ui.onNodeWithTag("city-input").performImeAction()
             waitState(model) { it.session!!.history.moves.size == 3 && it.operation == OperationPhase.Idle }
+            ui.onNodeWithTag("chain-digits", useUnmergedTree = true).assertTextEquals("3")
             assertEquals("two", model.state.value.session!!.history.moves[1].cityId)
             ui.onNodeWithTag("game-message").assertTextEquals(
                 russianMessage((model.state.value.game.message as GameMessage.Praise).text))

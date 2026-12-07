@@ -91,15 +91,19 @@ class GameScreenRenderingTest {
         ui.onNodeWithTag("move-0").assertIsDisplayed()
         restoration.emulateSavedInstanceStateRestore()
         ui.onNodeWithTag("move-0").assertIsDisplayed()
+        val length = ui.onNodeWithTag("chain-digits", useUnmergedTree = true)
+        length.assertTextEquals("3")
         // Human and then AI each return a user who browsed old moves to the end.
         for (size in listOf(4, 5, 9)) {
             ui.onNodeWithTag("game-history").performScrollToIndex(0)
             ui.runOnIdle { state = state.copy(session = initial.withAcceptedHistory(moves.take(size))) }
             ui.onNodeWithTag("move-${size - 1}").assertIsDisplayed()
+            length.assertTextEquals(size.toString())
         }
         ui.runOnIdle { state = state.copy(session = GameSession.newGame("other", initial.config).withAcceptedHistory(moves.take(2))) }
         ui.onNodeWithTag("move-1").assertIsDisplayed()
         ui.onNodeWithTag("move-8").assertDoesNotExist()
+        length.assertTextEquals("2")
     }
 
     @Test fun mixedLinesFitFiniteHistoryAtLargerFontWithoutChangingRange() {

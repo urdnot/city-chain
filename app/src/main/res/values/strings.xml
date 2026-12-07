@@ -110,4 +110,5 @@
     <string name="history_open_geonames">Открыть страницу города на GeoNames</string>
     <string name="history_region">Областной центр</string>
     <string name="history_population">Население %1$s</string>
+    <string name="game_chain_length">Длина цепочки, %1$d</string>
 </resources>

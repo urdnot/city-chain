@@ -110,4 +110,5 @@
     <string name="history_open_geonames">Open city page on GeoNames</string>
     <string name="history_region">Regional center</string>
     <string name="history_population">Population %1$s</string>
+    <string name="game_chain_length">Chain length, %1$d</string>
 </resources>

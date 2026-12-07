@@ -2,18 +2,31 @@ package com.example.citygame.ui.scores
 
 import androidx.compose.ui.graphics.lerp
 import com.example.citygame.ui.theme.CountryPalette
-import kotlin.math.ln1p
+import kotlin.math.sqrt
 
-internal object CountryScale {
-    const val saturation = 100L
-    val marks = listOf(0L, 1L, 5L, 10L, 50L, saturation)
-    private val denominator = ln1p(saturation.toDouble())
+internal class CountryScale(counts: Map<String, Long>) {
+    val maximum = counts.values.maxOrNull()?.coerceAtLeast(0L) ?: 0L
 
-    fun intensity(count: Long): Float =
-        (ln1p(count.coerceIn(0L, saturation).toDouble()) / denominator).toFloat()
+    fun intensity(count: Long): Float = if (maximum == 0L) 0f else
+        sqrt(count.coerceIn(0L, maximum).toDouble() / maximum.toDouble()).toFloat()
 
-    fun color(count: Long, palette: CountryPalette) = if (count <= 0) palette.neutral
-        else lerp(palette.low, palette.high, intensity(count))
+    fun colorAt(t: Float, palette: CountryPalette) = lerp(palette.low, palette.high, t.coerceIn(0f, 1f))
 
-    fun label(count: Long) = if (count == saturation) "100+" else count.toString()
+    fun color(count: Long, palette: CountryPalette) = if (count <= 0 || maximum == 0L) palette.neutral
+        else colorAt(intensity(count), palette)
+
+    data class Mark(val position: Float, val count: Long)
+
+    val marks = buildList {
+        if (maximum > 1) {
+            add(Mark(0f, 1L))
+            for (i in 1..3) {
+                // Round maximum * (i / 4)^2 without overflowing Long or losing low bits.
+                val square = i * i
+                val count = maximum / 16 * square + (maximum % 16 * square + 8) / 16
+                if (count > last().count && count < maximum) add(Mark(i / 4f, count))
+            }
+        }
+        if (maximum > 0) add(Mark(1f, maximum))
+    }
 }
