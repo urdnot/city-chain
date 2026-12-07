@@ -16,12 +16,26 @@ class ScorePopupGeometryTest {
     }
 
     @Test fun adaptiveSizeAndFontLimits() {
-        val rules = ScoreSpriteRules(12, 40.dp, 80.dp, 45, 18, 36)
-        for ((side, expected, font) in listOf(Triple(320, 40f, 18f), Triple(360, 43.2f, 19.44f),
-            Triple(600, 72f, 32.4f), Triple(800, 80f, 36f))) {
+        val rules = ScoreSpriteRules(18, 60.dp, 120.dp, 90, 54, 108)
+        for ((side, expected, font) in listOf(
+            Triple(240, 60f, 54f), Triple(320, 60f, 54f),
+            Triple(360, 64.8f, 58.32f), Triple(480, 86.4f, 77.76f),
+            Triple(640, 115.2f, 103.68f), Triple(800, 120f, 108f),
+        )) {
             val size = rules.size(side.dp)
             assertEquals(expected, size.value, .001f)
             assertEquals(font, rules.font(size).value, .001f)
+        }
+    }
+
+    @Test fun triplesOriginalFontAcrossBothClampBoundaries() {
+        val rules = ScoreSpriteRules(18, 60.dp, 120.dp, 90, 54, 108)
+        for (side in listOf(333f, 1000f / 3, 334f, 360f, 666f, 2000f / 3, 667f)) {
+            val original = ((side * .12f).coerceIn(40f, 80f) * .45f).coerceIn(18f, 36f)
+            val size = rules.size(side.dp)
+            val font = rules.font(size).value
+            assertEquals("side=$side", original * 3, font, .001f)
+            assertEquals(size.value * .9f, font, .001f)
         }
     }
 

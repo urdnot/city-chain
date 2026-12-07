@@ -41,6 +41,12 @@ class ScoreGainPresentationTest {
     private val duration = object : MotionDurationScale { override var scaleFactor by mutableFloatStateOf(1f) }
     @get:Rule val ui = createEmptyComposeRule(effectContext = duration)
     private fun step(ms: Long) { ui.mainClock.advanceTimeBy(ms); ui.waitForIdle() }
+    private fun expectedFontWithKeyboardClosed(): Float {
+        val viewport = ui.onNodeWithTag("game-viewport").fetchSemanticsNode()
+        val side = minOf(viewport.size.width, viewport.size.height) / viewport.layoutInfo.density.density
+        return ((side * .18f).coerceIn(60f, 120f) * .90f).coerceIn(54f, 108f)
+    }
+
     private fun assertOnInput(frame: ScorePopupFrame) {
         val viewport = ui.onNodeWithTag("game-viewport").fetchSemanticsNode().boundsInRoot
         val input = ui.onNodeWithTag("city-input").fetchSemanticsNode().positionInRoot
@@ -244,6 +250,7 @@ class ScoreGainPresentationTest {
                     val first = frames.getValue(event.id)
                     assertEquals(0f, first.progress, .001f)
                     assertOnInput(first)
+                    assertEquals(expectedFontWithKeyboardClosed(), first.fontSize.value, .02f)
                     capture("bar-" + event.points + "-start")
                     step(112)
                     capture("bar-" + event.points + "-100")
@@ -293,15 +300,15 @@ class ScoreGainPresentationTest {
                 ui.onNodeWithTag("city-input").performScrollTo()
                 ui.waitForIdle()
                 val viewport = ui.onNodeWithTag("game-viewport").fetchSemanticsNode()
-                val side = minOf(viewport.size.width, viewport.size.height) / viewport.layoutInfo.density.density
                 ui.mainClock.autoAdvance = false
                 try {
                     ui.runOnUiThread { events.add(ScoreGainEvent("long", 1, Long.MAX_VALUE)) }
                     step(256)
                     val f = requireNotNull(frame)
                     assertOnInput(f)
-                    assertEquals((side * .12f).coerceIn(40f, 80f) * .45f, f.fontSize.value, .02f)
-                    assertTrue(f.spriteSize.width * f.scale <= viewport.size.width + 1)
+                    assertEquals(expectedFontWithKeyboardClosed(), f.fontSize.value, .02f)
+                    assertEquals(minOf(viewport.size.width.toFloat(), f.spriteSize.width * 1.05f),
+                        f.spriteSize.width * f.scale, 1f)
                     capture(if (landscape) "long-landscape" else "long-portrait")
                     step(1100)
                 } finally { ui.mainClock.autoAdvance = true }
@@ -569,7 +576,7 @@ class ScoreGainPresentationTest {
             assertTrue(start.progress < .15f)
             assertEquals(Color(0xFFFFD54F), start.color)
             assertOnInput(start)
-            assertTrue(start.fontSize.value in 18f..36f)
+            assertEquals(expectedFontWithKeyboardClosed(), start.fontSize.value, .02f)
             capture("game-start-light")
             step(240)
             val middle = frames.getValue("prototype:1")
