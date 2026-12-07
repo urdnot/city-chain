@@ -1,20 +1,37 @@
 package com.example.citygame.data.statistics
 
 import android.content.Context
+import androidx.datastore.core.DataMigration
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.*
 import androidx.datastore.preferences.preferencesDataStore
 import com.example.citygame.R
-import com.example.citygame.domain.model.GameLanguage
 import kotlinx.coroutines.flow.*
 
 interface ChainStatistics {
-    fun history(language: GameLanguage): Flow<List<Int>>
+    fun history(): Flow<List<Int>>
     val countries: Flow<Map<String, Long>>
-    suspend fun append(language: GameLanguage, sessionId: String, length: Int, countries: Map<String, Int>)
+    suspend fun append(sessionId: String, length: Int, countries: Map<String, Int>)
 }
 
-private val Context.chainStore by preferencesDataStore("chain_statistics")
+internal object RemoveLanguageQueues : DataMigration<Preferences> {
+    private val obsolete = listOf("ru", "uk", "en", "es").flatMap { code ->
+        listOf(stringPreferencesKey("lengths_$code"), stringPreferencesKey("last_$code"))
+    }
+
+    override suspend fun shouldMigrate(currentData: Preferences) = obsolete.any { it in currentData }
+
+    override suspend fun migrate(currentData: Preferences): Preferences = currentData.toMutablePreferences().apply {
+        obsolete.forEach { remove(it) }
+    }
+
+    override suspend fun cleanUp() = Unit
+}
+
+private val Context.chainStore by preferencesDataStore(
+    name = "chain_statistics",
+    produceMigrations = { listOf(RemoveLanguageQueues) },
+)
 
 internal fun chainStatistics(context: Context): ChainStatistics = StoredChains(
     context.applicationContext.chainStore, context.resources.getInteger(R.integer.statistics_capacity)
@@ -23,7 +40,8 @@ internal fun chainStatistics(context: Context): ChainStatistics = StoredChains(
 internal class StoredChains(private val store: DataStore<Preferences>, private val capacity: Int) : ChainStatistics {
     init { require(capacity > 0) }
 
-    private fun key(language: GameLanguage) = stringPreferencesKey("lengths_" + language.code)
+    private val key = stringPreferencesKey("results_history_v2")
+    private val last = stringPreferencesKey("processed_session_v2")
 
     // Only nonnegative integers are written. Preserve order and repeated values.
     private fun decode(raw: String?): List<Int> {
@@ -32,8 +50,8 @@ internal class StoredChains(private val store: DataStore<Preferences>, private v
         return raw.substring(1, raw.lastIndex).split(',').map { it.toInt().also { n -> require(n >= 0) } }
     }
 
-    override fun history(language: GameLanguage) =
-        store.data.map { decode(it[key(language)]) }.distinctUntilChanged()
+    override fun history() =
+        store.data.map { decode(it[key]) }.distinctUntilChanged()
 
     private val countryPrefix = "country_"
     override val countries = store.data.map { prefs ->
@@ -42,12 +60,10 @@ internal class StoredChains(private val store: DataStore<Preferences>, private v
         }
     }.distinctUntilChanged()
 
-    override suspend fun append(language: GameLanguage, sessionId: String, length: Int, countries: Map<String, Int>) {
+    override suspend fun append(sessionId: String, length: Int, countries: Map<String, Int>) {
         require(length >= 0)
-        val last = stringPreferencesKey("last_" + language.code)
         store.edit { prefs ->
             if (prefs[last] == sessionId) return@edit
-            val key = key(language)
             prefs[key] = (decode(prefs[key]) + length).takeLast(capacity).joinToString(",", "[", "]")
             for ((code, count) in countries) {
                 require(code.length == 2 && code.all { it in 'A'..'Z' } && count > 0)

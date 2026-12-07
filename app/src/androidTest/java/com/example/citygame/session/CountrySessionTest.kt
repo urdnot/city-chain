@@ -71,7 +71,7 @@ class CountrySessionTest {
         try {
             val saved = open(reopened)
             assertEquals(mapOf(code to 1L), runBlocking { saved.countries.first() })
-            assertEquals(listOf(1), runBlocking { saved.history(language).first() })
+            assertEquals(listOf(3), runBlocking { saved.history().first() })
         } finally { runBlocking { reopened.cancelAndJoin() } }
     }
 }

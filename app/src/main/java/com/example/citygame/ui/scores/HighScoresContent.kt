@@ -74,14 +74,14 @@ internal fun HighScoresContent(
         val listState = rememberLazyListState()
         val personalListState = rememberLazyListState()
         // Start at the newest game once the viewport is measured. Keep the offset across page disposal.
-        val chartPosition = rememberSaveable(strings.language) { mutableFloatStateOf(Float.MAX_VALUE) }
+        val chartPosition = rememberSaveable { mutableFloatStateOf(Float.MAX_VALUE) }
         val scope = rememberCoroutineScope()
         Column(Modifier.fillMaxSize().padding(padding)) {
             HorizontalPager(pager, Modifier.weight(1f).fillMaxWidth().testTag("scores-pager")) { page ->
                 Column(Modifier.fillMaxSize()) {
                     Text(
                         titles[page],
-                        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp).semantics { heading() },
+                        modifier = Modifier.fillMaxWidth().testTag("scores-title-$page").padding(vertical = 8.dp).semantics { heading() },
                         style = MaterialTheme.typography.titleLarge,
                         textAlign = TextAlign.Center,
                     )

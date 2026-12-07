@@ -49,11 +49,7 @@ internal fun CountryStatisticsSection(repository: ChainStatistics?) {
             value = SourceState.Error(failure)
         }
     }
-    Text(strings.text(R.string.country_map_title),
-        Modifier.fillMaxWidth().testTag("country-title").semantics { heading() },
-        style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface,
-        textAlign = TextAlign.Center)
-    Spacer(Modifier.height(8.dp))
+    StatisticsHeading(strings.text(R.string.country_map_title), "country-title")
     when (val current = state) {
         SourceState.Loading -> Spacer(Modifier.fillMaxWidth().aspectRatio(2f))
         is SourceState.Error -> {

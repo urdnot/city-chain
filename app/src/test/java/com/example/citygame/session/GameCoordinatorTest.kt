@@ -118,9 +118,9 @@ class GameCoordinatorTest {
         val contributions = mutableListOf<Map<String, Int>>()
         var failStatistics = false
         val statistics = object : com.example.citygame.data.statistics.ChainStatistics {
-            override fun history(language: GameLanguage) = flowOf(lengths.toList())
+            override fun history() = flowOf(lengths.toList())
             override val countries = flowOf(emptyMap<String, Long>())
-            override suspend fun append(language: GameLanguage, sessionId: String, length: Int, countries: Map<String, Int>) {
+            override suspend fun append(sessionId: String, length: Int, countries: Map<String, Int>) {
                 if (failStatistics) throw IOException()
                 contributions.add(countries)
                 lengths.add(length)
@@ -157,7 +157,7 @@ class GameCoordinatorTest {
             f.pump()
             assertEquals(1, f.factory.commands.filterIsInstance<EngineCommand.Confirm>().last().multiplier)
             assertEquals(first * 2, f.state.session!!.humanScore)
-            assertEquals(2, f.state.session!!.independentChainLength)
+            assertEquals(f.state.session!!.history.moves.size, f.state.session!!.completedChainLength)
             assertEquals(112, f.state.booster!!.value(f.now))
         } finally { f.close() }
     }
@@ -484,11 +484,30 @@ class GameCoordinatorTest {
         assertEquals(kind, state.completion!!.kind)
     }
 
+    @Test fun hintedOnlyExitRecordsFullHistoryWithoutCountryCredit() = runTest {
+        val f = Fixture(this)
+        try {
+            f.start()
+            f.coordinator.requestCityHint(f.state.inputContext!!)
+            f.pump()
+            f.submit(requireNotNull(f.state.session!!.paidHint).name)
+            val length = f.state.session!!.history.moves.size
+            assertTrue(length >= 2)
+            f.coordinator.requestExit()
+            f.pump()
+            f.coordinator.confirmCompletion(f.state.completion!!.id)
+            f.pump()
+            assertEquals(listOf(length), f.lengths)
+            assertTrue(f.contributions.single().isEmpty())
+        } finally { f.close() }
+    }
+
     @Test fun cancelledExitDoesNotRecordAndConfirmedExitRecordsWithoutName() = runTest {
         val f = Fixture(this)
         try {
             f.start()
             f.submit("Афины")
+            val length = f.state.session!!.history.moves.size
             f.coordinator.requestExit()
             f.pump()
             f.coordinator.dismissCompletion(f.state.completion!!.id)
@@ -498,7 +517,7 @@ class GameCoordinatorTest {
             f.pump()
             f.coordinator.confirmCompletion(f.state.completion!!.id)
             f.pump()
-            assertEquals(listOf(1), f.lengths)
+            assertEquals(listOf(length), f.lengths)
             assertEquals(listOf(mapOf("RU" to 1)), f.contributions)
             assertTrue(f.scores.saves.isEmpty())
         } finally { f.close() }
@@ -509,6 +528,7 @@ class GameCoordinatorTest {
         try {
             f.reach(CompletionKind.LevelWin)
             val id = f.state.completion!!.id
+            val length = f.state.session!!.history.moves.size
             f.failStatistics = true
             f.coordinator.changeRecordName(id, "ACE")
             f.coordinator.confirmCompletion(id)
@@ -517,7 +537,7 @@ class GameCoordinatorTest {
             f.failStatistics = false
             f.coordinator.retryCompletion(id)
             f.pump()
-            assertEquals(listOf(2), f.lengths)
+            assertEquals(listOf(length), f.lengths)
             assertEquals(listOf(mapOf("RU" to 2)), f.contributions)
             assertEquals(1, f.scores.saves.size)
             assertEquals(1, f.factory.closes)
@@ -533,12 +553,13 @@ class GameCoordinatorTest {
                     f.reach(kind)
                     val modal = f.state.completion!!
                     assertEquals("", modal.name); assertTrue(modal.canDecide)
-                    val expected = listOfNotNull(f.state.session!!.independentChainLength)
+                    val session = f.state.session!!
+                    val expected = if (session.humanCorrectMoves > 0) listOf(session.history.moves.size) else emptyList()
                     val score = f.state.session!!.humanScore
                     f.coordinator.changeRecordName(modal.id, name); f.control()
                     f.coordinator.confirmCompletion(modal.id); f.coordinator.confirmCompletion(modal.id); f.pump()
                     assertEquals(expected, f.lengths)
-                    assertEquals(expected.map { mapOf("RU" to it) }, f.contributions)
+                    assertEquals(expected.map { mapOf("RU" to session.humanCorrectMoves) }, f.contributions)
                     assertNull(f.state.session); assertNull(f.state.completion)
                     assertEquals(if (name.isEmpty()) emptyList<HighScore>() else listOf(HighScore(name, score)), f.scores.saves)
                     assertEquals(1, f.factory.closes)

@@ -1,8 +1,9 @@
 package com.example.citygame.data.statistics
 
+import androidx.datastore.core.DataMigration
+import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.*
 import com.example.citygame.data.settings.testSettingsStorage
-import com.example.citygame.domain.model.GameLanguage.*
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.first
 import org.junit.Assert.*
@@ -13,29 +14,81 @@ import org.junit.rules.TemporaryFolder
 class StoredChainsTest {
     @get:Rule val folder = TemporaryFolder()
 
-    @Test fun legacyQueueAndOverflowRollbackAreAtomic() = runBlocking {
+    @Test fun migrationRetriesWithoutLosingOtherDataOrNewResults() = runBlocking {
+        val file = folder.root.resolve("upgrade.preferences_pb")
+        suspend fun open(vararg migrations: DataMigration<Preferences>, block: suspend (DataStore<Preferences>) -> Unit) {
+            val job = SupervisorJob()
+            try {
+                block(PreferenceDataStoreFactory.create(
+                    storage = testSettingsStorage(file),
+                    migrations = migrations.toList(),
+                    scope = CoroutineScope(job + Dispatchers.IO)
+                ))
+            } finally { job.cancelAndJoin() }
+        }
+        val keep = stringPreferencesKey("last_unrelated")
+        open { store ->
+            store.edit { prefs ->
+                for (code in listOf("ru", "en", "uk", "es")) {
+                    prefs[stringPreferencesKey("lengths_$code")] = if (code == "uk") "broken" else "[42]"
+                    prefs[stringPreferencesKey("last_$code")] = "old"
+                }
+                prefs[longPreferencesKey("country_US")] = 9L
+                prefs[keep] = "untouched"
+            }
+        }
+        val interrupt = object : DataMigration<Preferences> {
+            override suspend fun shouldMigrate(currentData: Preferences) = true
+            override suspend fun migrate(currentData: Preferences): Preferences = throw java.io.IOException("interrupted")
+            override suspend fun cleanUp() = Unit
+        }
+        open(RemoveLanguageQueues, interrupt) { store ->
+            assertTrue(runCatching { store.data.first() }.exceptionOrNull() is java.io.IOException)
+        }
+        open { store ->
+            assertEquals("[42]", store.data.first()[stringPreferencesKey("lengths_ru")])
+            assertEquals("old", store.data.first()[stringPreferencesKey("last_uk")])
+        }
+        open(RemoveLanguageQueues) { store ->
+            val repo = StoredChains(store, 500)
+            assertEquals(emptyList<Int>(), repo.history().first())
+            assertEquals(mapOf("US" to 9L), repo.countries.first())
+            assertEquals("untouched", store.data.first()[keep])
+            assertFalse(RemoveLanguageQueues.shouldMigrate(store.data.first()))
+            repo.append("old", 4, mapOf("US" to 1))
+            store.edit { it[stringPreferencesKey("last_ru")] = "stale" }
+        }
+        open(RemoveLanguageQueues) { store ->
+            val repo = StoredChains(store, 500)
+            repo.append("old", 4, mapOf("US" to 1))
+            assertEquals(listOf(4), repo.history().first())
+            assertEquals(mapOf("US" to 10L), repo.countries.first())
+        }
+    }
+
+    @Test fun overflowRollbackIsAtomic() = runBlocking {
         val job = SupervisorJob()
         try {
             val store = PreferenceDataStoreFactory.create(
                 storage = testSettingsStorage(folder.root.resolve("legacy.preferences_pb")),
                 scope = CoroutineScope(job + Dispatchers.IO))
-            store.edit { it[stringPreferencesKey("lengths_ru")] = "[7]" }
             val repo = StoredChains(store, 500)
+            repo.append("first", 7, emptyMap())
             assertTrue(repo.countries.first().isEmpty())
             val key = longPreferencesKey("country_US")
             store.edit { it[key] = Long.MAX_VALUE }
-            suspend fun save() = repo.append(Russian, "next", 2, linkedMapOf("RU" to 1, "US" to 1))
+            suspend fun save() = repo.append("next", 2, linkedMapOf("RU" to 1, "US" to 1))
             assertTrue(runCatching { save() }.exceptionOrNull() is ArithmeticException)
-            assertEquals(listOf(7), repo.history(Russian).first())
+            assertEquals(listOf(7), repo.history().first())
             assertEquals(mapOf("US" to Long.MAX_VALUE), repo.countries.first())
             store.edit { it[key] = 10L }
             save()
-            assertEquals(listOf(7, 2), repo.history(Russian).first())
+            assertEquals(listOf(7, 2), repo.history().first())
             assertEquals(mapOf("RU" to 1L, "US" to 11L), repo.countries.first())
         } finally { job.cancelAndJoin() }
     }
 
-    @Test fun queuesSurviveReopenAndEvictOnlyTheirOwnOldestEntry() = runBlocking {
+    @Test fun sharedQueueSurvivesReopenAndEvictsOldest() = runBlocking {
         val file = folder.root.resolve("chains.preferences_pb")
         suspend fun open(block: suspend (ChainStatistics) -> Unit) {
             val job = SupervisorJob()
@@ -46,18 +99,15 @@ class StoredChainsTest {
             } finally { job.cancelAndJoin() }
         }
         open { repo ->
-            assertTrue(repo.history(Russian).first().isEmpty())
+            assertTrue(repo.history().first().isEmpty())
             assertTrue(repo.countries.first().isEmpty())
-            repo.append(English, "zero", 0, emptyMap())
-            repo.append(English, "one", 2, mapOf("RU" to 1, "XK" to 1))
-            repeat(501) { repo.append(Russian, it.toString(), it / 2,
-                if (it < 2) emptyMap() else mapOf("RU" to 1)) }
+            repeat(501) { repo.append(it.toString(), 2 + it / 2,
+                if (it == 0) mapOf("XK" to 1) else mapOf("RU" to 1)) }
         }
         open { repo ->
-            repo.append(Russian, "500", 250, mapOf("RU" to 1))
+            repo.append("500", 252, mapOf("RU" to 1))
             assertEquals(mapOf("RU" to 500L, "XK" to 1L), repo.countries.first())
-            assertEquals((1..500).map { it / 2 }, repo.history(Russian).first())
-            assertEquals(listOf(0, 2), repo.history(English).first())
+            assertEquals((1..500).map { 2 + it / 2 }, repo.history().first())
         }
     }
 }

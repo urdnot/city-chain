@@ -18,8 +18,7 @@ class GameSession private constructor(
 ) {
     val humanScore: Long get() = history.humanScore - hintSpend
     val humanCorrectMoves: Int get() = history.humanCorrectMoves
-    val independentChainLength: Int? get() = if (humanCorrectMoves == 0) null else
-        history.moves.count { it.isIndependentAnswer }
+    val completedChainLength: Int? get() = history.moves.size.takeIf { humanCorrectMoves > 0 }
 
     val countryCounts: Map<String, Int> by lazy {
         val counts = history.moves.asSequence()

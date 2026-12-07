@@ -227,12 +227,12 @@ class HighScoresPresentationTest {
 
     private fun chains(
         totals: kotlinx.coroutines.flow.Flow<Map<String, Long>> = kotlinx.coroutines.flow.flowOf(emptyMap()),
-        read: (GameLanguage) -> kotlinx.coroutines.flow.Flow<List<Int>>,
+        read: () -> kotlinx.coroutines.flow.Flow<List<Int>>,
     ) =
         object : com.example.citygame.data.statistics.ChainStatistics {
-            override fun history(language: GameLanguage) = read(language)
+            override fun history() = read()
             override val countries = totals
-            override suspend fun append(language: GameLanguage, sessionId: String, length: Int, countries: Map<String, Int>) =
+            override suspend fun append(sessionId: String, length: Int, countries: Map<String, Int>) =
                 error("Opening statistics must never write")
         }
 
@@ -336,10 +336,79 @@ class HighScoresPresentationTest {
         assertTrue(runCatching { geometry.parse(org.json.JSONObject("{}")) }.isFailure)
     }
 
+    @Test fun rotationKeepsStatisticsSelected() = withHost { scenario ->
+        node("scores-page-2").performClick()
+        node("chain-title").assertIsDisplayed()
+        var initialLandscape = false
+        scenario.onActivity {
+            initialLandscape = it.resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+        }
+        // Finish in the original orientation so the next activity is not recreated during setup.
+        for (landscape in listOf(!initialLandscape, initialLandscape)) {
+            scenario.onActivity {
+                it.requestedOrientation = if (landscape) android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+                    else android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+            }
+            ui.waitUntil(15000) {
+                var ready = false
+                scenario.onActivity {
+                    val view = it.window.decorView
+                    ready = view.hasWindowFocus() && view.width > 0 && view.height > 0 &&
+                        (view.width > view.height) == landscape
+                }
+                ready
+            }
+            val first = node("chain-title").fetchSemanticsNode().positionInRoot
+            val second = node("country-title").fetchSemanticsNode().positionInRoot
+            assertTrue(if (landscape) first.x < second.x else first.y < second.y)
+            node("scores-page-2").assertIsSelected()
+        }
+    }
+
+    @Test fun statisticsSectionsFollowOrientationAndKeepCountryTotalsWithEmptyHistory() = withHost { scenario ->
+        val repo = chains(kotlinx.coroutines.flow.flowOf(mapOf("US" to 7L))) {
+            kotlinx.coroutines.flow.flowOf(emptyList())
+        }
+        var landscape = false
+        scenario.onActivity { activity ->
+            landscape = activity.resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+            activity.setContent {
+                MenuDesignTheme { HighScoresContent(HighScoresUiState.Loading, {}, {}, statistics = repo) }
+            }
+        }
+        node("scores-page-2").performClick()
+        node("chain-chart").assertContentDescriptionEquals("Нет завершённых партий")
+        ui.waitUntil(15000) {
+            ui.onAllNodesWithTag("country-legend", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+        }
+        val size = layout("scores-title-2").layoutInput.style.fontSize.value * .9f
+        for (tag in listOf("chain-title", "country-title")) {
+            val heading = layout(tag)
+            assertEquals(size, heading.layoutInput.style.fontSize.value, .01f)
+            assertFalse(heading.hasVisualOverflow)
+            node(tag).assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
+        }
+        val left = node("chain-title").fetchSemanticsNode()
+        val right = node("country-title").fetchSemanticsNode()
+        assertEquals(left.size.width.toFloat(), right.size.width.toFloat(), 1f)
+        if (landscape) {
+            for (tag in listOf("chain-title", "country-title")) {
+                node(tag).assert(hasAnyAncestor(SemanticsMatcher.expectValue(SemanticsProperties.IsTraversalGroup, true)))
+            }
+            assertEquals(left.positionInRoot.y, right.positionInRoot.y, 1f)
+            assertTrue(left.positionInRoot.x + left.size.width < right.positionInRoot.x)
+        } else {
+            assertEquals(left.positionInRoot.x, right.positionInRoot.x, 1f)
+            assertTrue(left.positionInRoot.y < right.positionInRoot.y)
+        }
+        node("country-legend").performScrollTo().assertIsDisplayed()
+            .assert(hasContentDescription("7", substring = true))
+        node("scores-page-2").assertIsSelected()
+    }
+
     @Test fun chartScrollScaleAndThemes() = withHost { scenario ->
-        val repo = chains { language ->
-            kotlinx.coroutines.flow.flowOf(if (language == GameLanguage.English) listOf(3, 0, 6, 9)
-                else List(500) { if (it == 499) 100 else it % 17 })
+        val repo = chains(kotlinx.coroutines.flow.flowOf(mapOf("US" to 25L, "BR" to 10L, "PL" to 5L))) {
+            kotlinx.coroutines.flow.flowOf(List(500) { if (it == 499) 100 else it % 17 })
         }
         for ((language, theme) in listOf(GameLanguage.English to AppThemeMode.Light,
             GameLanguage.Russian to AppThemeMode.Dark, GameLanguage.Ukrainian to AppThemeMode.Notebook)) {
@@ -352,16 +421,17 @@ class HighScoresPresentationTest {
             } }
             node("scores-page-2").performClick()
             val (title, oldCaption) = when (language) {
-                GameLanguage.English -> "Longest chain" to "Chain"
-                GameLanguage.Ukrainian -> "Максимальний ланцюжок" to "Ланцюжок"
-                else -> "Максимальная цепочка" to "Цепочка"
+                GameLanguage.English -> "Results history" to "Chain"
+                GameLanguage.Ukrainian -> "Історія результатів" to "Ланцюжок"
+                else -> "История результатов" to "Цепочка"
             }
             ui.onNodeWithText(oldCaption).assertDoesNotExist()
             node("chain-title").assertTextEquals(title)
                 .assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
             fun assertCenteredTitle() {
                 val text = layout("chain-title")
-                assertEquals(20f, text.layoutInput.style.fontSize.value, .01f)
+                assertEquals(layout("scores-title-2").layoutInput.style.fontSize.value * .9f,
+                    text.layoutInput.style.fontSize.value, .01f)
                 assertFalse(text.hasVisualOverflow)
                 val titleLeft = node("chain-title").fetchSemanticsNode().positionInRoot.x
                 val chartCenter = node("chain-chart").fetchSemanticsNode().boundsInRoot.center.x
@@ -371,31 +441,31 @@ class HighScoresPresentationTest {
                 }
             }
             assertCenteredTitle()
+            node("chain-title").performScrollTo()
+            if (InstrumentationRegistry.getArguments().getString("captureScores") == "true")
+                capturePage("results-" + language.code + ".png")
             val chart = node("chain-chart").performScrollTo().assertIsDisplayed()
             val bounds = chart.fetchSemanticsNode().boundsInRoot
             val dots = node("scores-page-2").fetchSemanticsNode().boundsInRoot
             assertTrue(bounds.bottom <= dots.top)
             chart.assertHeightIsAtLeast(160.dp)
             fun description() = chart.fetchSemanticsNode().config[SemanticsProperties.ContentDescription].single()
-            val full = language != GameLanguage.English
-            assertTrue(description(), description().endsWith(if (full) "100" else "9"))
+            assertTrue(description(), description().endsWith("100"))
             if (InstrumentationRegistry.getArguments().getString("captureScores") == "true")
                 capturePage("chain-" + language.code + ".png")
             chart.performTouchInput { swipeRight() }
             node("scores-page-2").assertIsSelected()
-            if (full) {
-                assertTrue(description(), description().endsWith("16"))
-                assertCenteredTitle()
-                chart.performSemanticsAction(SemanticsActions.ScrollBy) { it(-100000f, 0f) }
-                assertTrue(description(), description().contains(" 1–"))
-                chart.performTouchInput { swipeRight() }
-                node("scores-page-2").assertIsSelected()
-                node("scores-page-1").performClick()
-                node("scores-page-2").performClick()
-                assertTrue(description(), description().contains(" 1–"))
-                chart.performSemanticsAction(SemanticsActions.ScrollBy) { it(100000f, 0f) }
-                assertTrue(description(), description().endsWith("100"))
-            }
+            assertTrue(description(), description().endsWith("16"))
+            assertCenteredTitle()
+            chart.performSemanticsAction(SemanticsActions.ScrollBy) { it(-100000f, 0f) }
+            assertTrue(description(), description().contains(" 1–"))
+            chart.performTouchInput { swipeRight() }
+            node("scores-page-2").assertIsSelected()
+            node("scores-page-1").performClick()
+            node("scores-page-2").performClick()
+            assertTrue(description(), description().contains(" 1–"))
+            chart.performSemanticsAction(SemanticsActions.ScrollBy) { it(100000f, 0f) }
+            assertTrue(description(), description().endsWith("100"))
         }
     }
 
@@ -459,9 +529,11 @@ class HighScoresPresentationTest {
             MenuDesignTheme { HighScoresContent(HighScoresUiState.Error, {}, {}, statistics = repo) }
         } }
         node("scores-page-2").performClick()
-        node("chain-title").assertTextEquals("Максимальная цепочка")
-        ui.onNodeWithText("Не удалось прочитать статистику").assertIsDisplayed()
-        ui.onNodeWithText("Повторить").performClick()
+        node("chain-title").assertTextEquals("История результатов")
+        val failure = "Не удалось прочитать статистику"
+        ui.waitUntil(10000) { ui.onAllNodesWithText(failure).fetchSemanticsNodes().isNotEmpty() }
+        ui.onNodeWithText(failure).performScrollTo().assertIsDisplayed()
+        ui.onNodeWithText("Повторить").performScrollTo().performClick()
         node("chain-chart").assertContentDescriptionEquals("Партии 1–1 из 1. Максимум 0")
     }
 
@@ -477,7 +549,7 @@ class HighScoresPresentationTest {
             ui.onNodeWithText("Статистика").assertIsDisplayed()
             node("scores-list").assertIsNotDisplayed()
             node("personal-scores-list").assertIsNotDisplayed()
-            node("chain-title").assertTextEquals("Максимальная цепочка")
+            node("chain-title").assertTextEquals("История результатов")
             node("chain-chart").assertContentDescriptionEquals("Нет завершённых партий")
             for (text in listOf("Загрузка рекордов…", "Не удалось прочитать рекорды", "Повторить чтение рекордов")) {
                 ui.onNodeWithText(text).assertIsNotDisplayed()

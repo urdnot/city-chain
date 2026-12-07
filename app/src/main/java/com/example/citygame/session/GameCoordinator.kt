@@ -614,13 +614,13 @@ class GameCoordinator(
 
     private fun leaveCompletion() {
         val session = state.value.session ?: return returnToMenu()
-        val length = session.independentChainLength ?: return returnToMenu()
+        val length = session.completedChainLength ?: return returnToMenu()
         val repository = statistics ?: return returnToMenu()
         val modal = state.value.completion ?: return
         val generation = epoch.get()
         control.launch(saveDispatcher) {
             val saved = try {
-                repository.append(session.config.language, session.sessionId, length, session.countryCounts)
+                repository.append(session.sessionId, length, session.countryCounts)
                 true
             } catch (cancelled: CancellationException) {
                 throw cancelled

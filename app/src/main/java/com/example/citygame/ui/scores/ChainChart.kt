@@ -1,5 +1,7 @@
 package com.example.citygame.ui.scores
 
+import android.content.res.Configuration
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.foundation.*
 import androidx.compose.foundation.gestures.*
 import androidx.compose.foundation.layout.*
@@ -36,46 +38,56 @@ internal fun StatisticsPage(repository: ChainStatistics?, position: MutableFloat
     val strings = gameStrings()
     var attempt by remember { mutableIntStateOf(0) }
 
-    val state by produceState<SourceState<List<Int>>>(SourceState.Loading, repository, strings.language, attempt) {
+    val state by produceState<SourceState<List<Int>>>(SourceState.Loading, repository, attempt) {
         value = SourceState.Loading
         try {
             if (repository == null) value = SourceState.Ready(emptyList())
-            else repository.history(strings.language).collect { value = SourceState.Ready(it) }
+            else repository.history().collect { value = SourceState.Ready(it) }
         } catch (cancelled: kotlinx.coroutines.CancellationException) {
             throw cancelled
         } catch (failure: Exception) {
             value = SourceState.Error(failure)
         }
     }
-    BoxWithConstraints(Modifier.fillMaxSize()) {
-        // Keep the entire world visible even when the page is short in landscape.
-        val mapHeight = maxOf(maxHeight - 64.dp, maxHeight * .65f)
-        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
-            Text(
-                strings.text(R.string.chain_chart_title),
-                modifier = Modifier.fillMaxWidth().testTag("chain-title").semantics { heading() },
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-                textAlign = TextAlign.Center,
-            )
-            Spacer(Modifier.height(8.dp))
-            when (val current = state) {
-                SourceState.Loading -> Unit
-                is SourceState.Error -> {
-                    Text(strings.text(R.string.statistics_read_failed))
-                    TextButton(onClick = { attempt++ }) { Text(strings.text(R.string.retry)) }
-                }
-                is SourceState.Ready -> ChainChart(current.value, position)
+    val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+    val scroll = Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+        .padding(start = 16.dp, end = 16.dp, bottom = 16.dp)
+    val chart: @Composable () -> Unit = {
+        StatisticsHeading(strings.text(R.string.chain_chart_title), "chain-title")
+        when (val current = state) {
+            SourceState.Loading -> Unit
+            is SourceState.Error -> {
+                Text(strings.text(R.string.statistics_read_failed))
+                TextButton(onClick = { attempt++ }) { Text(strings.text(R.string.retry)) }
             }
-            Spacer(Modifier.height(24.dp))
-            Box(Modifier.fillMaxWidth(), contentAlignment = androidx.compose.ui.Alignment.TopCenter) {
-                Column(Modifier.widthIn(max = mapHeight * 2)) {
-                    CountryStatisticsSection(repository)
-                }
-            }
-            Spacer(Modifier.height(16.dp))
+            is SourceState.Ready -> ChainChart(current.value, position)
         }
     }
+    if (landscape) {
+        Row(scroll, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            Column(Modifier.weight(1f).semantics { isTraversalGroup = true }) { chart() }
+            Column(Modifier.weight(1f).semantics { isTraversalGroup = true }) { CountryStatisticsSection(repository) }
+        }
+    } else {
+        Column(scroll) {
+            chart()
+            Spacer(Modifier.height(24.dp))
+            CountryStatisticsSection(repository)
+        }
+    }
+}
+
+@Composable
+internal fun StatisticsHeading(title: String, tag: String) {
+    val pageStyle = MaterialTheme.typography.titleLarge
+    Text(
+        title,
+        modifier = Modifier.fillMaxWidth().testTag(tag).semantics { heading() },
+        style = pageStyle.copy(fontSize = pageStyle.fontSize * .9f),
+        color = MaterialTheme.colorScheme.onSurface,
+        textAlign = TextAlign.Center,
+    )
+    Spacer(Modifier.height(8.dp))
 }
 
 @Composable
@@ -118,9 +130,13 @@ private fun ChainChart(values: List<Int>, position: MutableFloatState) {
         val peak = maximum?.value
         val description = if (peak == null) strings.text(R.string.statistics_empty)
             else strings.text(R.string.statistics_range, range.first + 1, range.last + 1, values.size, peak)
+        // Keep the newest result visible when rotation or a larger label changes the viewport.
+        fun moveTo(offset: Float) {
+            position.floatValue = if (offset >= limit) Float.MAX_VALUE else offset.coerceAtLeast(0f)
+        }
         val drag = rememberDraggableState { delta ->
             val current = position.floatValue.coerceIn(0f, limit)
-            position.floatValue = (current - delta).coerceIn(0f, limit)
+            moveTo(current - delta)
         }
         Canvas(Modifier.fillMaxSize().clipToBounds().testTag("chain-chart")
             .draggable(drag, Orientation.Horizontal)
@@ -130,7 +146,7 @@ private fun ChainChart(values: List<Int>, position: MutableFloatState) {
                     horizontalScrollAxisRange = ScrollAxisRange({ scroll }, { limit })
                     scrollBy { x, _ ->
                         val next = (scroll + x).coerceIn(0f, limit)
-                        position.floatValue = next
+                        moveTo(next)
                         next != scroll
                     }
                 }

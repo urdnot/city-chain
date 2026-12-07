@@ -65,7 +65,7 @@ class PaidCityHintTest {
             })
             f.start(f.config.copy(hintCostPoints = 50))
             val hinted = f.hint()
-            assertNull(hinted.independentChainLength)
+            assertNull(hinted.completedChainLength)
             assertEquals(0L, hinted.hintSpend)
             assertEquals("a", hinted.paidHint!!.cityId)
             assertTrue(f.submit("Москва") is EngineResult.Rejected)
@@ -73,7 +73,7 @@ class PaidCityHintTest {
             val accepted = f.engine.execute(EngineCommand.Confirm(f.header(), choice.token, selected)).snapshot!!
             assertEquals(1, accepted.humanCorrectMoves)
             assertEquals(GameStatus.AppTurn, accepted.status)
-            assertEquals(if (selected == "a") 0 else 1, accepted.independentChainLength)
+            assertEquals(2, accepted.completedChainLength)
             assertEquals(if (selected == "a") emptyMap() else mapOf("GR" to 1), accepted.countryCounts)
             assertEquals(selected, accepted.history.moves.last().cityId)
             assertEquals(selected == "a", accepted.humanScore == 0L)
@@ -89,7 +89,7 @@ class PaidCityHintTest {
             f.start()
             val command = EngineCommand.Submit(f.header(), "Афины")
             val session = f.engine.execute(command).snapshot!!
-            assertEquals(1, session.independentChainLength)
+            assertEquals(2, session.completedChainLength)
             assertEquals(if (code == "XK") mapOf("XK" to 1) else emptyMap(), session.countryCounts)
             assertTrue(f.engine.execute(command) is EngineResult.AlreadyApplied)
             assertEquals(session.countryCounts, f.engine.snapshot()!!.countryCounts)

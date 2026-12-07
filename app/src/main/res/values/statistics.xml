@@ -1,5 +1,5 @@
 <resources>
-    <string name="chain_chart_title">Максимальная цепочка</string>
+    <string name="chain_chart_title">История результатов</string>
     <string name="statistics_empty">Нет завершённых партий</string>
     <string name="statistics_range">Партии %1$d–%2$d из %3$d. Максимум %4$d</string>
     <string name="statistics_save_failed">Не удалось сохранить статистику. Повторите попытку или выйдите без записи этой партии в статистику.</string>
