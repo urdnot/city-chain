@@ -1,6 +1,8 @@
 package com.example.citygame.session
 
 import com.example.citygame.data.scores.*
+import com.example.citygame.data.statistics.Milestones
+import com.example.citygame.data.statistics.milestonesFor
 import com.example.citygame.data.settings.LastGameSettings
 import com.example.citygame.data.settings.LastGameSettingsRepository
 import com.example.citygame.domain.engine.*
@@ -96,8 +98,14 @@ class GameCoordinator(
         val step: GameStep = GameStep.Engine,
         val continuation: InputContext? = null,
         val finishing: Boolean = false,
+        val answerNanos: Long? = null,
     )
     private data class Outcome(val result: EngineResult? = null, val error: Exception? = null, val chosen: ValidatedCandidate? = null)
+
+    private val answers = AnswerTimer()
+    private var finalRecords: Lazy<Milestones>? = null
+    private var foreground = true
+    private var eventTime = Long.MIN_VALUE
 
     init {
         control.launch { for (message in messages) if (!closed.get()) message() }
@@ -128,9 +136,6 @@ class GameCoordinator(
     }
 
     private val boosterRules = runtimeFactory.boosterRules()
-    private var foreground = true
-    private var eventTime = Long.MIN_VALUE
-
     // Capture the input instant before waiting in the actor queue. Chained work stays paused.
     private fun post(action: () -> Unit) {
         val at = nanoTime()
@@ -149,7 +154,12 @@ class GameCoordinator(
     private fun publish(value: AppSessionState, invalidateActions: Boolean = true) {
         val next = if (value.route != SessionRoute.Game || value.completion != null || value.exitRequest != null)
             value.copy(scoreGains = emptyList()) else value
-        if (next.session?.sessionId != state.value.session?.sessionId) scoreGainHost = null
+        if (next.session?.sessionId != state.value.session?.sessionId) {
+            scoreGainHost = null
+            finalRecords = null
+        }
+        answers.update(next.session?.sessionId, next.session?.history?.moves?.size ?: 0,
+            next.route == SessionRoute.Game && next.canSubmit, foreground, eventTime)
         val booster = next.session?.let { session ->
             val previous = state.value.session
             var clock = if (previous?.sessionId == session.sessionId) next.booster else null
@@ -296,7 +306,7 @@ class GameCoordinator(
         val snapshot = requireNotNull(state.value.session)
         val header = CommandHeader(newId(), snapshot.sessionId, snapshot.revision)
         launch(Work(epoch.get(), ++sequence, header, command = EngineCommand.CancelChoice(header, snapshot.pendingChoice!!.token),
-            step = GameStep.CancellingChoice, continuation = continuation))
+            step = GameStep.CancellingChoice, continuation = continuation, answerNanos = answers.duration(eventTime)))
     }
     fun requestCityHint(context: InputContext) = post {
         if (matches(context) && state.value.canSubmit) command { EngineCommand.RequestCityHint(it) }
@@ -328,10 +338,10 @@ class GameCoordinator(
             command { EngineCommand.Finish(it) }
         }
     }
-    private fun command(base: AppSessionState = state.value, build: (CommandHeader) -> EngineCommand) {
+    private fun command(base: AppSessionState = state.value, answerNanos: Long? = answers.duration(eventTime), build: (CommandHeader) -> EngineCommand) {
         val snapshot = requireNotNull(base.session)
         val header = CommandHeader(newId(), snapshot.sessionId, snapshot.revision)
-        launch(Work(epoch.get(), ++sequence, header, command = build(header)), base)
+        launch(Work(epoch.get(), ++sequence, header, command = build(header), answerNanos = answerNanos), base)
     }
 
     private fun launch(work: Work, base: AppSessionState = state.value) {
@@ -424,7 +434,7 @@ class GameCoordinator(
             if (choice.matchKind == MatchKind.Exact) {
                 val snapshot = requireNotNull(state.value.session)
                 val header = CommandHeader(newId(), snapshot.sessionId, snapshot.revision)
-                launch(Work(epoch.get(), ++sequence, header, command = EngineCommand.Confirm(header, choice.token, chosen.cityId, multiplier()), step = GameStep.AutoConfirm))
+                launch(Work(epoch.get(), ++sequence, header, command = EngineCommand.Confirm(header, choice.token, chosen.cityId, multiplier()), step = GameStep.AutoConfirm, answerNanos = work.answerNanos))
             } else {
                 publish(state.value.copy(checkingCity = false, operation = OperationPhase.Idle, operationId = null,
                     game = state.value.game.copy(step = GameStep.Idle, hint = GameHint(work.generation, choice.token,
@@ -439,6 +449,7 @@ class GameCoordinator(
         val snapshot = result.snapshot ?: state.value.session
         val humanMove = snapshot?.history?.moves?.drop(previous?.history?.moves?.size ?: 0)
             ?.firstOrNull { it.player == Player.Human }
+        if (humanMove?.isIndependentAnswer == true) answers.accept(work.answerNanos)
         val acceptedHuman = humanMove != null
         // The engine clears the paid hint when it appends the move.
         val usedHint = humanMove != null && humanMove.cityId == previous?.paidHint?.cityId
@@ -478,12 +489,12 @@ class GameCoordinator(
             val context = work.continuation
             if (context != null && context.generation == epoch.get() && context.draftVersion == resolved.draftVersion &&
                 context.sessionId == snapshot?.sessionId && snapshot.status == GameStatus.HumanTurn) {
-                command(resolved) { EngineCommand.Submit(it, resolved.draft, multiplier()) }; return
+                command(resolved, work.answerNanos) { EngineCommand.Submit(it, resolved.draft, multiplier()) }; return
             }
         }
         if ((result is EngineResult.Applied || result is EngineResult.AlreadyApplied) &&
             snapshot?.pendingChoice != null && work.command is EngineCommand.Submit) {
-            launch(Work(epoch.get(), ++sequence, rankChoice = snapshot.pendingChoice, step = GameStep.Ranking), resolved); return
+            launch(Work(epoch.get(), ++sequence, rankChoice = snapshot.pendingChoice, step = GameStep.Ranking, answerNanos = work.answerNanos), resolved); return
         }
         publish(resolved)
         if ((result is EngineResult.Applied || result is EngineResult.AlreadyApplied) && snapshot?.status == GameStatus.AppTurn &&
@@ -618,9 +629,13 @@ class GameCoordinator(
         val repository = statistics ?: return returnToMenu()
         val modal = state.value.completion ?: return
         val generation = epoch.get()
+        val fastest = answers.best
+        val records = finalRecords ?: lazy {
+            milestonesFor(session.history.moves, session.countryCounts.size, session.humanScore, fastest)
+        }.also { finalRecords = it }
         control.launch(saveDispatcher) {
             val saved = try {
-                repository.append(session.sessionId, length, session.countryCounts)
+                repository.append(session.sessionId, length, session.countryCounts, records.value)
                 true
             } catch (cancelled: CancellationException) {
                 throw cancelled

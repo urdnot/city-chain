@@ -1,0 +1,24 @@
+<resources>
+    <string name="milestone_title">Personal records</string>
+    <string name="milestone_empty">No record</string>
+    <string name="milestone_chain">Longest chain</string>
+    <string name="milestone_speed">Fastest answer</string>
+    <string name="milestone_countries">Most countries in one game</string>
+    <string name="milestone_name">Longest city name</string>
+    <string name="milestone_score">Highest final score</string>
+    <string name="milestone_route">Longest journey</string>
+    <string name="milestone_seconds">%1$s s</string>
+    <string name="milestone_km">%1$s km</string>
+    <plurals name="milestone_cities">
+        <item quantity="one">%1$s city</item>
+        <item quantity="other">%1$s cities</item>
+    </plurals>
+    <plurals name="milestone_nations">
+        <item quantity="one">%1$s country</item>
+        <item quantity="other">%1$s countries</item>
+    </plurals>
+    <plurals name="milestone_points">
+        <item quantity="one">%1$s point</item>
+        <item quantity="other">%1$s points</item>
+    </plurals>
+</resources>

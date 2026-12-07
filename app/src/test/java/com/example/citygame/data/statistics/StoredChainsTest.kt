@@ -51,6 +51,7 @@ class StoredChainsTest {
         }
         open(RemoveLanguageQueues) { store ->
             val repo = StoredChains(store, 500)
+            assertEquals(Milestones(), repo.milestones.first())
             assertEquals(emptyList<Int>(), repo.history().first())
             assertEquals(mapOf("US" to 9L), repo.countries.first())
             assertEquals("untouched", store.data.first()[keep])
@@ -79,6 +80,7 @@ class StoredChainsTest {
             store.edit { it[key] = Long.MAX_VALUE }
             suspend fun save() = repo.append("next", 2, linkedMapOf("RU" to 1, "US" to 1))
             assertTrue(runCatching { save() }.exceptionOrNull() is ArithmeticException)
+            assertEquals(Milestones(chain = 7), repo.milestones.first())
             assertEquals(listOf(7), repo.history().first())
             assertEquals(mapOf("US" to Long.MAX_VALUE), repo.countries.first())
             store.edit { it[key] = 10L }
@@ -101,12 +103,15 @@ class StoredChainsTest {
         open { repo ->
             assertTrue(repo.history().first().isEmpty())
             assertTrue(repo.countries.first().isEmpty())
+            repo.append("first", 600, emptyMap(), Milestones(600, 800000000, 12, LongestName("1", "uk", "Київ", 4), 90, 55.55))
             repeat(501) { repo.append(it.toString(), 2 + it / 2,
                 if (it == 0) mapOf("XK" to 1) else mapOf("RU" to 1)) }
         }
         open { repo ->
             repo.append("500", 252, mapOf("RU" to 1))
             assertEquals(mapOf("RU" to 500L, "XK" to 1L), repo.countries.first())
+            assertEquals(Milestones(600, 800000000, 12, LongestName("1", "uk", "Київ", 4), 90, 55.55),
+                repo.milestones.first())
             assertEquals((1..500).map { 2 + it / 2 }, repo.history().first())
         }
     }

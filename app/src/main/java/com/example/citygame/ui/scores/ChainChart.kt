@@ -63,17 +63,19 @@ internal fun StatisticsPage(repository: ChainStatistics?, position: MutableFloat
             is SourceState.Ready -> ChainChart(current.value, position)
         }
     }
-    if (landscape) {
-        Row(scroll, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            Column(Modifier.weight(1f).semantics { isTraversalGroup = true }) { chart() }
-            Column(Modifier.weight(1f).semantics { isTraversalGroup = true }) { CountryStatisticsSection(repository) }
-        }
-    } else {
-        Column(scroll) {
+    Column(scroll) {
+        if (landscape) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                Column(Modifier.weight(1f).semantics { isTraversalGroup = true }) { chart() }
+                Column(Modifier.weight(1f).semantics { isTraversalGroup = true }) { CountryStatisticsSection(repository) }
+            }
+        } else {
             chart()
             Spacer(Modifier.height(24.dp))
             CountryStatisticsSection(repository)
         }
+        Spacer(Modifier.height(24.dp))
+        MilestonesSection(repository)
     }
 }
 

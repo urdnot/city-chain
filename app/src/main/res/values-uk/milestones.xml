@@ -1,0 +1,30 @@
+<resources>
+    <string name="milestone_title">Особисті рекорди</string>
+    <string name="milestone_empty">Немає рекорду</string>
+    <string name="milestone_chain">Найдовший ланцюжок</string>
+    <string name="milestone_speed">Найшвидша відповідь</string>
+    <string name="milestone_countries">Найбільше країн за гру</string>
+    <string name="milestone_name">Найдовша назва</string>
+    <string name="milestone_score">Найбільше очок за гру</string>
+    <string name="milestone_route">Найдовша подорож</string>
+    <string name="milestone_seconds">%1$s с</string>
+    <string name="milestone_km">%1$s км</string>
+    <plurals name="milestone_cities">
+        <item quantity="one">%1$s місто</item>
+        <item quantity="few">%1$s міста</item>
+        <item quantity="many">%1$s міст</item>
+        <item quantity="other">%1$s міста</item>
+    </plurals>
+    <plurals name="milestone_nations">
+        <item quantity="one">%1$s країна</item>
+        <item quantity="few">%1$s країни</item>
+        <item quantity="many">%1$s країн</item>
+        <item quantity="other">%1$s країни</item>
+    </plurals>
+    <plurals name="milestone_points">
+        <item quantity="one">%1$s очко</item>
+        <item quantity="few">%1$s очки</item>
+        <item quantity="many">%1$s очок</item>
+        <item quantity="other">%1$s очка</item>
+    </plurals>
+</resources>

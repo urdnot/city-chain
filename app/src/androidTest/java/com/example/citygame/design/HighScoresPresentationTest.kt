@@ -1,6 +1,8 @@
 package com.example.citygame.design
 
 import android.content.Intent
+import com.example.citygame.data.statistics.Milestones
+import com.example.citygame.data.statistics.LongestName
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -227,14 +229,94 @@ class HighScoresPresentationTest {
 
     private fun chains(
         totals: kotlinx.coroutines.flow.Flow<Map<String, Long>> = kotlinx.coroutines.flow.flowOf(emptyMap()),
+        records: () -> kotlinx.coroutines.flow.Flow<Milestones> = { kotlinx.coroutines.flow.flowOf(Milestones()) },
         read: () -> kotlinx.coroutines.flow.Flow<List<Int>>,
     ) =
         object : com.example.citygame.data.statistics.ChainStatistics {
             override fun history() = read()
             override val countries = totals
-            override suspend fun append(sessionId: String, length: Int, countries: Map<String, Int>) =
+            override val milestones get() = records()
+            override suspend fun append(sessionId: String, length: Int, countries: Map<String, Int>, records: Milestones) =
                 error("Opening statistics must never write")
         }
+
+    @Test fun milestoneReadFailureCanRetryWithoutChangingPage() = withHost { scenario ->
+        var attempts = 0
+        val repo = chains(records = { kotlinx.coroutines.flow.flow {
+            if (++attempts == 1) throw java.io.IOException()
+            emit(Milestones(chain = 21))
+        } }) { kotlinx.coroutines.flow.flowOf(listOf(21)) }
+        scenario.onActivity { it.setContent {
+            MenuDesignTheme { HighScoresContent(HighScoresUiState.Loading, {}, {}, statistics = repo) }
+        } }
+        node("scores-page-2").performClick()
+        node("milestones-retry").performScrollTo().performClick()
+        node("milestone-value-0").assertTextEquals("21 город")
+        node("milestone-value-1").assertTextEquals("Нет рекорда")
+        node("scores-page-2").assertIsSelected()
+    }
+
+    @Test fun milestonesAcrossLanguagesAndThemes() = withHost { scenario ->
+        val data = kotlinx.coroutines.flow.MutableStateFlow(Milestones())
+        val language = androidx.compose.runtime.mutableStateOf(GameLanguage.Russian)
+        val repo = chains(kotlinx.coroutines.flow.flowOf(mapOf("RU" to 24L)), { data }) {
+            kotlinx.coroutines.flow.flowOf(listOf(35, 40, 87))
+        }
+        scenario.onActivity { it.setContent {
+            val lang = language.value
+            val theme = when (lang) {
+                GameLanguage.Russian -> AppThemeMode.Light
+                GameLanguage.English -> AppThemeMode.Dark
+                else -> AppThemeMode.Notebook
+            }
+            CompositionLocalProvider(LocalGameLanguage provides lang, LocalAppTheme provides theme,
+                LocalDensity provides Density(LocalDensity.current.density, if (lang == GameLanguage.Ukrainian) 1.6f else 1f)) {
+                MenuDesignTheme { HighScoresContent(HighScoresUiState.Loading, {}, {}, statistics = repo) }
+            }
+        } }
+        node("scores-page-2").performClick()
+        for (i in 0..5) node("milestone-value-$i").assertTextEquals("Нет рекорда")
+        val name = "Петропавловск-Камчатский"
+        data.value = Milestones(87, 800000000, 24, LongestName("1", "ru", name, 23), 1452, 38572.7)
+        val capture = InstrumentationRegistry.getArguments().getString("captureScores") == "true"
+        for (lang in listOf(GameLanguage.Russian, GameLanguage.English, GameLanguage.Ukrainian)) {
+            ui.runOnIdle { language.value = lang }
+            val expected = when (lang) {
+                GameLanguage.English -> listOf("Personal records", "87 cities", "0.8 s", "24 countries")
+                GameLanguage.Ukrainian -> listOf("Особисті рекорди", "87 міст", "0,8 с", "24 країни")
+                else -> listOf("Личные рекорды", "87 городов", "0,8 с", "24 страны")
+            }
+            node("milestones-title").performScrollTo().assertTextEquals(expected.first())
+                .assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
+            for (i in 0..2) node("milestone-value-$i").assertTextEquals(expected[i + 1])
+            node("milestone-value-3").assertTextEquals(name)
+            val spelling = layout("milestone-value-3")
+            assertFalse("$lang layout $spelling", spelling.hasVisualOverflow)
+            val title = node("milestones-title").fetchSemanticsNode()
+            val chart = node("chain-title").fetchSemanticsNode()
+            val map = node("country-title").fetchSemanticsNode()
+            assertEquals(chart.positionInRoot.x, title.positionInRoot.x, 1f)
+            assertEquals(map.positionInRoot.x + map.size.width, title.positionInRoot.x + title.size.width, 1f)
+            for (tag in listOf("country-legend", "chain-chart")) {
+                val above = node(tag).fetchSemanticsNode()
+                assertTrue(above.positionInRoot.y + above.size.height <= title.positionInRoot.y)
+            }
+            assertEquals(layout("chain-title").layoutInput.style.fontSize, layout("milestones-title").layoutInput.style.fontSize)
+            if (capture) {
+                node("milestone-5").performScrollTo()
+                node("milestones-title").performScrollTo()
+                capturePage("milestones-top-" + lang.code + ".png")
+            }
+            node("milestone-5").performScrollTo().assertIsDisplayed()
+            for (i in 1..5) assertTrue(node("milestone-$i").fetchSemanticsNode().positionInRoot.y >
+                node("milestone-" + (i - 1)).fetchSemanticsNode().positionInRoot.y)
+            assertTrue(node("milestone-5").fetchSemanticsNode().boundsInRoot.bottom <=
+                node("scores-page-2").fetchSemanticsNode().boundsInRoot.top + 1)
+            if (capture) capturePage("milestones-end-" + lang.code + ".png")
+        }
+        node("milestone-5").performTouchInput { swipeRight() }
+        node("scores-page-1").assertIsSelected()
+    }
 
     @Test fun countryMapAcrossLanguagesThemesAndGestures() = withHost { scenario ->
         val totals = kotlinx.coroutines.flow.MutableStateFlow(emptyMap<String, Long>())
@@ -361,6 +443,8 @@ class HighScoresPresentationTest {
             val first = node("chain-title").fetchSemanticsNode().positionInRoot
             val second = node("country-title").fetchSemanticsNode().positionInRoot
             assertTrue(if (landscape) first.x < second.x else first.y < second.y)
+            node("milestones-title").performScrollTo().assertIsDisplayed()
+            node("chain-title").performScrollTo()
             node("scores-page-2").assertIsSelected()
         }
     }
@@ -377,10 +461,12 @@ class HighScoresPresentationTest {
             }
         }
         node("scores-page-2").performClick()
-        node("chain-chart").assertContentDescriptionEquals("Нет завершённых партий")
         ui.waitUntil(15000) {
-            ui.onAllNodesWithTag("country-legend", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+            listOf("chain-chart", "country-legend").all { tag ->
+                ui.onAllNodesWithTag(tag, useUnmergedTree = true).fetchSemanticsNodes().size == 1
+            }
         }
+        node("chain-chart").assertContentDescriptionEquals("Нет завершённых партий")
         val size = layout("scores-title-2").layoutInput.style.fontSize.value * .9f
         for (tag in listOf("chain-title", "country-title")) {
             val heading = layout(tag)

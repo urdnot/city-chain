@@ -72,6 +72,13 @@ class CountrySessionTest {
             val saved = open(reopened)
             assertEquals(mapOf(code to 1L), runBlocking { saved.countries.first() })
             assertEquals(listOf(3), runBlocking { saved.history().first() })
+            val records = runBlocking { saved.milestones.first() }
+            assertEquals(3, records.chain)
+            assertEquals(1, records.countries)
+            assertEquals("ru", records.name!!.language)
+            assertTrue(records.fastestNanos!! >= 0)
+            assertTrue(records.kilometers!! > 0)
+            assertTrue(records.score!! > 0)
         } finally { runBlocking { reopened.cancelAndJoin() } }
     }
 }

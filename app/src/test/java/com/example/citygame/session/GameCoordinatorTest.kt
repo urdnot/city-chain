@@ -1,5 +1,7 @@
 package com.example.citygame.session
 
+import com.example.citygame.data.statistics.Milestones
+
 import com.example.citygame.data.scores.*
 import com.example.citygame.data.settings.*
 import com.example.citygame.domain.ai.RandomSource
@@ -114,15 +116,18 @@ class GameCoordinatorTest {
         var id = 0
         val parent = SupervisorJob(test.coroutineContext[Job])
         var now = 0L
+        val recorded = mutableListOf<Milestones>()
         val lengths = mutableListOf<Int>()
         val contributions = mutableListOf<Map<String, Int>>()
         var failStatistics = false
         val statistics = object : com.example.citygame.data.statistics.ChainStatistics {
             override fun history() = flowOf(lengths.toList())
             override val countries = flowOf(emptyMap<String, Long>())
-            override suspend fun append(sessionId: String, length: Int, countries: Map<String, Int>) {
+            override val milestones = flowOf(Milestones())
+            override suspend fun append(sessionId: String, length: Int, countries: Map<String, Int>, records: Milestones) {
                 if (failStatistics) throw IOException()
                 contributions.add(countries)
+                recorded.add(records)
                 lengths.add(length)
             }
         }
@@ -484,6 +489,53 @@ class GameCoordinatorTest {
         assertEquals(kind, state.completion!!.kind)
     }
 
+    @Test fun fastestCountsErrorsButExcludesBackgroundAndValidationLatency() = runTest {
+        val f = Fixture(this)
+        try {
+            f.start()
+            f.now = 2_000_000_000
+            f.submit("Нетгорода")
+            f.coordinator.setForeground(false)
+            f.pump()
+            f.now += 10_000_000_000
+            f.coordinator.setForeground(true)
+            f.pump()
+            f.now += 3_240_000_000
+            f.factory.replaySubmit = true
+            f.factory.before = { f.now += 1_000_000_000 }
+            f.submit("Афины")
+            f.coordinator.requestExit()
+            f.pump()
+            f.coordinator.confirmCompletion(f.state.completion!!.id)
+            f.pump()
+            val records = f.recorded.single()
+            assertEquals(5_240_000_000L, records.fastestNanos)
+            assertEquals("Афины", records.name!!.spelling)
+            assertEquals(1, records.countries)
+        } finally { f.close() }
+    }
+
+    @Test fun explicitChoiceUsesFinalPressAndRetainsBestAcrossTurns() = runTest {
+        val f = Fixture(this)
+        try {
+            f.start()
+            f.now = 9_000_000_000
+            f.submit("Афины")
+            f.now += 1_000_000_000
+            f.submit("Казаньь")
+            val choice = requireNotNull(f.state.session!!.pendingChoice)
+            f.now += 2_000_000_000
+            f.coordinator.confirm(f.state.inputContext!!, choice.token, choice.candidates.first().cityId)
+            f.pump()
+            f.coordinator.requestExit()
+            f.pump()
+            f.coordinator.confirmCompletion(f.state.completion!!.id)
+            f.pump()
+            assertEquals(3_000_000_000L, f.recorded.single().fastestNanos)
+            assertEquals(1, f.recorded.single().countries)
+        } finally { f.close() }
+    }
+
     @Test fun hintedOnlyExitRecordsFullHistoryWithoutCountryCredit() = runTest {
         val f = Fixture(this)
         try {
@@ -499,6 +551,7 @@ class GameCoordinatorTest {
             f.pump()
             assertEquals(listOf(length), f.lengths)
             assertTrue(f.contributions.single().isEmpty())
+            assertEquals(Milestones(chain = length), f.recorded.single())
         } finally { f.close() }
     }
 
@@ -538,6 +591,7 @@ class GameCoordinatorTest {
             f.coordinator.retryCompletion(id)
             f.pump()
             assertEquals(listOf(length), f.lengths)
+            assertEquals(length, f.recorded.single().chain)
             assertEquals(listOf(mapOf("RU" to 2)), f.contributions)
             assertEquals(1, f.scores.saves.size)
             assertEquals(1, f.factory.closes)
@@ -559,6 +613,8 @@ class GameCoordinatorTest {
                     f.coordinator.changeRecordName(modal.id, name); f.control()
                     f.coordinator.confirmCompletion(modal.id); f.coordinator.confirmCompletion(modal.id); f.pump()
                     assertEquals(expected, f.lengths)
+                    assertEquals(expected, f.recorded.map { it.chain })
+                    assertEquals(expected.map { score.takeIf { it > 0 } }, f.recorded.map { it.score })
                     assertEquals(expected.map { mapOf("RU" to session.humanCorrectMoves) }, f.contributions)
                     assertNull(f.state.session); assertNull(f.state.completion)
                     assertEquals(if (name.isEmpty()) emptyList<HighScore>() else listOf(HighScore(name, score)), f.scores.saves)
@@ -586,6 +642,7 @@ class GameCoordinatorTest {
             f.coordinator.changeRecordName(full.id, "WIN"); f.control()
             f.coordinator.dismissCompletion(full.id); f.pump()
             assertEquals(listOf(mapOf("RU" to 2)), f.contributions)
+            assertEquals(0L, f.recorded.single().fastestNanos)
             assertEquals("WIN", f.scores.saves.single().playerName)
             assertNull(f.state.session)
         } finally { f.close() }

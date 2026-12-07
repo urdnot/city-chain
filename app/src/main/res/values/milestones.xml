@@ -1,0 +1,30 @@
+<resources>
+    <string name="milestone_title">Личные рекорды</string>
+    <string name="milestone_empty">Нет рекорда</string>
+    <string name="milestone_chain">Самая длинная цепочка</string>
+    <string name="milestone_speed">Самый быстрый ответ</string>
+    <string name="milestone_countries">Больше всего стран за игру</string>
+    <string name="milestone_name">Самое длинное название</string>
+    <string name="milestone_score">Максимум очков за игру</string>
+    <string name="milestone_route">Самое длинное путешествие</string>
+    <string name="milestone_seconds">%1$s с</string>
+    <string name="milestone_km">%1$s км</string>
+    <plurals name="milestone_cities">
+        <item quantity="one">%1$s город</item>
+        <item quantity="few">%1$s города</item>
+        <item quantity="many">%1$s городов</item>
+        <item quantity="other">%1$s города</item>
+    </plurals>
+    <plurals name="milestone_nations">
+        <item quantity="one">%1$s страна</item>
+        <item quantity="few">%1$s страны</item>
+        <item quantity="many">%1$s стран</item>
+        <item quantity="other">%1$s страны</item>
+    </plurals>
+    <plurals name="milestone_points">
+        <item quantity="one">%1$s очко</item>
+        <item quantity="few">%1$s очка</item>
+        <item quantity="many">%1$s очков</item>
+        <item quantity="other">%1$s очка</item>
+    </plurals>
+</resources>
