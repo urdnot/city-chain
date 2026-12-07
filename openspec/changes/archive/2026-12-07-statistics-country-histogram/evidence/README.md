@@ -15,7 +15,7 @@
 | wide-portrait | [0](wide-portrait/empty.png) | [EN](wide-portrait/en.png) | [RU](wide-portrait/ru.png) | [UK](wide-portrait/uk.png) | [UK](wide-portrait/top-uk.png) |
 | wide-landscape | [0](wide-landscape/empty.png) | [EN](wide-landscape/en.png) | [RU](wide-landscape/ru.png) | [UK](wide-landscape/uk.png) | [UK](wide-landscape/top-uk.png) |
 
-На низком экране заголовок доступен при вертикальной прокрутке. Если подписи шкалы пересекаются, они располагаются на разных уровнях. Мельчайшие территории могут быть меньше пикселя. [Покрытие всех 245 кодов каталога](../../../../scripts/maps/coverage.md).
+На низком экране заголовок доступен при вертикальной прокрутке. Если подписи шкалы пересекаются, они располагаются на разных уровнях. Мельчайшие территории могут быть меньше пикселя. [Покрытие всех 245 кодов каталога](../../../../../scripts/maps/coverage.md).
 
 ## Дополнительная проверка таблицы рекордов
 
