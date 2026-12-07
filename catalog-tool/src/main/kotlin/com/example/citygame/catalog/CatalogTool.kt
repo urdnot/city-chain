@@ -12,19 +12,20 @@ import com.example.citygame.domain.catalog.CatalogLanguages
 import com.example.citygame.domain.language.GameLanguageProfiles
 import com.example.citygame.domain.model.GameLanguage
 
-class CatalogTool {
+class CatalogTool(private val exclusionsPath: Path = CityExclusions.defaultPath) {
     fun build(cities: Path, names: Path, centers: Path, model: Path, overrides: Path?, version: String, output: Path,
         countryInfo: Path, countryAsOf: LocalDate,
         beforeReport: (Path, Connection) -> Unit = { _, _ -> }): Path {
+        val exclusions = CityExclusions.load(exclusionsPath)
         val snapshot = ModelSnapshot.load(model, centers)
         requireVersion(version)
         val report = QualityReport("build")
         return publish(output) { directory ->
             try {
                 val countryImport=CountryImport(countryInfo,countryAsOf)
-                val imported = Importer(report, OfflineLanguageProfiles.legacyRussian).load(cities, names, overrides,countryImport)
+                val imported = Importer(report, OfflineLanguageProfiles.legacyRussian).load(cities, names, overrides,countryImport,exclusions = exclusions)
                 val countries=countryImport.finish(imported.cities.map { it.country }.toSet(),imported.hashes.getValue("source_names_sha256"))
-                val metadata = baseMetadata(version, snapshot) + imported.hashes + countries.metadata + mapOf(
+                val metadata = baseMetadata(version, snapshot) + exclusions.metadata + imported.hashes + countries.metadata + mapOf(
                     "import_policy_version" to IMPORT_POLICY_VERSION,
                     "source_cities" to "geo-names/cities5000.txt | https://download.geonames.org/export/dump/cities5000.zip",
                     "source_names" to "geo-names/alternateNamesV2.txt | https://download.geonames.org/export/dump/alternateNamesV2.zip",
@@ -37,6 +38,7 @@ class CatalogTool {
                     CatalogDatabase.write(connection, imported, snapshot.model, metadata)
                     countries.write(connection,directory)
                     CatalogDatabase.validate(connection)
+                    exclusions.verifyAndReport(connection, directory)
                     beforeReport(directory, connection)
                     report.write(directory, connection, metadata)
                 }

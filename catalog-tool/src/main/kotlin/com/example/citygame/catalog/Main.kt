@@ -19,6 +19,7 @@ repack --input <sqlite> --catalog-version <new-id> --output-dir <new-dir>
 replace-russian --input <ru-en-baseline> --russian-input <ru-only-sqlite> --catalog-version <new-id> --output-dir <new-dir>
 replace-english --input <ru-en-baseline> --english-input <en-only-sqlite> --catalog-version <new-id> --output-dir <new-dir>
 For format2 build/recalculate add --languages ru,en (or a selected subset). --profile-config <UTF-8-properties> replaces model/centers/overrides/country-date options and requires --languages.
+build, add-ukrainian and replace-* accept --city-exclusions <UTF-8 TSV> (default catalog-tool/city-exclusions.tsv).
 Paths are explicit. Existing outputs are never overwritten. --help prints this text.
 """
 
@@ -47,13 +48,16 @@ fun runCli(args: Array<String>, out: PrintStream = System.out, err: PrintStream 
         args.drop(1).chunked(2).forEach { pair ->
             require(pair[0].startsWith("--") && !pair[1].startsWith("--")) { "Invalid option/value" }
             val key = pair[0].removePrefix("--")
-            require(key !in options && (key in required || command in setOf("build","add-ukrainian") && key == "name-overrides" ||
+            require(key !in options && (key in required ||
+                key == "city-exclusions" && command in setOf("build","add-ukrainian","replace-russian","replace-english") ||
+                command in setOf("build","add-ukrainian") && key == "name-overrides" ||
                 command in setOf("build","recalculate") && key in setOf("languages","profile-config"))) { "Unknown/duplicate option: $key" }
             options[key] = pair[1]
         }
         require(options.keys.containsAll(required)) { "Missing options: ${required - options.keys}" }
         fun path(key: String) = Path.of(options.getValue(key))
-        val tool = CatalogTool()
+        val exclusionsPath = options["city-exclusions"]?.let(Path::of) ?: CityExclusions.defaultPath
+        val tool = CatalogTool(exclusionsPath)
         val selectedProfiles = options["languages"]?.let { selected ->
             val codes = selected.split(',')
             require(codes.distinct().size == codes.size && codes.isNotEmpty())
@@ -81,13 +85,13 @@ fun runCli(args: Array<String>, out: PrintStream = System.out, err: PrintStream 
             }
         }
         val result = when (command) {
-            "add-ukrainian" -> UkrainianCatalogTool().add(path("input"),path("cities"),path("alternate-names"),path("country-info"),path("translations"),
+            "add-ukrainian" -> UkrainianCatalogTool(exclusionsPath).add(path("input"),path("cities"),path("alternate-names"),path("country-info"),path("translations"),
                 ModelSnapshot.load(path("model"),path("centers")),options.getValue("catalog-version"),path("output-dir"),
                 overrides=options["name-overrides"]?.let(Path::of)).toString()
-            "replace-russian" -> MultilanguageCatalogTool().replaceRussian(path("input"),path("russian-input"),options.getValue("catalog-version"),path("output-dir")).toString()
-            "replace-english" -> MultilanguageCatalogTool().replaceEnglish(path("input"),path("english-input"),options.getValue("catalog-version"),path("output-dir")).toString()
+            "replace-russian" -> MultilanguageCatalogTool(exclusionsPath = exclusionsPath).replaceRussian(path("input"),path("russian-input"),options.getValue("catalog-version"),path("output-dir")).toString()
+            "replace-english" -> MultilanguageCatalogTool(exclusionsPath = exclusionsPath).replaceEnglish(path("input"),path("english-input"),options.getValue("catalog-version"),path("output-dir")).toString()
             "repack" -> MultilanguageCatalogTool().repack(path("input"),options.getValue("catalog-version"),path("output-dir")).toString()
-            "build" -> if (selectedProfiles != null) MultilanguageCatalogTool().build(path("cities"),path("alternate-names"),path("country-info"),selectedProfiles,options.getValue("catalog-version"),path("output-dir")).toString()
+            "build" -> if (selectedProfiles != null) MultilanguageCatalogTool(exclusionsPath = exclusionsPath).build(path("cities"),path("alternate-names"),path("country-info"),selectedProfiles,options.getValue("catalog-version"),path("output-dir")).toString()
                 else tool.build(path("cities"), path("alternate-names"), path("centers"), path("model"), options["name-overrides"]?.let(Path::of), options.getValue("catalog-version"), path("output-dir"),path("country-info"),LocalDate.parse(options.getValue("country-names-as-of"))).toString()
             "enrich-countries" -> tool.enrichCountries(path("input"),path("country-info"),path("alternate-names"),LocalDate.parse(options.getValue("country-names-as-of")),options.getValue("catalog-version"),path("output-dir")).toString()
             "recalculate" -> if (selectedProfiles != null) MultilanguageCatalogTool().recalculate(path("input"),selectedProfiles,options.getValue("catalog-version"),path("output-dir")).toString()

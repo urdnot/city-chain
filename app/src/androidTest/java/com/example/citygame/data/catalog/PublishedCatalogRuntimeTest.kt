@@ -3,6 +3,8 @@ package com.example.citygame.data.catalog
 import androidx.test.platform.app.InstrumentationRegistry
 import com.example.citygame.domain.catalog.AICandidateQuery
 import com.example.citygame.domain.model.GameLanguage
+import com.example.citygame.domain.search.CityNameResolver
+import com.example.citygame.domain.search.NameResolution
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -16,10 +18,25 @@ class PublishedCatalogRuntimeTest {
                 assertTrue(view.ownsPayload)
                 assertTrue(view.playerLookup.findExact(key).isNotEmpty())
                 assertEquals(language,view.playerLookup.language)
+                val (homonym, excluded, retained) = when (language) {
+                    GameLanguage.Russian -> Triple("подгорное", "508362", "1494790")
+                    GameLanguage.Ukrainian -> Triple("подгорне", "508362", "1494790")
+                    GameLanguage.English -> Triple("akhisar", "752489", "324698")
+                    else -> error("Unexpected catalog language")
+                }
+                val matches = view.playerLookup.findExact(homonym).map { it.name.cityId }
+                assertTrue(retained in matches)
+                assertFalse(excluded in matches)
+                val correction = CityNameResolver(view.playerLookup).resolve(homonym + homonym.last())
+                assertTrue(correction is NameResolution.Fuzzy)
+                val suggested = (correction as NameResolution.Fuzzy).candidates.map { it.name.cityId }
+                assertTrue(retained in suggested)
+                assertFalse(excluded in suggested)
+                assertNull(view.gameplayLookup.find(excluded))
                 val totals = when (language) {
-                    GameLanguage.English -> listOf(315, 2750, 31717)
-                    GameLanguage.Russian -> listOf(375, 3020, 34831)
-                    GameLanguage.Ukrainian -> listOf(318, 2400, 34831)
+                    GameLanguage.English -> listOf(315, 2743, 31503)
+                    GameLanguage.Russian -> listOf(375, 3016, 34609)
+                    GameLanguage.Ukrainian -> listOf(318, 2399, 34609)
                     else -> error("Unexpected catalog language")
                 }
                 totals.forEachIndexed { index, expected ->
@@ -28,6 +45,7 @@ class PublishedCatalogRuntimeTest {
                         assertTrue(candidate.data.difficulty in 1..(index + 1))
                         assertTrue(ids.add(candidate.cityId))
                     }
+                    assertFalse(excluded in ids)
                     assertEquals(expected, ids.size)
                 }
             } finally { view.close() }

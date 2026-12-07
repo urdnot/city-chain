@@ -1,22 +1,28 @@
 # Каталог городов
 
-## Текущий выпуск ru-en-uk-three-levels-v1
+## Текущий выпуск ru-en-uk-no-districts-v1
 
 SQLite и манифест используют версию 3. Для EN, RU и UK класс определяется по неокруглённому рейтингу. При F ≥ 0.675 это 1, при 0.4585 ≤ F < 0.675 это 2, иначе 3. В моделях редактируются difficulty.easy и difficulty.medium. Сложный режим охватывает все города. Описания прежних этапов ниже относятся к их собственным снимкам.
+
+В выпуске 45 778 объектов. RU содержит 34 609 городов и 35 611 имён, EN — 31 503 и 97 199, UK — 34 609 и 34 951.
+
+Запускайте импорт из корня проекта. По умолчанию все языки используют catalog-tool/city-exclusions.tsv. Для другого пути передайте --city-exclusions на каждом этапе. Файл UTF-8 содержит заголовок geonameId и reason через табуляцию, затем уникальные положительные ID и причины. Для отключения фильтра оставьте один заголовок. Исключение действует на все имена указанного ID. После изменения файла пересоберите пару с начала в новом каталоге. Добавление и замена языка проверяют SHA-256 и количество записей в метаданных исходной базы.
+
+Сверяйте city-exclusions-report.tsv обоих этапов. В каждой строке указана причина и количество пропусков по источникам, включая нули. Для текущих 304 исключений пропущено 13 дополнительных русских имён и 196 строк украинских переводов. Исходные дополнения сохраняются.
 
 Для пересборки используйте зафиксированные локальные источники и дату 2026-11-12. После installDist выполните build --languages ru,en с language-profiles.properties, затем add-ukrainian с полученной парой и прежним TSV. Проверьте результат командой validate и заменяйте SQLite и манифест одновременно.
 
 ```powershell
 $env:JAVA_HOME = "C:\Program Files\Android\Android Studio\jbr"
-$w = "build/three"
+$w = "build/no-districts"
 New-Item -ItemType Directory -Force $w | Out-Null
 .\gradlew.bat :catalog-tool:installDist
 $bin=".\catalog-tool\build\install\catalog-tool\bin\catalog-tool.bat"
 $env:JAVA_OPTS="-Xmx4g"
 $src=@('--cities','geo-names/cities5000.txt','--alternate-names','geo-names/alternateNamesV2.txt','--country-info','geo-names/countryInfo.txt')
-& $bin build --languages ru,en --profile-config catalog-tool/language-profiles.properties @src --catalog-version three-ru-en-v1 --output-dir "$w/pair" *> "$w/pair.log"
+& $bin build --languages ru,en --profile-config catalog-tool/language-profiles.properties @src --catalog-version ru-en-no-districts-v1 --output-dir "$w/pair" *> "$w/pair.log"
 if ($LASTEXITCODE) { throw 'RU/EN import failed' }
-& $bin add-ukrainian --input "$w/pair/cities-ru.sqlite" @src --translations codex-artifacts/uk-catalog-correction-missed-populated-cities.tsv --model catalog-tool/model-uk.properties --centers catalog-tool/cultural-centers-uk.tsv --catalog-version ru-en-uk-three-levels-v1 --output-dir "$w/new" *> "$w/uk.log"
+& $bin add-ukrainian --input "$w/pair/cities-ru.sqlite" @src --translations codex-artifacts/uk-catalog-correction-missed-populated-cities.tsv --model catalog-tool/model-uk.properties --centers catalog-tool/cultural-centers-uk.tsv --catalog-version ru-en-uk-no-districts-v1 --output-dir "$w/new" *> "$w/uk.log"
 if ($LASTEXITCODE) { throw 'UK import failed' }
 & $bin validate --input "$w/new/cities-ru.sqlite"
 ```

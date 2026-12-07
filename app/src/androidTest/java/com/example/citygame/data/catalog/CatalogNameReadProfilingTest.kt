@@ -71,7 +71,7 @@ class CatalogNameReadProfilingTest {
                             }
                         }
                         val totalNs = System.nanoTime() - start
-                        assertEquals(97734, rows)
+                        assertEquals(97199, rows)
                         if (reference == null) reference = content else assertEquals(reference, content)
                         Log.i("NameSqlProbe", JSONObject().put("pass", pass + 1)
                             .put("variant", if (keyOrder) "normalized_key" else "original")

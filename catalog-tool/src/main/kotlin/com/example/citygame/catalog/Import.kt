@@ -57,7 +57,8 @@ fun readSource(path: Path, action: (Long, List<String>) -> Unit): String {
 class Importer(private val report: QualityReport, private val profile: GameLanguageProfile = GameLanguageProfiles.russian,
     private val policy: String = IMPORT_POLICY_VERSION, private val reportDirectory: Path? = null) {
     fun load(citiesPath: Path, namesPath: Path, overridesPath: Path?, countryImport: CountryImport? = null,
-        originalNamesPath: Path = namesPath, originalLines: List<Long>? = null, supplementalPath: Path? = null): ImportedCatalog {
+        originalNamesPath: Path = namesPath, originalLines: List<Long>? = null, supplementalPath: Path? = null,
+        exclusions: CityExclusions = CityExclusions.load()): ImportedCatalog {
         val modern = policy == RU_IMPORT_POLICY_VERSION
         require(policy == IMPORT_POLICY_VERSION || modern && currentRussian(profile)) { "Unsupported RU import profile/policy" }
         require(supplementalPath == null || modern) { "Supplemental names require current RU import policy" }
@@ -73,6 +74,10 @@ class Importer(private val report: QualityReport, private val profile: GameLangu
             val id = f[0].toLongOrNull()?.takeIf { it > 0 }
             if (id == null) { rejectCity("cities.bad_id", "line=$line"); return@readSource }
             require(seenCityIds.add(id)) { "Duplicate city ID $id at line $line" }
+            if (exclusions.skip(id, profile.language.code + ".cities")) {
+                rejectCity("cities.excluded_id", "id=$id line=$line")
+                return@readSource
+            }
             if (modern && f[7] !in russianFeatures) {
                 rejectCity("cities.unsupported_ru_feature_code", "id=$id line=$line featureCode=${f[7]}")
                 rejectedTypes.add(listOf(id.toString(),line.toString(),f[7],"cities.unsupported_ru_feature_code"))
@@ -94,7 +99,7 @@ class Importer(private val report: QualityReport, private val profile: GameLangu
             report.count("cities.valid")
         }
         val overrideBytes = overridesPath?.let { Files.readAllBytes(it) }
-        val overrides = readOverrides(overrideBytes)
+        val overrides = readOverrides(overrideBytes).filterValues { !exclusions.skip(it.cityId, "ru.overrides") }
         val seenOverrides = hashSetOf<Long>()
         val seenNameIds = hashSetOf<Long>()
         val candidates = mutableListOf<SourceName>()
@@ -151,6 +156,7 @@ class Importer(private val report: QualityReport, private val profile: GameLangu
                 require(f.size==3) { "Invalid supplemental fields at $supplementalPath:$line" }
                 val id=requireNotNull(f[0].toLongOrNull()?.takeIf { it in 1 until 1_000_000_000_000L }) { "Invalid supplemental ID at $supplementalPath:$line" }
                 require(manualIds.add(id)) { "Duplicate supplemental ID $id at $supplementalPath:$line" }
+                if (exclusions.skip(id, "ru.supplemental")) return@forEachIndexed
                 val city=requireNotNull(cities[id]) { "Unknown/rejected supplemental city $id at $supplementalPath:$line" }
                 require(f[1]==city.asciiName) { "Supplemental asciiname mismatch for $id at $supplementalPath:$line" }
                 val nameId=MANUAL_ID_BASE+id

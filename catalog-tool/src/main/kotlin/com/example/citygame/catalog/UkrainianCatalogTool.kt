@@ -11,7 +11,7 @@ import java.nio.file.StandardCopyOption
 import java.time.LocalDate
 
 /** Publishes a third view without rebuilding or updating any existing language rows. */
-class UkrainianCatalogTool {
+class UkrainianCatalogTool(private val exclusionsPath: Path = CityExclusions.defaultPath) {
     fun add(input: Path, cities: Path, names: Path, countries: Path, translations: Path,
         snapshot: ModelSnapshot, version: String, output: Path, asOf: LocalDate = LocalDate.parse("2026-11-12"), overrides: Path? = null): Path {
         val source = input.toRealPath()
@@ -23,10 +23,12 @@ class UkrainianCatalogTool {
         val work = Files.createTempDirectory(destination.parent,".${destination.fileName}.incomplete-")
         CatalogDatabase.connect(source,true).use { baseline ->
             val previous = CatalogDatabase.validate(baseline)
+            val exclusions = CityExclusions.load(exclusionsPath)
+            exclusions.checkBaseline(baseline, previous)
             val descriptors = OfflineCatalogLanguages.read(previous)
             require(descriptors.any { it.language==GameLanguage.Russian } && descriptors.none { it.language==GameLanguage.Ukrainian })
             require(version!=previous["catalog_version"])
-            val imported = UkrainianImporter(asOf).load(baseline,cities,names,countries,translations,overrides)
+            val imported = UkrainianImporter(asOf).load(baseline,cities,names,countries,translations,overrides,exclusions)
             val language = GameLanguageProfiles.ukrainian
             val descriptor = mapOf("letter_rules_version" to language.rulesVersion,"normalization_version" to language.normalizationVersion,
                 "import_policy_version" to UK_IMPORT_POLICY_VERSION,"algorithm_version" to snapshot.model.algorithmVersion,
@@ -65,6 +67,7 @@ class UkrainianCatalogTool {
                 }
                 require(CatalogDatabase.count(result,"SELECT COUNT(*) FROM city_names WHERE language='uk' AND cityId NOT IN (SELECT cityId FROM baseline.city_names WHERE language='ru')")==0L)
                 result.createStatement().use { it.execute("DETACH DATABASE ukview");it.execute("DETACH DATABASE baseline") }
+                exclusions.verifyAndReport(result, work)
                 CatalogPackage.finish(result,work)
                 val finished = CatalogDatabase.validate(result)
                 for(code in descriptors.map { it.language.code }) require(finished.filterKeys { it.startsWith("language.$code.") }==previous.filterKeys { it.startsWith("language.$code.") }) { "Changed $code metadata" }

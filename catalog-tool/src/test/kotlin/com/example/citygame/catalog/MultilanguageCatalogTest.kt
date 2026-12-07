@@ -21,19 +21,54 @@ class MultilanguageCatalogTest {
         return listOf(ImportLanguageProfile(GameLanguageProfiles.russian,ru,null,COUNTRY_TEST_DATE),
             ImportLanguageProfile(fake,second,null,COUNTRY_TEST_DATE))
     }
-    private fun build(): Path {
+    @Test fun excludeByIdentityAndRestore() {
+        val header = "geonameId\treason\n"
+        val path = file("exclude.tsv", header + "2\tdistrict\n999\tabsent\n")
+        val db = build(path,"filtered","Тула")
+        assertEquals(listOf(listOf("1")), rows(db,"SELECT cityId FROM city_names WHERE displayName='Тула'"))
+        assertTrue(rows(db,"SELECT * FROM city_names WHERE cityId=2").isEmpty())
+        assertTrue(rows(db,"SELECT * FROM cities WHERE id=2").isEmpty())
+        val report = Files.readString(db.parent.resolve("city-exclusions-report.tsv"))
+        assertTrue(report.contains("999\tabsent"))
+        assertEquals(fileHash(db),fileHash(build(path,"repeat","Тула")))
+        Files.writeString(path,header)
+        CatalogDatabase.connect(db,true).use { c ->
+            assertThrows(IllegalArgumentException::class.java) {
+                CityExclusions.load(path).checkBaseline(c,CatalogDatabase.metadata(c))
+            }
+        }
+        assertTrue(rows(build(path,"restored"),"SELECT * FROM city_names WHERE cityId=2").size >= 2)
+        Files.writeString(path,header+"0\tbad")
+        assertThrows(IllegalArgumentException::class.java) { build(path,"invalid") }
+        assertFalse(Files.exists(temp.root.toPath().resolve("invalid")))
+    }
+
+    @Test fun validateExclusionFile() {
+        val header = "geonameId\treason\n"
+        val path = file("ids","\uFEFF"+header.trimEnd()+"\r\n123\tрайон\r\n")
+        assertTrue(CityExclusions.load(path).skip(123,"test"))
+        for (text in listOf("", "wrong", header+"1\t ", header+"1\ta\n1\tb", header+"9223372036854775808\ta", header+"1\ta\tb")) {
+            Files.writeString(path,text)
+            assertThrows(IllegalArgumentException::class.java) { CityExclusions.load(path) }
+        }
+        Files.write(path,byteArrayOf(-1))
+        assertThrows(IllegalArgumentException::class.java) { CityExclusions.load(path) }
+        assertThrows(java.io.IOException::class.java) { CityExclusions.load(path.resolveSibling("missing")) }
+    }
+
+    private fun build(exclusions: Path = CityExclusions.defaultPath, output: String = "mixed", first: String = "Москва"): Path {
         val cities = (1..3).joinToString("\n") { id -> MutableList(19){""}.also {
             it[0]="$id";it[4]="55";it[5]="37";it[7]="PPLC";it[8]="RU";it[14]="10000"
         }.joinToString("\t") }
         val names = listOf(
-            listOf("10","1","ru","Москва"), listOf("11","2","ru","Тула"),
+            listOf("10","1","ru",first), listOf("11","2","ru","Тула"),
             listOf("20","2","en","Qxxq"),listOf("21","3","en","Xqqx"),
             listOf("22","2","en","Qzzq"),
             listOf("30","8000000","ru","Россия"),listOf("31","8000000","en","Qxxz"),
             listOf("32","8000000","en","Historic","1","","","1")
         ).joinToString("\n") { (it + List(10-it.size){""}).joinToString("\t") }
-        return MultilanguageCatalogTool(registry).build(file("cities.tsv",cities),file("names.tsv",names),
-            countryFixture(temp.root.toPath()),configs(),"mixed-1",temp.root.toPath().resolve("mixed"))
+        return MultilanguageCatalogTool(registry,exclusions).build(file("cities.tsv",cities),file("names.tsv",names),
+            countryFixture(temp.root.toPath()),configs(),"mixed-1",temp.root.toPath().resolve(output))
     }
     private fun rows(db: Path, query: String) = CatalogDatabase.connect(db,true).use { c -> c.createStatement().use { s ->
         s.executeQuery(query).use { r -> buildList { while(r.next()) add((1..r.metaData.columnCount).map { r.getString(it) }) } }

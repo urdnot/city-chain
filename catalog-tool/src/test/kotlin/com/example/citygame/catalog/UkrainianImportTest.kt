@@ -33,6 +33,21 @@ class UkrainianImportTest {
             listOf("Город","Второй","Третий","Четвертый","Пятый","Шестой").mapIndexed { i,ru ->
                 "${i+1}\t${i+101}\t$ru\t${listOf("Місто","Друге","Третє","Четверте","П’яте","Шосте")[i]}\t${statuses[i]}"
             }.joinToString("\n")+"\n")
+    @Test fun excludedTranslationSkipsOnlyItsOwnReferenceCheck() {
+        val db = baseline()
+        val translated = tsv()
+        Files.writeString(translated, Files.readString(translated)+"999\t999\tГород\tМісто\tdraft\n")
+        val path = write("ids","geonameId\treason\n999\tdistrict")
+        val names = write("names.tsv",row(1,1,"Київ")+ "\n"+row(2,2,"Львів"))
+        fun load() = CatalogDatabase.connect(db,true).use {
+            UkrainianImporter(date).load(it,Path.of("catalog-tool/model.properties"),names,
+                countryFixture(temp.root.toPath()),translated, exclusions=CityExclusions.load(path))
+        }
+        assertTrue(load().decisions.any { it.last()=="excluded_city" })
+        Files.writeString(path,"geonameId\treason")
+        assertThrows(IllegalArgumentException::class.java) { load() }
+    }
+
     @Test fun sourceAdmissionFallbackStatusesAndReports() {
         val db = baseline()
         val source = write("names.tsv",listOf(row(1,1,"Київ",colloquial="1",from="bad"),row(2,1,"Історичне",historic="1"),

@@ -32,15 +32,21 @@ UK-импорт MUST ограничиваться уникальными cityId 
 - **THEN** для этого города используются только пригодные GeoNames UK-варианты, без добавления переводов из TSV.
 
 ### Requirement: TSV integrity and variant errors
-TSV MUST содержать колонки geonameid, ru_name_id, ru_display_name, uk_display_name, review_status. Нарушение структуры или ссылки на baseline MUST прерывать публикацию; недопустимое UK-имя MUST пропускаться с причиной. Отсутствие всех пригодных имён MUST исключать только UK-представление города с отчётом.
+
+TSV MUST содержать geonameid, ru_name_id, ru_display_name, uk_display_name, review_status. Ошибка структуры MUST прерывать публикацию. Строки исключённых ID MUST пропускаться с отчётом до проверки RU-ссылок. Для остальных ID неверная ссылка MUST прерывать публикацию. Недопустимое UK-имя MUST пропускаться с причиной. При отсутствии пригодных имён MUST исключаться только UK-представление с отчётом.
 
 #### Scenario: Invalid translation
 - **WHEN** TSV содержит backtick в uk_display_name, но корректные ID и RU-текст
-- **THEN** этот вариант пропускается с причиной; другие пригодные варианты того же города сохраняются.
+- **THEN** этот вариант пропускается с причиной, другие пригодные варианты того же города сохраняются.
 
 #### Scenario: Stale source reference
-- **WHEN** ru_name_id не принадлежит geonameid или ru_display_name отличается от baseline
+- **WHEN** для города вне списка исключений ru_name_id не принадлежит geonameid или ru_display_name отличается от baseline
 - **THEN** сборка завершается ошибкой до подключения каталога.
+
+#### Scenario: Translation references an excluded city
+- **WHEN** корректные строки переводов ссылаются на явно исключённый город, отсутствующий в русской базе
+- **THEN** все такие строки отмечаются в отчёте и не создают город или имя
+- **AND** исходный TSV сохраняется без изменений
 
 ### Requirement: Deterministic canonical names and IDs
 Импорт MUST детерминированно выбирать одно основное имя и объединять одинаковые UK-ключи только внутри города. GeoNames-порядок: preferred DESC, short ASC, alternateNameId ASC. TSV-порядок: перевод RU canonical, ru_name_id ASC, UK-key ASC, UK-display ASC. UK nameId MUST быть стабильными и не пересекаться с RU/EN.

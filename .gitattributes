@@ -1,5 +1,7 @@
 # Default text files
 * text=auto
+# Catalog provenance hashes the exact bytes of this input.
+catalog-tool/city-exclusions.tsv text eol=lf
 
 # Kotlin / Java
 *.kt text eol=lf

@@ -18,7 +18,8 @@ class EnglishImporter(private val report: QualityReport, private val profile: Ga
     private val asOf: LocalDate, private val directory: Path,
     private val minPopulation: Long = 0, private val model: RankingModel? = null) {
     fun load(citiesPath: Path, namesPath: Path, countries: CountryImport,
-        originalNames: Path = namesPath, originalLines: List<Long>? = null): ImportedCatalog {
+        originalNames: Path = namesPath, originalLines: List<Long>? = null,
+        exclusions: CityExclusions = CityExclusions.load()): ImportedCatalog {
         require(profile.language.code == "en")
         require(minPopulation >= 0 && (minPopulation == 0L || model != null))
         val cities = sortedMapOf<Long, SourceCity>()
@@ -44,6 +45,7 @@ class EnglishImporter(private val report: QualityReport, private val profile: Ga
                 if (f.size != 19) { reject("cities.bad_fields"); return@readSource }
                 val id = checkedId(f[0])
                 require(id !in cities) { "Duplicate city ID $id" }
+                if (exclusions.skip(id, "en.cities")) { reject("cities.excluded_id"); return@readSource }
                 val lat = f[4].toDoubleOrNull(); val lon = f[5].toDoubleOrNull()
                 if (lat == null || lon == null || !validCoordinates(lat, lon)) { reject("cities.bad_coordinates"); return@readSource }
                 if (!f[8].matches(Regex("[A-Z]{2}")) || f[7].isBlank()) { reject("cities.bad_attributes"); return@readSource }

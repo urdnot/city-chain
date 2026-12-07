@@ -23,13 +23,19 @@ data class ImportLanguageProfile(val game: GameLanguageProfile, val snapshot: Mo
     }
 }
 
-class MultilanguageCatalogTool(private val profiles: GameLanguageRegistry = OfflineLanguageProfiles.registry) {
+class MultilanguageCatalogTool(private val profiles: GameLanguageRegistry = OfflineLanguageProfiles.registry,
+    private val exclusionsPath: Path = CityExclusions.defaultPath) {
+    private fun checkedInput(path: Path, exclusions: CityExclusions) = CatalogDatabase.connect(path, true).use { db ->
+        CatalogDatabase.validate(db, profiles).also { exclusions.checkBaseline(db, it) }
+    }
+
     /** Rebuild the RU view while retaining every EN value and its provenance. */
     fun replaceRussian(input: Path, russianInput: Path, version: String, output: Path): Path {
         val source=input.toRealPath();val russian=russianInput.toRealPath()
         val sourceHash=fileHash(source);val russianHash=fileHash(russian)
-        val previous=CatalogDatabase.connect(source,true).use { CatalogDatabase.validate(it,profiles) }
-        val replacement=CatalogDatabase.connect(russian,true).use { CatalogDatabase.validate(it,profiles) }
+        val exclusions = CityExclusions.load(exclusionsPath)
+        val previous = checkedInput(source, exclusions)
+        val replacement = checkedInput(russian, exclusions)
         require(previous["format_version"]=="3" && replacement["format_version"]=="3")
         val old=OfflineCatalogLanguages.read(previous).associateBy { it.language.code }
         val fresh=OfflineCatalogLanguages.read(replacement)
@@ -69,6 +75,7 @@ class MultilanguageCatalogTool(private val profiles: GameLanguageRegistry = Offl
                     }
                 }
                 execute("DETACH DATABASE incoming");execute("DETACH DATABASE baseline")
+                exclusions.verifyAndReport(c, directory)
                 CatalogPackage.finish(c,directory);CatalogDatabase.validate(c,profiles)
                 require(CatalogDatabase.metadata(c).filterKeys { it.startsWith("language.en.") }==previous.filterKeys { it.startsWith("language.en.") })
             }
@@ -82,8 +89,9 @@ class MultilanguageCatalogTool(private val profiles: GameLanguageRegistry = Offl
         val english = englishInput.toRealPath()
         val sourceHash = fileHash(source)
         val englishHash = fileHash(english)
-        val previous = CatalogDatabase.connect(source, true).use { CatalogDatabase.validate(it, profiles) }
-        val replacement = CatalogDatabase.connect(english, true).use { CatalogDatabase.validate(it, profiles) }
+        val exclusions = CityExclusions.load(exclusionsPath)
+        val previous = checkedInput(source, exclusions)
+        val replacement = checkedInput(english, exclusions)
         require(previous["format_version"] == "3" && replacement["format_version"] == "3")
         val oldLanguages = OfflineCatalogLanguages.read(previous).associateBy { it.language.code }
         val newLanguages = OfflineCatalogLanguages.read(replacement)
@@ -135,6 +143,7 @@ class MultilanguageCatalogTool(private val profiles: GameLanguageRegistry = Offl
                     }
                 }
                 execute("DETACH DATABASE incoming"); execute("DETACH DATABASE baseline")
+                exclusions.verifyAndReport(c, directory)
                 CatalogPackage.finish(c, directory)
                 CatalogDatabase.validate(c, profiles)
                 require(CatalogDatabase.metadata(c).filterKeys { it.startsWith("language.ru.") } == previous.filterKeys { it.startsWith("language.ru.") })
@@ -169,6 +178,7 @@ class MultilanguageCatalogTool(private val profiles: GameLanguageRegistry = Offl
     }
     fun build(cities: Path, names: Path, countryInfo: Path, languages: List<ImportLanguageProfile>,
         version: String, output: Path): Path {
+        val exclusions = CityExclusions.load(exclusionsPath)
         checkProfiles(languages)
         return publish(output, version) { directory ->
             val routed = languages.associate { it.game.language.code to directory.resolve("source-${it.game.language.code}.tsv") }
@@ -191,9 +201,9 @@ class MultilanguageCatalogTool(private val profiles: GameLanguageRegistry = Offl
                 val code = p.game.language.code
                 val reportDir = Files.createDirectory(directory.resolve(code))
                 code to if (p.importPolicyVersion == EN_IMPORT_POLICY_VERSION) EnglishImporter(reports.getValue(code), p.game, p.countryAsOf, reportDir, p.minPopulation, p.snapshot.model)
-                    .load(cities, routed.getValue(code), countryImports.getValue(code), names, sourceLines.getValue(code))
+                    .load(cities, routed.getValue(code), countryImports.getValue(code), names, sourceLines.getValue(code), exclusions)
                 else Importer(reports.getValue(code), p.game, p.importPolicyVersion, reportDir)
-                    .load(cities, routed.getValue(code), p.overrides, countryImports.getValue(code),names,sourceLines.getValue(code),p.supplementalNames)
+                    .load(cities, routed.getValue(code), p.overrides, countryImports.getValue(code),names,sourceLines.getValue(code),p.supplementalNames,exclusions)
             }
             val union = imported.values.flatMap { it.cities }.associateBy { it.id }.values.sortedBy { it.id }
             val allNames = imported.values.flatMap { it.names }.sortedBy { it.id }
@@ -207,7 +217,7 @@ class MultilanguageCatalogTool(private val profiles: GameLanguageRegistry = Offl
                 "language.ru.feature_policy_version" to RU_FEATURE_POLICY_VERSION, "language.ru.allowed_feature_codes" to RU_ALLOWED_FEATURE_CODES,
                 "language.ru.manual_names_policy_version" to RU_MANUAL_POLICY_VERSION,
                 "language.ru.source_supplemental_names_sha256" to (p.supplementalNames?.let(::fileHash) ?: "none")) }.orEmpty()
-            val metadata = CatalogLanguages.declare(primary + imported.values.first().hashes + ruPolicy + mapOf(
+            val metadata = CatalogLanguages.declare(primary + exclusions.metadata + imported.values.first().hashes + ruPolicy + mapOf(
                 "source_names_sha256" to namesHash, "schema_version" to "3", "catalog_version" to version,
                 "language.en.name_as_of" to languages.find { it.importPolicyVersion == EN_IMPORT_POLICY_VERSION }?.countryAsOf?.toString().orEmpty(),
                 "generator_version" to "catalog-tool-5", "source_snapshot_date" to "unknown",
@@ -232,6 +242,7 @@ class MultilanguageCatalogTool(private val profiles: GameLanguageRegistry = Offl
                     Files.write(reportDir.resolve("cultural-centers.tsv"), p.snapshot.centerBytes)
                     p.overrides?.let { Files.copy(it, reportDir.resolve("name-overrides.tsv")) }
                 }
+                exclusions.verifyAndReport(c, directory)
                 CatalogPackage.finish(c, directory)
                 CatalogDatabase.validate(c, profiles)
                 languages.forEach { p -> reports.getValue(p.game.language.code).write(directory.resolve(p.game.language.code), c, CatalogDatabase.metadata(c)) }

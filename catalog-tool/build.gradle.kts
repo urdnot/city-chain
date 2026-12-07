@@ -25,7 +25,7 @@ application {
 distributions {
     main {
         contents {
-            into("bin") { from("cultural-centers.tsv", "model.properties", "name-overrides.tsv",
+            into("bin") { from("city-exclusions.tsv", "cultural-centers.tsv", "model.properties", "name-overrides.tsv",
                 "cultural-centers-en.tsv", "model-en.properties", "cultural-centers-uk.tsv", "model-uk.properties",
                 "name-overrides-uk.tsv", "language-profiles.properties") }
         }
@@ -35,6 +35,7 @@ val sanityTestClass = "**/CitiesDbHumanSanityCheckTest.class"
 tasks.test {
     workingDir = rootProject.projectDir
     inputs.file(rootProject.file("app/src/main/assets/catalog/cities-ru.sqlite"))
+    inputs.file("city-exclusions.tsv")
     exclude(sanityTestClass)
 }
 

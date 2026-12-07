@@ -185,6 +185,7 @@ private fun reasonText(code: String, language: String = "ru"): String = when (co
     "no_ru_candidates" -> "В источнике нет связанных русских названий"
     "all_ru_candidates_rejected" -> "Все русские названия исключены; см. записи имён"
     "duplicate_normalized_key" -> "Объединено с именем того же нормализованного ключа"
+    "cities.excluded_id" -> "GeoNames ID входит в список исключений каталога"
     "audit_incomplete" -> "Запуск прерван; аудит не завершён"
     else -> when {
         code.matches(Regex("no_[a-z]{2}_candidates")) -> "Нет названий выбранного языка: $code"

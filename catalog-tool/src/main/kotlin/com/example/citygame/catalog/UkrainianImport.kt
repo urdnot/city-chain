@@ -24,7 +24,7 @@ internal data class UkrainianImportResult(val imported: ImportedCatalog, val cou
 /** Imports only the fixed RU view. Nothing in this importer translates text or changes review_status. */
 internal class UkrainianImporter(private val asOf: LocalDate) {
     fun load(baseline: Connection, citiesFile: Path, alternateNames: Path, countryInfo: Path, translations: Path,
-        overridesPath: Path? = null): UkrainianImportResult {
+        overridesPath: Path? = null, exclusions: CityExclusions = CityExclusions.load()): UkrainianImportResult {
         val overrides = linkedMapOf<Long,OverrideName>()
         val overridesHash = overridesPath?.let { path -> readSource(path) { line,f ->
             if(line==1L) require(f==listOf("alternateNameId","cityId","displayName","reason")) { "Invalid UK overrides header" }
@@ -34,6 +34,7 @@ internal class UkrainianImporter(private val asOf: LocalDate) {
                 require(id>0 && city>0 && overrides.putIfAbsent(id,OverrideName(city,f[2],f[3]))==null) { "Duplicate/invalid UK override" }
             }
         }.also { require(Files.size(path)>0) { "Empty UK overrides" } } } ?: "none"
+        overrides.entries.removeIf { exclusions.skip(it.value.cityId, "uk.overrides") }
         val seenOverrides=hashSetOf<Long>()
         val cities = linkedMapOf<Long,SourceCity>()
         baseline.createStatement().use { s -> s.executeQuery("SELECT * FROM cities WHERE id IN (SELECT cityId FROM city_names WHERE language='ru') ORDER BY id").use { r ->
@@ -94,6 +95,10 @@ internal class UkrainianImporter(private val asOf: LocalDate) {
             require(fields.size==5) { "Invalid UK TSV structure at $line" }
             val city = fields[0].toLongOrNull()?.takeIf { it>0 } ?: error("Invalid UK TSV city at $line")
             val id = fields[1].toLongOrNull()?.takeIf { it>0 } ?: error("Invalid UK TSV RU ID at $line")
+            if (exclusions.skip(city, "uk.translations")) {
+                decision(city,"tsv",id,fields[3],"excluded_city")
+                return@readSource
+            }
             val reference = references[id]
             require(city in cities && reference?.cityId==city && reference.display==fields[2]) { "UK TSV baseline mismatch at $line" }
             // Status is intentionally not an admission criterion, including empty and arbitrary values.
