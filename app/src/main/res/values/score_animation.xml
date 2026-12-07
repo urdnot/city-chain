@@ -1,0 +1,11 @@
+<resources>
+    <integer name="score_sprite_percent">12</integer>
+    <dimen name="score_sprite_min">40dp</dimen>
+    <dimen name="score_sprite_max">80dp</dimen>
+    <integer name="score_sprite_font_percent">45</integer>
+    <integer name="score_sprite_min_sp">18</integer>
+    <integer name="score_sprite_max_sp">36</integer>
+    <dimen name="score_sprite_padding">2dp</dimen>
+    <dimen name="score_sprite_travel">72dp</dimen>
+    <integer name="score_sprite_duration_ms">1000</integer>
+</resources>

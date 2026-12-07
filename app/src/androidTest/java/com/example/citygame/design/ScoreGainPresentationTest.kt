@@ -41,6 +41,25 @@ class ScoreGainPresentationTest {
     private val duration = object : MotionDurationScale { override var scaleFactor by mutableFloatStateOf(1f) }
     @get:Rule val ui = createEmptyComposeRule(effectContext = duration)
     private fun step(ms: Long) { ui.mainClock.advanceTimeBy(ms); ui.waitForIdle() }
+    private fun assertOnInput(frame: ScorePopupFrame) {
+        val viewport = ui.onNodeWithTag("game-viewport").fetchSemanticsNode().boundsInRoot
+        val input = ui.onNodeWithTag("city-input").fetchSemanticsNode().positionInRoot
+        val density = InstrumentationRegistry.getInstrumentation().targetContext.resources.displayMetrics.density
+        assertEquals(viewport.width / 2, frame.translationX + frame.spriteSize.width / 2f, 1f)
+        assertEquals(input.y - viewport.top, frame.inputTop, 1f)
+        assertEquals(frame.inputTop - frame.progress * 72f * density,
+            frame.translationY + frame.spriteSize.height, 1f)
+        assertEquals(1f - frame.progress, frame.alpha, .001f)
+    }
+
+    // API 24 UiAutomation.takeScreenshot can letterbox landscape into portrait coordinates.
+    private fun screen(): Bitmap {
+        val fd = InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand("screencap -p")
+        return android.os.ParcelFileDescriptor.AutoCloseInputStream(fd).use {
+            requireNotNull(android.graphics.BitmapFactory.decodeStream(it))
+        }
+    }
+
     private fun capture(name: String) {
         val ins = InstrumentationRegistry.getInstrumentation()
         // The Compose clock is paused at the requested animation frame. Android's
@@ -48,7 +67,9 @@ class ScoreGainPresentationTest {
         android.os.SystemClock.sleep(500)
         ins.waitForIdleSync()
         val dir = File(ins.targetContext.getExternalFilesDir(null), "score-gain-issues").apply { mkdirs() }
-        File(dir, "$name.png").outputStream().use { ins.uiAutomation.takeScreenshot().compress(Bitmap.CompressFormat.PNG, 100, it) }
+        val image = screen()
+        try { File(dir, "$name.png").outputStream().use { image.compress(Bitmap.CompressFormat.PNG, 100, it) } }
+        finally { image.recycle() }
         val metrics = ins.targetContext.resources.displayMetrics
         File(dir, "$name.json").writeText(JSONObject().put("iteration", 1).put("api", android.os.Build.VERSION.SDK_INT)
             .put("widthPx", metrics.widthPixels).put("heightPx", metrics.heightPixels).put("density", metrics.density)
@@ -72,7 +93,7 @@ class ScoreGainPresentationTest {
             val bar = node.fetchSemanticsNode().boundsInWindow
             val w = bar.width.toInt()
             val h = bar.height.toInt()
-            val dp = ins.targetContext.resources.displayMetrics.density
+            val dp = node.fetchSemanticsNode().layoutInfo.density.density
             val inset = (2 * dp).toInt()
             val yellow = 0xffda66
             val track = 0xbedaf4
@@ -86,7 +107,7 @@ class ScoreGainPresentationTest {
                 assertEquals(bar, node.fetchSemanticsNode().boundsInWindow)
                 // API 24 presents the window independently of the Compose clock.
                 android.os.SystemClock.sleep(300)
-                val image = ins.uiAutomation.takeScreenshot()
+                val image = screen()
                 try {
                     check { x, y -> image.getPixel(bar.left.toInt() + x, bar.top.toInt() + y) and 0xffffff }
                 } finally { image.recycle() }
@@ -169,7 +190,7 @@ class ScoreGainPresentationTest {
                 // Sample above the glyphs, after Android presents the frozen Compose frame.
                 android.os.SystemClock.sleep(250)
                 ins.waitForIdleSync()
-                val image = ins.uiAutomation.takeScreenshot()
+                val image = screen()
                 return try {
                     val dark = (bounds.left.toInt() until bounds.right.toInt()).count { x ->
                         android.graphics.Color.red(image.getPixel(x, bounds.top.toInt() + 2)) < 80
@@ -219,22 +240,72 @@ class ScoreGainPresentationTest {
             try {
                 for (event in listOf(ScoreGainEvent("bar", 1, 80, 100), ScoreGainEvent("bar", 2, -50, 180))) {
                     ui.runOnUiThread { balance = event.after; events.add(event) }
-                    step(48)
+                    repeat(5) { if (event.id !in frames) step(16) }
                     val first = frames.getValue(event.id)
-                    val expected = first.anchor.left + first.anchor.width * minOf(event.before, event.after) / 200f
-                    assertEquals(expected, first.translationX, 1f)
+                    assertEquals(0f, first.progress, .001f)
+                    assertOnInput(first)
                     capture("bar-" + event.points + "-start")
-                    step(100)
+                    step(112)
                     capture("bar-" + event.points + "-100")
                     step(400)
                     val middle = frames.getValue(event.id)
-                    assertTrue(middle.translationY > first.translationY && middle.alpha < first.alpha)
+                    assertOnInput(middle)
+                    assertEquals(.5f, middle.progress, .05f)
+                    assertTrue(middle.translationY < first.translationY && middle.alpha < first.alpha)
                     capture("bar-" + event.points + "-500")
                     step(550)
                     assertTrue(events.isEmpty())
                     capture("bar-" + event.points + "-end")
                 }
             } finally { ui.mainClock.autoAdvance = true }
+        }
+    }
+
+    @Test fun longAmountFitsAtDoubleFontAfterRotation() {
+        ActivityScenario.launch(GamePrototypeActivity::class.java).use { scenario ->
+            var initialLandscape = false
+            scenario.onActivity { initialLandscape = it.resources.configuration.orientation ==
+                android.content.res.Configuration.ORIENTATION_LANDSCAPE }
+            for (landscape in listOf(!initialLandscape, initialLandscape)) {
+                scenario.onActivity {
+                    it.requestedOrientation = if (landscape) android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+                        else android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+                }
+                ui.waitUntil(15000) {
+                    var ready = false
+                    scenario.onActivity {
+                        val view = it.window.decorView
+                        ready = view.hasWindowFocus() && view.height > 0 && (view.width > view.height) == landscape
+                    }
+                    ready
+                }
+                val events = mutableStateListOf<ScoreGainEvent>()
+                var frame: ScorePopupFrame? = null
+                scenario.onActivity { it.setContent {
+                    CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, 2f)) {
+                        CityGameTheme(AppThemeMode.Notebook, {}) {
+                            GameContent(GameFixtures.state("ready"), {}, {}, {}, {}, {},
+                                scoreGains = events, onScoreGainFinished = { events.remove(it) },
+                                onScorePopupFrame = { f -> frame = f })
+                        }
+                    }
+                } }
+                ui.onNodeWithTag("city-input").performScrollTo()
+                ui.waitForIdle()
+                val viewport = ui.onNodeWithTag("game-viewport").fetchSemanticsNode()
+                val side = minOf(viewport.size.width, viewport.size.height) / viewport.layoutInfo.density.density
+                ui.mainClock.autoAdvance = false
+                try {
+                    ui.runOnUiThread { events.add(ScoreGainEvent("long", 1, Long.MAX_VALUE)) }
+                    step(256)
+                    val f = requireNotNull(frame)
+                    assertOnInput(f)
+                    assertEquals((side * .12f).coerceIn(40f, 80f) * .45f, f.fontSize.value, .02f)
+                    assertTrue(f.spriteSize.width * f.scale <= viewport.size.width + 1)
+                    capture(if (landscape) "long-landscape" else "long-portrait")
+                    step(1100)
+                } finally { ui.mainClock.autoAdvance = true }
+            }
         }
     }
 
@@ -299,7 +370,7 @@ class ScoreGainPresentationTest {
                 }
                 // API 24 can still be presenting the previous window after Compose goes idle.
                 android.os.SystemClock.sleep(500)
-                val image = ins.uiAutomation.takeScreenshot()
+                val image = screen()
                 try {
                     fun rgb(x: Int, y: Int) = image.getPixel(x, y) and 0xffffff
                     fun contains(area: Rect, color: Int): Boolean {
@@ -308,7 +379,9 @@ class ScoreGainPresentationTest {
                                 if (rgb(x, y) == color) return true
                         return false
                     }
-                    val track = rgb(bar.center.x.toInt(), bar.center.y.toInt())
+                    // In a narrow column the amount can cover the centre of the track.
+                    val inset = 2 * ins.targetContext.resources.displayMetrics.density
+                    val track = rgb((bar.left + .75f * bar.width).toInt(), (bar.top + inset).toInt())
                     assertTrue("Highlighted letter in $mode", contains(history, arc))
                     assertEquals("Visible arc in $mode", hasArc, contains(ring, arc))
                     assertTrue("Level text in $mode", contains(ring.deflate(ring.width / 4), ink))
@@ -369,7 +442,7 @@ class ScoreGainPresentationTest {
                 // presented system frame. Wait for the window to settle even without export.
                 if (prefix == null) android.os.SystemClock.sleep(500)
                 ins.waitForIdleSync()
-                val image = ins.uiAutomation.takeScreenshot()
+                val image = screen()
                 return IntArray(width * height).also {
                     image.getPixels(it, 0, width, rect.left.toInt(), rect.top.toInt(), width, height)
                     image.recycle()
@@ -377,7 +450,7 @@ class ScoreGainPresentationTest {
             }
             val before = pixels("idle")
             assertTrue(before.any { it == android.graphics.Color.BLACK })
-            val score = ui.onNodeWithTag("game-score").fetchSemanticsNode().boundsInWindow
+            val viewport = ui.onNodeWithTag("game-viewport").fetchSemanticsNode().boundsInWindow
             val arc = android.graphics.Color.rgb(179, 38, 30)
             ui.mainClock.autoAdvance = false
             try {
@@ -386,13 +459,11 @@ class ScoreGainPresentationTest {
                     step(96)
                     val during = pixels("during-$points")
                     // Map the scaled popup from viewport coordinates into the window.
-                    // Its pivot is the left midpoint. The penalty and arc can share a color.
                     val frame = ui.runOnIdle { requireNotNull(popup) }
-                    val left = score.left - frame.anchor.left + frame.translationX
-                    val top = score.top - frame.anchor.top + frame.translationY +
-                        frame.textSize.height * (1f - frame.scale) / 2
-                    val covered = Rect(left, top, left + frame.textSize.width * frame.scale,
-                        top + frame.textSize.height * frame.scale).inflate(1f)
+                    val left = viewport.left + frame.translationX + frame.spriteSize.width * (1f - frame.scale) / 2
+                    val bottom = viewport.top + frame.translationY + frame.spriteSize.height
+                    val covered = Rect(left, bottom - frame.spriteSize.height * frame.scale,
+                        left + frame.spriteSize.width * frame.scale, bottom).inflate(1f)
                     var checkedArc = 0
                     for (i in before.indices) {
                         val x = rect.left + i % width + .5f
@@ -458,7 +529,7 @@ class ScoreGainPresentationTest {
                 ui.runOnUiThread { events.add(event) }
                 step(96)
                 val frame = frames.getValue(event.id)
-                assertEquals(frame.changeX, frame.translationX, 1f)
+                assertOnInput(frame)
                 assertEquals(original, ring.fetchSemanticsNode().boundsInRoot)
                 if (prefix != null) capture("$prefix-$points")
                 step(2000)
@@ -481,7 +552,7 @@ class ScoreGainPresentationTest {
               CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale)) {
                 CityGameTheme(mode.value, { mode.value = mode.value.next() }) {
                     val reserve = remember { ScoreBooster().reward(0) }
-                    GameContent(GameFixtures.state("ready").copy(score = displayedScore.longValue), {}, {}, {}, {}, {}, imeOverride = false,
+                    GameContent(GameFixtures.state("ready").copy(score = displayedScore.longValue), {}, {}, {}, {}, {},
                         booster = reserve, boosterClock = { 1_000_000_000L },
                         scoreGains = events, onScoreGainFinished = { event -> events.removeAll { it.id == event.id } },
                         onScorePopupFrame = { frame -> frames[frame.id] = frame })
@@ -497,18 +568,12 @@ class ScoreGainPresentationTest {
             val start = frames.getValue("prototype:1")
             assertTrue(start.progress < .15f)
             assertEquals(Color(0xFFFFD54F), start.color)
-            val scoreNode = ui.onNodeWithTag("game-score").fetchSemanticsNode()
-            val gameScale = scoreNode.layoutInfo.density.density / InstrumentationRegistry.getInstrumentation().targetContext.resources.displayMetrics.density
-            assertEquals(17.92f * gameScale, start.fontSize.value, .001f)
-            val density = InstrumentationRegistry.getInstrumentation().targetContext.resources.displayMetrics.density
-            assertEquals(start.changeX, start.translationX, 1f)
-            val travel = start.progress * 72f * density
-            assertEquals(start.anchor.center.y, start.translationY - travel + start.textSize.height / 2f, 1f)
-            assertEquals(start.anchor.left, start.changeX, 1f)
+            assertOnInput(start)
+            assertTrue(start.fontSize.value in 18f..36f)
             capture("game-start-light")
             step(240)
             val middle = frames.getValue("prototype:1")
-            assertTrue(middle.translationY > start.translationY)
+            assertTrue(middle.translationY < start.translationY)
             assertTrue(middle.alpha < start.alpha)
             assertEquals(1.05f, middle.scale, .001f)
             ui.runOnUiThread { mode.value = AppThemeMode.Dark; displayedScore.longValue = 10000L; events.add(ScoreGainEvent("prototype", 3, 50, 9950)) }
@@ -516,7 +581,7 @@ class ScoreGainPresentationTest {
             assertTrue(frames.getValue("prototype:1").progress > middle.progress)
             assertEquals(Color(0xFFFFD54F), frames.getValue("prototype:1").color)
             assertTrue(frames.getValue("prototype:3").progress < frames.getValue("prototype:1").progress)
-            assertTrue(frames.getValue("prototype:3").changeX > start.changeX)
+            assertOnInput(frames.getValue("prototype:3"))
             assertEquals(before, bounds())
             // Decorative text is absent from both accessibility trees.
             ui.onAllNodesWithText("+50", useUnmergedTree = true).assertCountEquals(0)
@@ -534,6 +599,8 @@ class ScoreGainPresentationTest {
                 ui.waitUntil(5000) { ViewCompat.getRootWindowInsets(root)?.isVisible(WindowInsetsCompat.Type.ime()) == true }
                 android.os.SystemClock.sleep(350); ui.waitForIdle()
                 ui.onNodeWithTag("city-input").assertIsFocused()
+                ui.onNodeWithTag("city-input").performScrollTo().assertIsDisplayed()
+                ui.waitForIdle()
                 val stableInput = ui.onNodeWithTag("city-input").fetchSemanticsNode().boundsInRoot
                 val inset = ViewCompat.getRootWindowInsets(root)!!.getInsets(WindowInsetsCompat.Type.ime()).bottom
                 ui.mainClock.autoAdvance = false
@@ -543,7 +610,28 @@ class ScoreGainPresentationTest {
                 assertEquals(stableInput, ui.onNodeWithTag("city-input").fetchSemanticsNode().boundsInRoot)
                 assertEquals(inset, ViewCompat.getRootWindowInsets(root)!!.getInsets(WindowInsetsCompat.Type.ime()).bottom)
                 capture("game-ime-dark")
+                val open = frames.getValue("prototype:5")
+                assertEquals(start.fontSize, open.fontSize)
+                assertOnInput(open)
                 step(1100); assertTrue(events.isEmpty())
+
+                ui.mainClock.autoAdvance = true
+                scenario.onActivity {
+                    androidx.core.view.WindowCompat.getInsetsController(it.window, root)
+                        .hide(WindowInsetsCompat.Type.ime())
+                }
+                ui.waitUntil(5000) { ViewCompat.getRootWindowInsets(root)?.isVisible(WindowInsetsCompat.Type.ime()) == false }
+                ui.waitForIdle()
+                ui.mainClock.autoAdvance = false
+                val penalty = ScoreGainEvent("prototype", 6, -50, 100)
+                ui.runOnUiThread { events.add(penalty) }
+                step(96)
+                val closed = frames.getValue(penalty.id)
+                assertEquals(start.fontSize, closed.fontSize)
+                assertOnInput(closed)
+                capture("game-closed-penalty-dark")
+                step(1100)
+                assertTrue(events.isEmpty())
             }
         }
         ui.mainClock.autoAdvance = true
@@ -551,13 +639,13 @@ class ScoreGainPresentationTest {
 
     @Test fun hiddenPartialAndDisabledEffectsAreConsumedWithoutReplay() {
         val events = mutableStateListOf<ScoreGainEvent>()
-        val anchor = mutableStateOf(Rect.Zero)
+        val top = mutableStateOf<Float?>(null)
         val frames = mutableMapOf<String, ScorePopupFrame>()
         ActivityScenario.launch(GamePrototypeActivity::class.java).use { scenario ->
             scenario.onActivity { it.setContent {
                 CityGameTheme {
-                    ScoreGainOverlay(events, anchor.value,
-                        { event -> events.removeAll { it.id == event.id } }, Modifier.size(200.dp),
+                    ScoreGainOverlay(events, { top.value },
+                        { event -> events.removeAll { it.id == event.id } }, Modifier.size(200.dp), 200.dp,
                         onFrame = { frames[it.id] = it })
                 }
             } }
@@ -565,14 +653,14 @@ class ScoreGainPresentationTest {
             ui.runOnUiThread { events.add(ScoreGainEvent("test", 1, 10)) }
             step(64)
             assertTrue(events.isEmpty()); assertTrue(frames.isEmpty())
-            ui.runOnUiThread { anchor.value = Rect(0f, 0f, 200f, 10f) }
+            ui.runOnUiThread { top.value = 0f }
             step(64); assertTrue(events.isEmpty())
             ui.runOnUiThread { events.add(ScoreGainEvent("test", 2, 20)) }
             step(96); assertTrue(frames.containsKey("test:2"))
             capture("partial-anchor-clipped")
-            ui.runOnUiThread { anchor.value = Rect.Zero }
+            ui.runOnUiThread { top.value = -1f }
             step(64); assertTrue(events.isEmpty())
-            ui.runOnUiThread { duration.scaleFactor = 0f; anchor.value = Rect(0f, 100f, 200f, 150f); events.add(ScoreGainEvent("test", 3, 30)) }
+            ui.runOnUiThread { duration.scaleFactor = 0f; top.value = 100f; events.add(ScoreGainEvent("test", 3, 30)) }
             step(64); assertTrue(events.isEmpty()); assertFalse(frames.containsKey("test:3"))
             ui.runOnUiThread { duration.scaleFactor = .5f; events.add(ScoreGainEvent("test", 4, 40)) }
             step(560); assertTrue(events.isEmpty())
@@ -581,13 +669,16 @@ class ScoreGainPresentationTest {
         ui.mainClock.autoAdvance = true
     }
 
-    @Test fun scrollingPortraitKeepsTheScoreAnchor() {
+    @Test fun scrollingPortraitUsesInputFrame() {
         val events = mutableStateListOf<ScoreGainEvent>()
         val viewport = mutableStateOf<Int?>(null)
         val ime = mutableStateOf(false)
         val frames = mutableMapOf<String, ScorePopupFrame>()
         var controller: StableImeController? = null
         ActivityScenario.launch(GamePrototypeActivity::class.java).use { scenario ->
+            var portrait = false
+            scenario.onActivity { portrait = it.resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_PORTRAIT }
+            org.junit.Assume.assumeTrue("Portrait layout only", portrait)
             scenario.onActivity { activity ->
                 controller = activity.resizeModel!!.controller
                 activity.setContent {
@@ -618,7 +709,8 @@ class ScoreGainPresentationTest {
         ui.mainClock.autoAdvance = true
     }
 
-    @Test fun scrollClippedScoreAnchorsPopupAndGeometryChangesDoNotRestartIt() {
+    @Test fun hiddenScoreStillShowsPopupAndScrollingDoesNotRestartIt() {
+        var height by mutableStateOf(240.dp)
         val events = mutableStateListOf<ScoreGainEvent>()
         val frames = mutableMapOf<String, ScorePopupFrame>()
         ActivityScenario.launch(GamePrototypeActivity::class.java).use { scenario ->
@@ -628,7 +720,7 @@ class ScoreGainPresentationTest {
                 }
                 CompositionLocalProvider(LocalConfiguration provides config) {
                     CityGameTheme {
-                        Box(Modifier.fillMaxWidth().height(185.dp)) {
+                        Box(Modifier.fillMaxWidth().height(height)) {
                             GameContent(GameFixtures.state("ready"), {}, {}, {}, {}, {}, imeOverride = true,
                                 scoreGains = events, onScoreGainFinished = { event -> events.removeAll { it.id == event.id } },
                                 onScorePopupFrame = { frames[it.id] = it })
@@ -637,21 +729,30 @@ class ScoreGainPresentationTest {
                 }
             } }
             ui.waitForIdle(); ui.mainClock.autoAdvance = false
+            // Keep the editor fully visible while leaving too little room to pin the bar.
+            val area = ui.onNodeWithTag("game-viewport").fetchSemanticsNode()
+            val density = area.layoutInfo.density
+            ui.runOnUiThread { height += 96.dp - with(density) { area.size.height.toDp() } }
+            step(400)
             val score = ui.onNodeWithTag("game-score")
-            val before = score.fetchSemanticsNode().boundsInRoot
-            val viewport = ui.onNodeWithTag("game-viewport").fetchSemanticsNode().boundsInRoot
             val scroll = ui.onNodeWithTag("landscape-game-body")
-            scroll.performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, before.top - viewport.top + before.height / 3) }
+            scroll.performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, 10000f) }
             step(500)
-            val clipped = score.fetchSemanticsNode().boundsInRoot
-            assertTrue("Expected partial header, before=$before viewport=$viewport clipped=$clipped", clipped.height > 0 && clipped.height < before.height)
+            score.assertIsNotDisplayed()
+            ui.onNodeWithTag("city-input").assertIsDisplayed()
             ui.runOnUiThread { events.add(ScoreGainEvent("prototype", 9, 50)) }
             step(64)
             val first = frames.getValue("prototype:9")
-            capture("game-partial-scroll")
+            assertOnInput(first)
+            capture("game-hidden-score")
             scroll.performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, -10f) }
             step(64)
             assertTrue(frames.getValue("prototype:9").progress > first.progress)
+            // ScrollBy animates. Compare final bounds once the scroll has settled.
+            step(400)
+            val moved = frames.getValue("prototype:9")
+            assertTrue(moved.inputTop > first.inputTop)
+            assertOnInput(moved)
             step(1000); assertTrue(events.isEmpty())
         }
         ui.mainClock.autoAdvance = true

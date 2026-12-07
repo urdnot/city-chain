@@ -53,6 +53,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
 import androidx.compose.ui.unit.sp
@@ -140,7 +141,7 @@ internal fun GameContent(
         val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
         val density = LocalDensity.current
         var viewportBounds by remember { mutableStateOf(Rect.Zero) }
-        var scoreBounds by remember { mutableStateOf(Rect.Zero) }
+        var inputTop by remember { mutableStateOf<Float?>(null) }
         val goal = scoreTarget ?: androidx.compose.ui.res.integerResource(R.integer.victory_easy_score).toLong()
         val latest = pendingGain ?: scoreGains.lastOrNull()
         val barStyle = scoreBarStyle()
@@ -225,10 +226,10 @@ internal fun GameContent(
         }
         fun retainFocus() { if (ime) focus.requestFocus() }
         fun submit() { if (state.canSubmit) { retainFocus(); onSubmit() } }
-        Column(modifier.fillMaxSize().citiesScreenBackground().safeDrawingPadding().imePadding()) {
+        Column(modifier.fillMaxSize().citiesScreenBackground()
+            .windowInsetsPadding(WindowInsets.systemBars.union(WindowInsets.displayCutout))) {
             CitiesTopAppBar(strings.text(R.string.game_title), onBack = onBack)
-            BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().testTag("game-viewport")
-                .onGloballyPositioned { viewportBounds = it.boundsInRoot() }) {
+            GameViewport(Modifier.weight(1f), { viewportBounds = it }) { shortSide ->
                 val viewport = resizeViewportPx?.coerceIn(1, constraints.maxHeight) ?: constraints.maxHeight
                 val controller = resize ?: remember { StableImeController(com.example.citygame.data.settings.MemoryImeLayoutCache()) }
                 val bodyPadding = 28.dp
@@ -237,11 +238,7 @@ internal fun GameContent(
                         val labelHalfHeight = with(sectionDensity) { labelClearance(this).toDp() }
                         val inputFrameHeight = with(sectionDensity) { fieldHeight(this).toDp() }
                         PositionedCityHistory(state.sessionId, state.history, onHistoryFrame)
-                        val anchor = Modifier.onGloballyPositioned {
-                            val origin = it.positionInRoot()
-                            scoreBounds = Rect(origin.x, origin.y, origin.x + it.size.width, origin.y + it.size.height)
-                        }
-                        ScoreBar(state.score, goal, latest, anchor, ::labels)
+                        ScoreBar(state.score, goal, latest, Modifier, ::labels)
                         val feedback: @Composable () -> Unit = {
                             Column(Modifier.fillMaxWidth().testTag("game-feedback"), horizontalAlignment = Alignment.CenterHorizontally) {
                                 if (state.statusMessage.isNotEmpty()) Text(state.statusMessage, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = messageStyle,
@@ -308,6 +305,7 @@ internal fun GameContent(
                                   if (value.text != state.draft) onDraft(value.text)
                               } },
                                 Modifier.fillMaxWidth().padding(top = labelHalfHeight).height(inputFrameHeight)
+                                    .onGloballyPositioned { inputTop = it.positionInRoot().y }
                                     .focusRequester(focus).onFocusChanged { inputFocused = it.isFocused }
                                     .testTag("city-input").semantics {
                                         if (!state.canEdit) disabled()
@@ -363,11 +361,9 @@ internal fun GameContent(
                 }
                 val bodyModifier = Modifier.fillMaxWidth().padding(horizontal = bodyPadding)
                 val motion = motionOverride ?: imeOverride?.let { ImeMotion(if (it) 1 else 0, if (it) 1 else 0, if (it) 1 else 0) }
-                val popupScale = if (landscape) {
+                if (landscape) {
                     LandscapeGameLayout(viewport, ime, inputFocused, bodyModifier, ::saved, sections)
-                    1f
-                }
-                else {
+                } else {
                     val language = strings.language
                     val referenceWidth = remember(language, cityStyle, captionStyle, labelMeasurer, density) {
                         labelMeasurer.portraitReferenceWidth(language, cityStyle, captionStyle, density)
@@ -379,16 +375,26 @@ internal fun GameContent(
                                 labelMeasurer.portraitReferenceWidth(language, cityStyle, captionStyle, at) <= width
                         },
                         saved = ::saved, content = sections)
-                    controller.displayedScale
                 }
-                ScoreGainOverlay(scoreGains, if (scoreBounds.overlaps(viewportBounds)) scoreBounds
-                    .translate(-viewportBounds.left, -viewportBounds.top) else Rect.Zero,
-                    onScoreGainFinished, Modifier.matchParentSize(), onFrame = onScorePopupFrame,
-                    scoreStyle = scoreStyle.copy(fontSize = scoreStyle.fontSize * popupScale,
-                        lineHeight = scoreStyle.lineHeight * popupScale),
-                    target = goal,
-                    visibleViewport = viewportBounds.translate(-viewportBounds.left, -viewportBounds.top))
+                ScoreGainOverlay(scoreGains, { inputTop?.minus(viewportBounds.top) },
+                    onScoreGainFinished, Modifier.matchParentSize(), shortSide, onScorePopupFrame)
             }
+        }
+    }
+}
+
+// Measure below the app bar before consuming IME insets. Only the inner viewport shrinks.
+@Composable
+private fun GameViewport(
+    modifier: Modifier,
+    onBounds: (Rect) -> Unit,
+    content: @Composable BoxWithConstraintsScope.(Dp) -> Unit,
+) {
+    BoxWithConstraints(modifier.fillMaxWidth()) {
+        val shortSide = minOf(maxWidth, maxHeight)
+        BoxWithConstraints(Modifier.fillMaxSize().imePadding().testTag("game-viewport")
+            .onGloballyPositioned { onBounds(it.boundsInRoot()) }) {
+            content(shortSide)
         }
     }
 }
