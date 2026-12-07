@@ -12,6 +12,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.tooling.preview.Preview
 import com.example.citygame.data.scores.HighScore
 import com.example.citygame.data.scores.HighScoresStorage
+import com.example.citygame.data.statistics.ChainStatistics
+import com.example.citygame.data.statistics.Milestones
+import kotlinx.coroutines.flow.flowOf
 import androidx.compose.ui.platform.LocalContext
 import com.example.citygame.ui.menu.MenuDesignTheme
 import com.example.citygame.ui.scores.*
@@ -19,6 +22,13 @@ import kotlinx.coroutines.delay
 
 /** Snapshot fixtures only: no repository, ViewModel or game runtime. */
 internal object HighScoresFixtures {
+    val longHistory = object : ChainStatistics {
+        override fun history() = flowOf(List(500) { it + 1 })
+        override val countries = flowOf(emptyMap<String, Long>())
+        override val milestones = flowOf(Milestones())
+        override suspend fun append(sessionId: String, length: Int, countries: Map<String, Int>, records: Milestones) =
+            error("Read-only chart fixture")
+    }
     val mixed = HighScoresUiState.Ready(
         listOf("крюк, капитан", "000000", "вругуии", "ы".repeat(26), "аругв", "вруовт", "лол", "йгуриааш", "Zoë", "李🌻")
             .zip(listOf(130L, 130L, 60L, 60L, 60L, 40L, 30L, 30L, 30L, 30L), ::HighScore)
@@ -72,6 +82,7 @@ class HighScoresPrototypeActivity : ComponentActivity() {
             }
             MenuDesignTheme {
                 HighScoresContent(HighScoresFixtures.state(fixture),
+                    statistics = if (initialFixture == "long-history") HighScoresFixtures.longHistory else null,
                     personal = when (initialFixture) {
                         "personal" -> HighScoresFixtures.personal
                         "mixed" -> HighScoresFixtures.mixed

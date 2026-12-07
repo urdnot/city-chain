@@ -48,6 +48,23 @@ class HighScoresPresentationTest {
 
     private fun node(tag: String) = ui.onNodeWithTag(tag, useUnmergedTree = true)
 
+    // API 24 has no Compose pixel capture. Read the fixed left margin from the rendered window.
+    private fun axisStrip(): IntArray {
+        ui.waitForIdle()
+        val bounds = node("chain-chart").fetchSemanticsNode().boundsInWindow
+        val capture = InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand("screencap -p")
+        val image = android.os.ParcelFileDescriptor.AutoCloseInputStream(capture).use {
+            requireNotNull(android.graphics.BitmapFactory.decodeStream(it))
+        }
+        try {
+            val width = with(ui.density) { 16.dp.roundToPx() }
+            val height = bounds.height.toInt()
+            return IntArray(width * height).also {
+                image.getPixels(it, 0, width, bounds.left.toInt(), bounds.top.toInt(), width, height)
+            }
+        } finally { image.recycle() }
+    }
+
     private fun capturePage(fileName: String) {
         ui.waitForIdle()
         val instrumentation = InstrumentationRegistry.getInstrumentation()
@@ -418,9 +435,16 @@ class HighScoresPresentationTest {
         assertTrue(runCatching { geometry.parse(org.json.JSONObject("{}")) }.isFailure)
     }
 
-    @Test fun rotationKeepsStatisticsSelected() = withHost { scenario ->
+    @Test fun rotationKeepsStatisticsSelected() = withHost("long-history") { scenario ->
         node("scores-page-2").performClick()
         node("chain-title").assertIsDisplayed()
+        fun firstGame(): Int {
+            val description = node("chain-chart").fetchSemanticsNode().config[SemanticsProperties.ContentDescription].single()
+            return Regex("""(\d+)–\d+""").find(description)!!.groupValues[1].toInt()
+        }
+        node("chain-chart").performSemanticsAction(SemanticsActions.ScrollBy) { it(-4000f, 0f) }
+        val anchor = firstGame()
+        assertTrue(anchor in 2..499)
         var initialLandscape = false
         scenario.onActivity {
             initialLandscape = it.resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
@@ -446,6 +470,7 @@ class HighScoresPresentationTest {
             node("milestones-title").performScrollTo().assertIsDisplayed()
             node("chain-title").performScrollTo()
             node("scores-page-2").assertIsSelected()
+            assertEquals(anchor, firstGame())
         }
     }
 
@@ -466,7 +491,7 @@ class HighScoresPresentationTest {
                 ui.onAllNodesWithTag(tag, useUnmergedTree = true).fetchSemanticsNodes().size == 1
             }
         }
-        node("chain-chart").assertContentDescriptionEquals("Нет завершённых партий")
+        node("chain-chart").assertContentDescriptionEquals("X — игры, Y — города. Нет завершённых партий")
         val size = layout("scores-title-2").layoutInput.style.fontSize.value * .9f
         for (tag in listOf("chain-title", "country-title")) {
             val heading = layout(tag)
@@ -540,9 +565,16 @@ class HighScoresPresentationTest {
             assertTrue(bounds.bottom <= dots.top)
             chart.assertHeightIsAtLeast(160.dp)
             fun description() = chart.fetchSemanticsNode().config[SemanticsProperties.ContentDescription].single()
+            val axes = when (language) {
+                GameLanguage.English -> "X — games, Y — cities."
+                GameLanguage.Ukrainian -> "X — ігри, Y — міста."
+                else -> "X — игры, Y — города."
+            }
+            assertTrue(description(), description().startsWith(axes))
             assertTrue(description(), description().endsWith("100"))
             if (InstrumentationRegistry.getArguments().getString("captureScores") == "true")
                 capturePage("chain-" + language.code + ".png")
+            val fixedAxis = axisStrip()
             chart.performTouchInput { swipeRight() }
             node("scores-page-2").assertIsSelected()
             val range = Regex("""(\d+)–(\d+)""").find(description())!!.groupValues
@@ -553,6 +585,11 @@ class HighScoresPresentationTest {
             assertCenteredTitle()
             chart.performSemanticsAction(SemanticsActions.ScrollBy) { it(-100000f, 0f) }
             assertTrue(description(), description().contains(" 1–"))
+            assertTrue(description().startsWith(axes))
+            assertEquals(bounds, chart.fetchSemanticsNode().boundsInRoot)
+            assertArrayEquals(fixedAxis, axisStrip())
+            if (InstrumentationRegistry.getArguments().getString("captureScores") == "true")
+                capturePage("first-" + language.code + ".png")
             chart.performTouchInput { swipeRight() }
             node("scores-page-2").assertIsSelected()
             node("scores-page-1").performClick()
@@ -560,6 +597,18 @@ class HighScoresPresentationTest {
             assertTrue(description(), description().contains(" 1–"))
             chart.performSemanticsAction(SemanticsActions.ScrollBy) { it(100000f, 0f) }
             assertTrue(description(), description().endsWith("100"))
+            // When the page viewport is shorter than the chart, expose the X caption by scrolling vertically.
+            val chartNode = chart.fetchSemanticsNode()
+            if (chartNode.boundsInRoot.height + 1f < chartNode.size.height) {
+                chart.performTouchInput { swipeUp() }
+                ui.waitForIdle()
+                node("milestones-title").performScrollTo()
+                chart.performScrollTo()
+                val bottom = chart.fetchSemanticsNode()
+                assertEquals(bottom.positionInRoot.y + bottom.size.height, bottom.boundsInRoot.bottom, 1f)
+                if (InstrumentationRegistry.getArguments().getString("captureScores") == "true")
+                    capturePage("bottom-" + language.code + ".png")
+            }
         }
     }
 
@@ -593,8 +642,10 @@ class HighScoresPresentationTest {
                             if (android.graphics.Color.red(bitmap.getPixel(x, y)) < 180) return true
                     return false
                 }
-                ink(.06f, .28f, .45f, .54f) && ink(.4f, .6f, 0f, .095f) &&
-                    ink(.74f, .93f, .9f, .99f) && !ink(.007f, .35f, .04f, .16f)
+                // Numbers above the half-height, tallest and zero bars, plus both fixed captions.
+                ink(.10f, .30f, .44f, .53f) && ink(.4f, .6f, .07f, .15f) &&
+                    ink(.74f, .90f, .82f, .90f) && ink(0f, .045f, .10f, .29f) &&
+                    ink(.75f, .97f, .93f, 1f)
             } finally { bitmap.recycle() }
         }
     }
@@ -614,7 +665,7 @@ class HighScoresPresentationTest {
         ui.waitUntil(10000) { ui.onAllNodesWithText(failure).fetchSemanticsNodes().isNotEmpty() }
         ui.onNodeWithText(failure).performScrollTo().assertIsDisplayed()
         ui.onNodeWithText("Повторить").performScrollTo().performClick()
-        node("chain-chart").assertContentDescriptionEquals("Длины цепочек: 0. Партии 1–1 из 1. Максимум 0")
+        node("chain-chart").assertContentDescriptionEquals("X — игры, Y — города. Длины цепочек: 0. Партии 1–1 из 1. Максимум 0")
     }
 
     @Test fun statisticsIndependentAcrossBothReadStates() = withHost { scenario ->
@@ -630,7 +681,7 @@ class HighScoresPresentationTest {
             node("scores-list").assertIsNotDisplayed()
             node("personal-scores-list").assertIsNotDisplayed()
             node("chain-title").assertTextEquals("История результатов")
-            node("chain-chart").assertContentDescriptionEquals("Нет завершённых партий")
+            node("chain-chart").assertContentDescriptionEquals("X — игры, Y — города. Нет завершённых партий")
             for (text in listOf("Загрузка рекордов…", "Не удалось прочитать рекорды", "Повторить чтение рекордов")) {
                 ui.onNodeWithText(text).assertIsNotDisplayed()
             }

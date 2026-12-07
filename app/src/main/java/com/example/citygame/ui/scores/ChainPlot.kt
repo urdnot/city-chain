@@ -1,12 +1,36 @@
 package com.example.citygame.ui.scores
 
 import kotlin.math.floor
+import kotlin.math.ceil
 import kotlin.math.roundToInt
 
 internal data class PlotRules(
     val minimum: Float, val maximum: Float, val preferredStep: Float,
     val barFraction: Float, val limit: Int, val peakFraction: Float,
 )
+
+/** Reserve margins before computing the bar step, so fitting text cannot change that step. */
+internal class ChartAxes(width: Int, val height: Int, val gap: Float, peakFraction: Float, private val lineHeight: Int) {
+    val stroke = 2f // Physical pixels, independent of density.
+    private val maxLabelHeight = minOf(lineHeight.toFloat(), (height * (1f - peakFraction) - gap).coerceAtLeast(0f))
+    private val margin = ceil(maxLabelHeight + gap + stroke / 2).toInt()
+    private val tipSpace = ceil(maxLabelHeight * .75f + gap).toInt()
+    val left = margin.toFloat()
+    val top = tipSpace.toFloat()
+    val bottom = top + height
+    val totalHeight = tipSpace + height + margin
+    val plotWidth = (width - margin - tipSpace).coerceAtLeast(0)
+    val right = left + plotWidth
+
+    fun textScale(step: Float, numberWidth: Int, gamesWidth: Int, citiesWidth: Int): Float {
+        if (plotWidth == 0) return 0f
+        val slot = if (step > 0f) step else plotWidth.toFloat()
+        return minOf(maxLabelHeight / lineHeight, (slot - gap).coerceAtLeast(1f) / numberWidth,
+            plotWidth.toFloat() / gamesWidth, height.toFloat() / citiesWidth)
+    }
+
+    fun arrowWidth(scale: Float) = lineHeight * scale
+}
 
 /** All dimensions are pixels. Round absolute edges only, so errors never accumulate. */
 internal class ChainPlot(val values: List<Int>, val width: Int, private val rules: PlotRules) {

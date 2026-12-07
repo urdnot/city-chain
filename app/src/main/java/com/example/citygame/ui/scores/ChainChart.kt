@@ -13,6 +13,12 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -115,21 +121,24 @@ private fun ChainChart(values: List<Int>, position: MutableFloatState) {
         AppThemeMode.Notebook -> LocalCitiesSemanticColors.current.historyLetter
     }
     val axis = MaterialTheme.colorScheme.onSurface
+    val games = strings.text(R.string.chain_axis_games)
+    val cities = strings.text(R.string.chain_axis_cities)
     val style = MaterialTheme.typography.labelMedium
     val measure = rememberTextMeasurer()
     val labels = remember(values, measure, style) {
         values.distinct().associateWith { measure.measure(it.toString(), style, softWrap = false) }
     }
-    BoxWithConstraints(Modifier.fillMaxWidth().height(height)) {
-        val width = constraints.maxWidth
-        val plot = remember(values, width, rules) { ChainPlot(values, width, rules) }
-        val scale = remember(labels, plot, gap, constraints.maxHeight) {
-            val maxWidth = (plot.step - gap).coerceAtLeast(1f)
-            val maxHeight = (constraints.maxHeight * (1f - rules.peakFraction) - gap).coerceAtLeast(1f)
-            labels.values.fold(1f) { factor, label ->
-                minOf(factor, maxWidth / label.size.width, maxHeight / label.size.height)
-            }
+    val xLabel = measure.measure(games, style, softWrap = false)
+    val yLabel = measure.measure(cities, style, softWrap = false)
+    val zero = measure.measure("0", style, softWrap = false)
+    val numberWidth = remember(labels, zero) { labels.values.maxOfOrNull { it.size.width } ?: zero.size.width }
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val axes = ChartAxes(constraints.maxWidth, with(density) { height.roundToPx() }, gap,
+            rules.peakFraction, zero.size.height)
+        val plot = remember(values, axes.plotWidth, rules) {
+            ChainPlot(values, axes.plotWidth, rules)
         }
+        val scale = axes.textScale(plot.step, numberWidth, xLabel.size.width, yLabel.size.width)
         val scroll = plot.offset(position.floatValue)
         val range = plot.visible(scroll)
         val peak = plot.peak(range)
@@ -146,29 +155,60 @@ private fun ChainChart(values: List<Int>, position: MutableFloatState) {
             return true
         }
         val drag = rememberDraggableState { moveBy(-it) }
-        Canvas(Modifier.fillMaxSize().clipToBounds().testTag("chain-chart")
+        Canvas(Modifier.fillMaxWidth().height(with(density) { axes.totalHeight.toDp() }).clipToBounds().testTag("chain-chart")
             .draggable(drag, Orientation.Horizontal)
             .semantics {
-                contentDescription = description
+                contentDescription = "X — $games, Y — $cities. $description"
                 if (plot.limit > 0) {
                     horizontalScrollAxisRange = ScrollAxisRange({ scroll }, { plot.limit })
                     scrollBy { x, _ -> moveBy(x) }
                 }
             }) {
-            if (peak != null) for (i in range) {
-                val h = plot.height(i, peak, size.height)
-                val top = size.height - h
-                drawRect(color, Offset(plot.left(i) - scroll, top),
-                    Size((plot.right(i) - plot.left(i)).toFloat(), h))
-                val label = labels.getValue(values[i])
-                val bottomCenter = Offset(plot.center(i) - scroll, top - gap)
-                scale(scale, scale, bottomCenter) {
-                    drawText(label, color = axis, topLeft = bottomCenter -
-                        Offset(label.size.width / 2f, label.size.height.toFloat()))
+            if (axes.plotWidth == 0) return@Canvas
+            if (peak != null) clipRect(axes.left, axes.top, axes.right, axes.bottom) {
+                for (i in range) {
+                    val h = plot.height(i, peak, axes.height.toFloat())
+                    val top = axes.bottom - h
+                    drawRect(color, Offset(axes.left + plot.left(i) - scroll, top),
+                        Size((plot.right(i) - plot.left(i)).toFloat(), h))
+                    val label = labels.getValue(values[i])
+                    val bottomCenter = Offset(axes.left + plot.center(i) - scroll, top - gap)
+                    scale(scale, scale, bottomCenter) {
+                        drawText(label, color = axis, topLeft = bottomCenter -
+                            Offset(label.size.width / 2f, label.size.height.toFloat()))
+                    }
                 }
             }
-            drawLine(axis, Offset(.5f, 0f), Offset(.5f, size.height))
-            drawLine(axis, Offset(0f, size.height - .5f), Offset(size.width, size.height - .5f))
+            drawAxes(axes, axis, scale, xLabel, yLabel)
+        }
+    }
+}
+
+private fun DrawScope.drawAxes(a: ChartAxes, color: Color, factor: Float, x: TextLayoutResult, y: TextLayoutResult) {
+    val width = a.arrowWidth(factor)
+    val half = width / 2
+    val length = width * .75f
+    val xBase = a.right + a.gap
+    val yBase = a.top - a.gap
+    drawLine(color, Offset(a.left - a.stroke / 2, a.bottom), Offset(xBase, a.bottom), a.stroke)
+    drawLine(color, Offset(a.left, a.bottom), Offset(a.left, yBase), a.stroke)
+    drawPath(Path().apply {
+        moveTo(xBase, a.bottom - half)
+        lineTo(xBase + length, a.bottom)
+        lineTo(xBase, a.bottom + half)
+        close()
+        moveTo(a.left - half, yBase)
+        lineTo(a.left, yBase - length)
+        lineTo(a.left + half, yBase)
+        close()
+    }, color)
+    val inset = a.gap + a.stroke / 2
+    translate(a.right - x.size.width * factor, a.bottom + inset) {
+        scale(factor, factor, Offset.Zero) { drawText(x, color = color, topLeft = Offset.Zero) }
+    }
+    translate(a.left - inset - y.size.height * factor, a.top + y.size.width * factor) {
+        rotate(-90f, Offset.Zero) {
+            scale(factor, factor, Offset.Zero) { drawText(y, color = color, topLeft = Offset.Zero) }
         }
     }
 }

@@ -4,6 +4,41 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class ChainPlotTest {
+    @Test fun axesReserveSpaceAndKeepPhysicalStrokeAcrossDensities() {
+        for (density in listOf(1f, 2f, 2.625f)) {
+            val width = (360 * density).toInt()
+            val height = (160 * density).toInt()
+            val line = (24 * density).toInt()
+            val axes = ChartAxes(width, height, 2 * density, .9f, line)
+            val p = plot(axes.plotWidth, density = density)
+            val scale = axes.textScale(p.step, line * 4, line * 3, line * 3)
+            val arrow = axes.arrowWidth(scale)
+            assertEquals(2f, axes.stroke, 0f)
+            assertEquals(line * scale, arrow, .001f)
+            assertTrue(arrow > 0 && arrow + axes.gap <= height * .1f + .01f)
+            assertTrue(axes.left >= arrow + axes.gap && axes.totalHeight - axes.bottom >= arrow + axes.gap)
+            assertTrue(axes.right + axes.gap + arrow * .75f <= width)
+            assertTrue(axes.top >= axes.gap + arrow * .75f)
+            assertEquals(height.toFloat(), axes.bottom - axes.top, 0f)
+            assertEquals(499, p.visible(p.limit).last)
+            assertEquals(0, p.visible(0f).first)
+        }
+    }
+
+    @Test fun emptyChartUsesReferenceTextAndNarrowWindowsStaySafe() {
+        val axes = ChartAxes(300, 160, 2f, .9f, 18)
+        val empty = plot(axes.plotWidth, emptyList())
+        val one = plot(axes.plotWidth, listOf(0))
+        assertEquals(axes.textScale(one.step, 9, 42, 56), axes.textScale(empty.step, 9, 42, 56), 0f)
+        assertTrue(axes.textScale(empty.step, 9, 42, 56) > 0f)
+        assertEquals(axes.plotWidth / 2f, one.center(0), 0f)
+        for (width in listOf(0, 8)) {
+            val narrow = ChartAxes(width, 160, 2f, .9f, 18)
+            assertEquals(0, narrow.plotWidth)
+            assertEquals(0f, narrow.textScale(0f, 9, 42, 56), 0f)
+        }
+    }
+
     private fun plot(width: Int, values: List<Int> = List(500) { it }, density: Float = 1f) =
         ChainPlot(values, width, PlotRules(12 * density, 32 * density, 28 * density, .7f, 30, .9f))
 
