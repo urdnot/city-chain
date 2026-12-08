@@ -1,8 +1,8 @@
 package com.example.citygame.session
 
 import android.os.ParcelFileDescriptor
-import android.os.SystemClock
-import androidx.compose.ui.semantics.SemanticsProperties
+import android.content.pm.ActivityInfo
+import android.content.res.Configuration
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.lifecycle.ViewModel
@@ -27,36 +27,18 @@ class ImeCacheIntegrationTest {
     private val instrumentation get() = InstrumentationRegistry.getInstrumentation()
     private fun shell(command: String) = ParcelFileDescriptor.AutoCloseInputStream(instrumentation.uiAutomation.executeShellCommand(command))
         .bufferedReader().use { it.readText().trim() }
-    private data class LayoutSample(val height: Int, val scrollable: Boolean, val scoreVisible: Boolean) {
-        val openScenario get() = when {
-            scrollable -> ImeScenario.C
-            else -> ImeScenario.A
+    private fun portraitModel(scenario: ActivityScenario<MenuTestHost>): GameViewModel {
+        scenario.onActivity { it.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT }
+        ui.waitUntil(10_000) {
+            instrumentation.targetContext.resources.configuration.orientation == Configuration.ORIENTATION_PORTRAIT
         }
-    }
-
-    private fun sampleLayout(): LayoutSample {
-        val body = ui.onNodeWithTag("game-body").fetchSemanticsNode()
-        val scroll = body.config[SemanticsProperties.VerticalScrollAxisRange]
-        return LayoutSample(ui.onNodeWithTag("game-viewport").fetchSemanticsNode().boundsInRoot.height.toInt(),
-            scroll.maxValue() > 0f, ui.onNodeWithTag("game-score").isDisplayed())
+        lateinit var model: GameViewModel
+        scenario.onActivity { model = it.model }
+        return model
     }
 
     private fun awaitKeyboard(visible: Boolean) {
         ui.waitUntil(10_000) { shell("dumpsys input_method").contains("mInputShown=true") == visible }
-    }
-
-    private fun awaitLayout(matches: (LayoutSample) -> Boolean): LayoutSample {
-        var last = sampleLayout()
-        var since = SystemClock.uptimeMillis()
-        ui.waitUntil(10_000) {
-            val current = sampleLayout()
-            val now = SystemClock.uptimeMillis()
-            val ready = matches(current)
-            if (current != last || !ready) since = now
-            last = current
-            ready && now - since >= 250
-        }
-        return last
     }
 
     @Test fun acceptedImeBaseSurvivesReopenWithoutInvalidatingGameOrDifficulty() {
@@ -87,46 +69,42 @@ class ImeCacheIntegrationTest {
             // The on-device window is available only after the first closed measurement.
             ui.waitUntil(10000) { !first.imeCache.value.pending }
             MenuTestHost.factory = factory(first)
-            lateinit var closedBounds: androidx.compose.ui.geometry.Rect
+            lateinit var saved: PortraitCheck
             var expectedBase = seededBase
             ActivityScenario.launch(MenuTestHost::class.java).use { scenario ->
-                lateinit var model: GameViewModel
-                scenario.onActivity { model = it.model }
+                val model = portraitModel(scenario)
                 ui.waitUntil(20000) { model.state.value.canStart }
                 ui.onNodeWithText("Старт").performClick()
                 ui.waitUntil(20000) { model.state.value.canSubmit }
-                ui.mainClock.advanceTimeBy(600); ui.waitForIdle(); SystemClock.sleep(500)
                 val token = model.state.value.actionToken
                 val session = model.state.value.session
-                val closed = awaitLayout { it.height > 0 }
-                val window = PortraitWindow(ui.onNodeWithTag("game-body").fetchSemanticsNode().size.width,
-                    closed.height, instrumentation.targetContext.resources.displayMetrics.densityDpi)
+                val window = ui.awaitPortrait(scenario, "initial", false) { first.imeCache.value }.window
                 // Some keyboards first report their previous landscape height on first show.
                 // Establish the portrait keyboard configuration before seeding the cache under test.
                 ui.onNodeWithTag("city-input").performClick()
                 awaitKeyboard(true)
-                awaitLayout { it.height < closed.height }
+                ui.awaitPortrait(scenario, "warmup", true) { first.imeCache.value }
                 shell("input keyevent KEYCODE_BACK")
                 awaitKeyboard(false)
-                awaitLayout { it.height == closed.height }
-                ui.waitUntil(10000) { !first.imeCache.value.pending }
+                assertEquals(window, ui.awaitPortrait(scenario, "warmup closed", false) { first.imeCache.value }.window)
                 first.observePortraitLayout(seededBase, seededBase, null, window)
                 ui.waitForIdle()
                 ui.onNodeWithTag("city-input").performClick()
                 awaitKeyboard(true)
-                val opened = awaitLayout { it.height < closed.height }
-                assertTrue(opened.scoreVisible)
+                val opened = ui.awaitPortrait(scenario, "seeded open", true) { first.imeCache.value }
+                ui.onNodeWithTag("game-score").assertIsDisplayed()
                 ui.onNodeWithTag("score-booster").assertExists()
-                expectedBase = if (opened.openScenario == ImeScenario.A) minOf(opened.height, seededBase) else seededBase
+                expectedBase = if (opened.mode == ImeScenario.A) minOf(opened.height, seededBase) else seededBase
                 ui.waitUntil(10000) { first.imeCache.value.let { !it.pending && it.heights.imeAvailableHeightPx == opened.height } }
                 val observed = first.imeCache.value.heights
-                assertEquals("scenario=${opened.openScenario} layout=$opened seededBase=$seededBase cache=$observed",
+                assertEquals("scenario=${opened.mode} layout=$opened seededBase=$seededBase cache=$observed",
                     ImeLayoutCache(opened.height, expectedBase), observed)
                 assertEquals(token, model.state.value.actionToken); assertSame(session, model.state.value.session)
                 shell("input keyevent KEYCODE_BACK")
                 awaitKeyboard(false)
-                awaitLayout { it.height == closed.height }
-                closedBounds = ui.onNodeWithTag("city-input").fetchSemanticsNode().boundsInRoot
+                saved = ui.awaitPortrait(scenario, "closed", false) { first.imeCache.value }
+                assertEquals(window, saved.window)
+                assertEquals(expectedBase, saved.cache.baseFor(window))
                 ui.onNodeWithContentDescription("В главное меню").performClick()
                 ui.waitUntil(10000) { model.state.value.completion != null }
                 val before = first.imeCache.value.heights
@@ -147,6 +125,9 @@ class ImeCacheIntegrationTest {
                 val details = "$stage expected=$expectedHeights state=$state"
                 assertNull(details, state.error)
                 assertEquals(details, expectedHeights, state.heights)
+                assertEquals(details, saved.window, state.baseWindow)
+                assertEquals(details, expectedBase, state.baseFor(saved.window))
+                assertEquals(details, saved.scale, requireNotNull(state.portraitScale), .005f)
             }
             first.observeImeHeight(500, null)
             assertCompletedCache("write", first)
@@ -156,14 +137,16 @@ class ImeCacheIntegrationTest {
             assertCompletedCache("reload", fresh)
             MenuTestHost.factory = factory(fresh)
             ActivityScenario.launch(MenuTestHost::class.java).use { scenario ->
-                lateinit var model: GameViewModel
-                scenario.onActivity { model = it.model }
+                val model = portraitModel(scenario)
                 ui.waitUntil(20000) { model.state.value.canStart }
                 ui.onNodeWithText("Старт").performClick()
                 ui.waitUntil(20000) { model.state.value.canSubmit }
-                ui.mainClock.advanceTimeBy(600); ui.waitForIdle(); SystemClock.sleep(500)
-                awaitLayout { it.height > 0 }
-                assertEquals(closedBounds, ui.onNodeWithTag("city-input").fetchSemanticsNode().boundsInRoot)
+                val restored = ui.awaitPortrait(scenario, "reload", false) { fresh.imeCache.value }
+                assertEquals(saved.window, restored.window)
+                assertEquals(saved.fontScale, restored.fontScale)
+                assertEquals(expectedBase, restored.cache.baseFor(restored.window))
+                assertEquals(saved.scale, restored.scale, .005f)
+                assertEquals(saved.field, restored.field)
                 assertEquals(Difficulty.Hard, model.state.value.session!!.config.difficulty)
             }
         } finally {

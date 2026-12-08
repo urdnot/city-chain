@@ -23,6 +23,7 @@ import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextMeasurer
+import com.example.citygame.ui.game.ImeScenario
 import com.example.citygame.ui.game.AndorraPopulation
 import com.example.citygame.ui.game.referenceCountry
 import com.example.citygame.ui.game.portraitReferenceWidth
@@ -390,15 +391,11 @@ class PortraitTypographyTest {
                 ui.waitUntil(30_000) { model.state.value.canSubmit }
                 assertEquals(language, model.state.value.session!!.config.language)
                 val reference = requireNotNull(language.portraitReference)
-                fun imeVisible(): Boolean {
-                    var visible = false
-                    activity.onActivity { visible = ViewCompat.getRootWindowInsets(it.window.decorView)
-                        ?.isVisible(WindowInsetsCompat.Type.ime()) == true }
-                    return visible
-                }
-                var acceptedBase = 0f
+                val lineHeights = mutableMapOf<String, Float>()
+                var closedFrame: PortraitCheck? = null
+                var openedFrame: PortraitCheck? = null
                 fun capture(phase: String): Float {
-                    ui.waitForIdle()
+                    val frame = ui.awaitPortrait(activity, "$language $phase", phase == "open") { model.imeLayoutCache.imeCache.value }
                     val history = node("game-history").fetchSemanticsNode()
                     val row = node("game-input-row").fetchSemanticsNode()
                     val layouts = mutableListOf<TextLayoutResult>()
@@ -413,20 +410,41 @@ class PortraitTypographyTest {
                         captions.single().layoutInput.style, input.density)
                     val cache = model.imeLayoutCache.imeCache
                     val viewport = node("game-viewport").fetchSemanticsNode().boundsInRoot
-                    val fits = history.boundsInRoot.height >= history.size.height - 2 &&
-                        node("game-score").isDisplayed()
                     val referenceFits = naturalWidth <= history.size.width
-                    if (fits) {
+                    assertEquals(frame.scale, scale, .005f)
+                    if (frame.mode == ImeScenario.C) {
+                        val previous = requireNotNull(closedFrame).cache
+                        assertEquals(previous.heights.baseAvailableHeightPx, frame.cache.heights.baseAvailableHeightPx)
+                        assertEquals(previous.baseWindow, frame.cache.baseWindow)
+                        assertEquals(previous.portraitScale, frame.cache.portraitScale)
+                    } else {
                         if (!referenceFits) assertEquals("Respect system text sizing when the reference already wraps", 1f, scale, .005f)
-                        ui.waitUntil(10_000) { cache.value.portraitScale?.let { kotlin.math.abs(it - scale) < .005f } == true && !cache.value.pending }
-                        assertNull(cache.value.error)
+                        assertEquals(scale, requireNotNull(frame.cache.portraitScale), .005f)
                         val score = node("game-score").fetchSemanticsNode()
                         assertEquals(1f, score.boundsInRoot.width / score.size.width, .005f)
                         assertEquals(1f, history.boundsInRoot.width / history.size.width, .005f)
                         assertTrue(row.boundsInRoot.bottom <= viewport.bottom + 1)
-                    } else assertEquals(1f, scale, .005f)
-                    val firstGap = node("game-score").fetchSemanticsNode().boundsInRoot.top - viewport.top
-                    if (fits) acceptedBase = row.boundsInRoot.bottom - viewport.top + firstGap
+                    }
+                    when (phase) {
+                        "closed" -> closedFrame = frame
+                        "open" -> {
+                            openedFrame = frame
+                            if (frame.mode == ImeScenario.A) {
+                                val base = requireNotNull(frame.cache.baseFor(requireNotNull(closedFrame).window))
+                                assertTrue(base in frame.minimum..frame.height)
+                            }
+                        }
+                        "restored" -> {
+                            val closed = requireNotNull(closedFrame)
+                            val opened = requireNotNull(openedFrame)
+                            val expected = if (opened.mode == ImeScenario.C) closed else opened
+                            assertEquals(closed.window, frame.window)
+                            assertEquals(expected.scale, scale, .005f)
+                            assertEquals(expected.field.height, frame.field.height, 1f)
+                            assertEquals(expected.heights, frame.heights)
+                        }
+                    }
+                    val acceptedBase = frame.cache.heights.baseAvailableHeightPx
                     node("city-input").assertIsDisplayed()
                     node("city-submit").assertIsDisplayed()
                     val field = node("city-input").fetchSemanticsNode()
@@ -434,6 +452,11 @@ class PortraitTypographyTest {
                     assertEquals(input.density.density, field.layoutInfo.density.density, .001f)
                     val city = node("move-name-0").fetchSemanticsNode()
                     val line = (cityLayout.getLineBottom(0) - cityLayout.getLineTop(0)) * city.boundsInRoot.height / city.size.height
+                    lineHeights[phase] = cityLayout.getLineBottom(0) - cityLayout.getLineTop(0)
+                    if (phase == "restored") {
+                        val source = if (requireNotNull(openedFrame).mode == ImeScenario.C) "closed" else "open"
+                        assertEquals(lineHeights.getValue(source), lineHeights.getValue(phase), 1f)
+                    }
                     val dimensions = "linePx=$line fieldPx=${field.boundsInRoot.width}x${field.boundsInRoot.height}"
                     val id = "${language.code}-$phase"
                     File(output, "$id.txt").writeText("basePx=$acceptedBase viewportPx=${viewport.height} scale=$scale " +
@@ -443,17 +466,13 @@ class PortraitTypographyTest {
                     bitmap.recycle()
                     return scale
                 }
-                val closedHeight = node("game-viewport").fetchSemanticsNode().boundsInRoot.height
                 val before = capture("closed")
                 if (InstrumentationRegistry.getArguments().getString("expectGrowth") == "true") assertTrue(before > 1f)
                 node("city-input").performClick()
-                ui.waitUntil(10_000) { imeVisible() && node("game-viewport").fetchSemanticsNode().boundsInRoot.height < closedHeight }
-                ui.waitUntil(10_000) { model.imeLayoutCache.imeCache.value.heights.imeAvailableHeightPx ==
-                    node("game-viewport").fetchSemanticsNode().boundsInRoot.height.toInt() }
                 capture("open")
+                assertTrue(requireNotNull(openedFrame).height < requireNotNull(closedFrame).height)
                 node("city-input").assertIsFocused()
                 Espresso.pressBack()
-                ui.waitUntil(10_000) { !imeVisible() && node("game-viewport").fetchSemanticsNode().boundsInRoot.height == closedHeight }
                 capture("restored")
             }
         } finally { runBlocking { settings.setLanguage(previous) } }

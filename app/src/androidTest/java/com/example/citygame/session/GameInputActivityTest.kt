@@ -18,9 +18,9 @@ import androidx.test.espresso.Espresso
 import androidx.test.platform.app.InstrumentationRegistry
 import com.example.citygame.data.settings.LastGameSettings
 import com.example.citygame.data.settings.AppThemeMode
+import com.example.citygame.data.settings.PortraitWindow
+import com.example.citygame.ui.game.ImeScenario
 import com.example.citygame.data.settings.ImeLayoutCachePort
-import com.example.citygame.data.settings.ImeCacheState
-import com.example.citygame.data.settings.ImeLayoutCache
 import com.example.citygame.data.settings.MemoryImeLayoutCache
 import com.example.citygame.domain.ai.RandomSource
 import com.example.citygame.domain.catalog.*
@@ -460,15 +460,12 @@ class GameInputActivityTest {
 
     @Test fun landscapeRoundTripRetainsSessionAndDraftWithoutWritingPortraitCache() = withSoftIme {
         val ins = InstrumentationRegistry.getInstrumentation()
-        val cache = object : ImeLayoutCachePort {
-            override val imeCache = kotlinx.coroutines.flow.MutableStateFlow(ImeCacheState(true, ImeLayoutCache(700, 900)))
-            var writes = 0
-            override fun observeImeHeight(heightPx: Int, acceptedBaseHeightPx: Int?) {
-                val next = ImeLayoutCache(heightPx, acceptedBaseHeightPx ?: imeCache.value.heights.baseAvailableHeightPx)
-                if (next != imeCache.value.heights) {
-                    writes++
-                    imeCache.value = ImeCacheState(true, next)
-                }
+        val memory = MemoryImeLayoutCache()
+        val cache = object : ImeLayoutCachePort by memory {
+            var observations = 0
+            override fun observePortraitLayout(heightPx: Int?, acceptedBaseHeightPx: Int?, scale: Float?, window: PortraitWindow?) {
+                observations++
+                memory.observePortraitLayout(heightPx, acceptedBaseHeightPx, scale, window)
             }
         }
         val runtime = InputRuntimeFactory()
@@ -506,11 +503,19 @@ class GameInputActivityTest {
             }
             rotate(false)
             enter(model, "Анапо")
-            if (ime()) { Espresso.pressBack(); ui.waitUntil(10000) { !ime() } }
+            // Text injection can finish before the keyboard appears.
+            ui.onNodeWithTag("city-input").performClick()
+            ui.waitUntil(10000) { ime() }
+            Espresso.pressBack()
+            ui.waitUntil(10000) { !ime() }
             val session = model.state.value.session!!
             val commands = runtime.commands.toList()
-            val pair = cache.imeCache.value.heights
-            val writes = cache.writes
+            val closed = ui.awaitPortrait(scenario, "before rotation", false) { cache.imeCache.value }
+            // Use a valid base distinct from the default two-thirds fallback.
+            val seed = maxOf(closed.minimum, closed.height * 3 / 4).coerceAtMost(closed.height)
+            memory.observePortraitLayout(seed, seed, closed.scale, closed.window)
+            val pair = ui.awaitPortrait(scenario, "seeded", false) { cache.imeCache.value }.cache
+            val observations = cache.observations
             capture("portrait")
             rotate(true)
             if (ime()) { Espresso.pressBack(); ui.waitUntil(10000) { !ime() }; ui.waitForIdle() }
@@ -523,7 +528,7 @@ class GameInputActivityTest {
             ui.onNodeWithTag("city-input").performClick(); ui.waitUntil(10000) { ime() }
             ui.onNodeWithTag("city-input").assertIsDisplayed()
             capture("landscape-ime")
-            assertEquals(pair, cache.imeCache.value.heights); assertEquals(writes, cache.writes)
+            assertEquals(pair, cache.imeCache.value); assertEquals(observations, cache.observations)
             Espresso.pressBack(); ui.waitUntil(10000) { !ime() }
             rotate(false)
             if (ime()) { Espresso.pressBack(); ui.waitUntil(10000) { !ime() }; ui.waitForIdle() }
@@ -533,24 +538,15 @@ class GameInputActivityTest {
             assertEquals(commands, runtime.commands.toList()); assertEquals(1, runtime.opens.get())
             // A portrait window may restore editor focus/IME during recreation. Its fresh
             // measurement is valid; only landscape observations must leave the cache intact.
-            if (!ime()) ui.onNodeWithTag("city-input").performClick()
+            val restored = ui.awaitPortrait(scenario, "returned", false) { cache.imeCache.value }
+            assertEquals(closed.window, restored.window)
+            val previousBase = requireNotNull(restored.cache.baseFor(restored.window))
+            ui.onNodeWithTag("city-input").performClick()
             ui.waitUntil(10000) { ime() }
-            ui.waitForIdle(); SystemClock.sleep(500)
-            val viewportBounds = ui.onNodeWithTag("game-viewport").fetchSemanticsNode().boundsInRoot
-            val available = viewportBounds.height.toInt()
-            ui.waitUntil(10000) { cache.imeCache.value.heights.imeAvailableHeightPx == available }
-            val portraitPair = cache.imeCache.value.heights
-            // Adaptive sections use a different LocalDensity from the viewport.
-            // Compare unclipped geometry in the same physical pixel coordinates.
-            val allFit = listOf("game-history", "game-score", "game-feedback", "game-input-row").all { tag ->
-                val node = ui.onNodeWithTag(tag)
-                if (!node.isDisplayed()) false else {
-                    val section = node.fetchSemanticsNode()
-                    val top = section.positionInRoot.y
-                    top >= viewportBounds.top && top + section.size.height <= viewportBounds.bottom
-                }
-            }
-            assertEquals(if (allFit) available else pair.baseAvailableHeightPx, portraitPair.baseAvailableHeightPx)
+            val opened = ui.awaitPortrait(scenario, "reopened", true) { cache.imeCache.value }
+            val portraitPair = opened.cache.heights
+            val expected = if (opened.mode == ImeScenario.A) minOf(previousBase, opened.height) else previousBase
+            assertEquals(expected, opened.cache.baseFor(restored.window))
             Espresso.pressBack(); ui.waitUntil(10000) { !ime() }; ui.waitForIdle()
             assertEquals(portraitPair, cache.imeCache.value.heights)
             assertSame(session, model.state.value.session)

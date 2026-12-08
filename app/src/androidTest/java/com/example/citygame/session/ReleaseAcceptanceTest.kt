@@ -3,6 +3,8 @@ package com.example.citygame.session
 import android.content.pm.ActivityInfo
 import android.graphics.Bitmap
 import android.os.SystemClock
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.test.core.app.ActivityScenario
@@ -24,6 +26,17 @@ import java.io.File
 class ReleaseAcceptanceTest {
     @get:Rule val ui = createEmptyComposeRule()
     private val ins get() = InstrumentationRegistry.getInstrumentation()
+    private fun scrollLandscapeBody(toBottom: Boolean) {
+        val body = ui.onNodeWithTag("landscape-game-body")
+        val range = body.fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange]
+        val target = if (toBottom) range.maxValue() else 0f
+        val delta = target - range.value()
+        if (delta != 0f) {
+            body.performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, delta) }
+            ui.waitForIdle()
+        }
+    }
+
     private fun capture(name: String) {
         ui.waitForIdle(); ins.waitForIdleSync(); SystemClock.sleep(1000)
         val dir = File(ins.targetContext.getExternalFilesDir(null), "release-acceptance").apply { mkdirs() }
@@ -86,9 +99,15 @@ class ReleaseAcceptanceTest {
                             ui.onNodeWithTag("city-submit").performClick()
                             if(index==1) {
                                 ui.waitUntil(15000) { model.state.value.game.hint!=null }
+                                val correction = requireNotNull(model.state.value.game.hint).playedName
+                                // Scroll the whole column so the pinned score bar cannot cover the hint.
+                                if (landscape) scrollLandscapeBody(toBottom = false)
+                                val hint = ui.onNodeWithTag("game-hint").performScrollTo().assertIsDisplayed()
                                 capture("$prefix-hint")
-                                ui.onNodeWithTag("game-hint").performScrollTo().performClick()
-                                ui.onNodeWithTag("city-submit").performScrollTo().performClick()
+                                hint.performClick()
+                                ui.waitUntil(5000) { model.state.value.draft == correction && model.state.value.canSubmit }
+                                if (landscape) scrollLandscapeBody(toBottom = true)
+                                ui.onNodeWithTag("city-submit").performScrollTo().assertIsDisplayed().performClick()
                             }
                             ui.waitUntil(20000) { model.state.value.session!!.history.moves.size>=before+2 && model.state.value.canSubmit }
                             assertTrue(model.state.value.session!!.humanScore>0)
