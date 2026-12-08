@@ -12,10 +12,16 @@ import com.cosmicpickle.citychain.domain.validation.ValidatedCandidate
 import kotlinx.coroutines.*
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import com.cosmicpickle.citychain.data.statistics.StoredChains
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.atomic.AtomicReference
+
+// Also serialize writes across replacement coordinators during Activity teardown.
+private val achievementWrites = Mutex()
 
 class GameCoordinator(
     scope: CoroutineScope,
@@ -44,7 +50,12 @@ class GameCoordinator(
     private data class SettingsWrite(val version: Long, val target: LastGameSettings, val language: Boolean)
     private var latestWriteLanguage = false
     private val settingsWrites = Channel<SettingsWrite>(Channel.UNLIMITED)
-    private val mutableState = MutableStateFlow(AppSessionState(availableLanguages =
+    private val boards = scoresRepository as? RoomHighScoresRepository
+    private val chains = statistics as? StoredChains
+    internal val canResetAchievements = boards != null && chains != null
+    private val mutableState = MutableStateFlow(AppSessionState(
+        achievementReset = if (canResetAchievements) AchievementReset.Checking else AchievementReset.Ready,
+        availableLanguages =
         java.util.Collections.unmodifiableList(ArrayList(availableLanguages.also {
             require(it.isNotEmpty() && it.distinct().size == it.size && GameLanguage.Russian in it)
         }))))
@@ -130,8 +141,7 @@ class GameCoordinator(
         controlJob.invokeOnCompletion { close() }
         post {
             observeSettings()
-            generalScores.observe { scoresRepository.topTen }
-            personalScores.observe { scoresRepository.personalTopTen }
+            if (canResetAchievements) runReset(false) else observeBoards()
         }
     }
 
@@ -179,6 +189,45 @@ class GameCoordinator(
     private fun matches(context: InputContext) = state.value.inputContext == context
 
     fun retrySettings() = post { observeSettings() }
+
+    private fun observeBoards() {
+        generalScores.observe { scoresRepository.topTen }
+        personalScores.observe { scoresRepository.personalTopTen }
+    }
+
+    internal fun clearAchievements() = post {
+        if (canResetAchievements && state.value.route == SessionRoute.Scores &&
+            state.value.achievementReset == AchievementReset.Ready) runReset(true)
+    }
+
+    internal fun retryAchievementReset() = post {
+        when (state.value.achievementReset) {
+            AchievementReset.CheckFailed -> runReset(false)
+            AchievementReset.ClearFailed -> runReset(true)
+            else -> Unit
+        }
+    }
+
+    private fun runReset(requested: Boolean) {
+        val phase = if (requested) AchievementReset.Clearing else AchievementReset.Checking
+        publish(state.value.copy(achievementReset = phase), false)
+        control.launch(saveDispatcher) {
+            try {
+                achievementWrites.withLock {
+                    checkNotNull(chains).reset(requested, checkNotNull(boards)::clearBoards)
+                }
+                post {
+                    observeBoards()
+                    publish(state.value.copy(achievementReset = AchievementReset.Ready), false)
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                val error = if (requested) AchievementReset.ClearFailed else AchievementReset.CheckFailed
+                post { publish(state.value.copy(achievementReset = error), false) }
+            }
+        }
+    }
     fun retryScores() = post { generalScores.observe { scoresRepository.topTen } }
     fun retryPersonalScores() = post { personalScores.observe { scoresRepository.personalTopTen } }
 
@@ -569,7 +618,7 @@ class GameCoordinator(
         val generation = epoch.get()
         publish(state.value.copy(completion = modal.copy(phase = CompletionPhase.Saving, error = null)))
         control.launch(saveDispatcher) {
-            val outcome = try { Result.success(scoresRepository.save(name, modal.score)) }
+            val outcome = try { Result.success(achievementWrites.withLock { scoresRepository.save(name, modal.score) }) }
                 catch (failure: Exception) { Result.failure(failure) }
             // No cancellation check after commit: the owned actor must receive the receipt.
             post {
@@ -635,7 +684,9 @@ class GameCoordinator(
         }.also { finalRecords = it }
         control.launch(saveDispatcher) {
             val saved = try {
-                repository.append(session.sessionId, length, session.countryCounts, records.value)
+                achievementWrites.withLock {
+                    repository.append(session.sessionId, length, session.countryCounts, records.value)
+                }
                 true
             } catch (cancelled: CancellationException) {
                 throw cancelled

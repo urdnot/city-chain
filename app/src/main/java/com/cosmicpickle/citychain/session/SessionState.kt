@@ -43,6 +43,8 @@ sealed interface SettingsChange {
     data class Failed(val id: Long, val target: LastGameSettings, val cause: Exception) : SettingsChange
 }
 
+enum class AchievementReset { Ready, Checking, Clearing, CheckFailed, ClearFailed }
+
 data class AppSessionState(
     val availableLanguages: List<GameLanguage> = com.cosmicpickle.citychain.ui.localization.GamePresentationProfiles.production.languages,
     val route: SessionRoute = SessionRoute.Menu,
@@ -67,13 +69,16 @@ data class AppSessionState(
     val game: GamePresentation = GamePresentation(),
     val booster: com.cosmicpickle.citychain.domain.scoring.ScoreBooster? = null,
     val scoreGains: List<ScoreGainEvent> = emptyList(),
+    val achievementReset: AchievementReset = AchievementReset.Ready,
 ) {
     val inputContext: InputContext? get() = session?.let { InputContext(generation, it.sessionId, it.revision, draftVersion, actionToken) }
-    val canNavigateMenu get() = session == null && operation != OperationPhase.Starting && operation != OperationPhase.Executing && operation != OperationPhase.Disposing
+    val canNavigateMenu get() = achievementReset == AchievementReset.Ready && session == null &&
+        operation != OperationPhase.Starting && operation != OperationPhase.Executing && operation != OperationPhase.Disposing
     val canOpenScores get() = route == SessionRoute.Menu && canNavigateMenu
     val canOpenAbout get() = route == SessionRoute.Menu && canNavigateMenu
     val canReturnToMenu get() = route in setOf(SessionRoute.Scores, SessionRoute.About) && canNavigateMenu
-    val canStart get() = route == SessionRoute.Menu && operation == OperationPhase.Idle && session == null && selectedSettings != null
+    val canStart get() = achievementReset == AchievementReset.Ready && route == SessionRoute.Menu &&
+        operation == OperationPhase.Idle && session == null && selectedSettings != null
     val canChangeDifficulty get() = canStart
     val displayedSettings get() = selectedSettings
     val canPreviousDifficulty get() = canChangeDifficulty && displayedSettings?.difficulty != Difficulty.Easy

@@ -35,5 +35,10 @@ The game SHALL retain the existing Back and navigation-arrow behavior, including
 
 #### Scenario: Navigate back from informational screens
 
-- **WHEN** a player uses the arrow or system Back from Scores or About with the keyboard hidden
+- **WHEN** a player uses the arrow or system Back from Scores or About with the keyboard hidden and no modal dialog open
 - **THEN** the app returns to Menu in the current task.
+
+#### Scenario: Achievements action and modal Back
+- **WHEN** any Achievements page is open
+- **THEN** the clear action SHALL appear immediately left of the palette and only on this route
+- **AND** Back during confirmation dismisses the prompt and keeps the selected page.

@@ -29,6 +29,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.text.style.TextOverflow
@@ -58,12 +59,22 @@ internal fun HighScoresContent(
     personal: HighScoresUiState = HighScoresUiState.Ready(emptyList()),
     onRetryPersonal: () -> Unit = {},
     statistics: com.cosmicpickle.citychain.data.statistics.ChainStatistics? = null,
+    onClear: (() -> Unit)? = null,
+    resetting: Boolean = false,
 ) {
     val strings = gameStrings()
+    val confirm = rememberSaveable { mutableStateOf(false) }
+    if (confirm.value && onClear != null && !resetting) {
+        ConfirmAchievementReset(onDismiss = { confirm.value = false }) {
+            confirm.value = false
+            onClear()
+        }
+    }
     Scaffold(
         modifier = modifier.fillMaxSize().citiesScreenBackground().safeDrawingPadding(),
         containerColor = androidx.compose.ui.graphics.Color.Transparent,
-        topBar = { CitiesTopAppBar(strings.text(R.string.scores), onBack = onBack) },
+        topBar = { CitiesTopAppBar(strings.text(R.string.scores), onBack = onBack,
+            onClear = if (onClear == null) null else ({ confirm.value = true })) },
     ) { padding ->
         val titles = listOf(
             strings.text(R.string.scores_overall),
@@ -71,6 +82,7 @@ internal fun HighScoresContent(
             strings.text(R.string.scores_statistics),
         )
         val pager = rememberPagerState { titles.size }
+        if (resetting) return@Scaffold
         val listState = rememberLazyListState()
         val personalListState = rememberLazyListState()
         // Start at the newest game once the viewport is measured. Keep the offset across page disposal.

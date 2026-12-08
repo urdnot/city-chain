@@ -6,6 +6,7 @@ import android.os.ParcelFileDescriptor
 import android.os.SystemClock
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.test.*
@@ -15,6 +16,9 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.espresso.Espresso
 import androidx.test.platform.app.InstrumentationRegistry
 import com.cosmicpickle.citychain.design.CompletionPrototypeActivity
+import com.cosmicpickle.citychain.domain.model.Difficulty
+import com.cosmicpickle.citychain.domain.model.GameLanguage
+import com.cosmicpickle.citychain.ui.localization.LocalGameLanguage
 import com.cosmicpickle.citychain.session.CompletionPhase
 import org.junit.Assert.*
 import org.junit.Rule
@@ -37,13 +41,49 @@ class CompletionDialogPresentationTest {
     @Test fun eachKindKeepsItsActionsAndEmitsOneEvent() {
         for (kind in listOf("exit", "level", "full")) host(kind) { s ->
             node("record-name").assertIsEnabled()
-            ui.onNodeWithText("Введите имя").assertExists()
+            ui.onNodeWithText("Придумай ник").assertExists()
             node("completion-confirm").assertIsEnabled()
             if (kind == "full") node("completion-dismiss").assertDoesNotExist()
             else node("completion-dismiss").assertIsEnabled()
             node("completion-confirm").performClick()
             s.onActivity { assertEquals("confirm", it.lastEvent); assertEquals(1, it.eventCount) }
             node("completion-dialog").assertDoesNotExist()
+        }
+    }
+
+    @Test fun nicknameHintFollowsGameLanguageAndOnlyAppearsWhenEmpty() {
+        val language = mutableStateOf(GameLanguage.English)
+        val name = mutableStateOf("")
+        val intent = Intent(ins.targetContext, CompletionPrototypeActivity::class.java)
+            .putExtra("deferDialog", true)
+        ActivityScenario.launch<CompletionPrototypeActivity>(intent).use { scenario ->
+            scenario.onActivity { activity ->
+                activity.setContent {
+                    CompositionLocalProvider(LocalGameLanguage provides language.value) {
+                        CompletionDialogPresentation(
+                            activity.snapshot.copy(name = name.value), Difficulty.Easy,
+                            onName = { name.value = it }, onConfirm = {}, onDismiss = {},
+                            onRetry = {}, onExitAfterFailure = {},
+                        )
+                    }
+                }
+            }
+            for ((locale, hint) in listOf(
+                GameLanguage.English to "Choose a nickname",
+                GameLanguage.Russian to "Придумай ник",
+                GameLanguage.Ukrainian to "Придумай нік",
+            )) {
+                ui.runOnIdle { language.value = locale }
+                val field = node("record-name")
+                val placeholder = ui.onNodeWithText(hint, useUnmergedTree = true)
+                placeholder.assertIsDisplayed()
+                assertEquals("", field.fetchSemanticsNode().config[SemanticsProperties.EditableText].text)
+                field.performTextReplacement("Fox")
+                placeholder.assertDoesNotExist()
+                node("record-name-clear").performClick()
+                placeholder.assertIsDisplayed()
+                assertEquals("", field.fetchSemanticsNode().config[SemanticsProperties.EditableText].text)
+            }
         }
     }
 

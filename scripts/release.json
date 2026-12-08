@@ -1,7 +1,7 @@
 {
-    "versionName": "1.0",
-    "versionCode": 1,
-    "releaseName": "1.0 - Base functionality",
+    "versionName": "1.1",
+    "versionCode": 2,
+    "releaseName": "1.1 - Interface improvements. Statistics page",
 
     "build": {
         "type": "release",

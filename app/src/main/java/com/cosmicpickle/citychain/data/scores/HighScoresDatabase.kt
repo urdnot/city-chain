@@ -21,6 +21,9 @@ internal data class UserScoreEntity(
 
 @Dao
 internal interface HighScoresDao {
+    @Query("DELETE FROM high_scores")
+    suspend fun clearBoards()
+
     @Query("SELECT * FROM high_scores WHERE board = :board ORDER BY score DESC, id ASC")
     suspend fun readAll(board: String = ScoreBoard.General.key): List<UserScoreEntity>
 

@@ -78,7 +78,7 @@
     <string name="continue_game">Продовжити</string>
     <string name="cancel">Скасувати</string>
     <string name="record_name">Ім’я для рекорду</string>
-    <string name="enter_name">Введіть ім’я</string>
+    <string name="enter_name">Придумай нік</string>
     <string name="clear_name">Очистити ім’я</string>
     <string name="finalize_failed">Не вдалося завершити гру</string>
     <string name="save_failed">Не вдалося зберегти рекорд</string>
@@ -111,4 +111,9 @@
     <string name="history_region">Обласний центр</string>
     <string name="history_population">Населення %1$s</string>
     <string name="game_chain_length">Довжина ланцюжка, %1$d</string>
+    <string name="clear_achievements">Очистити рекорди та статистику</string>
+    <string name="clear_achievements_question">Очистити всі рекорди та статистику?</string>
+    <string name="clear_achievements_yes">Так</string>
+    <string name="clear_achievements_no">Ні</string>
+    <string name="clear_achievements_error">Не вдалося оновити досягнення. Спробуй ще раз.</string>
 </resources>

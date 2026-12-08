@@ -26,6 +26,9 @@ internal class RoomHighScoresRepository(
     override val topTen = observe(ScoreBoard.General)
     override val personalTopTen = observe(ScoreBoard.Personal)
 
+    // One atomic DELETE covers both boards. General starters come from TopTenPolicy.
+    suspend fun clearBoards() = dao.clearBoards()
+
     override suspend fun readTopTen(): List<HighScore> = general.board(dao.readAll().map { it.asUserScore() })
 
     override suspend fun qualifies(score: Long): Boolean {

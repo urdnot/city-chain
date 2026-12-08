@@ -78,7 +78,7 @@
     <string name="continue_game">Continue</string>
     <string name="cancel">Cancel</string>
     <string name="record_name">Score name</string>
-    <string name="enter_name">Enter name</string>
+    <string name="enter_name">Choose a nickname</string>
     <string name="clear_name">Clear name</string>
     <string name="finalize_failed">Could not finish game</string>
     <string name="save_failed">Could not save score</string>
@@ -111,4 +111,9 @@
     <string name="history_region">Regional center</string>
     <string name="history_population">Population %1$s</string>
     <string name="game_chain_length">Chain length, %1$d</string>
+    <string name="clear_achievements">Clear records and statistics</string>
+    <string name="clear_achievements_question">Clear all records and statistics?</string>
+    <string name="clear_achievements_yes">Yes</string>
+    <string name="clear_achievements_no">No</string>
+    <string name="clear_achievements_error">Could not update achievements. Please try again.</string>
 </resources>

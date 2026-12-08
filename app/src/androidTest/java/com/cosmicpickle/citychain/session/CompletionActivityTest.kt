@@ -551,7 +551,7 @@ class CompletionActivityTest {
             ui.onNodeWithContentDescription("В главное меню").performClick()
             waitState(model) { it.completion != null }
             val snapshot = model.state.value.session
-            ui.onNodeWithText("Введите имя").assertExists()
+            ui.onNodeWithText("Придумай ник").assertExists()
             ui.onNodeWithText("Выйти без сохранения").assertIsEnabled()
             ui.onNodeWithTag("record-name").performTextReplacement("ABCDEFGHIJKL")
             waitState(model) { it.completion?.name == "ABCDEFGHIJKL" }
@@ -568,7 +568,7 @@ class CompletionActivityTest {
             assertSame(snapshot, model.state.value.session)
             Espresso.pressBack(); waitState(model) { it.completion?.kind == CompletionKind.Exit }
             scenario.recreate(); scenario.onActivity { assertSame(model, it.model) }
-            ui.onNodeWithText("Введите имя").assertExists()
+            ui.onNodeWithText("Придумай ник").assertExists()
             ui.onNodeWithText("Отмена").performClick(); waitState(model) { it.completion == null }
         }
     }
@@ -733,7 +733,11 @@ class CompletionActivityTest {
                 waitState(model) { it.completion != null }
                 ui.onNodeWithTag("record-name").performTextReplacement("ACE")
                 waitState(model) { it.completion?.name == "ACE" }
-                ui.onNodeWithText("Сохранить и выйти").performClick()
+                // Finish editing before scrolling. The landscape IME can cover the action.
+                Espresso.closeSoftKeyboard()
+                val saveButton = ui.onNodeWithTag("completion-confirm")
+                ui.waitUntil(10000) { saveButton.performScrollTo().isDisplayed() }
+                saveButton.performClick()
                 waitState(model) { it.completion?.phase == CompletionPhase.Saving }
                 scenario.recreate(); scenario.onActivity { assertSame(model, it.model) }
                 ui.onNodeWithText("Сохранить и выйти").assertIsNotEnabled()

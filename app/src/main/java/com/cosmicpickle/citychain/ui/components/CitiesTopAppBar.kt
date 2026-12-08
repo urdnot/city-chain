@@ -36,12 +36,14 @@ internal fun CitiesTopAppBar(
     title: String,
     modifier: Modifier = Modifier,
     onBack: (() -> Unit)? = null,
+    onClear: (() -> Unit)? = null,
     onToggleTheme: () -> Unit = LocalThemeToggle.current,
 ) {
     val strings = gameStrings()
     val mode = LocalAppTheme.current
     BoxWithConstraints(modifier) {
-      val titleWidth = (maxWidth - 112.dp).coerceAtLeast(0.dp)
+      val sideWidth = if (onClear == null) 56.dp else 104.dp
+      val titleWidth = (maxWidth - sideWidth * 2).coerceAtLeast(0.dp)
       Column {
         CenterAlignedTopAppBar(
             // Material animates containerColor changes. Paint the theme background directly
@@ -69,6 +71,12 @@ internal fun CitiesTopAppBar(
                 }
             },
             actions = {
+                if (onClear != null) {
+                    IconButton(onClick = onClear, modifier = Modifier.size(48.dp).testTag("clear-achievements")) {
+                        Icon(painterResource(R.drawable.ic_clear_achievements),
+                            strings.text(R.string.clear_achievements), tint = MaterialTheme.colorScheme.onSurface)
+                    }
+                }
                 IconButton(onClick = onToggleTheme, modifier = Modifier.size(48.dp).testTag("theme-toggle")
                     .semantics {
                         contentDescription = strings.text(when (mode.next()) { AppThemeMode.Light -> R.string.enable_light_theme; AppThemeMode.Dark -> R.string.enable_dark_theme; AppThemeMode.Notebook -> R.string.enable_notebook_theme })

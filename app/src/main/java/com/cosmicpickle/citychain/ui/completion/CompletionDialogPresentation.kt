@@ -75,56 +75,73 @@ internal fun CompletionDialogPresentation(
                 Box(Modifier.matchParentSize().clickable(
                     interactionSource = null, indication = null, onClickLabel = strings.text(R.string.close_dialog), onClick = onDismiss,
                 ))
-                BoxWithConstraints(Modifier.fillMaxSize()
-                    .windowInsetsPadding(WindowInsets.safeDrawing.union(WindowInsets.ime)).padding(16.dp),
-                    contentAlignment = Alignment.Center) {
-                    val compact = maxHeight < 400.dp
-                    val gap = if (compact) 8.dp else 14.dp
-                    Surface(modifier.widthIn(max = 560.dp).fillMaxWidth().heightIn(max = maxHeight)
-                        .onGloballyPositioned { CompletionHandoffTrace.emit("dialog-layout id=${modal.id} bounds=${it.boundsInWindow()}") }
-                        .testTag("completion-dialog").pointerInput(Unit) { detectTapGestures { } },
-                        shape = LocalCitiesAppearance.current.dialogShape, border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.outline),
-                        color = MaterialTheme.colorScheme.surface, shadowElevation = 0.dp) {
-                        Column(Modifier.testTag("completion-scroll").verticalScroll(rememberScrollState())
-                            .padding(horizontal = 20.dp, vertical = if (compact) 12.dp else 20.dp),
-                            verticalArrangement = Arrangement.spacedBy(gap)) {
-                            Text(when (modal.kind) {
-                                CompletionKind.Exit -> strings.text(R.string.finish_question)
-                                CompletionKind.LevelWin -> strings.text(R.string.level_win, difficulty?.let(strings::difficulty).orEmpty())
-                                CompletionKind.FullWin -> strings.text(R.string.full_win)
-                            }, Modifier.fillMaxWidth().semantics { heading() },
-                                style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
-                            val issueMessage = modal.nameIssue?.let { strings.text(it.messageId()) }
-                            NameAndScore(modal, onName, issueMessage)
-                            NameFeedback(issueMessage, strings)
-                            if (modal.recordSaved) Feedback(strings.text(R.string.record_saved))
-                            modal.error?.let { Feedback(strings.text(when (it) {
-                                CompletionError.Finalize -> R.string.finalize_failed
-                                CompletionError.Save -> R.string.save_failed
-                                CompletionError.Dispose -> R.string.dispose_failed
-                                CompletionError.Statistics -> R.string.statistics_save_failed
-                                CompletionError.SaveRetry -> R.string.save_failed_retry
-                                CompletionError.FinalizeRetry -> R.string.finalize_failed_retry
-                            }), error = true) }
-                            when (modal.phase) {
-                                CompletionPhase.Saving -> Feedback(strings.text(R.string.saving_record))
-                                CompletionPhase.Finalizing -> Feedback(strings.text(R.string.finalizing_game))
-                                else -> Unit
-                            }
-                            val failed = modal.phase == CompletionPhase.SaveFailed || modal.phase == CompletionPhase.FinalizeFailed
-                            if (failed) {
-                                DialogAction(strings.text(R.string.retry), true, onRetry, "completion-retry")
-                                DialogAction(strings.text(R.string.exit), true, onExitAfterFailure, "completion-exit-after-failure", secondary = true)
-                            } else DialogAction(strings.text(if (modal.name.isEmpty()) R.string.exit_without_saving else R.string.save_exit), modal.canDecide, onConfirm, "completion-confirm")
-                            if (modal.kind != CompletionKind.FullWin)
-                                DialogAction(if (modal.kind == CompletionKind.LevelWin) strings.text(R.string.continue_game) else strings.text(R.string.cancel),
-                                    modal.canDecide, onDismiss, "completion-dismiss", secondary = true)
-                        }
+                GameDialogPanel("completion", modifier, Modifier.onGloballyPositioned {
+                    CompletionHandoffTrace.emit("dialog-layout id=${modal.id} bounds=${it.boundsInWindow()}")
+                }) {
+                    GameDialogTitle(when (modal.kind) {
+                        CompletionKind.Exit -> strings.text(R.string.finish_question)
+                        CompletionKind.LevelWin -> strings.text(R.string.level_win, difficulty?.let(strings::difficulty).orEmpty())
+                        CompletionKind.FullWin -> strings.text(R.string.full_win)
+                    })
+                    val issueMessage = modal.nameIssue?.let { strings.text(it.messageId()) }
+                    NameAndScore(modal, onName, issueMessage)
+                    NameFeedback(issueMessage, strings)
+                    if (modal.recordSaved) Feedback(strings.text(R.string.record_saved))
+                    modal.error?.let { Feedback(strings.text(when (it) {
+                        CompletionError.Finalize -> R.string.finalize_failed
+                        CompletionError.Save -> R.string.save_failed
+                        CompletionError.Dispose -> R.string.dispose_failed
+                        CompletionError.Statistics -> R.string.statistics_save_failed
+                        CompletionError.SaveRetry -> R.string.save_failed_retry
+                        CompletionError.FinalizeRetry -> R.string.finalize_failed_retry
+                    }), error = true) }
+                    when (modal.phase) {
+                        CompletionPhase.Saving -> Feedback(strings.text(R.string.saving_record))
+                        CompletionPhase.Finalizing -> Feedback(strings.text(R.string.finalizing_game))
+                        else -> Unit
                     }
+                    val failed = modal.phase == CompletionPhase.SaveFailed || modal.phase == CompletionPhase.FinalizeFailed
+                    if (failed) {
+                        DialogAction(strings.text(R.string.retry), true, onRetry, "completion-retry")
+                        DialogAction(strings.text(R.string.exit), true, onExitAfterFailure, "completion-exit-after-failure", secondary = true)
+                    } else DialogAction(strings.text(if (modal.name.isEmpty()) R.string.exit_without_saving else R.string.save_exit), modal.canDecide, onConfirm, "completion-confirm")
+                    if (modal.kind != CompletionKind.FullWin)
+                        DialogAction(if (modal.kind == CompletionKind.LevelWin) strings.text(R.string.continue_game) else strings.text(R.string.cancel),
+                            modal.canDecide, onDismiss, "completion-dismiss", secondary = true)
                 }
             }
         }
     }
+}
+
+@Composable
+internal fun GameDialogPanel(
+    tag: String,
+    modifier: Modifier = Modifier,
+    frameModifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    BoxWithConstraints(Modifier.fillMaxSize()
+        .windowInsetsPadding(WindowInsets.safeDrawing.union(WindowInsets.ime)).padding(16.dp),
+        contentAlignment = Alignment.Center) {
+        val compact = maxHeight < 400.dp
+        Surface(modifier.widthIn(max = 560.dp).fillMaxWidth().heightIn(max = maxHeight)
+            .then(frameModifier).testTag("$tag-dialog").pointerInput(Unit) { detectTapGestures { } },
+            shape = LocalCitiesAppearance.current.dialogShape,
+            border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.outline),
+            color = MaterialTheme.colorScheme.surface, shadowElevation = 0.dp) {
+            Column(Modifier.testTag("$tag-scroll").verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp, vertical = if (compact) 12.dp else 20.dp),
+                verticalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 14.dp),
+                content = content)
+        }
+    }
+}
+
+@Composable
+internal fun GameDialogTitle(text: String) {
+    Text(text, Modifier.fillMaxWidth().semantics { heading() },
+        style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
 }
 
 @Composable
@@ -207,7 +224,7 @@ private fun Feedback(text: String, error: Boolean = false) {
 }
 
 @Composable
-private fun DialogAction(text: String, enabled: Boolean, onClick: () -> Unit, tag: String, secondary: Boolean = false) {
+internal fun DialogAction(text: String, enabled: Boolean, onClick: () -> Unit, tag: String, secondary: Boolean = false) {
     val style = MaterialTheme.typography.titleMedium
     val modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).testTag(tag)
     if (secondary) OutlinedButton(onClick, modifier, enabled, shape = LocalCitiesAppearance.current.actionShape,

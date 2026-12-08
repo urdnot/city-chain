@@ -78,7 +78,7 @@
     <string name="continue_game">"Продолжить"</string>
     <string name="cancel">"Отмена"</string>
     <string name="record_name">"Имя для рекорда"</string>
-    <string name="enter_name">"Введите имя"</string>
+    <string name="enter_name">Придумай ник</string>
     <string name="clear_name">"Очистить имя"</string>
     <string name="finalize_failed">"Не удалось завершить игру"</string>
     <string name="save_failed">"Не удалось сохранить рекорд"</string>
@@ -111,4 +111,9 @@
     <string name="history_region">Областной центр</string>
     <string name="history_population">Население %1$s</string>
     <string name="game_chain_length">Длина цепочки, %1$d</string>
+    <string name="clear_achievements">Очистить рекорды и статистику</string>
+    <string name="clear_achievements_question">Очистить все рекорды и статистику?</string>
+    <string name="clear_achievements_yes">Да</string>
+    <string name="clear_achievements_no">Нет</string>
+    <string name="clear_achievements_error">Не удалось обновить достижения. Повтори попытку.</string>
 </resources>

@@ -90,6 +90,7 @@ fun HighScoresScreen(
     onRetry: () -> Unit,
     onRetryPersonal: () -> Unit = onRetry,
     statistics: com.cosmicpickle.citychain.data.statistics.ChainStatistics? = null,
+    onClear: (() -> Unit)? = null,
 ) {
     fun scores(source: SourceState<List<HighScore>>) = when (source) {
         SourceState.Loading -> HighScoresUiState.Loading
@@ -98,7 +99,8 @@ fun HighScoresScreen(
     }
     MenuDesignTheme {
         HighScoresContent(scores(state.highScores), onBack, onRetry,
-            personal = scores(state.personalScores), onRetryPersonal = onRetryPersonal, statistics = statistics)
+            personal = scores(state.personalScores), onRetryPersonal = onRetryPersonal, statistics = statistics,
+            onClear = onClear, resetting = state.achievementReset != AchievementReset.Ready)
     }
 }
 
@@ -120,6 +122,13 @@ fun AppRoot(state: AppSessionState, coordinator: GameCoordinator,
     val language = state.session?.config?.language ?: state.displayedSettings?.language ?: state.availableLanguages.first()
     CompositionLocalProvider(LocalGameLanguage provides language,
         LocalGamePresentation provides presentations.require(language)) {
+    val reset = state.achievementReset
+    if (reset == AchievementReset.Checking) return@CompositionLocalProvider
+    if (reset != AchievementReset.Ready) {
+        com.cosmicpickle.citychain.ui.scores.AchievementResetStatus(
+            failed = reset != AchievementReset.Clearing, retry = coordinator::retryAchievementReset)
+        if (reset == AchievementReset.CheckFailed) return@CompositionLocalProvider
+    }
     val completionIme = remember { CompletionImeMonitor() }
     Box(Modifier.fillMaxSize()) {
         CompletionImeObserver(completionIme, Modifier.matchParentSize())
@@ -138,7 +147,8 @@ fun AppRoot(state: AppSessionState, coordinator: GameCoordinator,
                 onRetryStart = { state.operationId?.let(coordinator::retryOperation) },
                 onAbout = { coordinator.openAbout(state.menuContext) })
             SessionRoute.Scores -> HighScoresScreen(state, { coordinator.backToMenu(state.menuContext) },
-                coordinator::retryScores, coordinator::retryPersonalScores, coordinator.statistics)
+                coordinator::retryScores, coordinator::retryPersonalScores, coordinator.statistics,
+                if (coordinator.canResetAchievements) coordinator::clearAchievements else null)
             SessionRoute.About -> AboutScreen({ coordinator.backToMenu(state.menuContext) })
             SessionRoute.Game -> GameScreen(state, coordinator::changeDraft,
                 { state.inputContext?.let(coordinator::submit) }, coordinator::tapHint,

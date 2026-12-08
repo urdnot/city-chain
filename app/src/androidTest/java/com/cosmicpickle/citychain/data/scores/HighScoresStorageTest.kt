@@ -14,6 +14,22 @@ import java.security.MessageDigest
 import java.util.UUID
 
 class HighScoresStorageTest {
+    @Test fun clearRestoresBothObservedBoards() = runBlocking {
+        withDatabase { db, _ ->
+            val seeds = HighScoresStorage.starters(context.resources)
+            val repo = RoomHighScoresRepository(db, seeds)
+            repeat(10) { repo.save("Test", 50000L + it) }
+            assertEquals(10, repo.readPersonalTopTen().size)
+            val general = async(start = CoroutineStart.UNDISPATCHED) { repo.topTen.first { it == seeds } }
+            val personal = async(start = CoroutineStart.UNDISPATCHED) { repo.personalTopTen.first { it.isEmpty() } }
+            repo.clearBoards()
+            withTimeout(5000) { general.await(); personal.await() }
+            repo.clearBoards()
+            assertEquals(seeds, repo.readTopTen())
+            assertTrue(repo.readPersonalTopTen().isEmpty())
+        }
+    }
+
     private val context get() = InstrumentationRegistry.getInstrumentation().targetContext
 
     private suspend fun withDatabase(action: suspend (HighScoresDatabase, File) -> Unit) {

@@ -23,8 +23,10 @@ internal object RemoveLanguageQueues : DataMigration<Preferences> {
     override suspend fun shouldMigrate(currentData: Preferences) = obsolete.any { it in currentData }
 
     override suspend fun migrate(currentData: Preferences): Preferences = currentData.toMutablePreferences().apply {
-        obsolete.forEach { remove(it) }
+        removeFrom(this)
     }
+
+    fun removeFrom(prefs: MutablePreferences) { obsolete.forEach { prefs.remove(it) } }
 
     override suspend fun cleanUp() = Unit
 }
@@ -43,6 +45,20 @@ internal class StoredChains(private val store: DataStore<Preferences>, private v
 
     private val key = stringPreferencesKey("results_history_v2")
     private val last = stringPreferencesKey("processed_session_v2")
+    private val pending = booleanPreferencesKey("achievements_reset_pending")
+
+    // Caller serializes this with session writes. Keep the marker until both stores are clean.
+    suspend fun reset(requested: Boolean, clearBoards: suspend () -> Unit) {
+        if (requested) store.edit { it[pending] = true }
+        else if (store.data.first()[pending] != true) return
+        clearBoards()
+        store.edit { prefs ->
+            val keys = prefs.asMap().keys.filter { it == key || it == last || it == pending ||
+                it in MilestoneKeys.all || it.name.startsWith(countryPrefix) }
+            keys.forEach { prefs.remove(it) }
+            RemoveLanguageQueues.removeFrom(prefs)
+        }
+    }
 
     // Only nonnegative integers are written. Preserve order and repeated values.
     private fun decode(raw: String?): List<Int> {
@@ -89,6 +105,7 @@ private object MilestoneKeys {
     val language = stringPreferencesKey("longest_language")
     val spelling = stringPreferencesKey("longest_spelling")
     val letters = intPreferencesKey("longest_letters")
+    val all = setOf<Preferences.Key<*>>(chain, fastest, countries, score, distance, city, language, spelling, letters)
 
     fun read(p: Preferences) = Milestones(
         p[chain], p[fastest], p[countries],

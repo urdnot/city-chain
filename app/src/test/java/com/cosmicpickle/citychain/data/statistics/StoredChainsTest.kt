@@ -12,6 +12,74 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 
 class StoredChainsTest {
+    @Test fun failedMarkerDoesNotTouchBoardsAndFailedFinalWriteCanResume() = runBlocking {
+        val job = SupervisorJob()
+        try {
+            val store = PreferenceDataStoreFactory.create(
+                storage = testSettingsStorage(folder.root.resolve("fail.preferences_pb")),
+                scope = CoroutineScope(job + Dispatchers.IO))
+            var failWrite = true
+            val failing = object : DataStore<Preferences> by store {
+                override suspend fun updateData(transform: suspend (Preferences) -> Preferences): Preferences {
+                    if (failWrite) throw java.io.IOException("Simulated write failure")
+                    return store.updateData(transform)
+                }
+            }
+            val repo = StoredChains(failing, 500)
+            val reopened = StoredChains(store, 500)
+            reopened.append("old", 3, emptyMap())
+            var deletes = 0
+            assertTrue(runCatching { repo.reset(true) { deletes++ } }.exceptionOrNull() is java.io.IOException)
+            reopened.reset(false) { deletes++ }
+            assertEquals(0, deletes)
+            failWrite = false
+            assertTrue(runCatching {
+                repo.reset(true) { deletes++; failWrite = true }
+            }.exceptionOrNull() is java.io.IOException)
+            assertEquals(1, deletes)
+            assertEquals(listOf(3), reopened.history().first())
+            reopened.reset(false) { deletes++ }
+            assertEquals(2, deletes)
+            assertTrue(reopened.history().first().isEmpty())
+        } finally { job.cancelAndJoin() }
+    }
+
+    @Test fun interruptedResetResumesOnceAndPreservesUnrelatedKeys() = runBlocking {
+        val file = folder.root.resolve("reset.preferences_pb")
+        val keep = stringPreferencesKey("other")
+        suspend fun open(block: suspend (StoredChains, DataStore<Preferences>) -> Unit) {
+            val job = SupervisorJob()
+            try {
+                val store = PreferenceDataStoreFactory.create(storage = testSettingsStorage(file),
+                    scope = CoroutineScope(job + Dispatchers.IO))
+                block(StoredChains(store, 500), store)
+            } finally { job.cancelAndJoin() }
+        }
+        open { repo, store ->
+            store.edit { it[keep] = "keep"; it[stringPreferencesKey("lengths_ru")] = "[1]" }
+            repo.append("old", 9, mapOf("US" to 2),
+                Milestones(9, 100L, 1, LongestName("1","en","Rome",4), 12, 4.5))
+            repeat(2) { attempt ->
+                val result = runCatching { repo.reset(attempt == 0) { throw java.io.IOException() } }
+                assertTrue(result.exceptionOrNull() is java.io.IOException)
+                assertEquals(listOf(9), repo.history().first())
+            }
+        }
+        open { repo, store ->
+            repo.reset(false) {}
+            assertEquals(setOf(keep), store.data.first().asMap().keys)
+            assertEquals("keep", store.data.first()[keep])
+            assertEquals(Milestones(), repo.milestones.first())
+            assertTrue(repo.countries.first().isEmpty())
+            assertTrue(repo.history().first().isEmpty())
+            repo.append("old", 2, emptyMap())
+        }
+        open { repo, _ ->
+            repo.reset(false) { error("Completed reset replayed") }
+            assertEquals(listOf(2), repo.history().first())
+        }
+    }
+
     @get:Rule val folder = TemporaryFolder()
 
     @Test fun migrationRetriesWithoutLosingOtherDataOrNewResults() = runBlocking {
