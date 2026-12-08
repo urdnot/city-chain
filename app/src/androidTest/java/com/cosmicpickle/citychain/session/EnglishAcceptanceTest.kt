@@ -7,8 +7,6 @@ import android.database.sqlite.SQLiteDatabase
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.core.content.res.ResourcesCompat
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
 import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
 import com.cosmicpickle.citychain.MainActivity
@@ -115,30 +113,22 @@ class EnglishAcceptanceTest {
                 assertEquals(before, model.state.value.session!!.history.moves.size)
                 ui.onNodeWithTag("city-submit").performClick()
                 ui.waitUntil(60000) { model.state.value.canEdit && model.state.value.session!!.history.moves.size > before }
-                fun showIme(tag: String = "city-input") {
-                    ui.onNodeWithTag(tag).performClick()
-                    ui.waitUntil(15000) {
-                        var visible = false
-                        scenario.onActivity { visible = ViewCompat.getRootWindowInsets(it.window.decorView)?.isVisible(WindowInsetsCompat.Type.ime()) == true }
-                        visible
-                    }
-                }
-                showIme(); capture("english-game-portrait-ime")
+                ui.openEditorIme("city-input", landscape = false); capture("english-game-portrait-ime")
                 scenario.onActivity { it.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE }
                 ui.waitUntil(15000) { var landscape = false; scenario.onActivity { landscape = it.resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE }; landscape }
-                showIme(); capture("english-game-landscape-ime")
+                ui.openEditorIme("city-input", landscape = true); capture("english-game-landscape-ime")
                 ui.runOnIdle { model.coordinator.requestExit() }
                 ui.waitUntil(20000) { model.state.value.completion != null }
                 ui.waitUntil(20000) { ui.onAllNodesWithText("Exit without saving").fetchSemanticsNodes().isNotEmpty() }
                 ui.onNodeWithText("Exit without saving").assertExists()
-                showIme("record-name"); ui.onNodeWithTag("record-name").performTextReplacement("EnglishTest")
+                ui.openEditorIme("record-name", landscape = true); ui.onNodeWithTag("record-name").performTextReplacement("EnglishTest")
                 ui.waitUntil(10000) { model.state.value.completion?.name == "EnglishTest" }
                 capture("english-dialog-landscape-ime")
                 ui.onNodeWithText("Save and exit").performScrollTo().assertIsDisplayed()
                 capture("english-dialog-landscape-ime-actions")
                 scenario.onActivity { it.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT }
                 ui.waitUntil(15000) { var portrait = false; scenario.onActivity { portrait = it.resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_PORTRAIT }; portrait }
-                showIme("record-name"); capture("english-dialog-portrait-ime")
+                ui.openEditorIme("record-name", landscape = false); capture("english-dialog-portrait-ime")
                 ui.onNodeWithText("Save and exit").performScrollTo().performClick()
                 ui.waitUntil(30000) { model.state.value.route == SessionRoute.Menu && model.state.value.canStart }
                 ui.onNodeWithTag("menu-scores").performClick()

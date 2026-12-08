@@ -36,6 +36,9 @@ class CompletionPrototypeActivity : ComponentActivity() {
             CompletionImeObserver(ime, Modifier.matchParentSize())
             GameContent(GameFixtures.state("ready"), {}, {}, {}, {},
                 { dialogVisible = true })
+            if (dialogVisible) androidx.compose.runtime.DisposableEffect(modal.id) {
+                onDispose { CompletionHandoffTrace.emit("host-disposed id=${modal.id}") }
+            }
             if (dialogVisible) CompletionDialogHost(modal.id, ime) {
             CompletionDialogPresentation(modal, Difficulty.Easy,
                 onName = { proposed ->

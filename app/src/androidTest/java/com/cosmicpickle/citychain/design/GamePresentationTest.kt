@@ -2,7 +2,6 @@ package com.cosmicpickle.citychain.design
 
 import android.content.Intent
 import android.os.ParcelFileDescriptor
-import android.view.Choreographer
 import android.view.View
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Box
@@ -26,8 +25,6 @@ import com.cosmicpickle.citychain.ui.game.*
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
-import java.util.concurrent.atomic.AtomicBoolean
-import java.util.concurrent.atomic.AtomicInteger
 
 class GamePresentationTest {
     @get:Rule val ui = createEmptyComposeRule()
@@ -48,22 +45,6 @@ class GamePresentationTest {
             assertEquals(previous, shell("settings get secure show_ime_with_hard_keyboard"))
         }
     }
-    private class Frames(private val root: View) : Choreographer.FrameCallback {
-        val shown = AtomicBoolean()
-        val record = AtomicBoolean()
-        val hidden = AtomicBoolean()
-        val count = AtomicInteger()
-        private val choreographer = Choreographer.getInstance()
-        fun start() = choreographer.postFrameCallback(this)
-        fun stop() = choreographer.removeFrameCallback(this)
-        override fun doFrame(frameTimeNanos: Long) {
-            val visible = ViewCompat.getRootWindowInsets(root)?.isVisible(WindowInsetsCompat.Type.ime()) == true
-            shown.set(visible)
-            if (record.get() && !visible) hidden.set(true)
-            count.incrementAndGet(); choreographer.postFrameCallback(this)
-        }
-    }
-    private fun frames(probe: Frames) { val next = probe.count.get() + 8; ui.waitUntil(10000) { probe.count.get() >= next } }
     private fun labelStaysOnOutline() {
         // IME window animations run outside Compose's clock; sample a matching settled frame.
         ui.waitUntil(10000) {
@@ -135,8 +116,8 @@ class GamePresentationTest {
 
     @Test fun hintCursorEndsForEveryLengthAndManualSelectionSurvivesUpdates() = softIme {
         host("hint") { scenario ->
-            lateinit var probe: Frames
-            scenario.onActivity { probe = Frames(it.window.decorView).also { it.start() } }
+            lateinit var probe: CityImeFrames
+            scenario.onActivity { probe = CityImeFrames(it.window.decorView).also { it.start() } }
             try {
                 val cases = listOf("Рим" to "Рыбинск", "Рыбинск" to "Рим", "Рым" to "Рим", "Рим" to "Рим")
                 for ((index, pair) in cases.withIndex()) {
@@ -154,7 +135,7 @@ class GamePresentationTest {
                     node("game-hint").performClick()
                     node("city-input").assertTextContains(target)
                     assertEquals(TextRange(target.length), node("city-input").fetchSemanticsNode().config[SemanticsProperties.TextSelectionRange])
-                    frames(probe); assertEquals(shown, probe.shown.get())
+                    ui.awaitFrames(probe); assertEquals(shown, probe.shown.get())
                     scenario.onActivity { assertEquals("Hint", it.lastEvent); assertEquals(events + 1, it.eventCount) }
                     node("city-input").performTextInput("!")
                     node("city-input").assertTextContains(target + "!")
@@ -169,40 +150,11 @@ class GamePresentationTest {
     }
 
     @Test fun hintDoesNotSubmitAndBusyRejectsEditsWithoutLosingIme() = softIme {
-        host("hint") { scenario ->
-            lateinit var probe: Frames
-            scenario.onActivity { probe = Frames(it.window.decorView).also { it.start() } }
-            try {
-                node("city-input").performClick()
-                ui.waitUntil(10000) { probe.shown.get() }; frames(probe); probe.record.set(true)
-                node("game-hint").assertHeightIsAtLeast(48.dp).performClick()
-                node("city-input").assertTextContains("Рыбинск").assertIsFocused()
-                labelStaysOnOutline()
-                scenario.onActivity { assertEquals("Hint", it.lastEvent); assertEquals(1, it.eventCount); assertEquals(2, it.snapshot.history.size) }
-                node("city-submit").performClick()
-                scenario.onActivity { assertEquals("Submit:Рыбинск", it.lastEvent) }
-                node("city-input").performImeAction()
-                scenario.onActivity { assertEquals(3, it.eventCount); it.snapshot = it.snapshot.copy(canEdit = false, canSubmit = false, hint = null, message = "Подождите…") }
-                node("city-input").performTextInput("ЗАПРЕЩЕНО")
-                node("city-input").performImeAction()
-                node("city-submit").assertIsNotEnabled()
-                scenario.onActivity { assertEquals(3, it.eventCount) }
-                node("city-input").assertTextContains("Рыбинск").assertIsFocused()
-                scenario.onActivity { it.snapshot = it.snapshot.copy(history = GameFixtures.state("long-history").history) }
-                node("game-history").performScrollToIndex(0)
-                scenario.onActivity { it.snapshot = it.snapshot.copy(message = "Проверяем варианты…") }
-                node("move-0").assertIsDisplayed()
-                scenario.onActivity { it.snapshot = it.snapshot.copy(history = it.snapshot.history + PlayedCity("Рим", LetterRange(2, 3))) }
-                node("move-42").assertIsDisplayed()
-                frames(probe); assertFalse("IME hidden during callback/reflow", probe.hidden.get())
-                probe.record.set(false)
-                Espresso.pressBack(); ui.waitUntil(10000) { !probe.shown.get() }
-                scenario.onActivity { it.snapshot = it.snapshot.copy(canEdit = true, canSubmit = true, hint = "Рим") }
-                node("game-hint").performClick()
-                node("city-submit").performClick()
-                frames(probe); assertFalse(probe.shown.get())
-            } finally { scenario.onActivity { probe.stop() } }
-        }
+        ui.checkCityInput(correctionHost = false)
+    }
+
+    @Test fun landscapeCorrectionAndBusy() = softIme {
+        ui.checkCityInput(correctionHost = false, landscape = true)
     }
 
     @Test fun largeFontLongNamesAndRealImeFinalScrollKeepEditor() = softIme {
@@ -215,13 +167,13 @@ class GamePresentationTest {
                     GameContent(GameFixtures.state("long-content").copy(draft = draft), { draft = it }, {}, {}, {}, {})
                 }
             } }
-            lateinit var probe: Frames
-            scenario.onActivity { probe = Frames(it.window.decorView).also { it.start() } }
+            lateinit var probe: CityImeFrames
+            scenario.onActivity { probe = CityImeFrames(it.window.decorView).also { it.start() } }
             try {
                 node("city-input").performScrollTo().performClick()
-                ui.waitUntil(10000) { probe.shown.get() }; frames(probe); probe.record.set(true)
+                ui.waitUntil(10000) { probe.shown.get() }; ui.awaitFrames(probe); probe.record.set(true)
                 ui.runOnIdle { scale = 2f }
-                ui.waitForIdle(); frames(probe)
+                ui.waitForIdle(); ui.awaitFrames(probe)
                 ui.waitUntil(10000) {
                     val button = node("city-submit").fetchSemanticsNode().boundsInRoot
                     button.height > 0 && kotlin.math.abs(button.height - button.width) <= 1f

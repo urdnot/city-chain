@@ -9,8 +9,6 @@ import android.os.SystemClock
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.core.content.res.ResourcesCompat
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
 import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
 import com.cosmicpickle.citychain.MainActivity
@@ -94,44 +92,23 @@ class UkrainianAcceptanceTest {
                 assertEquals(before,model.state.value.session!!.history.moves.size)
                 ui.onNodeWithTag("city-submit").performClick()
                 ui.waitUntil(60000) { model.state.value.canEdit && model.state.value.session!!.history.moves.size>before }
-                fun showIme(tag: String="city-input") {
-                    ui.onNodeWithTag(tag).performTouchInput { click() }
-                    // Back can leave this already-focused editor's IME session hidden on API 24.
-                    // Explicitly request the keyboard as test setup; do not change device settings.
-                    scenario.onActivity { androidx.core.view.WindowCompat.getInsetsController(it.window,it.window.decorView).show(WindowInsetsCompat.Type.ime()) }
-                    ui.waitUntil(15000) {
-                        var visible=false
-                        scenario.onActivity { visible=ViewCompat.getRootWindowInsets(it.window.decorView)?.isVisible(WindowInsetsCompat.Type.ime())==true }
-                        visible
-                    }
-                }
-                fun hideIme() {
-                    var visible=false
-                    scenario.onActivity { visible=ViewCompat.getRootWindowInsets(it.window.decorView)?.isVisible(WindowInsetsCompat.Type.ime())==true }
-                    if(visible) androidx.test.espresso.Espresso.pressBack()
-                    ui.waitUntil(15000) {
-                        scenario.onActivity { visible=ViewCompat.getRootWindowInsets(it.window.decorView)?.isVisible(WindowInsetsCompat.Type.ime())==true }
-                        !visible
-                    }
-                    assertNull(model.state.value.completion)
-                }
-                hideIme()
+                ui.hideGameIme(scenario, model, back = false)
                 capture("uk-game-portrait")
-                showIme();capture("uk-game-portrait-ime")
+                ui.openEditorIme("city-input", landscape = false);capture("uk-game-portrait-ime")
                 scenario.onActivity { it.requestedOrientation=ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE }
                 ui.waitUntil(15000) { var rotated=false; scenario.onActivity { rotated=it.resources.configuration.orientation==Configuration.ORIENTATION_LANDSCAPE };rotated }
-                showIme();capture("uk-game-landscape-ime")
-                hideIme();capture("uk-game-landscape")
-                showIme()
+                ui.openEditorIme("city-input", landscape = true);capture("uk-game-landscape-ime")
+                ui.hideGameIme(scenario, model, back = true);capture("uk-game-landscape")
+                ui.openEditorIme("city-input", landscape = true)
                 ui.runOnIdle { model.coordinator.requestExit() }
                 ui.waitUntil(20000) { model.state.value.completion!=null }
                 ui.onNodeWithText("Вийти без збереження").assertExists()
-                showIme("record-name");ui.onNodeWithTag("record-name").performTextReplacement("UkTest")
+                ui.openEditorIme("record-name", landscape = true);ui.onNodeWithTag("record-name").performTextReplacement("UkTest")
                 ui.waitUntil(10000) { model.state.value.completion?.name=="UkTest" }
                 capture("uk-dialog-landscape-ime")
                 scenario.onActivity { it.requestedOrientation=ActivityInfo.SCREEN_ORIENTATION_PORTRAIT }
                 ui.waitUntil(15000) { var rotated=false;scenario.onActivity { rotated=it.resources.configuration.orientation==Configuration.ORIENTATION_PORTRAIT };rotated }
-                showIme("record-name");capture("uk-dialog-portrait-ime")
+                ui.openEditorIme("record-name", landscape = false);capture("uk-dialog-portrait-ime")
                 ui.onNodeWithText("Зберегти й вийти").performScrollTo().performClick()
                 ui.waitUntil(30000) { model.state.value.canStart && model.state.value.route==SessionRoute.Menu }
                 ui.onNodeWithTag("menu-scores").performClick()

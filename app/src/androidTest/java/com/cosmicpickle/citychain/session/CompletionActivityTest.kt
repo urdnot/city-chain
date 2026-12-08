@@ -834,14 +834,23 @@ class CompletionActivityTest {
                         ui.onNodeWithTag("record-name").performClick().performTextReplacement("Alex")
                         ui.waitUntil(10000) { shell("dumpsys input_method").contains("mInputShown=true") }
                         checkFrame("keyboard")
-                        ui.onNodeWithText("Сохранить и выйти").performClick()
-                        waitState(model) { it.completion?.phase == CompletionPhase.Saving }
+                        ui.withImeEvidence("save-$landscape") {
+                            waitState(model) { it.completion?.let { modal -> modal.name == "Alex" && modal.canDecide } == true }
+                            val confirm = ui.onNodeWithTag("completion-confirm")
+                            confirm.performScrollTo().assertIsDisplayed().assertIsEnabled()
+                            ui.onNodeWithText("Сохранить и выйти").assertIsDisplayed()
+                            ui.traceWindow("completion-confirm", "before save landscape=$landscape")
+                            assertTrue(shell("dumpsys input_method").contains("mInputShown=true"))
+                            confirm.performTouchInput { click() }
+                            waitState(model) { it.completion?.phase == CompletionPhase.Saving && scores.calls.get() == 1 }
+                            android.util.Log.i("ImeCheck", "Saving landscape=$landscape calls=${scores.calls.get()}")
+                        }
                         checkFrame("saving")
                         saving.complete(Unit)
                         waitState(model) { it.completion?.phase == CompletionPhase.SaveFailed }
                         checkFrame("failure")
                         scores.failure = null
-                        ui.onNodeWithTag("completion-retry").performClick()
+                        ui.onNodeWithTag("completion-retry").performScrollTo().assertIsDisplayed().performClick()
                     } else ui.onNodeWithText("Выйти без сохранения").performClick()
                     waitState(model) { it.session?.status is GameStatus.Finished && it.operation == OperationPhase.Disposing }
                     checkFrame("finished")

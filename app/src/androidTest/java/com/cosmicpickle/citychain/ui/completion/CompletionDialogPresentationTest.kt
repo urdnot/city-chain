@@ -4,6 +4,9 @@ import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.os.ParcelFileDescriptor
 import android.os.SystemClock
+import androidx.activity.compose.setContent
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.test.*
 import androidx.compose.ui.unit.dp
@@ -184,17 +187,59 @@ class CompletionDialogPresentationTest {
         }
     }
 
+    @Test fun disposedRequestIgnoresLateHiddenFrameAndNextRequestCanOpen() {
+        val monitor = CompletionImeMonitor()
+        val request = mutableStateOf<String?>("old")
+        val events = java.util.concurrent.CopyOnWriteArrayList<String>()
+        val hidden = ImeObservation(known = true, settled = true)
+        CompletionHandoffTrace.sink = { events.add(it) }
+        try {
+            val intent = Intent(ins.targetContext, CompletionPrototypeActivity::class.java)
+                .putExtra("deferDialog", true)
+            ActivityScenario.launch<CompletionPrototypeActivity>(intent).use { scenario ->
+                scenario.onActivity { activity ->
+                    monitor.update(ImeObservation(known = true, visible = true, bottom = 300), "open")
+                    activity.setContent {
+                        request.value?.let { id ->
+                            DisposableEffect(id) { onDispose { events.add("disposed $id") } }
+                            CompletionDialogHost(id, monitor) {
+                                androidx.compose.material3.Text("Opened $id")
+                            }
+                        }
+                    }
+                }
+                ui.waitUntil(10000) { events.any { "waiting id=old" in it } && events.any { "ime-hide-request" in it } }
+                ui.runOnIdle { request.value = null }
+                ui.waitUntil(10000) { "disposed old" in events }
+                ui.runOnIdle { monitor.update(hidden, "late") }
+                ui.waitForIdle()
+                ui.onNodeWithText("Opened old").assertDoesNotExist()
+                ui.runOnIdle { request.value = "next" }
+                ui.waitUntil(10000) { events.any { "waiting id=next" in it } }
+                ui.runOnIdle { monitor.update(hidden, "next-hidden") }
+                ui.onNodeWithText("Opened next").assertIsDisplayed()
+                assertFalse(events.toString(), events.any { " visible id=old" in it })
+                assertEquals(1, events.count { " visible id=next" in it })
+            }
+        } finally { CompletionHandoffTrace.sink = null }
+    }
+
     @Test fun removingPendingDialogCancelsItsLateImeCompletion() {
         var activity: CompletionPrototypeActivity? = null
         val editorImeSettled = java.util.concurrent.atomic.AtomicBoolean()
         val waiting = java.util.concurrent.atomic.AtomicBoolean()
         val visible = java.util.concurrent.atomic.AtomicBoolean()
+        val disposed = java.util.concurrent.atomic.AtomicBoolean()
+        val laidOut = java.util.concurrent.atomic.AtomicBoolean()
         val old = shell("settings get secure show_ime_with_hard_keyboard")
         shell("settings put secure show_ime_with_hard_keyboard 1")
         CompletionHandoffTrace.sink = { event ->
+            android.util.Log.i("ImeCheck", event)
             if ("root-settled known=true visible=true" in event && "animations=0 settled=true" in event) editorImeSettled.set(true)
             if ("waiting id=" in event) { waiting.set(true); activity?.dialogVisible = false }
             if (" visible id=" in event) visible.set(true)
+            if ("host-disposed id=prototype" in event) disposed.set(true)
+            if ("dialog-layout id=prototype" in event) laidOut.set(true)
         }
         try {
             ActivityScenario.launch<CompletionPrototypeActivity>(Intent(ins.targetContext, CompletionPrototypeActivity::class.java)
@@ -205,10 +250,13 @@ class CompletionDialogPresentationTest {
                 ui.waitUntil(10000) { editorImeSettled.get() }
                 scenario.onActivity { it.dialogVisible = true }
                 ui.waitUntil(10000) { waiting.get() }
+                // Allow Compose to remove the host before blocking the test clock on a shell call.
+                ui.waitUntil(10000) { disposed.get() }
                 ui.waitUntil(10000) { !shell("dumpsys input_method").contains("mInputShown=true") }
                 ui.waitForIdle()
                 node("completion-dialog").assertDoesNotExist()
                 assertFalse(visible.get())
+                assertFalse(laidOut.get())
             }
         } finally {
             CompletionHandoffTrace.sink = null

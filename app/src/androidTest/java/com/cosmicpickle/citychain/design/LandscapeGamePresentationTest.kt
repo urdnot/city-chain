@@ -106,10 +106,7 @@ class LandscapeGamePresentationTest {
                 node("city-input").performClick(); ui.waitUntil(10000) { ime(s) }
                 node("city-input").assertIsDisplayed()
                 capture(s, "landscape-open-C")
-                node("game-hint").performScrollTo().performClick()
-                node("city-input").assertTextContains("Рыбинск")
-                assertEquals(androidx.compose.ui.text.TextRange(7), node("city-input").fetchSemanticsNode().config[SemanticsProperties.TextSelectionRange])
-                assertTrue(ime(s)); s.onActivity { assertEquals("Hint", it.lastEvent) }
+                CityInputScenario(ui, s).correct()
                 assertEquals(old, cache.imeCache.value.heights); assertEquals(writes, cache.writes.size)
                 Espresso.pressBack(); ui.waitUntil(10000) { !ime(s) }
                 capture(s, "landscape-closed-restored-A")
