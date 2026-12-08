@@ -35,13 +35,13 @@ android {
             // Benchmark instrumentation uses data tests; UI/session hosts are debug-only.
             kotlin.directories.clear()
             kotlin.directories.addAll(listOf(
-                "src/androidTest/java/com/example/citygame/data",
+                "src/androidTest/java/com/cosmicpickle/citychain/data",
                 rootProject.file("test-fixtures/kotlin").absolutePath,
             ))
             java.directories.clear()
         }
     }
-    namespace = "com.example.citygame"
+    namespace = "com.cosmicpickle.citychain"
     compileSdk {
         version = release(36) {
             minorApiLevel = 1

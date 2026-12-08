@@ -143,7 +143,7 @@ $env:JAVA_HOME = 'C:\Program Files\Android\Android Studio\jbr'
 Проверенный Gradle-запуск измерительного класса:
 
 ```powershell
-./gradlew.bat -Pstage7Benchmark=true :app:connectedBenchmarkAndroidTest '-Pandroid.testInstrumentationRunnerArguments.class=com.example.citygame.data.catalog.CatalogPerformanceTest' '-Pandroid.testInstrumentationRunnerArguments.stage7Run=uniqueRunId'
+./gradlew.bat -Pstage7Benchmark=true :app:connectedBenchmarkAndroidTest '-Pandroid.testInstrumentationRunnerArguments.class=com.cosmicpickle.citychain.data.catalog.CatalogPerformanceTest' '-Pandroid.testInstrumentationRunnerArguments.stage7Run=uniqueRunId'
 ```
 
 Gradle/UTP в этом окружении удаляет тестовое приложение с его файлами после
@@ -160,9 +160,9 @@ $phoneSerial = 'RZCY1034EGR' # заменить на свой физически
 & $adb -s $phoneSerial install -r -t app/build/outputs/apk/androidTest/benchmark/app-benchmark-androidTest.apk
 New-Item -ItemType Directory -Path app/docs/stage7-measurements -Force | Out-Null
 foreach ($run in @('measured1','measured2','measured3')) {
-    & $adb -s $phoneSerial shell am force-stop com.example.citygame.benchmark
-    & $adb -s $phoneSerial shell am instrument -w -r -e class com.example.citygame.data.catalog.CatalogPerformanceTest -e stage7Run $run com.example.citygame.benchmark.test/androidx.test.runner.AndroidJUnitRunner
-    & $adb -s $phoneSerial pull "/sdcard/Android/data/com.example.citygame.benchmark/files/stage7-benchmarks/$run" app/docs/stage7-measurements
+    & $adb -s $phoneSerial shell am force-stop com.cosmicpickle.citychain.benchmark
+    & $adb -s $phoneSerial shell am instrument -w -r -e class com.cosmicpickle.citychain.data.catalog.CatalogPerformanceTest -e stage7Run $run com.cosmicpickle.citychain.benchmark.test/androidx.test.runner.AndroidJUnitRunner
+    & $adb -s $phoneSerial pull "/sdcard/Android/data/com.cosmicpickle.citychain.benchmark/files/stage7-benchmarks/$run" app/docs/stage7-measurements
 }
 ```
 

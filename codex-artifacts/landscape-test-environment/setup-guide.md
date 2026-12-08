@@ -29,7 +29,7 @@ $env:JAVA_HOME = 'C:\Program Files\Android\Android Studio\jbr'
 .\gradlew.bat :app:assembleDebug --console=plain
 $adb = "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe"
 & $adb -s emulator-5562 install -r .\app\build\outputs\apk\debug\app-debug.apk
-& $adb -s emulator-5562 shell am start -W -n com.example.citygame/.MainActivity
+& $adb -s emulator-5562 shell am start -W -n com.cosmicpickle.citychain/.MainActivity
 ```
 
 APK уже установлен. Для повторного открытия достаточно последней команды.

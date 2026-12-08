@@ -65,12 +65,12 @@ $env:JAVA_HOME='C:\Program Files\Android\Android Studio\jbr'
 Адресные проверки:
 
 ```powershell
-.\gradlew.bat :catalog-tool:test --tests 'com.example.citygame.catalog.RankingTest' --tests 'com.example.citygame.catalog.CatalogTest' --tests 'com.example.citygame.catalog.CountriesTest'
-.\gradlew.bat :console-game:test --tests 'com.example.citygame.console.ConsoleCatalogTest' :app:assembleDebug :app:assembleDebugAndroidTest
+.\gradlew.bat :catalog-tool:test --tests 'com.cosmicpickle.citychain.catalog.RankingTest' --tests 'com.cosmicpickle.citychain.catalog.CatalogTest' --tests 'com.cosmicpickle.citychain.catalog.CountriesTest'
+.\gradlew.bat :console-game:test --tests 'com.cosmicpickle.citychain.console.ConsoleCatalogTest' :app:assembleDebug :app:assembleDebugAndroidTest
 .\gradlew.bat -p benchmarks/exact-and-fuzzy-search :test
 .\gradlew.bat -p benchmarks/exact-and-fuzzy-search :run --args='--seed 42 --warmup 0 --iterations 1'
 $adb="$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe"
-& $adb -s emulator-5564 shell am instrument -w -r -e class 'com.example.citygame.data.catalog.CatalogCompatibilityTest,com.example.citygame.data.catalog.CatalogSnapshotTest,com.example.citygame.data.catalog.CatalogLifecycleTest,com.example.citygame.data.catalog.CatalogAdaptersTest,com.example.citygame.session.AndroidGameRuntimeTest' com.example.citygame.test/androidx.test.runner.AndroidJUnitRunner
+& $adb -s emulator-5564 shell am instrument -w -r -e class 'com.cosmicpickle.citychain.data.catalog.CatalogCompatibilityTest,com.cosmicpickle.citychain.data.catalog.CatalogSnapshotTest,com.cosmicpickle.citychain.data.catalog.CatalogLifecycleTest,com.cosmicpickle.citychain.data.catalog.CatalogAdaptersTest,com.cosmicpickle.citychain.session.AndroidGameRuntimeTest' com.cosmicpickle.citychain.test/androidx.test.runner.AndroidJUnitRunner
 ```
 
 ## Совместимость и откат

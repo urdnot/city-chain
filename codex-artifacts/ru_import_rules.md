@@ -234,10 +234,10 @@ Legacy-политики проверяются по собственным ве�
 
 Источники правил:
 
-- [Import.kt](../catalog-tool/src/main/kotlin/com/example/citygame/catalog/Import.kt) — отбор, overrides, ручной TSV и объединение;
-- [RussianImport.kt](../catalog-tool/src/main/kotlin/com/example/citygame/catalog/RussianImport.kt) — политики и provenance;
-- [Database.kt](../catalog-tool/src/main/kotlin/com/example/citygame/catalog/Database.kt) — схема и проверки;
-- [MultilanguageCatalogTool.kt](../catalog-tool/src/main/kotlin/com/example/citygame/catalog/MultilanguageCatalogTool.kt) — сборка и замена RU;
-- [RussianNameParser.kt](../game-core/src/main/kotlin/com/example/citygame/domain/language/RussianNameParser.kt), [RussianCityNameNormalizer.kt](../game-core/src/main/kotlin/com/example/citygame/domain/language/RussianCityNameNormalizer.kt), [SeparatorCleanup.kt](../game-core/src/main/kotlin/com/example/citygame/domain/language/SeparatorCleanup.kt), [RussianCityLetterRules.kt](../game-core/src/main/kotlin/com/example/citygame/domain/language/RussianCityLetterRules.kt) — символы, ключи и буквы.
+- [Import.kt](../catalog-tool/src/main/kotlin/com/cosmicpickle/citychain/catalog/Import.kt) — отбор, overrides, ручной TSV и объединение;
+- [RussianImport.kt](../catalog-tool/src/main/kotlin/com/cosmicpickle/citychain/catalog/RussianImport.kt) — политики и provenance;
+- [Database.kt](../catalog-tool/src/main/kotlin/com/cosmicpickle/citychain/catalog/Database.kt) — схема и проверки;
+- [MultilanguageCatalogTool.kt](../catalog-tool/src/main/kotlin/com/cosmicpickle/citychain/catalog/MultilanguageCatalogTool.kt) — сборка и замена RU;
+- [RussianNameParser.kt](../game-core/src/main/kotlin/com/cosmicpickle/citychain/domain/language/RussianNameParser.kt), [RussianCityNameNormalizer.kt](../game-core/src/main/kotlin/com/cosmicpickle/citychain/domain/language/RussianCityNameNormalizer.kt), [SeparatorCleanup.kt](../game-core/src/main/kotlin/com/cosmicpickle/citychain/domain/language/SeparatorCleanup.kt), [RussianCityLetterRules.kt](../game-core/src/main/kotlin/com/cosmicpickle/citychain/domain/language/RussianCityLetterRules.kt) — символы, ключи и буквы.
 
-Существующие проверки: [RussianImportTest.kt](../catalog-tool/src/test/kotlin/com/example/citygame/catalog/RussianImportTest.kt), [SeparatorLanguageTest.kt](../game-core/src/test/kotlin/com/example/citygame/domain/language/SeparatorLanguageTest.kt), [RussianCityLetterRulesTest.kt](../game-core/src/test/kotlin/com/example/citygame/domain/language/RussianCityLetterRulesTest.kt). Для документационной правки достаточно сверки исходников и ссылок; импорт и сборка приложения не требуются.
+Существующие проверки: [RussianImportTest.kt](../catalog-tool/src/test/kotlin/com/cosmicpickle/citychain/catalog/RussianImportTest.kt), [SeparatorLanguageTest.kt](../game-core/src/test/kotlin/com/cosmicpickle/citychain/domain/language/SeparatorLanguageTest.kt), [RussianCityLetterRulesTest.kt](../game-core/src/test/kotlin/com/cosmicpickle/citychain/domain/language/RussianCityLetterRulesTest.kt). Для документационной правки достаточно сверки исходников и ссылок; импорт и сборка приложения не требуются.

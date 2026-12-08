@@ -19,7 +19,7 @@ dependencies {
     testImplementation(libs.junit)
 }
 application {
-    mainClass.set("com.example.citygame.benchmark.MainKt")
+    mainClass.set("com.cosmicpickle.citychain.benchmark.MainKt")
     applicationDefaultJvmArgs = listOf("-Xmx512m", "-Dfile.encoding=UTF-8")
 }
 tasks.named<JavaExec>("run") {

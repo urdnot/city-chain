@@ -35,8 +35,8 @@ val name = result.candidates.single().name
 // name.playedName == "Питер", name.canonicalName == "Санкт-Петербург"
 ```
 
-Типы поиска находятся в `com.example.citygame.domain.search`, модели — в
-`com.example.citygame.domain.model`. Resolver ограничивает исходный ввод
+Типы поиска находятся в `com.cosmicpickle.citychain.domain.search`, модели — в
+`com.cosmicpickle.citychain.domain.model`. Resolver ограничивает исходный ввод
 100 UTF-16 единицами и использует нормализацию этапа 2: пробелы/дефисы внутри
 имени сохраняются. NameResolution: Invalid(reason), NoMatch, Exact(candidates)
 или Fuzzy(candidates), у найденных результатов есть matchKind.
@@ -94,7 +94,7 @@ when (val result = validator.validate("Питер", context)) {
 }
 ```
 
-Типы проверки находятся в `com.example.citygame.domain.validation`.
+Типы проверки находятся в `com.cosmicpickle.citychain.domain.validation`.
 Точный допустимый алиас не требует замены/подтверждения canonicalName:
 если требуется `п`, ввод «Питер» проверяется по `п`, следующая буква будет `р`.
 Факт повтора проверяется по cityId, поэтому другой алиас использованного
@@ -194,7 +194,7 @@ $env:JAVA_HOME = 'C:\Program Files\Android\Android Studio\jbr'
 
 ## Русские имена и игровые буквы
 
-Пакет `com.example.citygame.domain.language` содержит:
+Пакет `com.cosmicpickle.citychain.domain.language` содержит:
 
 - `RussianCityNameNormalizer.normalize(input)` → `NameNormalizationResult`:
   `Success(key)` или `InvalidName(issue)`.

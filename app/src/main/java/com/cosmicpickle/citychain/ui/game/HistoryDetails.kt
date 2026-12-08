@@ -1,0 +1,80 @@
+package com.cosmicpickle.citychain.ui.game
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
+import com.cosmicpickle.citychain.ui.localization.gameStrings
+import com.cosmicpickle.citychain.ui.theme.LocalCitiesSemanticColors
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
+import com.cosmicpickle.citychain.R
+
+internal val historyGap = 4.dp
+private val spacing = Arrangement.spacedBy(historyGap, Alignment.CenterHorizontally)
+internal fun Density.statusSize(style: TextStyle) = (style.fontSize * .5f).roundToPx()
+
+@Composable
+internal fun HistoryDetails(city: PlayedCity, style: TextStyle, open: (() -> Unit)?,
+    tag: (String) -> Modifier) {
+    val colors = MaterialTheme.colorScheme
+    val strings = gameStrings()
+    val density = LocalDensity.current
+    val measurer = rememberTextMeasurer()
+    val name = playedText(city, LocalCitiesSemanticColors.current.historyLetter)
+    val status = with(density) { if (city.status == null) 0 else statusSize(style) }
+    val prefix = if (status == 0) 0 else status + with(density) { historyGap.roundToPx() }
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val width = constraints.maxWidth
+        val ends = remember(width, name, prefix, style, density, measurer) {
+            if (prefix == 0) listOf(name.length)
+            else historyLineEnds(name.text, width, prefix) { start, end ->
+                measurer.measure(name.subSequence(start, end).trimEdges(), style, softWrap = false).size.width
+            }
+        }
+        Column(Modifier.fillMaxWidth().padding(vertical = historyGap),
+            horizontalAlignment = Alignment.CenterHorizontally) {
+            ends.forEachIndexed { index, end ->
+                val start = if (index == 0) 0 else ends[index - 1]
+                val part = name.subSequence(start, end).trimEdges()
+                Row(horizontalArrangement = spacing, verticalAlignment = Alignment.CenterVertically) {
+                    if (index == 0) city.status?.let {
+                        val capital = it == CityStatus.Capital
+                        val label = strings.text(if (capital) R.string.history_capital else R.string.history_region)
+                        Icon(painterResource(if (capital) R.drawable.ic_capital else R.drawable.ic_regional_center),
+                            null, tag("status").size(with(density) { status.toDp() })
+                                .semantics { text = AnnotatedString(label) }, tint = colors.onSurface)
+                    }
+                    if (part.isNotEmpty()) {
+                        // Announce the complete original name once, regardless of visual line breaks.
+                        val modifier = when {
+                            ends.size == 1 -> tag("name")
+                            index == 0 -> tag("name").semantics { text = name }
+                            else -> tag("name-line-$index").clearAndSetSemantics {}
+                        }
+                        Text(part, modifier.weight(1f, fill = false).historyLongPress(city.cityId, open),
+                            style = style, color = colors.onSurface)
+                    }
+                }
+            }
+            Box(Modifier.padding(top = historyGap)) { CountryCaption(city.countryName, city.population, tag) }
+        }
+    }
+}
+
+private fun AnnotatedString.trimEdges(): AnnotatedString {
+    val start = text.indexOfFirst { !it.isWhitespace() }
+    return if (start < 0) AnnotatedString("") else subSequence(start, text.indexOfLast { !it.isWhitespace() } + 1)
+}

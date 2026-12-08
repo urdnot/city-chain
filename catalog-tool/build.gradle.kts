@@ -19,7 +19,7 @@ dependencies {
     testImplementation(libs.junit)
 }
 application {
-    mainClass.set("com.example.citygame.catalog.MainKt")
+    mainClass.set("com.cosmicpickle.citychain.catalog.MainKt")
     applicationDefaultJvmArgs = listOf("-Xmx512m")
 }
 distributions {

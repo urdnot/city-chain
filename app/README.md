@@ -116,7 +116,7 @@ receipt и единственным close. Отдельные Room/DataStore ф�
 Финальная дополнительная проверка (после расширения smoke assertions):
 
 ```powershell
-.\gradlew.bat :app:connectedDebugAndroidTest '-Pandroid.testInstrumentationRunnerArguments.class=com.example.citygame.session.CompletionActivityTest,com.example.citygame.session.GameRealCatalogTest' :app:lintDebug --console=plain
+.\gradlew.bat :app:connectedDebugAndroidTest '-Pandroid.testInstrumentationRunnerArguments.class=com.cosmicpickle.citychain.session.CompletionActivityTest,com.cosmicpickle.citychain.session.GameRealCatalogTest' :app:lintDebug --console=plain
 ```
 
 BUILD SUCCESSFUL, 9 тестов без failures/skip; лог build/stage13-final-smoke.log.
@@ -855,7 +855,7 @@ $env:Path = "$env:JAVA_HOME\bin;$env:Path"
 $adb = "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe"
 .\gradlew.bat :app:assembleDebug :app:assembleDebugAndroidTest
 & $adb -s emulator-5554 install -r app/build/outputs/apk/debug/app-debug.apk
-& $adb -s emulator-5554 shell am start -S -n com.example.citygame/.design.MainMenuPrototypeActivity --es fixture ready --ei difficulty 0
+& $adb -s emulator-5554 shell am start -S -n com.cosmicpickle.citychain/.design.MainMenuPrototypeActivity --es fixture ready --ei difficulty 0
 ```
 
 `difficulty`: 0–3 = Легкая/Средняя/Сложная/Эксперт. Фикстуры: `ready`,
@@ -890,7 +890,7 @@ insets/IME, fixture, изменения и команду запуска. Для
 
 ```powershell
 $env:ANDROID_SERIAL = 'emulator-5554'
-.\gradlew.bat :app:connectedDebugAndroidTest '-Pandroid.testInstrumentationRunnerArguments.class=com.example.citygame.design.MainMenuPresentationTest'
+.\gradlew.bat :app:connectedDebugAndroidTest '-Pandroid.testInstrumentationRunnerArguments.class=com.cosmicpickle.citychain.design.MainMenuPresentationTest'
 ```
 
 Проверяются порядок/равная ширина, callbacks и края селекторов, отключённый язык,
@@ -907,14 +907,14 @@ lintDebug — 0 ошибок и 20 предупреждений. Подписи 
 Запуск настоящего приложения после сборки и установки APK:
 
 ```powershell
-& $adb -s emulator-5554 shell am start -S -n com.example.citygame/.MainActivity
+& $adb -s emulator-5554 shell am start -S -n com.cosmicpickle.citychain/.MainActivity
 ```
 
 Проверки подключённого меню:
 
 ```powershell
 .\gradlew.bat :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleRelease
-.\gradlew.bat :app:connectedDebugAndroidTest '-Pandroid.testInstrumentationRunnerArguments.class=com.example.citygame.session.MenuActivityTest,com.example.citygame.session.MenuScreensTest,com.example.citygame.design.MainMenuPresentationTest'
+.\gradlew.bat :app:connectedDebugAndroidTest '-Pandroid.testInstrumentationRunnerArguments.class=com.cosmicpickle.citychain.session.MenuActivityTest,com.cosmicpickle.citychain.session.MenuScreensTest,com.cosmicpickle.citychain.design.MainMenuPresentationTest'
 ```
 
 Контрольный снимок штатного меню сохраняется отдельно в
@@ -952,7 +952,7 @@ $adb = "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe"
 $env:ANDROID_SERIAL = 'emulator-5554' # выбрать фактический serial
 .\gradlew.bat :app:assembleDebug
 & $adb -s emulator-5554 install -r app/build/outputs/apk/debug/app-debug.apk
-& $adb -s emulator-5554 shell am start -S -W -n com.example.citygame/.design.HighScoresPrototypeActivity --es fixture ready
+& $adb -s emulator-5554 shell am start -S -W -n com.cosmicpickle.citychain/.design.HighScoresPrototypeActivity --es fixture ready
 ```
 
 Фикстуры: `ready` (10 starters), `duplicates`, `extreme` (12 букв и Long.MAX_VALUE),
@@ -964,7 +964,7 @@ ViewModel, каталог и движок не создаются; реальн�
 Проверки прототипа и сохранения утверждённого меню:
 
 ```powershell
-.\gradlew.bat :app:connectedDebugAndroidTest '-Pandroid.testInstrumentationRunnerArguments.class=com.example.citygame.design.HighScoresPresentationTest,com.example.citygame.design.MainMenuPresentationTest'
+.\gradlew.bat :app:connectedDebugAndroidTest '-Pandroid.testInstrumentationRunnerArguments.class=com.cosmicpickle.citychain.design.HighScoresPresentationTest,com.cosmicpickle.citychain.design.MainMenuPresentationTest'
 ```
 
 Снимки: `build/design-previews/stage_15/iteration-001/` в корне проекта, рядом
@@ -995,7 +995,7 @@ qualifies/save, не сортирует и не дублирует владен�
 
 ```powershell
 .\gradlew.bat :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleRelease
-.\gradlew.bat :app:connectedDebugAndroidTest '-Pandroid.testInstrumentationRunnerArguments.class=com.example.citygame.session.MenuScreensTest,com.example.citygame.session.MenuActivityTest,com.example.citygame.design.HighScoresPresentationTest,com.example.citygame.design.MainMenuPresentationTest'
+.\gradlew.bat :app:connectedDebugAndroidTest '-Pandroid.testInstrumentationRunnerArguments.class=com.cosmicpickle.citychain.session.MenuScreensTest,com.cosmicpickle.citychain.session.MenuActivityTest,com.cosmicpickle.citychain.design.HighScoresPresentationTest,com.cosmicpickle.citychain.design.MainMenuPresentationTest'
 ```
 
 Контрольные снимки штатной таблицы — в `build/design-previews/stage_15/integrated/`.
@@ -1053,7 +1053,7 @@ $env:ANDROID_SERIAL = 'emulator-5554'
 $adb = "$env:ANDROID_HOME\platform-tools\adb.exe"
 .\gradlew.bat :app:assembleDebug
 & $adb -s $env:ANDROID_SERIAL install -r app/build/outputs/apk/debug/app-debug.apk
-& $adb -s $env:ANDROID_SERIAL shell am start -S -W -f 0x10008000 -n com.example.citygame/.design.GamePrototypeActivity --es fixture ready
+& $adb -s $env:ANDROID_SERIAL shell am start -S -W -f 0x10008000 -n com.cosmicpickle.citychain/.design.GamePrototypeActivity --es fixture ready
 ```
 
 Фикстуры: ready, long-history, hint, no-match, wrong-letter, busy, retry, long-content.
@@ -1066,7 +1066,7 @@ CLEAR_TASK дают чистый запуск фикстуры без восст
 
 ```powershell
 .\gradlew.bat :app:testDebugUnitTest
-.\gradlew.bat :app:connectedDebugAndroidTest '-Pandroid.testInstrumentationRunnerArguments.class=com.example.citygame.design.GamePresentationTest'
+.\gradlew.bat :app:connectedDebugAndroidTest '-Pandroid.testInstrumentationRunnerArguments.class=com.cosmicpickle.citychain.design.GamePresentationTest'
 ```
 
 Первая демонстрация: 51 модульный тест и 7 новых UI-сценариев прошли, debug APK
@@ -1135,7 +1135,7 @@ GameRealCatalogTest проверяет MainActivity с текущим реаль
 $env:JAVA_HOME = 'C:\Program Files\Android\Android Studio\jbr'
 $env:ANDROID_SERIAL = 'emulator-5554'
 .\gradlew.bat :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleRelease
-.\gradlew.bat :app:connectedDebugAndroidTest '-Pandroid.testInstrumentationRunnerArguments.class=com.example.citygame.session.GameInputActivityTest,com.example.citygame.session.CompletionActivityTest,com.example.citygame.session.GameScreenRenderingTest,com.example.citygame.session.GameRealCatalogTest,com.example.citygame.design.GamePresentationTest,com.example.citygame.session.GameApprovedSnapshotTest'
+.\gradlew.bat :app:connectedDebugAndroidTest '-Pandroid.testInstrumentationRunnerArguments.class=com.cosmicpickle.citychain.session.GameInputActivityTest,com.cosmicpickle.citychain.session.CompletionActivityTest,com.cosmicpickle.citychain.session.GameScreenRenderingTest,com.cosmicpickle.citychain.session.GameRealCatalogTest,com.cosmicpickle.citychain.design.GamePresentationTest,com.cosmicpickle.citychain.session.GameApprovedSnapshotTest'
 ```
 
 ## main-game-screen-correction: изолированный прототип
@@ -1151,7 +1151,7 @@ $env:ANDROID_SERIAL = 'emulator-5554'
 $adb = "$env:ANDROID_HOME\platform-tools\adb.exe"
 .\gradlew.bat :app:assembleDebug
 & $adb -s $env:ANDROID_SERIAL install -r app/build/outputs/apk/debug/app-debug.apk
-& $adb -s $env:ANDROID_SERIAL shell am start -S -W -f 0x10008000 -n com.example.citygame/.design.GamePrototypeActivity --ez correction true --es fixture ready
+& $adb -s $env:ANDROID_SERIAL shell am start -S -W -f 0x10008000 -n com.cosmicpickle.citychain/.design.GamePrototypeActivity --ez correction true --es fixture ready
 ```
 
 Для прежнего прототипа опустить `--ez correction true`. Дополнительные fixture:
@@ -1190,7 +1190,7 @@ CityKeyboardPolicy только в новом варианте делегиру�
 
 ```powershell
 .\gradlew.bat :app:testDebugUnitTest
-.\gradlew.bat :app:connectedDebugAndroidTest '-Pandroid.testInstrumentationRunnerArguments.class=com.example.citygame.design.CorrectionPresentationTest,com.example.citygame.design.GamePresentationTest'
+.\gradlew.bat :app:connectedDebugAndroidTest '-Pandroid.testInstrumentationRunnerArguments.class=com.cosmicpickle.citychain.design.CorrectionPresentationTest,com.cosmicpickle.citychain.design.GamePresentationTest'
 ```
 
 Снимки новой итерации — `build/design-previews/main-game-screen-correction/iteration-NNN/`.
@@ -1269,7 +1269,7 @@ $adb = "$env:ANDROID_HOME\platform-tools\adb.exe"
 $serial = 'emulator-5554' # заменить на serial телефона из adb devices
 .\gradlew.bat :app:assembleDebug
 & $adb -s $serial install -r app/build/outputs/apk/debug/app-debug.apk
-& $adb -s $serial shell am start -W -n com.example.citygame/.MainActivity
+& $adb -s $serial shell am start -W -n com.cosmicpickle.citychain/.MainActivity
 ```
 
 ## main-game-screen-ime-resize — утверждённая компоновка
@@ -1347,7 +1347,7 @@ $env:ANDROID_SERIAL = 'emulator-5554'
 $adb = "$env:ANDROID_HOME\platform-tools\adb.exe"
 .\gradlew.bat :app:assembleDebug
 & $adb -s $env:ANDROID_SERIAL install -r app/build/outputs/apk/debug/app-debug.apk
-& $adb -s $env:ANDROID_SERIAL shell am start -S -W -n com.example.citygame/.design.GamePrototypeActivity --ez resize true --es fixture three-lines
+& $adb -s $env:ANDROID_SERIAL shell am start -S -W -n com.cosmicpickle.citychain/.design.GamePrototypeActivity --ez resize true --es fixture three-lines
 ```
 
 Проверки: 58 app unit tests прошли, включая 3 ImeCacheRepositoryTest с настоящим
@@ -1524,7 +1524,7 @@ $env:JAVA_HOME = 'C:\Program Files\Android\Android Studio\jbr'
 .\gradlew.bat :app:assembleDebug :app:assembleDebugAndroidTest --console=plain
 $adb = "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe"
 & $adb -s emulator-5564 install -r .\app\build\outputs\apk\debug\app-debug.apk
-& $adb -s emulator-5564 shell am start -S -n com.example.citygame/.design.CompletionPrototypeActivity --es fixture exit
+& $adb -s emulator-5564 shell am start -S -n com.cosmicpickle.citychain/.design.CompletionPrototypeActivity --es fixture exit
 ```
 
 Serial заменить на выбранный. Фикстуры: `exit`, `exit-close`, `level`, `full`.
@@ -1539,7 +1539,7 @@ confirm/dismiss только закрывают демонстрационное
 
 ```powershell
 & $adb -s emulator-5564 install -r .\app\build\outputs\apk\androidTest\debug\app-debug-androidTest.apk
-& $adb -s emulator-5564 shell am instrument -w -r -e class com.example.citygame.ui.completion.CompletionDialogPresentationTest com.example.citygame.test/androidx.test.runner.AndroidJUnitRunner
+& $adb -s emulator-5564 shell am instrument -w -r -e class com.cosmicpickle.citychain.ui.completion.CompletionDialogPresentationTest com.cosmicpickle.citychain.test/androidx.test.runner.AndroidJUnitRunner
 ```
 
 Текущие снимки/параметры итераций: корневой `build/design-previews/stage_18/`.
@@ -1571,7 +1571,7 @@ Visible сохраняется при обновлениях и recreation; но
 
 ```powershell
 $adb = "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe"
-& $adb -s emulator-5564 shell am start -S -n com.example.citygame/.design.CompletionPrototypeActivity --es fixture exit --ez deferDialog true
+& $adb -s emulator-5564 shell am start -S -n com.cosmicpickle.citychain/.design.CompletionPrototypeActivity --es fixture exit --ez deferDialog true
 ```
 
 Нажать поле города, открыть IME, затем стрелку/крестик. Настоящие игровые сценарии
@@ -1597,7 +1597,7 @@ $env:JAVA_HOME = 'C:\Program Files\Android\Android Studio\jbr'
 $adb = "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe"
 & $adb -s emulator-5564 install --no-streaming -r app/build/outputs/apk/debug/app-debug.apk
 & $adb -s emulator-5564 install --no-streaming -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
-& $adb -s emulator-5564 shell am instrument -w -r -e class com.example.citygame.session.AppTaskExitTest com.example.citygame.test/androidx.test.runner.AndroidJUnitRunner
+& $adb -s emulator-5564 shell am instrument -w -r -e class com.cosmicpickle.citychain.session.AppTaskExitTest com.cosmicpickle.citychain.test/androidx.test.runner.AndroidJUnitRunner
 ```
 
 Артефакты проверки: build/design-previews/top-app-bar-exit-button/.

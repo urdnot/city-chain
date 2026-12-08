@@ -552,7 +552,7 @@ RU/EN/UK-имён: сохранённые ключи, игровые буквы 
 
 Для адресного Android-прогона используйте настроенное устройство и
 `:app:connectedDebugAndroidTest` с фильтром
-`-Pandroid.testInstrumentationRunnerArguments.class=com.example.citygame.data.catalog.CatalogCompatibilityTest,com.example.citygame.data.catalog.ApostropheCatalogTest,com.example.citygame.data.catalog.CatalogSnapshotTest`.
+`-Pandroid.testInstrumentationRunnerArguments.class=com.cosmicpickle.citychain.data.catalog.CatalogCompatibilityTest,com.cosmicpickle.citychain.data.catalog.ApostropheCatalogTest,com.cosmicpickle.citychain.data.catalog.CatalogSnapshotTest`.
 Не заменяйте квалификацию одной `verifyCatalogAsset`: эта Gradle-задача подтверждает
 байтовую идентичность/декларации, но не полную корректность эталона.
 
