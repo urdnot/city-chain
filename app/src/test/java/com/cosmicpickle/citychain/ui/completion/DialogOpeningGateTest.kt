@@ -5,6 +5,14 @@ import org.junit.Test
 
 class DialogOpeningGateTest {
     private val hidden = ImeObservation(known = true, settled = true)
+    @Test fun historyWaitsForItsOwnSettledWindow() {
+        val gate = DialogOpeningGate("history-2")
+        assertFalse(gate.observe("history-1", hidden))
+        assertFalse(gate.observe("history-2", hidden.copy(visible = true)))
+        assertFalse(gate.observe("history-2", hidden.copy(animations = 1, settled = false)))
+        assertFalse(gate.observe("history-2", hidden.copy(settled = false)))
+        assertTrue(gate.observe("history-2", hidden))
+    }
     @Test fun hiddenIdleShowsWithoutAnAnimation() {
         val gate = DialogOpeningGate("one")
         assertTrue(gate.observe("one", hidden))

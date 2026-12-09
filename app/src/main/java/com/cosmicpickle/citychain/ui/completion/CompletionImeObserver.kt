@@ -6,6 +6,13 @@ import android.content.ContextWrapper
 import android.view.View
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.remember
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.focusTarget
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.view.ViewCompat
@@ -25,7 +32,9 @@ internal class CompletionImeMonitor {
     private val mutable = MutableStateFlow(ImeObservation())
     val state = mutable.asStateFlow()
     var hideKeyboard: (() -> Unit)? = null
+    var neutralFocus: FocusRequester? = null
     fun hideIme() {
+        neutralFocus?.requestFocus()
         mutable.value = mutable.value.copy(settled = false)
         CompletionHandoffTrace.emit("ime-hide-request")
         hideKeyboard?.invoke()
@@ -106,6 +115,13 @@ private class ImeObservationView(context: Context, val monitor: CompletionImeMon
 
 @Composable
 internal fun CompletionImeObserver(monitor: CompletionImeMonitor, modifier: Modifier = Modifier) {
+    // Keep focus off the editor even if a pending prompt disappears mid-animation.
+    val neutral = remember { FocusRequester() }
+    Box(Modifier.size(1.dp).focusRequester(neutral).focusTarget())
+    DisposableEffect(monitor) {
+        monitor.neutralFocus = neutral
+        onDispose { monitor.neutralFocus = null }
+    }
     AndroidView(factory = { ImeObservationView(it, monitor) }, modifier = modifier)
     DisposableEffect(monitor) { onDispose { monitor.update(ImeObservation(), "observer-disposed") } }
 }

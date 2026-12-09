@@ -19,6 +19,7 @@ import com.cosmicpickle.citychain.design.CompletionPrototypeActivity
 import com.cosmicpickle.citychain.domain.model.Difficulty
 import com.cosmicpickle.citychain.domain.model.GameLanguage
 import com.cosmicpickle.citychain.ui.localization.LocalGameLanguage
+import com.cosmicpickle.citychain.session.CompletionKind
 import com.cosmicpickle.citychain.session.CompletionPhase
 import org.junit.Assert.*
 import org.junit.Rule
@@ -53,6 +54,7 @@ class CompletionDialogPresentationTest {
 
     @Test fun nicknameHintFollowsGameLanguageAndOnlyAppearsWhenEmpty() {
         val language = mutableStateOf(GameLanguage.English)
+        val kind = mutableStateOf(CompletionKind.Exit)
         val name = mutableStateOf("")
         val intent = Intent(ins.targetContext, CompletionPrototypeActivity::class.java)
             .putExtra("deferDialog", true)
@@ -61,28 +63,39 @@ class CompletionDialogPresentationTest {
                 activity.setContent {
                     CompositionLocalProvider(LocalGameLanguage provides language.value) {
                         CompletionDialogPresentation(
-                            activity.snapshot.copy(name = name.value), Difficulty.Easy,
+                            activity.snapshot.copy(kind = kind.value, name = name.value), Difficulty.Easy,
                             onName = { name.value = it }, onConfirm = {}, onDismiss = {},
                             onRetry = {}, onExitAfterFailure = {},
                         )
                     }
                 }
             }
-            for ((locale, hint) in listOf(
-                GameLanguage.English to "Choose a nickname",
-                GameLanguage.Russian to "Придумай ник",
-                GameLanguage.Ukrainian to "Придумай нік",
+            for ((locale, hint, victoryTitle) in listOf(
+                Triple(GameLanguage.English, "Nickname", "Complete victory! No cities left!"),
+                Triple(GameLanguage.Russian, "Придумай ник", "Полная победа! Города закончились!"),
+                Triple(GameLanguage.Ukrainian, "Придумай нік", "Повна перемога! Міст більше немає!"),
             )) {
-                ui.runOnIdle { language.value = locale }
-                val field = node("record-name")
-                val placeholder = ui.onNodeWithText(hint, useUnmergedTree = true)
-                placeholder.assertIsDisplayed()
-                assertEquals("", field.fetchSemanticsNode().config[SemanticsProperties.EditableText].text)
-                field.performTextReplacement("Fox")
-                placeholder.assertDoesNotExist()
-                node("record-name-clear").performClick()
-                placeholder.assertIsDisplayed()
-                assertEquals("", field.fetchSemanticsNode().config[SemanticsProperties.EditableText].text)
+                for (dialog in CompletionKind.entries) {
+                    ui.runOnIdle {
+                        language.value = locale
+                        kind.value = dialog
+                    }
+                    if (dialog == CompletionKind.FullWin) {
+                        ui.onNodeWithText(victoryTitle).performScrollTo().assertIsDisplayed()
+                    }
+                    val field = node("record-name")
+                    val placeholder = ui.onNodeWithText(hint, useUnmergedTree = true)
+                    field.performScrollTo()
+                    placeholder.assertIsDisplayed()
+                    assertEquals("", field.fetchSemanticsNode().config[SemanticsProperties.EditableText].text)
+                    field.performTextReplacement("Fox")
+                    placeholder.assertDoesNotExist()
+                    Espresso.closeSoftKeyboard()
+                    node("record-name-clear").performScrollTo().performClick()
+                    placeholder.assertIsDisplayed()
+                    assertEquals("", field.fetchSemanticsNode().config[SemanticsProperties.EditableText].text)
+                    node("completion-confirm").assertIsEnabled()
+                }
             }
         }
     }

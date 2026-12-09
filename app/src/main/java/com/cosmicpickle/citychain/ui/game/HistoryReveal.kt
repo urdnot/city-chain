@@ -49,7 +49,9 @@ internal fun HistoryCityPair(index: Int, city: PlayedCity, style: TextStyle, fra
     modifier: Modifier = Modifier, tagged: Boolean = true) {
     fun Modifier.tag(value: String) = if (tagged) testTag(value) else this
     // During reveal only the visible copy owns the gesture and accessibility action.
-    val open = if (tagged) city.geoNamesUrl?.let { historyLinkAction(it) } else null
+    val request = LocalHistoryLinkRequest.current
+    val url = city.geoNamesUrl
+    val open: (() -> Unit)? = if (tagged && url != null && request != null) ({ request(url) }) else null
     val label = if (open != null) gameStrings().text(R.string.history_open_geonames) else null
     Box(modifier.fillMaxWidth().tag("move-$index"), contentAlignment = Alignment.Center) {
         Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {

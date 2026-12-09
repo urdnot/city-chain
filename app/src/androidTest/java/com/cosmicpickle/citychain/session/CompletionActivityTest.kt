@@ -905,6 +905,76 @@ class CompletionActivityTest {
             waitState(model) { it.draft == "Другой" }
         }
     }
+    private fun rotateAndAwaitDraw(scenario: ActivityScenario<MenuTestHost>, landscape: Boolean) {
+        scenario.onActivity { it.requestedOrientation = if (landscape)
+            android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE else android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT }
+        ui.waitUntil(10000) {
+            var matches = false
+            scenario.onActivity { matches = it.resources.configuration.orientation == if (landscape)
+                android.content.res.Configuration.ORIENTATION_LANDSCAPE else android.content.res.Configuration.ORIENTATION_PORTRAIT }
+            matches
+        }
+        // Configuration changes before the replacement window is necessarily drawn.
+        // Do not let Compose await a frame on a root being detached by rotation.
+        val windowDrawn = CountDownLatch(1)
+        scenario.onActivity { activity ->
+            val decor = activity.window.decorView
+            val listener = object : ViewTreeObserver.OnDrawListener {
+                override fun onDraw() {
+                    decor.post {
+                        if (decor.viewTreeObserver.isAlive) decor.viewTreeObserver.removeOnDrawListener(this)
+                        windowDrawn.countDown()
+                    }
+                }
+            }
+            decor.viewTreeObserver.addOnDrawListener(listener)
+            decor.invalidate()
+        }
+        assertTrue("Replacement window did not draw after rotation", windowDrawn.await(10, TimeUnit.SECONDS))
+        ui.waitForIdle()
+    }
+
+    @Test fun historyWaitsForRealEditorAndKeepsDraft() = softIme {
+        val trace = CopyOnWriteArrayList<String>()
+        com.cosmicpickle.citychain.ui.completion.CompletionHandoffTrace.sink = { trace.add(it) }
+        try {
+            for (landscape in listOf(false, true)) withGame(Difficulty.Hard) { scenario, model, _ ->
+                rotateAndAwaitDraw(scenario, landscape)
+                val editor = ui.onNodeWithTag("city-input")
+                editor.performClick()
+                editor.performTextInput("Аба")
+                ui.waitUntil(10000) { shell("dumpsys input_method").contains("mInputShown=true") }
+                trace.clear()
+                // The fixture uses synthetic city IDs. Gesture routing is covered separately.
+                scenario.onActivity { model.coordinator.historyLinks.select("https://www.geonames.org/123/") }
+                ui.waitUntil(10000) { trace.any { " visible id=history-" in it } }
+                val panel = ui.onNodeWithTag("history-link-dialog")
+                panel.assertIsDisplayed()
+                ui.waitForIdle()
+                val events = trace.toList()
+                val hide = events.indexOfFirst { "ime-hide-request" in it }
+                val show = events.indexOfFirst { " visible id=history-" in it }
+                assertTrue(events.toString(), hide >= 0 && show > hide)
+                assertTrue(events.toString(), events.subList(hide, show).any {
+                    "known=true visible=false bottom=0 animations=0 settled=true" in it
+                })
+                val layouts = events.filter { "prompt-layout tag=history-link " in it }
+                assertTrue(events.toString(), events.indexOfFirst { it in layouts } > show)
+                val bounds = layouts.map { it.substringAfter("bounds=") }.distinct()
+                assertEquals(events.toString(), 1, bounds.size)
+                android.util.Log.i("DialogHandoffTest", "History stable ${bounds.single()}")
+                ui.onNodeWithTag("history-link-cancel").performScrollTo().performClick()
+                ui.runOnIdle {
+                    assertEquals("Аба", model.state.value.draft)
+                    assertNull(model.coordinator.historyLinks.request.value)
+                    assertEquals(1, trace.count { " visible id=history-" in it })
+                }
+            }
+        } finally {
+            com.cosmicpickle.citychain.ui.completion.CompletionHandoffTrace.sink = null
+        }
+    }
+
     @Test fun handoffFromRealEditorClosesImeBeforeAllKinds() = softIme {
         val trace = CopyOnWriteArrayList<String>()
         com.cosmicpickle.citychain.ui.completion.CompletionHandoffTrace.sink = { trace.add(it); android.util.Log.i("DialogHandoffTest", it) }
@@ -917,32 +987,7 @@ class CompletionActivityTest {
         try {
             for (landscape in listOf(false, true)) for (kind in CompletionKind.entries) {
                 withGame(if (kind == CompletionKind.LevelWin) Difficulty.Easy else Difficulty.Hard) { scenario, model, _ ->
-                    scenario.onActivity { it.requestedOrientation = if (landscape)
-                        android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE else android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT }
-                    ui.waitUntil(10000) {
-                        var matches = false
-                        scenario.onActivity { matches = it.resources.configuration.orientation == if (landscape)
-                            android.content.res.Configuration.ORIENTATION_LANDSCAPE else android.content.res.Configuration.ORIENTATION_PORTRAIT }
-                        matches
-                    }
-                    // Configuration changes before the replacement window is necessarily drawn.
-                    // Do not let Compose await a frame on a root being detached by rotation.
-                    val windowDrawn = CountDownLatch(1)
-                    scenario.onActivity { activity ->
-                        val decor = activity.window.decorView
-                        val listener = object : ViewTreeObserver.OnDrawListener {
-                            override fun onDraw() {
-                                decor.post {
-                                    if (decor.viewTreeObserver.isAlive) decor.viewTreeObserver.removeOnDrawListener(this)
-                                    windowDrawn.countDown()
-                                }
-                            }
-                        }
-                        decor.viewTreeObserver.addOnDrawListener(listener)
-                        decor.invalidate()
-                    }
-                    assertTrue("Replacement window did not draw after rotation", windowDrawn.await(10, TimeUnit.SECONDS))
-                    ui.waitForIdle()
+                    rotateAndAwaitDraw(scenario, landscape)
                     if (kind == CompletionKind.FullWin) for (name in listOf("Аба", "Ана", "Аса")) submit(model, name)
                     ui.onNodeWithTag("city-input").performClick()
                     ui.waitUntil(10000) { shell("dumpsys input_method").contains("mInputShown=true") }

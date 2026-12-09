@@ -78,7 +78,7 @@
     <string name="continue_game">Continue</string>
     <string name="cancel">Cancel</string>
     <string name="record_name">Score name</string>
-    <string name="enter_name">Choose a nickname</string>
+    <string name="enter_name">Nickname</string>
     <string name="clear_name">Clear name</string>
     <string name="finalize_failed">Could not finish game</string>
     <string name="save_failed">Could not save score</string>
@@ -116,4 +116,8 @@
     <string name="clear_achievements_yes">Yes</string>
     <string name="clear_achievements_no">No</string>
     <string name="clear_achievements_error">Could not update achievements. Please try again.</string>
+    <string name="history_link_message">You’ll go to the external website %1$s for more information about the city</string>
+    <string name="history_link_remember">Don’t ask again</string>
+    <string name="history_link_open">Open</string>
+    <string name="history_link_save_failed">Could not save your choice. We’ll ask again next time.</string>
 </resources>

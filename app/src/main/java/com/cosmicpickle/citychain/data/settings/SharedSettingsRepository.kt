@@ -11,7 +11,15 @@ import kotlinx.coroutines.flow.*
 /** A single eagerly loaded process owner. Only this owner writes its preference keys. */
 internal class SharedSettingsRepository(private val store: DataStore<Preferences>, private val scope: CoroutineScope,
     private val availableLanguages: List<GameLanguage> = com.cosmicpickle.citychain.domain.language.GameLanguageProfiles.production.languages) :
-    LastGameSettingsRepository, ImeLayoutCachePort, AppearanceSettingsPort {
+    LastGameSettingsRepository, ImeLayoutCachePort, AppearanceSettingsPort, HistoryLinkSettings {
+    private val skipConfirmation = booleanPreferencesKey("skip_geonames_history_confirmation")
+
+    override suspend fun skipsHistoryConfirmation() = store.data.first()[skipConfirmation] == true
+
+    override suspend fun rememberHistoryConfirmation() {
+        store.edit { it[skipConfirmation] = true }
+    }
+
     private data class Snapshot(val game: LastGameSettings? = null, val failure: Throwable? = null)
     private val lock = Any()
     private val snapshot = MutableStateFlow(Snapshot())

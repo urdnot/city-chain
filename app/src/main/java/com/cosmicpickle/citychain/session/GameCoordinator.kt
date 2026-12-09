@@ -4,6 +4,7 @@ import com.cosmicpickle.citychain.data.scores.*
 import com.cosmicpickle.citychain.data.statistics.Milestones
 import com.cosmicpickle.citychain.data.statistics.milestonesFor
 import com.cosmicpickle.citychain.data.settings.LastGameSettings
+import com.cosmicpickle.citychain.data.settings.HistoryLinkSettings
 import com.cosmicpickle.citychain.data.settings.LastGameSettingsRepository
 import com.cosmicpickle.citychain.domain.engine.*
 import com.cosmicpickle.citychain.domain.model.*
@@ -60,6 +61,13 @@ class GameCoordinator(
             require(it.isNotEmpty() && it.distinct().size == it.size && GameLanguage.Russian in it)
         }))))
     val state: StateFlow<AppSessionState> = mutableState.asStateFlow()
+    private var historyQuestion = false
+    internal val historyLinks = HistoryLinks(control, settingsRepository as? HistoryLinkSettings) { paused ->
+        post {
+            historyQuestion = paused
+            publish(state.value, false)
+        }
+    }
     private var sequence = 0L
     private var settingsAttempt = 0L
     private var settingsJob: Job? = null
@@ -168,8 +176,11 @@ class GameCoordinator(
             scoreGainHost = null
             finalRecords = null
         }
+        if (next.route != SessionRoute.Game || next.completion != null || next.exitRequest != null ||
+            next.session?.sessionId != state.value.session?.sessionId) historyLinks.clear()
+        val playerTime = next.route == SessionRoute.Game && next.canSubmit && !historyQuestion
         answers.update(next.session?.sessionId, next.session?.history?.moves?.size ?: 0,
-            next.route == SessionRoute.Game && next.canSubmit, foreground, eventTime)
+            playerTime, foreground, eventTime)
         val booster = next.session?.let { session ->
             val previous = state.value.session
             var clock = if (previous?.sessionId == session.sessionId) next.booster else null
@@ -181,7 +192,7 @@ class GameCoordinator(
                     clock = clock.reward(eventTime)
                 }
             }
-            clock.active(foreground && next.route == SessionRoute.Game && next.canSubmit, eventTime)
+            clock.active(foreground && playerTime, eventTime)
         }
         if (!closed.get()) mutableState.value = next.copy(booster = booster,
             actionToken = if (invalidateActions) ++sequence else next.actionToken)

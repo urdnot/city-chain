@@ -20,6 +20,7 @@ import com.cosmicpickle.citychain.ui.localization.GamePresentationProfiles
 import com.cosmicpickle.citychain.data.settings.ImeLayoutCachePort
 import com.cosmicpickle.citychain.data.settings.MemoryImeLayoutCache
 import com.cosmicpickle.citychain.ui.game.StableImeController
+import com.cosmicpickle.citychain.ui.game.HistoryLinkHost
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
@@ -29,7 +30,7 @@ import com.cosmicpickle.citychain.domain.model.Difficulty
 import com.cosmicpickle.citychain.session.*
 import com.cosmicpickle.citychain.ui.menu.*
 import com.cosmicpickle.citychain.ui.completion.CompletionImeMonitor
-import com.cosmicpickle.citychain.ui.completion.completionDialogVisible
+import com.cosmicpickle.citychain.ui.completion.dialogReadyAfterIme
 import com.cosmicpickle.citychain.ui.completion.CompletionImeObserver
 import com.cosmicpickle.citychain.ui.scores.HighScoresContent
 import com.cosmicpickle.citychain.ui.scores.HighScoresUiState
@@ -132,7 +133,7 @@ fun AppRoot(state: AppSessionState, coordinator: GameCoordinator,
     val completionIme = remember { CompletionImeMonitor() }
     Box(Modifier.fillMaxSize()) {
         CompletionImeObserver(completionIme, Modifier.matchParentSize())
-        val visibleDialog = state.completion?.takeIf { completionDialogVisible(it.id, completionIme) }
+        val visibleDialog = state.completion?.takeIf { dialogReadyAfterIme(it.id, completionIme) }
         val resize = remember(imeLayoutCache) { StableImeController(imeLayoutCache ?: MemoryImeLayoutCache()) }
         val portrait = LocalConfiguration.current.orientation != Configuration.ORIENTATION_LANDSCAPE
         SideEffect { resize.observationsEnabled = portrait && state.route == SessionRoute.Game && state.completion == null }
@@ -150,11 +151,13 @@ fun AppRoot(state: AppSessionState, coordinator: GameCoordinator,
                 coordinator::retryScores, coordinator::retryPersonalScores, coordinator.statistics,
                 if (coordinator.canResetAchievements) coordinator::clearAchievements else null)
             SessionRoute.About -> AboutScreen({ coordinator.backToMenu(state.menuContext) })
-            SessionRoute.Game -> GameScreen(state, coordinator::changeDraft,
-                { state.inputContext?.let(coordinator::submit) }, coordinator::tapHint,
-                { state.operationId?.let(coordinator::retryOperation) }, coordinator::requestExit, resize, coordinator,
-                onCityHint = { state.inputContext?.let(coordinator::requestCityHint) },
-                dialogVisible = visibleDialog != null)
+            SessionRoute.Game -> HistoryLinkHost(coordinator.historyLinks, completionIme) { pending, visible ->
+                GameScreen(state, coordinator::changeDraft,
+                    { state.inputContext?.let(coordinator::submit) }, coordinator::tapHint,
+                    { state.operationId?.let(coordinator::retryOperation) }, coordinator::requestExit, resize, coordinator,
+                    onCityHint = { state.inputContext?.let(coordinator::requestCityHint) },
+                    dialogVisible = visibleDialog != null || visible, historyPromptPending = pending)
+            }
         }
         visibleDialog?.let { modal -> CompletionDialog(modal, state.session?.config?.difficulty,
             { coordinator.changeRecordName(modal.id, it) }, { coordinator.confirmCompletion(modal.id) },

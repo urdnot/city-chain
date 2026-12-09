@@ -34,11 +34,11 @@ Use the current keyboard-aware opening gate and the Unicode name entry and actio
 
 ### Requirement: Optional record name retains its contract
 
-Поле SHALL сохранять доступное имя и действие очистки. В пустом поле SHALL отображаться подсказка без кавычек и конечной точки на языке интерфейса.
+Поле SHALL сохранять доступное имя и действие очистки. В пустом поле диалогов Exit, LevelWin и FullWin SHALL отображаться подсказка без кавычек и конечной точки на языке интерфейса.
 
 | Язык | Подсказка |
 | --- | --- |
-| en | Choose a nickname |
+| en | Nickname |
 | ru | Придумай ник |
 | uk | Придумай нік |
 
@@ -51,6 +51,11 @@ Use the current keyboard-aware opening gate and the Unicode name entry and actio
 #### Scenario: Valid and invalid edits
 - **WHEN** игрок вводит непустой текст
 - **THEN** подсказка скрывается, при пересоздании того же окна черновик сохраняется, а допустимость имени проверяется при подтверждении по score-player-names
+
+#### Scenario: Localized full victory hint
+- **WHEN** открывается диалог полной победы с пустым полем рекорда
+- **THEN** видна ровно одна подсказка из таблицы по языку интерфейса игры, даже если системный язык устройства отличается
+- **AND** текст подсказки не становится значением поля
 
 ### Requirement: Actions preserve dialog specific meaning
 Оформление MUST сохранять цели и события этапа 13: Exit имеет «Отмена», LevelWin — «Продолжить», FullWin не имеет действия возобновления. Касание вне окна и Back без IME SHALL выполнять действие соответствующего сценария, а не общую отмену.

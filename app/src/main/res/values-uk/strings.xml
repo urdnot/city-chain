@@ -116,4 +116,8 @@
     <string name="clear_achievements_yes">Так</string>
     <string name="clear_achievements_no">Ні</string>
     <string name="clear_achievements_error">Не вдалося оновити досягнення. Спробуй ще раз.</string>
+    <string name="history_link_message">Ви перейдете на зовнішній сайт %1$s з докладною інформацією про місто</string>
+    <string name="history_link_remember">Більше не запитувати</string>
+    <string name="history_link_open">Відкрити</string>
+    <string name="history_link_save_failed">Не вдалося зберегти вибір. Наступного разу запитаємо знову.</string>
 </resources>

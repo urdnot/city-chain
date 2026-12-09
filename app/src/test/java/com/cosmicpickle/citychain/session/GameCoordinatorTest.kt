@@ -167,6 +167,50 @@ class GameCoordinatorTest {
         } finally { f.close() }
     }
 
+    @Test fun dismissingHistoryQuestionDuringAiTurnDoesNotStartBooster() = runTest {
+        val f = Fixture(this, aiDelay = AiReplyDelay { delay(1000) })
+        try {
+            f.start()
+            f.submit("Афины")
+            assertEquals(GameStep.WaitingForAi, f.state.game.step)
+            val links = f.coordinator.historyLinks
+            links.select("https://www.geonames.org/123/")
+            f.control()
+            links.dismiss(requireNotNull(links.request.value).id)
+            f.control()
+            val before = f.state.booster!!.value(f.now)
+            f.now += 10_000_000_000L
+            assertEquals(before, f.state.booster!!.value(f.now))
+            testScheduler.advanceTimeBy(1000)
+            f.pump()
+            assertTrue(f.state.canSubmit)
+            assertEquals(before, f.state.booster!!.value(f.now))
+        } finally { f.close() }
+    }
+
+    @Test fun historyQuestionFreezesBoosterUntilLastPauseEnds() = runTest {
+        val f = Fixture(this)
+        try {
+            f.start()
+            f.submit("Афины")
+            val links = f.coordinator.historyLinks
+            val before = f.state.booster!!.value(f.now)
+            links.select("https://www.geonames.org/123/")
+            f.control()
+            val question = requireNotNull(links.request.value)
+            f.now += 30_000_000_000L
+            assertEquals(before, f.state.booster!!.value(f.now))
+            f.coordinator.setForeground(false)
+            links.dismiss(question.id)
+            f.control()
+            f.now += 30_000_000_000L
+            assertEquals(before, f.state.booster!!.value(f.now))
+            f.coordinator.setForeground(true)
+            f.control()
+            assertTrue(f.state.booster!!.value(f.now + 1_000_000_000L) < before)
+        } finally { f.close() }
+    }
+
     @Test fun boosterUsesPressTimeAcrossValidationAndOverlappingPauses() = runTest {
         val f = Fixture(this, threshold = true)
         val second = 1_000_000_000L

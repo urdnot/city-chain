@@ -33,6 +33,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -139,7 +140,27 @@ internal fun GameDialogPanel(
 }
 
 @Composable
-internal fun GameDialogTitle(text: String) {
+internal fun GamePromptDialog(tag: String, onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(
+        usePlatformDefaultWidth = false, decorFitsSystemWindows = false,
+    )) {
+        com.cosmicpickle.citychain.ui.theme.ThemeSystemBars(com.cosmicpickle.citychain.ui.theme.LocalAppTheme.current)
+        val dismiss by rememberUpdatedState(onDismiss)
+        Box(Modifier.fillMaxSize()) {
+            Box(Modifier.matchParentSize().pointerInput(Unit) { detectTapGestures { dismiss() } })
+            val trace = if (CompletionHandoffTrace.sink == null) Modifier else Modifier.onGloballyPositioned {
+                CompletionHandoffTrace.emit("prompt-layout tag=$tag bounds=${it.boundsInWindow()}")
+            }
+            GameDialogPanel(tag, frameModifier = trace, content = content)
+        }
+    }
+}
+
+@Composable
+internal fun GameDialogTitle(text: String) = GameDialogTitle(AnnotatedString(text))
+
+@Composable
+internal fun GameDialogTitle(text: AnnotatedString) {
     Text(text, Modifier.fillMaxWidth().semantics { heading() },
         style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
 }

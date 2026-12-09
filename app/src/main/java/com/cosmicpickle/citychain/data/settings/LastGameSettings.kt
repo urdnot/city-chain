@@ -10,6 +10,11 @@ data class LastGameSettings(
     val language: GameLanguage = GameLanguage.English,
 )
 
+internal interface HistoryLinkSettings {
+    suspend fun skipsHistoryConfirmation(): Boolean
+    suspend fun rememberHistoryConfirmation()
+}
+
 interface LastGameSettingsRepository {
     val settings: Flow<LastGameSettings>
     suspend fun read(): LastGameSettings

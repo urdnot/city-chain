@@ -18,6 +18,23 @@ import java.io.IOException
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class AppearanceSettingsTest {
+    @Test fun historyChoiceSurvivesReopeningAndGameSettingsChanges() = runTest {
+        val file = File(temp.newFolder(), "links.preferences_pb")
+        suspend fun open(block: suspend (SharedSettingsRepository) -> Unit) {
+            val job = SupervisorJob()
+            try {
+                block(testSettingsRepository(file, CoroutineScope(job + StandardTestDispatcher(testScheduler))))
+            } finally { job.cancelAndJoin() }
+        }
+        open { settings ->
+            assertFalse(settings.skipsHistoryConfirmation())
+            settings.rememberHistoryConfirmation()
+            settings.setLanguage(GameLanguage.Russian)
+            settings.setDifficulty(Difficulty.Hard)
+        }
+        open { assertTrue(it.skipsHistoryConfirmation()) }
+    }
+
     @get:Rule val temp = TemporaryFolder()
 
     @Test fun missingUnknownAndWrongTypeDefaultToLight() {

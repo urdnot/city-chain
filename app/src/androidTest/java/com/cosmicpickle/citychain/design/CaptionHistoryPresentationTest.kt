@@ -1,5 +1,8 @@
 package com.cosmicpickle.citychain.design
 
+import com.cosmicpickle.citychain.ui.completion.CompletionImeMonitor
+import com.cosmicpickle.citychain.ui.completion.ImeObservation
+
 import android.content.Intent
 import androidx.compose.foundation.background
 import androidx.compose.material3.MaterialTheme
@@ -12,6 +15,13 @@ import android.view.accessibility.AccessibilityNodeInfo
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.UriHandler
+import androidx.compose.ui.text.font.FontWeight
+import com.cosmicpickle.citychain.data.settings.HistoryLinkSettings
+import com.cosmicpickle.citychain.session.HistoryLinks
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.requiredWidth
@@ -25,8 +35,6 @@ import com.cosmicpickle.citychain.ui.theme.LocalAppTheme
 import com.cosmicpickle.citychain.ui.theme.citiesColors
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.text.TextLayoutResult
@@ -48,14 +56,96 @@ import org.junit.Test
 import java.io.File
 
 class CaptionHistoryPresentationTest {
-    @Test fun geoNamesTargetsOnlyNameAndPreservesMergedAction() = host { scenario ->
+    @Test fun historyConfirmationCancelsOrOpensExactlyOnce() = host { scenario ->
         val opened = mutableListOf<String>()
         val handler = object : UriHandler {
             override fun openUri(uri: String) { opened.add(uri) }
         }
+        var writes = 0
+        val settings = object : HistoryLinkSettings {
+            override suspend fun skipsHistoryConfirmation() = writes > 0
+            override suspend fun rememberHistoryConfirmation() { writes++ }
+        }
+        val city = mutableStateOf(PlayedCity("City", LetterRange(0, 1), "US", cityId = "123"))
+        val hidden = ImeObservation(known = true, settled = true)
+        var hides = 0
+        var animating = true
+        val monitor = CompletionImeMonitor().apply {
+            update(hidden.copy(visible = true, bottom = 300), "editor")
+            hideKeyboard = {
+                hides++
+                update(if (animating) hidden.copy(animations = 1) else hidden, "hide")
+            }
+        }
+        scenario.onActivity { activity -> activity.setContent {
+            val scope = rememberCoroutineScope()
+            val links = remember { HistoryLinks(scope, settings) }
+            CompositionLocalProvider(LocalUriHandler provides handler) {
+                MenuDesignTheme {
+                    HistoryLinkHost(links, monitor) { _, _ ->
+                        HistoryCityPair(0, city.value, historyCityStyle(), { HistoryFrame(0, 0, emptyList()) })
+                    }
+                }
+            }
+        } }
+        val action = SemanticsMatcher.keyIsDefined(SemanticsActions.OnLongClick)
+        fun request() = ui.onNode(action).performSemanticsAction(SemanticsActions.OnLongClick)
+        val check = ui.onNodeWithTag("history-link-remember")
+        val open = ui.onNodeWithTag("history-link-open")
+        val url = "https://www.geonames.org/123/"
+        repeat(3) { attempt ->
+            request()
+            if (attempt == 0) {
+                ui.runOnIdle { assertEquals(1, hides) }
+                open.assertDoesNotExist()
+                shell("input keyevent 4")
+                ui.waitUntil(5000) { hides > 1 }
+                open.assertDoesNotExist()
+                ui.runOnIdle {
+                    animating = false
+                    monitor.update(hidden, "settled")
+                }
+            }
+            check.assertIsOff().performClick()
+            check.assertIsOn()
+            val text = ui.onNodeWithText(url, substring = true)
+            val title = text.fetchSemanticsNode().config[SemanticsProperties.Text].single()
+            val bold = title.spanStyles.single { it.item.fontWeight == FontWeight.Bold }
+            assertEquals(url, title.text.substring(bold.start, bold.end))
+            text.performTouchInput { click() }
+            open.assertExists()
+            when (attempt) {
+                0 -> node("history-link-cancel").performScrollTo().performClick()
+                1 -> shell("input keyevent 4")
+                else -> shell("input tap 5 150")
+            }
+            ui.waitUntil(5000) { ui.onAllNodesWithTag("history-link-dialog").fetchSemanticsNodes().isEmpty() }
+            assertEquals(0, writes)
+            assertTrue(opened.isEmpty())
+        }
+        node("move-name-0").performTouchInput { longClick() }
+        check.assertIsOff()
+        open.performScrollTo().performClick()
+        ui.runOnIdle { assertEquals(listOf(url), opened) }
+        request()
+        check.performClick()
+        ui.runOnIdle { city.value = city.value.copy(cityId = "456") }
+        open.performScrollTo().performClick()
+        ui.runOnIdle { assertEquals(1, writes) }
+        val beforeDirect = hides
+        request()
+        ui.runOnIdle { assertEquals(beforeDirect, hides) }
+        ui.runOnIdle { assertEquals(listOf(url, url, "https://www.geonames.org/456/"), opened) }
+        open.assertDoesNotExist()
+        ui.runOnIdle { city.value = city.value.copy(cityId = "0") }
+        ui.onAllNodes(action).assertCountEquals(0)
+    }
+
+    @Test fun geoNamesRequestsOnlyFromNameAndPreservesMergedAction() = host { scenario ->
+        val opened = mutableListOf<String>()
         val city = PlayedCity("New Amsterdam", LetterRange(0, 1), "NL", CityStatus.Capital, 12000, "123")
         scenario.onActivity { activity -> activity.setContent {
-            CompositionLocalProvider(LocalUriHandler provides handler) {
+            CompositionLocalProvider(LocalHistoryLinkRequest provides { url -> opened.add(url); Unit }) {
                 MenuDesignTheme {
                     Box(Modifier.width(190.dp)) {
                         HistoryCityPair(0, city, historyCityStyle(), { HistoryFrame(0, 0, emptyList()) })
@@ -80,15 +170,12 @@ class CaptionHistoryPresentationTest {
 
     @Test fun geoNamesFollowsHistoryThroughScrollAndReveal() = host { scenario ->
         val opened = mutableListOf<String>()
-        val handler = object : UriHandler {
-            override fun openUri(uri: String) { opened.add(uri) }
-        }
         val history = mutableStateOf((1..8).map {
             PlayedCity("City", LetterRange(0, 1), "US", cityId = it.toString())
         })
         var phase = HistoryPhase.Idle
         scenario.onActivity { activity -> activity.setContent {
-            CompositionLocalProvider(LocalUriHandler provides handler) {
+            CompositionLocalProvider(LocalHistoryLinkRequest provides { url -> opened.add(url); Unit }) {
                 MenuDesignTheme { PositionedCityHistory("links", history.value) { phase = it.phase } }
             }
         } }

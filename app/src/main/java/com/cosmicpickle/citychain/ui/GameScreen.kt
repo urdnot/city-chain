@@ -36,6 +36,7 @@ internal fun GameScreen(state: AppSessionState, onDraft: (String) -> Unit, onSub
     scoreFeedback: GameCoordinator? = null,
     onCityHint: (() -> Unit)? = null,
     dialogVisible: Boolean = false,
+    historyPromptPending: Boolean = false,
     onScorePopupFrame: ((ScorePopupFrame) -> Unit)? = null) {
     val strings = gameStrings()
     val session = state.session ?: return
@@ -65,7 +66,7 @@ internal fun GameScreen(state: AppSessionState, onDraft: (String) -> Unit, onSub
         }
     }
     val imeVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
-    BackHandler(enabled = !imeVisible && state.completion == null) { onExit() }
+    BackHandler(enabled = !historyPromptPending && !imeVisible && state.completion == null) { onExit() }
     // Completion owns its progress and retry controls. Keep them out of the measured game rows.
     val modal = state.completion
     val operation = if (modal == null) state.operation else OperationPhase.Idle
