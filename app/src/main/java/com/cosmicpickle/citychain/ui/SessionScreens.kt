@@ -47,9 +47,13 @@ fun MenuScreen(
     onRetryStart: () -> Unit,
     onPreviousLanguage: () -> Unit = {}, onNextLanguage: () -> Unit = {},
     onAbout: () -> Unit = {},
+    onResumeGame: () -> Unit = {},
+    onCancelReplacement: () -> Unit = {},
+    onReplaceGame: () -> Unit = {},
 ) {
     val strings = gameStrings()
     val notices = buildList {
+        if (state.unreadableSavedGame) add(MenuNotice(strings.text(R.string.unreadable_saved_game)))
         when (state.settings) {
             SourceState.Loading -> add(MenuNotice(strings.text(R.string.loading_settings)))
             is SourceState.Error -> add(MenuNotice(strings.text(R.string.read_settings_failed), MenuRetry.ReadSettings, strings.text(R.string.retry_settings)))
@@ -68,6 +72,9 @@ fun MenuScreen(
             difficulty = state.displayedSettings?.difficulty?.label() ?: strings.text(R.string.difficulty_unavailable),
             canPrevious = state.canPreviousDifficulty, canNext = state.canNextDifficulty,
             canStart = state.canStart, canOpenScores = state.canOpenScores,
+            onResumeGame = onResumeGame.takeIf { state.hasSavedGame },
+            confirmReplacement = state.confirmingReplacement,
+            onCancelReplacement = onCancelReplacement, onReplaceGame = onReplaceGame,
             onPrevious = onPrevious, onNext = onNext, onStart = onStart,
             onScores = onScores,
             onRetry = { when (it) {
@@ -140,6 +147,9 @@ fun AppRoot(state: AppSessionState, coordinator: GameCoordinator,
         ScoresBackHandler(state) { coordinator.backToMenu(state.menuContext) }
         when (state.route) {
             SessionRoute.Menu -> MenuScreen(state,
+                onResumeGame = coordinator::resumeGame,
+                onCancelReplacement = coordinator::cancelReplacement,
+                onReplaceGame = { coordinator.start(state.menuContext, replace = true) },
                 onStart = { coordinator.start(state.menuContext) }, onScores = { coordinator.openScores(state.menuContext) },
                 onPrevious = { coordinator.changeDifficulty(-1, state.menuContext) }, onNext = { coordinator.changeDifficulty(1, state.menuContext) },
                 onPreviousLanguage = { coordinator.changeLanguage(-1, state.menuContext) },

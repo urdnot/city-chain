@@ -37,10 +37,19 @@ internal class RoomHighScoresRepository(
     }
 
     override suspend fun save(playerName: String, score: Long): SaveScoreResult {
+        return saveOnce(null, playerName, score)
+    }
+
+    suspend fun saveOnce(sessionId: String?, playerName: String, score: Long): SaveScoreResult {
         val name = HighScoreValidation.normalized(playerName)
         HighScoreValidation.validateNormalized(name, score)?.let { return SaveScoreResult.InvalidInput(it) }
         if (score == 0L) return SaveScoreResult.NotQualified
         return database.withTransaction {
+            if (sessionId != null) {
+                val receipt = dao.lastReceipt()
+                if (receipt?.sessionId == sessionId) return@withTransaction if (receipt.saved)
+                    SaveScoreResult.Saved else SaveScoreResult.NotQualified
+            }
             var result: SaveScoreResult = SaveScoreResult.NotQualified
             for (board in ScoreBoard.entries) {
                 val users = dao.readAll(board.key).map { it.asUserScore() }
@@ -53,6 +62,7 @@ internal class RoomHighScoresRepository(
                 checkpoint(SavePhase.AfterPrune)
                 result = SaveScoreResult.Saved
             }
+            if (sessionId != null) dao.record(ScoreReceipt(sessionId = sessionId, saved = result == SaveScoreResult.Saved))
             result
         }
     }

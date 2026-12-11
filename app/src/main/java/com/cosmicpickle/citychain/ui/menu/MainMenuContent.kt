@@ -67,8 +67,19 @@ internal fun MainMenuContent(
     onNextLanguage: () -> Unit = {},
     onAbout: () -> Unit = {},
     canOpenAbout: Boolean = canOpenScores,
+    onResumeGame: (() -> Unit)? = null,
+    confirmReplacement: Boolean = false,
+    onCancelReplacement: () -> Unit = {},
+    onReplaceGame: () -> Unit = {},
 ) {
     val strings = gameStrings()
+    if (confirmReplacement) {
+        com.cosmicpickle.citychain.ui.completion.GamePromptDialog("replace-game", onCancelReplacement) {
+            com.cosmicpickle.citychain.ui.completion.GameDialogTitle(strings.text(R.string.replace_game_prompt))
+            com.cosmicpickle.citychain.ui.completion.DialogAction(strings.text(R.string.new_game), true, onReplaceGame, "replace-yes")
+            com.cosmicpickle.citychain.ui.completion.DialogAction(strings.text(R.string.cancel), true, onCancelReplacement, "replace-no", secondary = true)
+        }
+    }
     val horizontalSelectors = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     Scaffold(
         modifier = modifier.fillMaxSize().citiesScreenBackground().safeDrawingPadding(),
@@ -83,7 +94,12 @@ internal fun MainMenuContent(
                     .heightIn(min = availableHeight).padding(horizontal = MenuDimensions.horizontalPadding),
                 content = {
                     Column {
-                        MenuAction(strings.text(R.string.start), canStart, true, onStart, Modifier.testTag("menu-start"))
+                        if (onResumeGame != null) {
+                            MenuAction(strings.text(R.string.continue_saved_game), canStart, true, onResumeGame, Modifier.testTag("menu-continue"))
+                            Spacer(Modifier.height(MenuDimensions.gap))
+                        }
+                        MenuAction(strings.text(if (onResumeGame == null) R.string.start else R.string.new_game),
+                            canStart, onResumeGame == null, onStart, Modifier.testTag("menu-start"))
                         Spacer(Modifier.height(MenuDimensions.gap))
                         val difficultySelector: @Composable (Modifier) -> Unit = { selectorModifier ->
                             MenuArrowSelector(strings.text(R.string.difficulty), difficulty, canPrevious, canNext, onPrevious, onNext,

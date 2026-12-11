@@ -26,7 +26,7 @@
 
 #### Scenario: Reopen and no session restoration
 - **WHEN** en успешно сохранён и приложение запускается новым процессом
-- **THEN** меню использует English, но незавершённая партия не восстанавливается
+- **THEN** меню использует English, а отдельное действие продолжения открывает сохранённую партию на её исходном языке
 
 ### Requirement: English text covers complete production presentation
 

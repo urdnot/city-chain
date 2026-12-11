@@ -82,6 +82,13 @@ class ScoreBooster private constructor(
     fun value(now: Long): Int = ((unitsAt(now) + UNITS - 1) / UNITS).toInt()
     fun level(now: Long) = rules.level(value(now))
 
+    data class Remaining(val units: Long, val carryNanos: Long)
+
+    fun remaining(now: Long): Remaining {
+        val frozen = active(false, now)
+        return Remaining(frozen.units, frozen.carryNanos)
+    }
+
     fun active(enabled: Boolean, now: Long): ScoreBooster {
         if (enabled == running) return this
         val current = unitsAt(now)
@@ -124,5 +131,12 @@ class ScoreBooster private constructor(
 
     fun needsFrame(now: Long) = transitioning(now) || (running && value(now) > 0)
 
-    private companion object { val END = exp(-5.0) }
+    companion object {
+        private val END = exp(-5.0)
+
+        fun restore(rules: BoosterRules, remaining: Remaining): ScoreBooster {
+            require(remaining.units in 0..rules.cap * UNITS && remaining.carryNanos in 0 until NANOS_PER_MS)
+            return ScoreBooster(rules, remaining.units, 0, remaining.carryNanos, false, 0.0, 0)
+        }
+    }
 }

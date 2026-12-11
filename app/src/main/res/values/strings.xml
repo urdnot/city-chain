@@ -120,4 +120,11 @@
     <string name="history_link_remember">Don’t ask again</string>
     <string name="history_link_open">Open</string>
     <string name="history_link_save_failed">Could not save your choice. We’ll ask again next time.</string>
+    <string name="pause_game">Pause game</string>
+    <string name="resume_game">Resume game</string>
+    <string name="game_paused">Paused</string>
+    <string name="continue_saved_game">Continue</string>
+    <string name="new_game">New game</string>
+    <string name="replace_game_prompt">Start a new game? Your saved game will be lost.</string>
+    <string name="unreadable_saved_game">The saved game cannot be opened. You can start a new game.</string>
 </resources>

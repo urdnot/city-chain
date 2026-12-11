@@ -88,6 +88,7 @@ class GameCoordinatorTest {
             val targets = if (threshold) testScoreTargets else com.cosmicpickle.citychain.domain.scoring.ScoreTargets(60, 9900, 16500)
             val engine = GameEngine(targets, InMemoryPlayerCitiesLookup(cities, "fixture"), memory, ai, RandomSource { 0.99999 }, "rules", com.cosmicpickle.citychain.domain.language.GameLanguageProfiles.russian.copy(rulesVersion = "rules"))
             return object : GameRuntime {
+                override fun restore(saved: SessionCheckpoint, cancellation: OperationCancellation) = engine.restore(saved)
                 override val config = SessionConfig(settings.language, settings.difficulty, "rules", "fixture")
                 override fun readGameplay(cityIds: List<String>, cancellation: OperationCancellation) = cityIds.map { id ->
                     cancellation.throwIfCancelled(); candidates.single { it.cityId == id }.data
@@ -151,6 +152,132 @@ class GameCoordinatorTest {
         fun start() { control(); coordinator.start(state.menuContext); pump() }
         fun submit(text: String) { coordinator.changeDraft(text); control(); coordinator.submit(state.inputContext!!); pump() }
         fun close() { coordinator.close(); pump(); parent.cancel() }
+    }
+
+    private class Checkpoints : androidx.datastore.core.DataStore<androidx.datastore.preferences.core.Preferences> {
+        override val data = MutableStateFlow(androidx.datastore.preferences.core.emptyPreferences())
+        var writesBeforeFailure = -1
+        override suspend fun updateData(transform: suspend (androidx.datastore.preferences.core.Preferences) ->
+            androidx.datastore.preferences.core.Preferences): androidx.datastore.preferences.core.Preferences {
+            if (writesBeforeFailure >= 0 && writesBeforeFailure-- == 0) throw IOException("checkpoint unavailable")
+            return transform(data.value).also { data.value = it }
+        }
+    }
+
+    @Test fun savedBeforeAiAndRetriedWithoutResubmittingOrLosingWinDecision() = runTest {
+        val disk = Checkpoints()
+        val store = SavedPartyStore(disk)
+        val f = Fixture(this, Difficulty.Easy, aiDelay = AiReplyDelay { delay(1000) })
+        try {
+            f.coordinator.attachSavedGames(store)
+            f.start()
+            disk.writesBeforeFailure = 1
+            f.submit("Афины")
+            assertEquals(OperationPhase.Failed, f.state.operation)
+            assertEquals(1, store.read().party!!.engine.moves.size)
+            f.coordinator.retryOperation(f.state.operationId!!)
+            f.pump()
+            assertEquals(GameStatus.AppTurn, store.read().party!!.engine.status)
+            val score = f.state.session!!.humanScore
+            f.coordinator.pauseGame(); f.pump()
+            testScheduler.advanceTimeBy(2000); f.pump()
+            assertTrue(f.state.paused)
+            assertEquals(0, f.factory.commands.count { it is EngineCommand.MakeAiMove })
+            f.coordinator.resumeGame(); f.coordinator.resumeGame(); f.pump()
+            testScheduler.advanceTimeBy(1000); f.pump()
+            assertEquals(score, f.state.session!!.humanScore)
+            assertEquals(1, f.factory.commands.count { it is EngineCommand.Submit })
+            assertEquals(1, f.factory.commands.count { it is EngineCommand.MakeAiMove })
+            f.submit("Казань")
+            f.coordinator.pauseGame(); f.pump()
+            f.coordinator.resumeGame(); f.pump()
+            testScheduler.advanceTimeBy(1000); f.pump()
+            assertEquals(CompletionKind.LevelWin, f.state.completion?.kind)
+        } finally { f.close() }
+    }
+
+    @Test fun interruptionDuringOpeningRestoresExactlyOneFirstCity() = runTest {
+        val disk = SavedPartyStore(Checkpoints())
+        val f = Fixture(this)
+        try {
+            f.coordinator.attachSavedGames(disk); f.control()
+            f.coordinator.start(f.state.menuContext); f.control()
+            f.worker.next(); f.control()
+            val opening = disk.read().party!!
+            assertTrue(opening.engine.moves.isEmpty())
+            f.coordinator.background(); f.pump()
+            assertEquals(SessionRoute.Menu, f.state.route)
+            assertTrue(f.state.hasSavedGame)
+            f.coordinator.setForeground(true)
+            f.coordinator.resumeGame(); f.pump()
+            assertEquals(opening.engine.sessionId, f.state.session!!.sessionId)
+            assertEquals(1, f.state.session!!.history.moves.size)
+            assertEquals(1, f.factory.commands.count { it is EngineCommand.Start })
+        } finally { f.close() }
+    }
+
+    @Test fun ignoreOldAiResultAndRetainOriginalOnFailedReplacement() = runTest {
+        var late: (() -> Unit)? = null
+        var hold = false
+        val f = Fixture(this, deliver = { if (hold) late = it else it() })
+        try {
+            f.coordinator.attachSavedGames(SavedPartyStore(Checkpoints()))
+            f.start()
+            f.coordinator.changeDraft("Афины"); f.control()
+            f.coordinator.submit(f.state.inputContext!!); f.control()
+            f.worker.next(); f.control()
+            hold = true
+            f.worker.next()
+            f.coordinator.pauseGame(); f.pump()
+            f.coordinator.requestExit(); f.pump()
+            val sessionId = f.factory.commands.first().header.sessionId
+            f.coordinator.start(f.state.menuContext); f.control()
+            f.factory.failOpen = true
+            hold = false
+            f.coordinator.start(f.state.menuContext, replace = true); f.pump()
+            assertTrue(f.state.hasSavedGame)
+            f.factory.failOpen = false
+            f.coordinator.resumeGame(); f.pump()
+            late!!(); f.pump()
+            assertEquals(sessionId, f.state.session!!.sessionId)
+            assertEquals(3, f.state.session!!.history.moves.size)
+            assertTrue(f.lengths.isEmpty())
+        } finally { f.close() }
+    }
+
+    @Test fun backgroundKeepsCorrectionSelectionAndActiveTimeAcrossFreshOwner() = runTest {
+        val disk = SavedPartyStore(Checkpoints())
+        val first = Fixture(this)
+        try {
+            first.coordinator.attachSavedGames(disk)
+            first.start()
+            first.submit("Афины")
+            first.now += 400_000_000L
+            first.submit("Казаньь")
+            first.coordinator.editorPosition(1, 3, true)
+            first.coordinator.background()
+            first.pump()
+            val stored = disk.read().party!!
+            assertNotNull(stored.correctedId)
+            assertEquals(400_000_000L, stored.answerNanos)
+            val resumed = Fixture(this)
+            try {
+                resumed.now = 900_000_000_000L
+                resumed.coordinator.attachSavedGames(disk)
+                resumed.pump()
+                assertEquals(SessionRoute.Menu, resumed.state.route)
+                resumed.coordinator.resumeGame(); resumed.pump()
+                assertEquals(first.state.draft, resumed.state.draft)
+                assertEquals(first.state.game.hint?.cityId, resumed.state.game.hint?.cityId)
+                val editor = resumed.state.resumeEditor!!
+                assertEquals(1, editor.start)
+                assertEquals(3, editor.end)
+                assertTrue(editor.openIme)
+                assertEquals(stored.boosterUnits, resumed.state.booster!!.remaining(resumed.now).units)
+                resumed.coordinator.pauseGame(); resumed.pump()
+                assertEquals(stored.answerNanos, disk.read().party!!.answerNanos)
+            } finally { resumed.close() }
+        } finally { first.close() }
     }
 
     @Test fun correctionUsesFinalChoiceTimeAndNeverChargesAnError() = runTest {

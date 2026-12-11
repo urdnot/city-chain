@@ -54,6 +54,7 @@ class GameInputTest {
             }
             val engine = GameEngine(testScoreTargets, InMemoryPlayerCitiesLookup(cities, "fixture"), memory, ai, RandomSource { 0.99 }, "rules", com.cosmicpickle.citychain.domain.language.GameLanguageProfiles.russian.copy(rulesVersion = "rules"))
             return object : GameRuntime {
+                override fun restore(saved: SessionCheckpoint, cancellation: OperationCancellation) = engine.restore(saved)
                 override val config = SessionConfig(settings.language, settings.difficulty, "rules", "fixture", hintCostPoints = hintCost)
                 override fun execute(command: EngineCommand, cancellation: OperationCancellation): EngineResult {
                     commands.add(command)
@@ -228,6 +229,27 @@ class GameInputTest {
             assertEquals(score, f.state.session!!.humanScore)
             assertEquals("черновик", f.state.draft)
             assertTrue(f.state.canEdit && f.state.canSubmit && !f.state.awaitingAiReply)
+        } finally { f.close() }
+    }
+
+    @Test fun hintCompletingOnPauseIsRestoredWithItsDebit() = runTest {
+        val f = Fixture(this, Factory(hintCost = 500))
+        try {
+            f.start()
+            f.submit("Афины")
+            val earned = f.state.session!!.humanScore
+            f.coordinator.requestCityHint(f.state.inputContext!!)
+            f.coordinator.pauseGame()
+            f.pump()
+            assertTrue(f.state.paused)
+            val suggestion = f.state.draft
+            assertEquals(earned, f.state.session!!.hintSpend)
+            f.coordinator.requestExit(); f.pump()
+            f.coordinator.resumeGame(); f.pump()
+            assertEquals(suggestion, f.state.draft)
+            assertEquals(earned, f.state.session!!.hintSpend)
+            f.submit(suggestion)
+            assertEquals(0L, f.state.session!!.humanScore)
         } finally { f.close() }
     }
 

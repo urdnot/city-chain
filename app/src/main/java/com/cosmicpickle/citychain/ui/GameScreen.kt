@@ -44,7 +44,7 @@ internal fun GameScreen(state: AppSessionState, onDraft: (String) -> Unit, onSub
     val host = remember(session.sessionId) { Any() }
     val popups = remember(session.sessionId) { mutableStateListOf<ScoreGainEvent>() }
     var started by remember(owner) { mutableStateOf(false) }
-    val unobstructed = state.completion == null && state.exitRequest == null
+    val unobstructed = !state.paused && state.completion == null && state.exitRequest == null
     DisposableEffect(owner, host, unobstructed, scoreFeedback) {
         fun update() {
             scoreFeedback?.setForeground(owner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED))
@@ -83,6 +83,11 @@ internal fun GameScreen(state: AppSessionState, onDraft: (String) -> Unit, onSub
         else -> when (val feedback = state.game.message) {
             GameMessage.HintExhausted -> strings.text(R.string.city_hint_exhausted, session.requiredFirstLetter?.uppercaseChar().toString())
             is GameMessage.Praise -> strings.text(feedback.text)
+            is GameMessage.SavedText -> when (feedback.text) {
+                R.string.name_too_long -> strings.text(feedback.text, feedback.argument.toInt())
+                R.string.wrong_letter -> strings.text(feedback.text, feedback.argument)
+                else -> strings.text(feedback.text)
+            }
             is GameMessage.Rejected -> feedback.message(strings)
             null -> ""
         }
@@ -107,12 +112,18 @@ internal fun GameScreen(state: AppSessionState, onDraft: (String) -> Unit, onSub
     GameContent(GameContentState(
         sessionId = session.sessionId, history = history, score = session.humanScore,
         draft = state.draft, requiredLetter = state.playerInputLetter?.toString(),
-        message = message, hint = displayedHint,
+        message = if (state.paused) strings.text(R.string.game_paused) else message,
+        hint = displayedHint.takeUnless { state.paused },
         canEdit = state.canEdit, canSubmit = state.canSubmit, awaitingAiReply = state.awaitingAiReply,
         canRetry = failed && state.operationId != null, showRetry = failed, statusMessage = status,
-        cursorRequest = state.game.cursorRequest?.takeIf { it.draftVersion == state.draftVersion },
+        cursorRequest = (state.game.cursorRequest ?: state.resumeEditor)?.takeIf { it.draftVersion == state.draftVersion },
     ), onDraft, onSubmit, { hint?.let(onHint) }, onRetry,
         onBack = onExit, onCityHint = onCityHint,
+        paused = state.paused,
+        onPauseToggle = scoreFeedback?.let { coordinator -> {
+            if (state.paused) coordinator.resumeGame() else coordinator.pauseGame()
+        } },
+        onEditorPosition = scoreFeedback?.let { it::editorPosition },
         hintCostPoints = session.config.hintCostPoints,
         booster = state.booster, boosterClock = scoreFeedback?.nanoTime ?: System::nanoTime,
         scoreTarget = targets.targetFor(session.config.difficulty),

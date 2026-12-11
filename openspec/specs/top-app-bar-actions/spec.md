@@ -26,7 +26,7 @@ On Menu, Game, Scores and About, the top app bar SHALL place the theme palette i
 
 ### Requirement: Back navigation and game completion
 
-The game SHALL retain the existing Back and navigation-arrow behavior, including IME dismissal, completion confirmation, optional score saving and returning to the main menu. System Back on the main menu SHALL be delegated to Android.
+During active play the game SHALL retain the existing Back and navigation-arrow behavior, including IME dismissal, completion confirmation, optional score saving and returning to the main menu. From the paused game, Back or the navigation arrow SHALL return directly to Menu retaining the checkpoint. System Back on the main menu SHALL be delegated to Android.
 
 #### Scenario: Return from the game
 

@@ -37,12 +37,14 @@ internal fun CitiesTopAppBar(
     modifier: Modifier = Modifier,
     onBack: (() -> Unit)? = null,
     onClear: (() -> Unit)? = null,
+    paused: Boolean = false,
+    onPauseToggle: (() -> Unit)? = null,
     onToggleTheme: () -> Unit = LocalThemeToggle.current,
 ) {
     val strings = gameStrings()
     val mode = LocalAppTheme.current
     BoxWithConstraints(modifier) {
-      val sideWidth = if (onClear == null) 56.dp else 104.dp
+      val sideWidth = if (onClear == null && onPauseToggle == null) 56.dp else 104.dp
       val titleWidth = (maxWidth - sideWidth * 2).coerceAtLeast(0.dp)
       Column {
         CenterAlignedTopAppBar(
@@ -71,6 +73,26 @@ internal fun CitiesTopAppBar(
                 }
             },
             actions = {
+                if (onPauseToggle != null) {
+                    val label = strings.text(if (paused) R.string.resume_game else R.string.pause_game)
+                    IconButton(onClick = onPauseToggle, modifier = Modifier.size(48.dp)
+                        .testTag("pause-toggle").semantics { contentDescription = label }) {
+                        val ink = MaterialTheme.colorScheme.onSurface
+                        Canvas(Modifier.size(24.dp)) {
+                            if (paused) {
+                                drawPath(Path().apply {
+                                    moveTo(size.width * .28f, size.height * .12f)
+                                    lineTo(size.width * .85f, size.height * .5f)
+                                    lineTo(size.width * .28f, size.height * .88f)
+                                    close()
+                                }, ink)
+                            } else for (x in listOf(.34f, .66f)) {
+                                drawLine(ink, androidx.compose.ui.geometry.Offset(size.width*x, size.height*.16f),
+                                    androidx.compose.ui.geometry.Offset(size.width*x, size.height*.84f), 3.dp.toPx())
+                            }
+                        }
+                    }
+                }
                 if (onClear != null) {
                     IconButton(onClick = onClear, modifier = Modifier.size(48.dp).testTag("clear-achievements")) {
                         Icon(painterResource(R.drawable.ic_clear_achievements),

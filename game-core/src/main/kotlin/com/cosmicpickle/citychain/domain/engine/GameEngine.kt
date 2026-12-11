@@ -32,6 +32,16 @@ class GameEngine(
 
     fun snapshot(): GameSession? = synchronized(monitor) { current }
 
+    /** Installs accepted state into a fresh owner without executing a gameplay command. */
+    fun restore(checkpoint: SessionCheckpoint): GameSession = synchronized(monitor) {
+        check(current == null && !executing)
+        checkConfiguration(checkpoint.config)
+        val restored = checkpoint.materialize(playerLookup, validator)
+        restored.history.moves.filter { it.player == Player.App }.forEach { planner.recordAppMove(it.gameLetter) }
+        current = restored
+        restored
+    }
+
     fun startSession(header: CommandHeader, config: SessionConfig) = execute(EngineCommand.Start(header, config))
     fun submitHumanMove(header: CommandHeader, input: String) = execute(EngineCommand.Submit(header, input))
     fun confirmCandidate(header: CommandHeader, token: ChoiceToken, cityId: String) = execute(EngineCommand.Confirm(header, token, cityId))

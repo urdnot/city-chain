@@ -60,6 +60,8 @@ private fun PrototypeMenu(fixture: String, difficulty: Int, change: (Int) -> Uni
             onStart = { event("Start:$difficulty") }, onScores = { event("Scores") },
             onRetry = { event("Retry:$it"); retry() }, notices = notices,
             onAbout = { event("About") }, canOpenAbout = !starting,
+            onResumeGame = if (fixture == "saved" || fixture == "replace") ({ event("Resume") }) else null,
+            confirmReplacement = fixture == "replace",
             languageDisplay = if (fixture == "long-values") "Очень длинное название языка" else "Русский",
         )
     }

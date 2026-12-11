@@ -32,9 +32,12 @@ class GameViewModelFactory(
         com.cosmicpickle.citychain.ui.localization.GamePresentationProfiles.production.languages,
     private val statistics: com.cosmicpickle.citychain.data.statistics.ChainStatistics? = null,
 ) : ViewModelProvider.Factory {
+    private var savedGames: SavedPartyStore? = null
     constructor(context: Context) : this(SettingsStorage.get(context.applicationContext),
         HighScoresStorage.get(context.applicationContext), productionRuntime(context), productionLanguages(),
-        com.cosmicpickle.citychain.data.statistics.chainStatistics(context))
+        com.cosmicpickle.citychain.data.statistics.chainStatistics(context)) {
+        savedGames = SavedPartyStore(context)
+    }
 
     override fun <T : ViewModel> create(modelClass: Class<T>): T {
         require(modelClass == GameViewModel::class.java)
@@ -42,7 +45,7 @@ class GameViewModelFactory(
         return GameViewModel(settings as? ImeLayoutCachePort ?: MemoryImeLayoutCache(),
             settings as? AppearanceSettingsPort ?: MemoryAppearanceSettings()) {
             scope -> GameCoordinator(scope, settings, scores, runtime(), availableLanguages = availableLanguages,
-                statistics = statistics) } as T
+                statistics = statistics).also { coordinator -> savedGames?.let(coordinator::attachSavedGames) } } as T
     }
 }
 

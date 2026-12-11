@@ -3,7 +3,7 @@ package com.cosmicpickle.citychain.domain.model
 data class PaidCityHint(val cityId: String, val name: String)
 
 /** Immutable accepted data. Commands and catalog validation belong to GameEngine. */
-class GameSession private constructor(
+class GameSession internal constructor(
     val sessionId: String,
     val config: SessionConfig,
     val history: CitiesHistory,

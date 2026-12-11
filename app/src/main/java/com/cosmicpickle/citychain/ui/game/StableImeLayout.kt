@@ -74,9 +74,15 @@ private class Presentation {
     var revision by mutableIntStateOf(0)
     var startedRevision = -1
     val progress = Animatable(0f)
-    fun resolve(next: ImePlacement, phase: ImePhase): Pose {
+    fun resolve(next: ImePlacement, phase: ImePhase, snap: Boolean): Pose {
         val destination = Pose(next.offsets.map { it.toFloat() })
-        if (shown == null) { shown = destination; target = next }
+        if (snap || shown == null) {
+            if (active) { active = false; revision++ }
+            from = null
+            shown = destination
+            target = next
+            return destination
+        }
         if (phase == ImePhase.Closing && target?.sectionHeights == next.sectionHeights) {
             if (active) { active = false; revision++ }
             from = null; target = next
@@ -100,6 +106,7 @@ private class Presentation {
 internal fun StableImeLayout(controller: StableImeController, viewport: Int,
     modifier: Modifier = Modifier, motionOverride: ImeMotion? = null,
     referenceWidth: Int, sectionHeights: (Int, Density) -> List<Int>, fitsReference: (Float, Int) -> Boolean,
+    rotationHeight: Int? = null,
     saved: (Int, Density) -> Int = { _, _ -> 0 }, content: @Composable () -> Unit) {
     val density = LocalDensity.current
     val current = WindowInsets.ime
@@ -110,6 +117,8 @@ internal fun StableImeLayout(controller: StableImeController, viewport: Int,
     val scroll = rememberScrollState()
     var closedWindow by remember(controller) { mutableStateOf<PortraitWindow?>(null) }
     val render = remember(controller) { Presentation() }
+    var awaitingRotationClose by remember { mutableStateOf(rotationHeight != null) }
+    var sawInheritedIme by remember { mutableStateOf(false) }
     var measured by remember { mutableStateOf<Pair<Int, ImePlacement>?>(null) }
     LaunchedEffect(render.revision) {
         if (render.active) {
@@ -131,6 +140,7 @@ internal fun StableImeLayout(controller: StableImeController, viewport: Int,
                 ImeSample(token, height, base, controller.displayedScale)
             }
         }) { value ->
+            awaitingRotationClose = false
             policy.accept(value.generation, value.available)
             controller.cache.observePortraitLayout(value.available, value.base, value.scale.takeIf { value.base != null }, window)
         }
@@ -163,12 +173,24 @@ internal fun StableImeLayout(controller: StableImeController, viewport: Int,
         }
         val ordinary = probe(width)
         // Read insets in measure, the same phase in which imePadding applies them.
-        val motion = motionOverride ?: ImeMotion(current.getBottom(density), source.getBottom(density), target.getBottom(density))
+        val reported = motionOverride ?: ImeMotion(current.getBottom(density), source.getBottom(density), target.getBottom(density))
+        // After rotation Android can report Closing for additional frames after imePadding is zero.
+        val restored = awaitingRotationClose && viewport == rotationHeight && reported.target == 0
+        val motion = if (restored) ImeMotion(0, 0, 0) else reported
+        if (awaitingRotationClose) {
+            if (reported.current > 0) sawInheritedIme = true
+            if (reported.phase == ImePhase.Closed && sawInheritedIme) awaitingRotationClose = false
+        }
         if (motion.phase != ImePhase.Closing) pinViewport = viewport
         val dpi = (density.density * 160).roundToInt()
-        if (motion.phase == ImePhase.Closed && width > 0) {
-            controller.closedHeight = viewport
-            closedWindow = PortraitWindow(width, viewport, dpi)
+        val fullWindowHeight = when {
+            motion.phase == ImePhase.Closed -> viewport
+            awaitingRotationClose -> rotationHeight
+            else -> null
+        }
+        if (fullWindowHeight != null && width > 0) {
+            controller.closedHeight = fullWindowHeight
+            closedWindow = PortraitWindow(width, fullWindowHeight, dpi)
         }
         val window = closedWindow?.takeIf { it.widthPx == width && it.densityDpi == dpi }
         val h0 = controller.closedHeight.takeIf { it > 0 }
@@ -197,7 +219,7 @@ internal fun StableImeLayout(controller: StableImeController, viewport: Int,
         controller.displayedScale = scale
         val key = controller.policy.generation to next
         if (measured != key) measured = key
-        val pose = render.resolve(next, controller.policy.phase)
+        val pose = render.resolve(next, controller.policy.phase, snap = restored)
         val offsets = pose.offsets.map { it.roundToInt() }
         val height = maxOf(viewport + if (controller.policy.phase == ImePhase.Closing) scroll.value else 0,
             next.contentHeight, offsets.last() + placed.last().height)

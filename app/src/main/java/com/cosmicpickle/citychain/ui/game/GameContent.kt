@@ -25,6 +25,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.focusGroup
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
@@ -124,6 +131,9 @@ internal fun GameContent(
     scoreTarget: Long? = null,
     pendingGain: com.cosmicpickle.citychain.session.ScoreGainEvent? = null,
     dialogVisible: Boolean = false,
+    paused: Boolean = false,
+    onPauseToggle: (() -> Unit)? = null,
+    onEditorPosition: ((Int, Int, Boolean) -> Unit)? = null,
 ) {
     val strings = gameStrings()
     if (com.cosmicpickle.citychain.diagnostics.StartupProfiling.enabled) LaunchedEffect(state.sessionId) {
@@ -212,6 +222,9 @@ internal fun GameContent(
         // The opening gate has already closed the game keyboard. Further insets belong to the dialog.
         val gameIme = if (dialogVisible) false else imeOverride
         val ime = gameIme ?: (WindowInsets.ime.getBottom(density) > 0)
+        val landscapeKeyboard = rememberSaveable { mutableStateOf(false) }
+        val inheritedKeyboard = remember(landscape) { !landscape && landscapeKeyboard.value }
+        SideEffect { landscapeKeyboard.value = landscape && ime }
         val focus = remember(state.sessionId) { FocusRequester() }
         var inputFocused by remember { mutableStateOf(false) }
         var editor by rememberSaveable(state.sessionId, stateSaver = TextFieldValue.Saver) {
@@ -221,18 +234,41 @@ internal fun GameContent(
         val request = state.cursorRequest
         val newRequest = request != null && request.id != consumedCursorRequest
         val fieldValue = if (newRequest && request.sessionId == state.sessionId && request.text == state.draft)
-            TextFieldValue(state.draft, TextRange(state.draft.length))
+            TextFieldValue(state.draft, TextRange(request.start, request.end))
         else editor.copy(text = state.draft)
         SideEffect {
             if (editor != fieldValue) editor = fieldValue
             if (newRequest) consumedCursorRequest = request.id
         }
         fun retainFocus() { if (ime) focus.requestFocus() }
+        val keyboard = LocalSoftwareKeyboardController.current
+        val focusManager = LocalFocusManager.current
+        LaunchedEffect(paused, request?.id) {
+            if (paused) {
+                keyboard?.hide()
+                focusManager.clearFocus(force = true)
+            } else if (newRequest && request.openIme && state.canEdit) {
+                focus.requestFocus()
+                keyboard?.show()
+            }
+        }
+        LaunchedEffect(fieldValue.selection, ime, paused) {
+            if (!paused) onEditorPosition?.invoke(fieldValue.selection.start, fieldValue.selection.end, ime)
+        }
+        val pausedLabel = strings.text(R.string.game_paused)
+        val pausedBody = if (paused) Modifier.alpha(.75f)
+            .focusProperties { onEnter = { cancelFocusChange() } }.focusGroup()
+            .clearAndSetSemantics { contentDescription = pausedLabel }
+            .pointerInput(Unit) {
+                awaitPointerEventScope {
+                    while (true) awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() }
+                }
+            } else Modifier
         fun submit() { if (state.canSubmit) { retainFocus(); onSubmit() } }
         Column(modifier.fillMaxSize().citiesScreenBackground()
             .windowInsetsPadding(WindowInsets.systemBars.union(WindowInsets.displayCutout))) {
-            CitiesTopAppBar(strings.text(R.string.game_title), onBack = onBack)
-            GameViewport(Modifier.weight(1f), dialogVisible, { viewportBounds = it }) { shortSide ->
+            CitiesTopAppBar(strings.text(R.string.game_title), onBack = onBack, paused = paused, onPauseToggle = onPauseToggle)
+            GameViewport(Modifier.weight(1f).then(pausedBody), dialogVisible, { viewportBounds = it }) { shortSide, fullHeight ->
                 val viewport = resizeViewportPx?.coerceIn(1, constraints.maxHeight) ?: constraints.maxHeight
                 val controller = resize ?: remember { StableImeController(com.cosmicpickle.citychain.data.settings.MemoryImeLayoutCache()) }
                 val bodyPadding = 28.dp
@@ -254,7 +290,7 @@ internal fun GameContent(
                                     .testTag(if (hint == null) "game-message" else "game-hint")
                                     .semantics { liveRegion = LiveRegionMode.Polite }
                                     .then(hintAction)
-                                val color = MaterialTheme.colorScheme.onSurfaceVariant
+                                val color = if (paused) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
                                 if (!landscape) {
                                     val height = labelMeasurer.feedbackHeight(messageStyle, sectionDensity)
                                     BoxWithConstraints(Modifier.fillMaxWidth()) {
@@ -316,6 +352,7 @@ internal fun GameContent(
                                         stateDescription = if (state.canEdit) strings.text(R.string.editing_city) else strings.text(R.string.editing_city_unavailable)
                                     },
                                 textStyle = messageStyle,
+                                enabled = !paused,
                                 singleLine = true, shape = LocalCitiesAppearance.current.inputShape,
                                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done,
                                     autoCorrectEnabled = false),
@@ -372,6 +409,7 @@ internal fun GameContent(
                         labelMeasurer.portraitReferenceWidth(language, cityStyle, captionStyle, density)
                     }
                     StableImeLayout(controller, viewport, bodyModifier, motion, referenceWidth, ::portraitSectionHeights,
+                        rotationHeight = fullHeight.takeIf { inheritedKeyboard },
                         fitsReference = { scale, width ->
                             val at = Density(density.density * scale, density.fontScale)
                             editorFits(at, width) &&
@@ -392,14 +430,15 @@ private fun GameViewport(
     modifier: Modifier,
     dialogVisible: Boolean,
     onBounds: (Rect) -> Unit,
-    content: @Composable BoxWithConstraintsScope.(Dp) -> Unit,
+    content: @Composable BoxWithConstraintsScope.(Dp, Int) -> Unit,
 ) {
     BoxWithConstraints(modifier.fillMaxWidth()) {
         val shortSide = minOf(maxWidth, maxHeight)
+        val fullHeight = constraints.maxHeight
         val viewport = Modifier.fillMaxSize().let { if (dialogVisible) it else it.imePadding() }
         BoxWithConstraints(viewport.testTag("game-viewport")
             .onGloballyPositioned { onBounds(it.boundsInRoot()) }) {
-            content(shortSide)
+            content(shortSide, fullHeight)
         }
     }
 }

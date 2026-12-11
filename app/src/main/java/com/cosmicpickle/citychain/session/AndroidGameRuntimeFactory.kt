@@ -50,6 +50,8 @@ class AndroidGameRuntimeFactory internal constructor(
                 val engine = StartupProfiling.measure("runtime.engine_create") { bundle.newEngine(targets, random()) }
                 object : GameRuntime {
                     override val config = sessionConfig
+                    override fun restore(saved: com.cosmicpickle.citychain.domain.engine.SessionCheckpoint, cancellation: OperationCancellation) =
+                        bundle.read(cancellation.signal()) { engine.restore(saved) }
                     override fun readGameplay(cityIds: List<String>, cancellation: OperationCancellation): List<CityGameplayData> =
                         bundle.read(cancellation.signal()) {
                             cityIds.map { id ->

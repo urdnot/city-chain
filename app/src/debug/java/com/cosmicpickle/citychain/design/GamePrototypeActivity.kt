@@ -214,7 +214,11 @@ class GamePrototypeActivity : ComponentActivity() {
                   }
               }
               val content: @Composable () -> Unit = {
-                GameContent(snapshot.copy(draft = draft, cursorRequest = cursorRequest),
+                val paused = intent.getBooleanExtra("paused", false)
+                val frame = snapshot.copy(draft = draft, cursorRequest = cursorRequest)
+                GameContent(if (paused) frame.copy(message = gameStrings().text(com.cosmicpickle.citychain.R.string.game_paused),
+                    hint = null, canEdit = false, canSubmit = false) else frame,
+                paused = paused, onPauseToggle = if (paused) ({ event("Resume") }) else null,
                 onDraft = { event(if (it.isEmpty()) "Clear" else "Draft:$it"); draft = it; cursorRequest = null },
                 onSubmit = { event("Submit:$draft") },
                 onHint = { if (snapshot.canEdit && snapshot.hint != null) {

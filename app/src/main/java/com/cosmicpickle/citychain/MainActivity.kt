@@ -21,6 +21,16 @@ open class MainActivity : ComponentActivity() {
 
     protected open fun createModelFactory(): ViewModelProvider.Factory = GameViewModelFactory(applicationContext)
 
+    override fun onStop() {
+        if (!isChangingConfigurations) model.coordinator.background()
+        super.onStop()
+    }
+
+    override fun onStart() {
+        super.onStart()
+        model.coordinator.setForeground(true)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         configureTaskIcon()

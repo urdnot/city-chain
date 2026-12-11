@@ -28,6 +28,8 @@ class OperationCancellation {
 }
 
 interface GameRuntime {
+    fun restore(saved: com.cosmicpickle.citychain.domain.engine.SessionCheckpoint, cancellation: OperationCancellation):
+        com.cosmicpickle.citychain.domain.model.GameSession = error("Runtime does not support session restoration")
     val config: SessionConfig
     fun readGameplay(cityIds: List<String>, cancellation: OperationCancellation): List<CityGameplayData>
     fun execute(command: EngineCommand, cancellation: OperationCancellation): EngineResult

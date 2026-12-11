@@ -1,12 +1,15 @@
 package com.cosmicpickle.citychain.design
 
 import android.content.Intent
+import android.content.pm.ActivityInfo
 import android.graphics.Bitmap
 import android.os.Build
 import android.os.ParcelFileDescriptor
 import android.os.SystemClock
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.activity.compose.setContent
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
@@ -67,6 +70,49 @@ class StableImePresentationTest {
     private fun step(s: ActivityScenario<GamePrototypeActivity>, available: Int?, motion: ImeMotion) {
         s.onActivity { it.resizeHeightPx = available; it.motionOverride = motion }
         ui.mainClock.advanceTimeByFrame(); ui.waitForIdle()
+    }
+    @Test fun rotatedPortraitShowsSettledInputWithoutAnExtraSlide() = checkPortraitReturn(false)
+    @Test fun rotatedPortraitUsesMatchingBaseOnFirstSettledDraw() = checkPortraitReturn(true)
+
+    private fun checkPortraitReturn(seedBase: Boolean) {
+        val intent = Intent(ins.targetContext, GamePrototypeActivity::class.java)
+            .putExtra("previewOrientation", if (seedBase) ActivityInfo.SCREEN_ORIENTATION_PORTRAIT else ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE)
+            .putExtra("recordFrames", true)
+        ActivityScenario.launch<GamePrototypeActivity>(intent).use { scenario ->
+            var savedBase: Int? = null
+            if (seedBase) {
+                node("city-input").assertExists()
+                scenario.onActivity {
+                    val model = requireNotNull(it.resizeModel)
+                    val window = requireNotNull(model.controller.policy.window)
+                    savedBase = window.heightPx * 3 / 4
+                    model.cache.observePortraitLayout(savedBase, savedBase, null, window)
+                    it.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+                }
+            }
+            ui.waitUntil(10000) { ui.onAllNodesWithTag("landscape-game-body").fetchSemanticsNodes().isNotEmpty() }
+            node("landscape-game-body").assertExists()
+            node("city-input").performClick()
+            ui.waitUntil(10000) {
+                var open = false
+                scenario.onActivity {
+                    open = ViewCompat.getRootWindowInsets(it.window.decorView)
+                        ?.isVisible(WindowInsetsCompat.Type.ime()) == true
+                }
+                open
+            }
+            val start = ui.runOnIdle { trace.draws.size }
+            val before = frames(scenario).size
+            scenario.onActivity { it.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT }
+            ui.waitUntil(10000) { frames(scenario).drop(before).lastOrNull()?.phase == ImePhase.Closed }
+            ui.observeFor(600)
+            val portrait = ui.runOnIdle { trace.draws.drop(start) }
+            val viewport = portrait.last().getValue("game-viewport")
+            val tops = portrait.filter { it["game-viewport"] == viewport }.mapNotNull { it["city-input"]?.top }
+            assertTrue("No portrait input draw", tops.isNotEmpty())
+            assertTrue("Input moved after viewport settled: $tops", tops.all { kotlin.math.abs(it - tops.last()) <= 1f })
+            if (seedBase) assertEquals(savedBase, frames(scenario).last().targetHeight)
+        }
     }
     @Test fun firstVisibleFrameAndFittingAStayStillThroughEveryControlledFrame() {
         for (base in listOf(0, 900)) {

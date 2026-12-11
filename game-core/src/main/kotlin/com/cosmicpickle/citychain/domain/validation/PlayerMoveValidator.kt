@@ -48,7 +48,7 @@ class PlayerMoveValidator(private val resolver: CityNameResolver, val rulesVersi
         return null
     }
 
-    private fun evaluate(match: CityNameMatch, context: ValidationContext): ValidatedCandidate {
+    internal fun evaluate(match: CityNameMatch, context: ValidationContext): ValidatedCandidate {
         val reason = when {
             match.name.cityId in context.session.usedCityIds -> RejectionReason.CityAlreadyUsed(match.name.cityId)
             context.session.requiredFirstLetter != null && context.session.requiredFirstLetter != match.name.firstSymbol.letter ->

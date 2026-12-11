@@ -4,6 +4,12 @@ import android.content.ContextWrapper
 import androidx.test.platform.app.InstrumentationRegistry
 import com.cosmicpickle.citychain.data.settings.SettingsStorage
 import com.cosmicpickle.citychain.domain.model.Difficulty
+import com.cosmicpickle.citychain.domain.model.*
+import com.cosmicpickle.citychain.domain.engine.*
+import com.cosmicpickle.citychain.domain.catalog.CityGameplayData
+import com.cosmicpickle.citychain.session.*
+import com.cosmicpickle.citychain.data.statistics.StoredChains
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
 import org.junit.Assert.*
@@ -14,6 +20,64 @@ import java.security.MessageDigest
 import java.util.UUID
 
 class HighScoresStorageTest {
+    @Test fun interruptedFinalizationRecoversAcrossTheThreeStores() = runBlocking {
+        withDatabase { db, file ->
+            val language = GameLanguage.English
+            val config = SessionConfig(language, Difficulty.Easy, "rules", "catalog")
+            fun move(id: String, name: String, player: Player, points: Long) =
+                Move(player, City(id, mapOf(language to CityNames(name)), "IT"), language,
+                    name.last().lowercaseChar(), LetterRange(name.lastIndex, name.length), points)
+            val history = listOf(move("1", "Rome", Player.App, 0), move("2", "Erice", Player.Human, 50000))
+            val scores = RoomHighScoresRepository(db, HighScoresStorage.starters(context.resources))
+            val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+            fun prefs(name: String) = PreferenceDataStoreFactory.create(scope = scope) {
+                File(file.parentFile, "$name.preferences_pb")
+            }
+            val store = SavedPartyStore(prefs("session"))
+            val stats = StoredChains(prefs("stats"), 500)
+            try {
+                for (completedSteps in 0..2) {
+                    val id = "interrupted-$completedSteps"
+                    val session = GameSession.newGame(id, config).withAcceptedHistory(history)
+                    store.replace(store.read().version, SavedParty(SessionCheckpoint.from(session), confirmedName = "Tester"))
+                    if (completedSteps >= 1) scores.saveOnce(id, "Tester", session.humanScore)
+                    if (completedSteps >= 2) stats.append(id, history.size, session.countryCounts)
+                    val factory = GameRuntimeFactory { _, _ -> object : GameRuntime {
+                        override val config = session.config
+                        override fun restore(saved: SessionCheckpoint, cancellation: OperationCancellation): GameSession {
+                            assertEquals(SessionCheckpoint.from(session), saved)
+                            return session
+                        }
+                        override fun execute(command: EngineCommand, cancellation: OperationCancellation): EngineResult =
+                            error("Finalization must not replay moves")
+                        override fun readGameplay(cityIds: List<String>, cancellation: OperationCancellation): List<CityGameplayData> =
+                            error("Finalization must not rank cities")
+                        override fun close() = Unit
+                    } }
+                    val coordinator = GameCoordinator(scope, SettingsStorage.get(context), scores, factory, statistics = stats)
+                    try {
+                        coordinator.attachSavedGames(store)
+                        withTimeout(10000) { while (store.read().party != null) delay(20) }
+                        assertEquals(completedSteps + 1, stats.history().first().size)
+                        assertEquals(completedSteps + 1, scores.readPersonalTopTen().size)
+                    } finally { coordinator.close() }
+                }
+            } finally { scope.coroutineContext[Job]!!.cancelAndJoin() }
+        }
+    }
+    @Test fun completionReceiptAndScoreShareTheSameTransaction() = runBlocking {
+        withDatabase { db, _ ->
+            val seeds = HighScoresStorage.starters(context.resources)
+            val broken = RoomHighScoresRepository(db, seeds) { throw IOException("before commit") }
+            assertTrue(runCatching { broken.saveOnce("session", "Tester", 50000) }.isFailure)
+            assertNull(db.scores().lastReceipt())
+            repeat(2) {
+                val repo = RoomHighScoresRepository(db, seeds)
+                assertEquals(SaveScoreResult.Saved, repo.saveOnce("session", "Tester", 50000))
+                assertEquals(1, repo.readPersonalTopTen().size)
+            }
+        }
+    }
     @Test fun clearRestoresBothObservedBoards() = runBlocking {
         withDatabase { db, _ ->
             val seeds = HighScoresStorage.starters(context.resources)

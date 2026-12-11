@@ -46,6 +46,12 @@ sealed interface SettingsChange {
 enum class AchievementReset { Ready, Checking, Clearing, CheckFailed, ClearFailed }
 
 data class AppSessionState(
+    val paused: Boolean = false,
+    val hasSavedGame: Boolean = false,
+    val readingSavedGame: Boolean = false,
+    val unreadableSavedGame: Boolean = false,
+    val confirmingReplacement: Boolean = false,
+    val resumeEditor: DraftCursorRequest? = null,
     val availableLanguages: List<GameLanguage> = com.cosmicpickle.citychain.ui.localization.GamePresentationProfiles.production.languages,
     val route: SessionRoute = SessionRoute.Menu,
     val settings: SourceState<LastGameSettings> = SourceState.Loading,
@@ -78,7 +84,8 @@ data class AppSessionState(
     val canOpenAbout get() = route == SessionRoute.Menu && canNavigateMenu
     val canReturnToMenu get() = route in setOf(SessionRoute.Scores, SessionRoute.About) && canNavigateMenu
     val canStart get() = achievementReset == AchievementReset.Ready && route == SessionRoute.Menu &&
-        operation == OperationPhase.Idle && session == null && selectedSettings != null
+        (operation == OperationPhase.Idle || hasSavedGame && operation in setOf(OperationPhase.Failed, OperationPhase.Cancelled)) &&
+        session == null && selectedSettings != null && !readingSavedGame
     val canChangeDifficulty get() = canStart
     val displayedSettings get() = selectedSettings
     val canPreviousDifficulty get() = canChangeDifficulty && displayedSettings?.difficulty != Difficulty.Easy
@@ -86,10 +93,10 @@ data class AppSessionState(
     val canPreviousLanguage get() = canStart && availableLanguages.indexOf(displayedSettings?.language) > 0
     val canNextLanguage get() = canStart && availableLanguages.indexOf(displayedSettings?.language) in 0 until availableLanguages.lastIndex
     private val available get() = operation == OperationPhase.Idle && exitRequest == null && completion == null
-    val canEdit get() = !checkingCity && completion == null && exitRequest == null && (available || game.step == GameStep.CancellingChoice) &&
+    val canEdit get() = !paused && !checkingCity && completion == null && exitRequest == null && (available || game.step == GameStep.CancellingChoice) &&
         (session?.status == GameStatus.HumanTurn || session?.status == GameStatus.AwaitingChoice)
-    val canSubmit get() = available && (session?.status == GameStatus.HumanTurn || session?.status == GameStatus.AwaitingChoice)
-    val canConfirm get() = available && session?.status == GameStatus.AwaitingChoice
+    val canSubmit get() = !paused && available && (session?.status == GameStatus.HumanTurn || session?.status == GameStatus.AwaitingChoice)
+    val canConfirm get() = !paused && available && session?.status == GameStatus.AwaitingChoice
     val awaitingAiReply get() = session?.status == GameStatus.AppTurn
     val playerInputLetter get() = if (awaitingAiReply) game.lastPlayerLetter else session?.requiredFirstLetter
     private val decisionAvailable get() = operation == OperationPhase.Idle && exitRequest == null &&

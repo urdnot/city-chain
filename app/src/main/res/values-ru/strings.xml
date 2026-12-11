@@ -120,4 +120,11 @@
     <string name="history_link_remember">Больше не спрашивать</string>
     <string name="history_link_open">Открыть</string>
     <string name="history_link_save_failed">Не удалось сохранить выбор. В следующий раз спросим снова.</string>
+    <string name="pause_game">Поставить на паузу</string>
+    <string name="resume_game">Возобновить игру</string>
+    <string name="game_paused">Пауза</string>
+    <string name="continue_saved_game">Продолжить</string>
+    <string name="new_game">Новая игра</string>
+    <string name="replace_game_prompt">Начать новую игру? Сохранённая партия будет потеряна.</string>
+    <string name="unreadable_saved_game">Не удалось открыть сохранённую партию. Можно начать новую игру.</string>
 </resources>

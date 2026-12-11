@@ -29,4 +29,12 @@ internal class AnswerTimer {
     fun accept(duration: Long?) {
         if (duration != null) best = minOf(best ?: duration, duration)
     }
+
+    fun restore(id: String, moves: Int, duration: Long?, fastest: Long?) {
+        session = id
+        turn = duration?.let { moves }
+        elapsed = duration ?: 0L
+        runningSince = null
+        best = fastest
+    }
 }
