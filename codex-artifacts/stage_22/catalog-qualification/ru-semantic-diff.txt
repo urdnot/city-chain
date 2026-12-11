@@ -1,6 +1,0 @@
-city_names [main, old] diff=0
-city_names [old, main] diff=0
-country_names [main, old] diff=0
-country_names [old, main] diff=0
-cities [main, old] diff=0
-cities [old, main] diff=0
