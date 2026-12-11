@@ -39,6 +39,10 @@ class GameCoordinator(
     internal val nanoTime: () -> Long = System::nanoTime,
     chooseMessage: (Int) -> Int = java.util.Random()::nextInt,
     val statistics: com.cosmicpickle.citychain.data.statistics.ChainStatistics? = null,
+    private val prepareNickname: (String, Long) -> Pair<String, ScoreInputIssue?> = { draft, score ->
+        val name = HighScoreValidation.normalized(draft)
+        name to HighScoreValidation.validateNormalized(name, score)
+    },
 ) : AutoCloseable {
     private val feedback = GameMessages(chooseMessage)
     private val lifetime = Any()
@@ -621,8 +625,8 @@ class GameCoordinator(
             publish(state.value.copy(completion = modal.copy(phase = CompletionPhase.Finalizing, error = null)))
             finalizeCompletion(); return
         }
-        val name = HighScoreValidation.normalized(modal.name)
-        HighScoreValidation.validateNormalized(name, modal.score)?.let { issue ->
+        val (name, issue) = prepareNickname(modal.name, modal.score)
+        if (issue != null) {
             publish(state.value.copy(completion = modal.copy(phase = CompletionPhase.Ready, nameIssue = issue, error = null)))
             return
         }

@@ -1,0 +1,18 @@
+<resources>
+    <string name="chain_axis_games">игры</string>
+    <string name="chain_axis_cities">города</string>
+    <string name="chain_chart_title">История результатов</string>
+    <string name="statistics_empty">Нет завершённых партий</string>
+    <string name="statistics_values">Длины цепочек: %1$s.</string>
+    <string name="statistics_range">Партии %1$d–%2$d из %3$d. Максимум %4$d</string>
+    <string name="statistics_save_failed">Не удалось сохранить статистику. Повторите попытку или выйдите без записи этой партии в статистику.</string>
+    <string name="statistics_read_failed">Не удалось прочитать статистику</string>
+    <string name="country_map_title">Города по странам</string>
+    <string name="country_map_description">Чем насыщеннее цвет, тем чаще вы самостоятельно называли города страны. Самый насыщенный цвет соответствует наибольшему числу ответов за все партии.</string>
+    <string name="country_map_empty">Пока нет самостоятельно названных городов.</string>
+    <string name="country_map_zero">Серый означает 0 ответов.</string>
+    <string name="country_map_legend">Отметки шкалы по числу ответов: %1$s.</string>
+    <string name="country_map_none">Не открыта</string>
+    <string name="country_map_more">Больше городов</string>
+    <string name="country_map_failed">Не удалось загрузить карту</string>
+</resources>

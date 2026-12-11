@@ -16,20 +16,23 @@ class AboutDocumentTest {
             XPathFactory.newInstance().newXPath().evaluate("/resources/string[@name='url_privacy_policy']", xml)
         }
         val labels = mapOf("ru" to "Политика конфиденциальности", "en" to "Privacy Policy", "uk" to "Політика конфіденційності")
+        val titles = mapOf("ru" to "Города", "en" to "City Chain", "uk" to "Міста")
         for ((code, label) in labels) {
+            val title = titles.getValue(code)
             val raw = javaClass.getResourceAsStream("/about-$code.md")!!.bufferedReader(Charsets.UTF_8).use { it.readText() }
             val document = parseAboutMarkdown(raw)
             assertEquals(5, document.paragraphs.size)
             assertEquals(label, document.paragraphs.last().text)
             val plain = document.paragraphs.joinToString("\n\n") { it.text }
-            val expected = raw.replace("\r\n", "\n").trim().replace("**City Chain**", "City Chain")
+            val expected = raw.replace("\r\n", "\n").trim().replace("**$title**", title)
                 .replace("[GeoNames](https://www.geonames.org/)", "GeoNames")
                 .replace("[CC BY 4.0]($licenseUrl)", "CC BY 4.0")
                 .replace("[$label]($policyUrl)", label)
             assertEquals(expected, plain)
             assertFalse(plain.contains(licenseUrl))
             assertFalse(plain.contains(policyUrl))
-            assertEquals(AboutSpan(0, 10), document.paragraphs.first().spans.single())
+            assertTrue(document.paragraphs.first().text.startsWith("$title "))
+            assertEquals(AboutSpan(0, title.length), document.paragraphs.first().spans.single())
             val links = document.paragraphs.flatMap { p -> p.spans.filter { it.url != null }.map { p.text.substring(it.start, it.endExclusive) to it.url } }
             assertEquals(listOf("GeoNames" to "https://www.geonames.org/", "CC BY 4.0" to licenseUrl, label to policyUrl), links)
         }

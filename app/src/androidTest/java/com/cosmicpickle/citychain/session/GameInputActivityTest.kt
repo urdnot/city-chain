@@ -18,6 +18,7 @@ import androidx.test.espresso.Espresso
 import androidx.test.platform.app.InstrumentationRegistry
 import com.cosmicpickle.citychain.data.settings.LastGameSettings
 import com.cosmicpickle.citychain.data.settings.AppThemeMode
+import com.cosmicpickle.citychain.data.settings.MemoryAppearanceSettings
 import com.cosmicpickle.citychain.data.settings.PortraitWindow
 import com.cosmicpickle.citychain.ui.game.ImeScenario
 import com.cosmicpickle.citychain.data.settings.ImeLayoutCachePort
@@ -76,7 +77,7 @@ class GameInputActivityTest {
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
             val worker = TrackedWorker().also { workers.add(it) }
             @Suppress("UNCHECKED_CAST")
-            return GameViewModel(cache) { GameCoordinator(it, TestSettings, TestScores, runtime, worker) } as T
+            return GameViewModel(cache, MemoryAppearanceSettings(AppThemeMode.Light)) { GameCoordinator(it, TestSettings, TestScores, runtime, worker) } as T
         }
     }
     private fun waitState(model: GameViewModel, predicate: (AppSessionState) -> Boolean) {

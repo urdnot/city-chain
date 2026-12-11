@@ -11,6 +11,7 @@ import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
 import com.cosmicpickle.citychain.R
+import com.cosmicpickle.citychain.data.settings.AppThemeMode
 import com.cosmicpickle.citychain.data.settings.LastGameSettings
 import com.cosmicpickle.citychain.domain.model.GameLanguage
 import com.cosmicpickle.citychain.ui.game.portraitReference
@@ -113,12 +114,18 @@ class PaidHintCatalogTest {
                     assertEquals(language, before.config.language)
                     assertEquals(price, before.config.hintCostPoints)
                     if (InstrumentationRegistry.getArguments().getString("captureInlineHint") == "true") {
-                        val toggles = when (language) {
-                            GameLanguage.Russian -> 1
-                            GameLanguage.Ukrainian -> 2
-                            else -> 0
+                        val targetTheme = when (language) {
+                            GameLanguage.Russian -> AppThemeMode.Dark
+                            GameLanguage.Ukrainian -> AppThemeMode.Notebook
+                            else -> AppThemeMode.Light
                         }
-                        repeat(toggles) { ui.onNodeWithTag("theme-toggle").performClick(); ui.waitForIdle() }
+                        repeat(2) {
+                            if (model.theme.value != targetTheme) {
+                                ui.onNodeWithTag("theme-toggle").performClick()
+                                ui.waitForIdle()
+                            }
+                        }
+                        assertEquals(targetTheme, model.theme.value)
                         captureRow(activity, language)
                     }
                     val description = GameStrings(context, language).text(R.string.city_hint_cost, price)

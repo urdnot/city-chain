@@ -15,6 +15,7 @@ import androidx.test.espresso.Espresso
 import androidx.test.platform.app.InstrumentationRegistry
 import com.cosmicpickle.citychain.data.settings.*
 import com.cosmicpickle.citychain.domain.engine.EngineCommand
+import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
@@ -24,8 +25,10 @@ import java.util.concurrent.TimeUnit
 
 class ThemeActivityTest {
     @get:Rule val ui = createEmptyComposeRule()
-    private class Factory(val runtime: InputRuntimeFactory = InputRuntimeFactory()) : ViewModelProvider.Factory {
-        val appearance = MemoryAppearanceSettings()
+    private class Factory(
+        val runtime: InputRuntimeFactory = InputRuntimeFactory(),
+        private val appearance: AppearanceSettingsPort = MemoryAppearanceSettings(AppThemeMode.Light),
+    ) : ViewModelProvider.Factory {
         val cache = MemoryImeLayoutCache()
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
             @Suppress("UNCHECKED_CAST")
@@ -69,6 +72,41 @@ class ThemeActivityTest {
         var shown = false
         scenario.onActivity { shown = ViewCompat.getRootWindowInsets(it.window.decorView)?.isVisible(WindowInsetsCompat.Type.ime()) == true }
         return shown
+    }
+
+    @Test fun defaultCycleAnnouncesCurrentAndNextTheme() =
+        host(Factory(appearance = MemoryAppearanceSettings())) { _, _ ->
+            val palette = ui.onNodeWithTag("theme-toggle")
+            fun check(current: String, action: String) {
+                palette.assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, current))
+                    .assertContentDescriptionEquals(action)
+            }
+            check("Тетрадь в клетку", "Включить светлую тему")
+            toggle()
+            check("Светлая тема", "Включить тёмную тему")
+            toggle()
+            check("Тёмная тема", "Включить тему «Тетрадь в клетку»")
+            toggle()
+            check("Тетрадь в клетку", "Включить светлую тему")
+        }
+
+    @Test fun firstMenuWaitsForRestoredTheme() {
+        for ((mode, label) in listOf(
+            AppThemeMode.Notebook to "Тетрадь в клетку",
+            AppThemeMode.Light to "Светлая тема",
+            AppThemeMode.Dark to "Тёмная тема",
+        )) {
+            val pending = object : AppearanceSettingsPort {
+                override val theme = MutableStateFlow<AppThemeMode?>(null)
+                override fun toggleTheme() = error("No user choice during startup")
+            }
+            host(Factory(appearance = pending)) { _, _ ->
+                ui.onNodeWithTag("theme-toggle").assertDoesNotExist()
+                ui.runOnIdle { pending.theme.value = mode }
+                ui.onNodeWithTag("theme-toggle").assertIsDisplayed()
+                    .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, label))
+            }
+        }
     }
 
     @Test fun dividerFollowsThemeAcrossScreensAndRotation() = host { scenario, model ->

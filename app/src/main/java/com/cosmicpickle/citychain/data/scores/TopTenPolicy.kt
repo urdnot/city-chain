@@ -27,7 +27,7 @@ internal class TopTenPolicy(private val seeds: List<HighScore>) {
     }
 
     private fun validate(users: List<UserScore>) {
-        check(users.all { it.id > 0 && HighScoreValidation.validate(it.record.playerName, it.record.score) == null }) {
+        check(users.all { it.id > 0 && it.record.score >= 0 && it.record.playerName.isNotBlank() }) {
             "Invalid stored high score"
         }
         check(users.map { it.id }.toSet().size == users.size) { "Duplicate high score ID" }

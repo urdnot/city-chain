@@ -139,11 +139,53 @@ class HighScoresStorageTest {
         }
     }
 
+    @Test fun validatesUnicodeNames() {
+        for (name in listOf("A", "AbCdEfGhIjKl", "Alex", "Émile")) {
+            assertNull(name, HighScoreValidation.validate(name, Long.MAX_VALUE))
+        }
+        assertEquals(ScoreInputIssue.EmptyName, HighScoreValidation.validate("", 500))
+        assertEquals(ScoreInputIssue.NameTooLong, HighScoreValidation.validate("A".repeat(21), 500))
+        for (name in listOf(" Алекс", "Алекс", "Alex ", "ACE2", "A-B", "A_B", "😀", "E\u0301mile")) {
+            assertNull(name, HighScoreValidation.validate(name, 500))
+        }
+        assertEquals(ScoreInputIssue.NegativeScore, HighScoreValidation.validate("ACE", -1))
+        assertNull(HighScoreValidation.validate("ACE", 0))
+    }
+
+    @Test fun legacyNamesRemainReadableOnBothBoards() = runBlocking {
+        withDatabase { db, _ ->
+            val oldName = "👨‍👩‍👦".repeat(20)
+            val repo = RoomHighScoresRepository(db, configuredStarters)
+            for (board in ScoreBoard.entries) {
+                db.scores().insert(UserScoreEntity(playerName = oldName, score = 60000, board = board.key))
+            }
+            assertEquals(SaveScoreResult.Saved, repo.save("  E\u0301ля 🌻  ", 50000))
+            val expected = listOf(HighScore(oldName, 60000), HighScore("Éля 🌻", 50000))
+            assertEquals(expected, repo.readTopTen().take(2))
+            assertEquals(expected, repo.readPersonalTopTen())
+            db.scores().insert(UserScoreEntity(playerName = "A\u202EB", score = 1))
+            expectFailure<IllegalStateException> { repo.readTopTen() }
+        }
+    }
+
     @Test fun unicodeBoundariesOnDevice() {
-        val family = "👨‍👩‍👦"
         fun issue(name: String) = HighScoreValidation.validate(name, 42)
-        assertNull(issue(family.repeat(20))) // 20 clusters, 100 code points
-        assertEquals(ScoreInputIssue.NameTooLong, issue(family.repeat(20) + "\uFE0F"))
+        val hundred = ("x" + "\u0301".repeat(4)).repeat(20)
+        assertNull(issue(hundred))
+        assertEquals(ScoreInputIssue.NameTooLong, issue(hundred + "\uFE0F"))
+        assertEquals("É", HighScoreValidation.normalized("\u2003E\u0301\u00A0"))
+        fun flag(code: String) = buildString {
+            append("🏴")
+            code.forEach { appendCodePoint(0xE0000 + it.code) }
+            appendCodePoint(0xE007F)
+        }
+        for (code in listOf("gbeng", "gbsct", "gbwls")) {
+            val name = "a".repeat(19) + flag(code)
+            assertNull(issue(name))
+            assertEquals(name, HighScoreValidation.normalized(name))
+        }
+        assertEquals(ScoreInputIssue.InvalidName, issue(flag("other")))
+        assertEquals(ScoreInputIssue.InvalidName, issue(flag("gbeng").dropLast(2)))
         assertEquals(ScoreInputIssue.NameTooLong, issue("李".repeat(21)))
         assertNull(issue("é" + "\u0301".repeat(3)))
         assertEquals(ScoreInputIssue.ExcessDiacritics, issue("é" + "\u0301".repeat(4)))

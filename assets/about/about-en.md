@@ -1,9 +1,9 @@
-**City Chain** is a city-name word game that works entirely offline. No internet connection is required.
+**City Chain** is a word game in which you build chains of city names. You can play entirely offline.
 
-The city catalog is based on open data from [GeoNames](https://www.geonames.org/). GeoNames publishes these data under the Creative Commons Attribution 4.0 International license ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). The starting point for the catalog is the cities5000 dataset, which mainly includes cities with populations of more than 5,000. It also includes some administrative centers with smaller populations.
+The city catalog uses open data from [GeoNames](https://www.geonames.org/), available under the Creative Commons Attribution 4.0 International license ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). The catalog is based on the cities5000 dataset, which mainly covers cities with more than 5,000 residents. It also includes some smaller administrative centers.
 
-Cities and variants of their names were selected for the game. Some uncommon names have been excluded because a suitable translation is unavailable or they do not meet the text-processing rules. As a result, the game may sometimes reject a city that exists.
+Cities and their alternative names were selected for the game. Some uncommon names were excluded because no suitable translation is available. As a result, the game may reject the name of a real city.
 
-The selection of cities and the estimates of how well known they are are gameplay conventions intended to maintain balance. The app is not a comprehensive geographical reference. GeoNames provides the source data “as is”, without any guarantee of accuracy, timeliness, or completeness.
+The selection of cities and their familiarity ratings are designed to maintain game balance. The app is not intended to be a comprehensive geographic reference. GeoNames provides the source data “as is” and does not guarantee that the data is accurate, up to date or complete.
 
 [Privacy Policy](https://urdnot.github.io/citychain-private-policy/)

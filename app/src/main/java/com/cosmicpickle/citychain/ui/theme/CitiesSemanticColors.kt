@@ -31,4 +31,4 @@ internal fun citiesSemanticColors(mode: AppThemeMode) = CitiesSemanticColors(
     },
 )
 
-internal val LocalCitiesSemanticColors = staticCompositionLocalOf { citiesSemanticColors(AppThemeMode.Light) }
+internal val LocalCitiesSemanticColors = staticCompositionLocalOf { citiesSemanticColors(AppThemeMode.Default) }

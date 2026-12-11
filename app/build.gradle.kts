@@ -97,7 +97,6 @@ android {
 }
 
 dependencies {
-    implementation("com.ibm.icu:icu4j:76.1")
     implementation(libs.androidx.lifecycle.viewmodel.ktx)
     implementation(libs.androidx.room.runtime)
     ksp(libs.androidx.room.compiler)

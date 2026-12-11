@@ -6,6 +6,10 @@ import kotlinx.coroutines.flow.asStateFlow
 
 enum class AppThemeMode(val code: String) {
     Light("light"), Dark("dark"), Notebook("notebook");
+    companion object {
+        val Default = Notebook
+    }
+
     fun next() = when (this) {
         Light -> Dark
         Dark -> Notebook
@@ -20,7 +24,7 @@ interface AppearanceSettingsPort {
     fun toggleTheme()
 }
 
-class MemoryAppearanceSettings(initial: AppThemeMode = AppThemeMode.Light) : AppearanceSettingsPort {
+class MemoryAppearanceSettings(initial: AppThemeMode = AppThemeMode.Default) : AppearanceSettingsPort {
     private val value = MutableStateFlow<AppThemeMode?>(initial)
     override val theme = value.asStateFlow()
     override fun toggleTheme() { value.value = requireNotNull(value.value).next() }

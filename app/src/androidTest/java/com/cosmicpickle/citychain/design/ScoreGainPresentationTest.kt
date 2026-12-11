@@ -235,7 +235,7 @@ class ScoreGainPresentationTest {
         var balance by mutableLongStateOf(100)
         ActivityScenario.launch(GamePrototypeActivity::class.java).use { scenario ->
             scenario.onActivity { activity -> activity.setContent {
-                CityGameTheme {
+                CityGameTheme(AppThemeMode.Light) {
                     GameContent(GameFixtures.state("ready").copy(score = balance), {}, {}, {}, {}, {},
                         scoreTarget = 200, scoreGains = events,
                         onScoreGainFinished = { events.remove(it) }, onScorePopupFrame = { frames[it.id] = it })
@@ -324,7 +324,7 @@ class ScoreGainPresentationTest {
         val booster = ScoreBooster().reward(0).active(true, 0)
         ActivityScenario.launch(GamePrototypeActivity::class.java).use { scenario ->
             scenario.onActivity { it.setContent {
-                CityGameTheme {
+                CityGameTheme(AppThemeMode.Light) {
                     SideEffect { compositions.incrementAndGet() }
                     GameContent(GameFixtures.state("ready"), {}, {}, {}, {}, {},
                         imeOverride = false, booster = booster, boosterClock = clock)
@@ -650,7 +650,7 @@ class ScoreGainPresentationTest {
         val frames = mutableMapOf<String, ScorePopupFrame>()
         ActivityScenario.launch(GamePrototypeActivity::class.java).use { scenario ->
             scenario.onActivity { it.setContent {
-                CityGameTheme {
+                CityGameTheme(AppThemeMode.Light) {
                     ScoreGainOverlay(events, { top.value },
                         { event -> events.removeAll { it.id == event.id } }, Modifier.size(200.dp), 200.dp,
                         onFrame = { frames[it.id] = it })
@@ -689,7 +689,7 @@ class ScoreGainPresentationTest {
             scenario.onActivity { activity ->
                 controller = activity.resizeModel!!.controller
                 activity.setContent {
-                    CityGameTheme {
+                    CityGameTheme(AppThemeMode.Light) {
                         GameContent(GameFixtures.state("ready"), {}, {}, {}, {}, {},
                             imeOverride = ime.value, resize = controller, resizeViewportPx = viewport.value,
                             scoreGains = events, onScoreGainFinished = { event -> events.removeAll { it.id == event.id } },
@@ -726,7 +726,7 @@ class ScoreGainPresentationTest {
                     orientation = android.content.res.Configuration.ORIENTATION_LANDSCAPE
                 }
                 CompositionLocalProvider(LocalConfiguration provides config) {
-                    CityGameTheme {
+                    CityGameTheme(AppThemeMode.Light) {
                         Box(Modifier.fillMaxWidth().height(height)) {
                             GameContent(GameFixtures.state("ready"), {}, {}, {}, {}, {}, imeOverride = true,
                                 scoreGains = events, onScoreGainFinished = { event -> events.removeAll { it.id == event.id } },

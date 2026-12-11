@@ -85,13 +85,13 @@ internal class SharedSettingsRepository(private val store: DataStore<Preferences
               catch (failure: Exception) { synchronized(lock) {
                 snapshot.value = Snapshot(failure = failure)
                 cache.value = cache.value.copy(error = failure)
-                if (appearance.value == null) appearance.value = AppThemeMode.Light
+                if (appearance.value == null) appearance.value = AppThemeMode.Default
             } }
         }
     }
 
     override fun toggleTheme() = synchronized(lock) {
-        val next = (appearance.value ?: AppThemeMode.Light).next()
+        val next = (appearance.value ?: AppThemeMode.Default).next()
         ownsTheme = true
         appearance.value = next
         themeWrites.trySend(next)

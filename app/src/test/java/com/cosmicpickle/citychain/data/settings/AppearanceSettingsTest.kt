@@ -37,10 +37,10 @@ class AppearanceSettingsTest {
 
     @get:Rule val temp = TemporaryFolder()
 
-    @Test fun missingUnknownAndWrongTypeDefaultToLight() {
+    @Test fun missingUnknownAndWrongTypeDefaultToNotebook() {
         for (prefs in listOf(emptyPreferences(), preferencesOf(SettingsPreferences.themeMode to "system"),
             preferencesOf(intPreferencesKey("theme_mode") to 42))) {
-            assertEquals(AppThemeMode.Light, SettingsPreferences.decodeTheme(prefs))
+            assertEquals(AppThemeMode.Notebook, SettingsPreferences.decodeTheme(prefs))
         }
         assertEquals(AppThemeMode.Dark, SettingsPreferences.decodeTheme(preferencesOf(SettingsPreferences.themeMode to "dark")))
         assertEquals(AppThemeMode.Light, SettingsPreferences.decodeTheme(preferencesOf(SettingsPreferences.themeMode to "light")))
@@ -49,24 +49,33 @@ class AppearanceSettingsTest {
 
     @Test fun memoryCyclesThroughAllThreeThemes() {
         val port = MemoryAppearanceSettings()
-        for (expected in listOf(AppThemeMode.Dark, AppThemeMode.Notebook, AppThemeMode.Light)) {
+        assertEquals(AppThemeMode.Notebook, port.theme.value)
+        for (expected in listOf(AppThemeMode.Light, AppThemeMode.Dark, AppThemeMode.Notebook)) {
             port.toggleTheme(); assertEquals(expected, port.theme.value)
         }
     }
 
     @Test fun realStoreReopensThemeWithoutLosingGameOrHeightKeys() = runTest {
+        for ((index, expected) in listOf(AppThemeMode.Light, AppThemeMode.Dark, AppThemeMode.Notebook).withIndex()) {
+            verifyReopenedTheme(index + 1, expected)
+        }
+    }
+
+    private suspend fun TestScope.verifyReopenedTheme(toggles: Int, expected: AppThemeMode) {
         val file = File(temp.newFolder(), "appearance.preferences_pb")
         val firstJob = SupervisorJob()
         val owner = testSettingsRepository(file, CoroutineScope(firstJob + StandardTestDispatcher(testScheduler)))
         owner.read()
         owner.setDifficulty(Difficulty.Hard); owner.setLanguage(GameLanguage.English)
-        owner.observeImeHeight(600, 900); owner.toggleTheme(); owner.toggleTheme()
+        owner.observeImeHeight(600, 900)
+        assertEquals(AppThemeMode.Notebook, owner.theme.value)
+        repeat(toggles) { owner.toggleTheme() }
         advanceUntilIdle(); firstJob.cancelAndJoin()
         val nextJob = SupervisorJob()
         try {
             val reopened = testSettingsRepository(file, CoroutineScope(nextJob + StandardTestDispatcher(testScheduler)))
             assertEquals(LastGameSettings(Difficulty.Hard, GameLanguage.English), reopened.read())
-            assertEquals(AppThemeMode.Notebook, reopened.theme.value)
+            assertEquals(expected, reopened.theme.value)
             assertEquals(ImeLayoutCache(600, 900), reopened.imeCache.value.heights)
         } finally { nextJob.cancelAndJoin() }
     }
@@ -85,6 +94,17 @@ class AppearanceSettingsTest {
         }
     }
 
+    @Test fun toggleBeforeInitialReadStartsFromNotebookAndKeepsTheChoice() = runTest {
+        val store = Store()
+        val repo = SharedSettingsRepository(store, backgroundScope)
+        assertNull(repo.theme.value)
+        repo.toggleTheme()
+        assertEquals(AppThemeMode.Light, repo.theme.value)
+        runCurrent()
+        assertEquals(AppThemeMode.Light, repo.theme.value)
+        assertEquals(listOf("light"), store.written)
+    }
+
     @Test fun rapidSelectionIsImmediateOrderedAndImmuneToOldReads() = runTest {
         val store = Store(); val job = SupervisorJob()
         val repo = SharedSettingsRepository(store, CoroutineScope(job + StandardTestDispatcher(testScheduler)))
@@ -93,13 +113,13 @@ class AppearanceSettingsTest {
             val initial = repo.settings.first()
             store.gate = CompletableDeferred()
             repeat(4) { repo.toggleTheme() }
-            assertEquals(AppThemeMode.Dark, repo.theme.value)
+            assertEquals(AppThemeMode.Light, repo.theme.value)
             runCurrent(); assertTrue(store.written.isEmpty())
             store.gate!!.complete(Unit); advanceUntilIdle()
-            assertEquals(listOf("dark", "notebook", "light", "dark"), store.written)
-            assertEquals("dark", store.values.value[SettingsPreferences.themeMode])
-            store.values.value = preferencesOf(SettingsPreferences.themeMode to "light"); runCurrent()
-            assertEquals(AppThemeMode.Dark, repo.theme.value)
+            assertEquals(listOf("light", "dark", "notebook", "light"), store.written)
+            assertEquals("light", store.values.value[SettingsPreferences.themeMode])
+            store.values.value = preferencesOf(SettingsPreferences.themeMode to "dark"); runCurrent()
+            assertEquals(AppThemeMode.Light, repo.theme.value)
             assertEquals(initial, repo.settings.first())
         } finally { job.cancelAndJoin() }
     }
@@ -110,18 +130,18 @@ class AppearanceSettingsTest {
         try {
             repo.read(); store.fail = true
             repo.toggleTheme(); runCurrent()
-            assertEquals(AppThemeMode.Dark, repo.theme.value)
+            assertEquals(AppThemeMode.Light, repo.theme.value)
             assertNull(store.values.value[SettingsPreferences.themeMode])
             // New screens share the live owner, not the durable value.
             val nextScreen: AppearanceSettingsPort = repo
-            assertEquals(AppThemeMode.Dark, nextScreen.theme.value)
+            assertEquals(AppThemeMode.Light, nextScreen.theme.value)
             repo.toggleTheme(); advanceUntilIdle()
-            assertEquals(AppThemeMode.Notebook, repo.theme.value)
-            assertEquals("notebook", store.values.value[SettingsPreferences.themeMode])
+            assertEquals(AppThemeMode.Dark, repo.theme.value)
+            assertEquals("dark", store.values.value[SettingsPreferences.themeMode])
         } finally { job.cancelAndJoin() }
     }
 
-    @Test fun readFailureUnblocksAppearanceWithLightAndToggleStillWorks() = runTest {
+    @Test fun readFailureUnblocksAppearanceWithNotebookAndToggleStillWorks() = runTest {
         val store = object : DataStore<Preferences> {
             override val data = flow<Preferences> { throw IOException("read failure") }
             override suspend fun updateData(transform: suspend (Preferences) -> Preferences): Preferences = throw IOException("write failure")
@@ -130,9 +150,9 @@ class AppearanceSettingsTest {
         val repo = SharedSettingsRepository(store, CoroutineScope(job + StandardTestDispatcher(testScheduler)))
         try {
             assertNull(repo.theme.value); runCurrent()
-            assertEquals(AppThemeMode.Light, repo.theme.value)
+            assertEquals(AppThemeMode.Notebook, repo.theme.value)
             repo.toggleTheme(); runCurrent()
-            assertEquals(AppThemeMode.Dark, repo.theme.value)
+            assertEquals(AppThemeMode.Light, repo.theme.value)
         } finally { job.cancelAndJoin() }
     }
 }

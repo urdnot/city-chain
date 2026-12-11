@@ -26,7 +26,8 @@ function Assert-File([string]$path) {
 Push-Location -LiteralPath $root
 try {
     $env:JAVA_HOME = 'C:\Program Files\Android\Android Studio\jbr'
-    Assert-File "$env:JAVA_HOME\bin\java.exe"
+    $java = Join-Path $env:JAVA_HOME 'bin\java.exe'
+    Assert-File $java
     $env:Path = "$env:JAVA_HOME\bin;$previousPath"
 
     $sdk = $env:ANDROID_HOME
@@ -37,11 +38,12 @@ try {
         }
     }
     if (-not $sdk) { $sdk = "$env:LOCALAPPDATA\Android\Sdk" }
-    $signer = Join-Path $sdk 'build-tools\36.0.0\apksigner.bat'
+    $signerJar = Join-Path $sdk 'build-tools\36.0.0\lib\apksigner.jar'
+    $signerArgs = @('--enable-native-access=ALL-UNNAMED', '-jar', $signerJar)
     $adb = Join-Path $sdk 'platform-tools\adb.exe'
     $keystore = 'signing\citychain.p12'
     $properties = 'signing\keystore.properties'
-    foreach ($path in '.\gradlew.bat', $signer, $adb, $keystore, $properties) {
+    foreach ($path in '.\gradlew.bat', $signerJar, $adb, $keystore, $properties) {
         Assert-File $path
     }
 
@@ -61,14 +63,14 @@ try {
     $previousPassword = $env:CITYCHAIN_SIGNING_PASSWORD
     try {
         $env:CITYCHAIN_SIGNING_PASSWORD = $passwordLine.Matches[0].Groups[1].Value
-        & $signer sign --ks $keystore --ks-type PKCS12 --ks-pass env:CITYCHAIN_SIGNING_PASSWORD --key-pass env:CITYCHAIN_SIGNING_PASSWORD --out $signed $unsigned
+        & $java @signerArgs sign --ks $keystore --ks-type PKCS12 --ks-pass env:CITYCHAIN_SIGNING_PASSWORD --key-pass env:CITYCHAIN_SIGNING_PASSWORD --out $signed $unsigned
         if ($LASTEXITCODE -ne 0) { throw 'APK signing failed.' }
     } finally {
         $env:CITYCHAIN_SIGNING_PASSWORD = $previousPassword
     }
 
     Write-Host 'Verifying the APK signature...'
-    & $signer verify $signed
+    & $java @signerArgs verify $signed
     if ($LASTEXITCODE -ne 0) { throw 'APK signature verification failed.' }
     Write-Host "Verified APK: $(Join-Path $root $signed)"
 

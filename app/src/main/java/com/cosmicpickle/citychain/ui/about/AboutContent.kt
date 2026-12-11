@@ -68,11 +68,11 @@ internal fun AboutContent(onBack: () -> Unit, modifier: Modifier = Modifier,
 
 @Preview(showBackground = true)
 @Composable
-private fun AboutLightPreview() { CityGameTheme { AboutContent({}, state = previewDocument()) } }
+private fun AboutLightPreview() { CityGameTheme(AppThemeMode.Light) { AboutContent({}, state = previewDocument()) } }
 
 @Preview(showBackground = true)
 @Composable
 private fun AboutDarkPreview() { CityGameTheme(AppThemeMode.Dark) { AboutContent({}, state = previewDocument()) } }
 
 private fun previewDocument() = AboutUiState.Ready(parseAboutMarkdown(
-    "**City Chain** — игра в города, которая работает офлайн.\n\nКаталог подготовлен на основе [GeoNames](https://www.geonames.org/)."))
+    "**Города** — словесная игра, в которой нужно составлять цепочки из названий городов. Для игры не требуется подключение к интернету.\n\nКаталог подготовлен на основе [GeoNames](https://www.geonames.org/)."))

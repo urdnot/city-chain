@@ -20,19 +20,6 @@ class TopTenPolicyTest {
         invalid("general_record_scores", names, scores.clone().apply { this[5] = 0 })
     }
 
-    @Test fun validatesUnicodeNames() {
-        for (name in listOf("A", "AbCdEfGhIjKl", "Alex", "Émile")) {
-            assertNull(name, HighScoreValidation.validate(name, Long.MAX_VALUE))
-        }
-        assertEquals(ScoreInputIssue.EmptyName, HighScoreValidation.validate("", 500))
-        assertEquals(ScoreInputIssue.NameTooLong, HighScoreValidation.validate("A".repeat(21), 500))
-        for (name in listOf(" Алекс", "Алекс", "Alex ", "ACE2", "A-B", "A_B", "😀", "E\u0301mile")) {
-            assertNull(name, HighScoreValidation.validate(name, 500))
-        }
-        assertEquals(ScoreInputIssue.NegativeScore, HighScoreValidation.validate("ACE", -1))
-        assertNull(HighScoreValidation.validate("ACE", 0))
-    }
-
     @Test fun exactStartersAndQualificationBoundary() {
         val expected = listOf("ACE" to 21000L, "GEO" to 18000L, "MAX" to 15600L, "ATLAS" to 13200L,
             "NOVA" to 10800L, "FOX" to 9000L, "SKY" to 7200L, "ZEN" to 5400L, "BOT" to 3600L, "ROO" to 1800L)

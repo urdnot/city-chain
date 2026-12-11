@@ -16,7 +16,10 @@ internal data class UserScoreEntity(
     val score: Long,
     @ColumnInfo(defaultValue = "'general'") val board: String = ScoreBoard.General.key,
 ) {
-    fun asUserScore() = UserScore(id, HighScore(playerName, score))
+    fun asUserScore(): UserScore {
+        check(HighScoreValidation.isSafeStoredName(playerName)) { "Invalid stored high score" }
+        return UserScore(id, HighScore(playerName, score))
+    }
 }
 
 @Dao

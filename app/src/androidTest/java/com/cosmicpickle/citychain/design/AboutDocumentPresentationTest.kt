@@ -125,12 +125,12 @@ class AboutDocumentPresentationTest {
                 } }
                 ui.waitUntil(10000) { ui.onAllNodesWithText("Повторить действие").fetchSemanticsNodes().isNotEmpty() }
                 ui.onNodeWithText("Повторить действие").performClick()
-                ready(); node("about-paragraph-0").assertTextContains("игра в города", substring = true)
+                ready(); node("about-paragraph-0").assertTextContains("Города —", substring = true)
                 ui.runOnIdle { language.value = GameLanguage.English }
                 ui.waitForIdle()
                 node("about-paragraph-0").assertDoesNotExist()
                 blockEnglish.countDown()
-                ready(); node("about-paragraph-0").assertTextContains("city-name word game", substring = true)
+                ready(); node("about-paragraph-0").assertTextContains("City Chain", substring = true)
                 assertEquals(3, reads.get())
             }
         } finally { blockEnglish.countDown() }

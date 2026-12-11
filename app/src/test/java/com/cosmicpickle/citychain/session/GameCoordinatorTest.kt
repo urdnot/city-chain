@@ -132,7 +132,12 @@ class GameCoordinatorTest {
             }
         }
         val coordinator = GameCoordinator(CoroutineScope(test.coroutineContext + parent), settings, scores, factory,
-            worker, { "id-${++id}" }, deliver, StandardTestDispatcher(test.testScheduler), languages, aiDelay, nanoTime = { now }, statistics = statistics)
+            worker, { "id-${++id}" }, deliver, StandardTestDispatcher(test.testScheduler), languages, aiDelay, nanoTime = { now }, statistics = statistics,
+            // Android ICU is exercised by HighScoresStorageTest. Supply the session fixtures here.
+            prepareNickname = { draft, _ ->
+                val name = java.text.Normalizer.normalize(draft.trim(), java.text.Normalizer.Form.NFC)
+                name to if (name.isEmpty()) ScoreInputIssue.EmptyName else null
+            })
         val state get() = coordinator.state.value
         fun control() = test.testScheduler.runCurrent()
         fun pump() {

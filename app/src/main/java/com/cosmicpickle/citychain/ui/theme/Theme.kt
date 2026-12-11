@@ -9,13 +9,13 @@ import androidx.compose.ui.Modifier
 import com.cosmicpickle.citychain.data.settings.AppThemeMode
 import com.cosmicpickle.citychain.ui.menu.MenuDesignTheme
 
-val LocalAppTheme = staticCompositionLocalOf { AppThemeMode.Light }
+val LocalAppTheme = staticCompositionLocalOf { AppThemeMode.Default }
 val LocalThemeToggle = staticCompositionLocalOf<() -> Unit> { {} }
 
 /** One explicit choice for every screen, including separately hosted Dialog windows. */
 @Composable
 fun CityGameTheme(
-    mode: AppThemeMode = AppThemeMode.Light,
+    mode: AppThemeMode = AppThemeMode.Default,
     onToggleTheme: () -> Unit = {},
     content: @Composable () -> Unit,
 ) {

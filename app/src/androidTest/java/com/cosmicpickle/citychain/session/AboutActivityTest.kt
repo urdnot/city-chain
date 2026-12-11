@@ -46,7 +46,7 @@ class AboutActivityTest {
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
             val worker = TrackedWorker().also { workers.add(it) }
             @Suppress("UNCHECKED_CAST")
-            return GameViewModel { scope -> GameCoordinator(scope, settings, TestScores,
+            return GameViewModel(appearance = MemoryAppearanceSettings(AppThemeMode.Light)) { scope -> GameCoordinator(scope, settings, TestScores,
                 GameRuntimeFactory { _, _ -> error("About must not open a game runtime") }, worker) } as T
         }
     }

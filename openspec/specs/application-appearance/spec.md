@@ -6,7 +6,7 @@
 
 ## Applicability
 
-The current cycle is Light, Dark, Notebook, then Light. The palette replaces the letter T. Earlier two-theme transitions, descriptions and references to the close button apply only to the original design. Frame synchronization and persistence still apply.
+The default is Notebook. The current cycle is Notebook, Light, Dark, then Notebook. The palette replaces the letter T. Earlier two-theme transitions, descriptions and references to the close button apply only to the original design. Frame synchronization and persistence still apply.
 
 ## Requirements
 
@@ -45,16 +45,25 @@ The current cycle is Light, Dark, Notebook, then Light. The palette replaces the
 - **WHEN** тема меняется во время запуска партии
 - **THEN** запуск продолжается один раз, а игровой экран открывается с последним выбранным оформлением
 
-### Requirement: Persistent choice with light default
-Выбор темы SHALL сохраняться между запусками. При отсутствии или неизвестном значении SHALL использоваться светлая тема без изменения других настроек. Системная тема и динамические системные цвета SHALL NOT переопределять явный выбор.
+### Requirement: Persistent choice with notebook default
+
+Приложение SHALL сохранять выбор между запусками и показывать первый экран в сохранённой теме. Если выбор отсутствует, недействителен или недоступен при первоначальном чтении, приложение SHALL использовать школьную тетрадь. Язык игры, системная тема и динамические цвета Android SHALL NOT переопределять оформление.
 
 #### Scenario: First launch or invalid preference
-- **WHEN** сохранённой темы нет либо её значение не поддерживается
-- **THEN** отображается светлая тема, язык, сложность и кэш высот сохраняют свои значения
+- **WHEN** приложение запускается впервые, настройка отсутствует после обновления, имеет неверный тип или неизвестное значение
+- **THEN** первый экран использует Notebook, а язык, сложность и кэш высот сохраняют свои значения
+
+#### Scenario: Initial read fails
+- **WHEN** прочитать начальную тему не удалось и пользователь ещё не выбрал тему
+- **THEN** доступна Notebook и первое переключение включает Light
 
 #### Scenario: Restart with dark choice
 - **WHEN** приложение запускается после успешного сохранения тёмной темы
-- **THEN** первый отображённый экран приложения использует тёмную тему без промежуточного светлого экрана
+- **THEN** первый экран использует Dark без промежуточного показа другой темы
+
+#### Scenario: Update with saved light choice
+- **WHEN** до обновления была сохранена Light
+- **THEN** первый экран после обновления остаётся светлым
 
 ### Requirement: Responsive ordered persistence
 Тема SHALL обновляться в памяти немедленно, до окончания записи. Записи SHALL сохранять порядок выбора; устаревший результат записи/чтения SHALL NOT откатывать новое значение. Ошибка сохранения SHALL NOT блокировать действия, менять компоновку, выводить сообщение или откатывать выбор текущего процесса.
@@ -149,7 +158,13 @@ The current cycle is Light, Dark, Notebook, then Light. The palette replaces the
 - **THEN** тема меняется без потери фокуса, текста, выделения и состояния партии; кнопка и соседние элементы сохраняют границы
 
 ### Requirement: Cycle through three persistent themes
-Кнопка палитры SHALL сразу переключать Light → Dark → Notebook → Light на всех существующих экранах. Выбор SHALL сохраняться в прежнем хранилище и восстанавливаться при запуске. Старые значения light/dark SHALL сохранять смысл; отсутствие или неизвестное значение SHALL давать Light. Ошибка записи SHALL NOT откатывать текущий выбор или показывать сообщение.
+
+Кнопка палитры SHALL сразу переключать Notebook → Light → Dark → Notebook на всех экранах с палитрой. Выбор SHALL сохраняться в прежнем хранилище и восстанавливаться при запуске. Все три сохранённых значения SHALL сохранять смысл. При отсутствии или неизвестном значении SHALL использоваться Notebook. Ошибка записи SHALL NOT откатывать выбор или показывать сообщение.
+
+#### Scenario: Complete the cycle
+- **WHEN** после чистой установки игрок трижды нажимает палитру
+- **THEN** школьную тетрадь последовательно сменяют светлая, тёмная и снова школьная тетрадь
+- **AND** на каждом шаге доступные описания указывают текущую и следующую темы на языке интерфейса
 
 #### Scenario: Select and restore the notebook theme
 - **WHEN** пользователь выбирает Notebook и перезапускает приложение после успешного сохранения

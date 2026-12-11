@@ -102,7 +102,7 @@ internal fun CitiesTopAppBar(
 
 @Preview(showBackground = true, widthDp = 411)
 @Composable
-private fun TopBarLightPreview() { CityGameTheme { CitiesTopAppBar("Города") } }
+private fun TopBarLightPreview() { CityGameTheme(AppThemeMode.Light) { CitiesTopAppBar("Города") } }
 
 @Preview(showBackground = true, widthDp = 411)
 @Composable
