@@ -15,9 +15,6 @@ internal data class NotebookBackground(
     val gridStep: Dp = 16.dp,
     val gridWidth: Dp = .5.dp,
     val gridColor: Color = Color(0xFFBEDAF4),
-    val marginInset: Dp = 16.dp,
-    val marginWidth: Dp = 1.dp,
-    val marginColor: Color = Color(0xFFD86A78).copy(alpha = .65f),
     val paperTileSize: Dp = 64.dp,
 )
 

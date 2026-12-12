@@ -72,7 +72,7 @@ class EngineReplyTest {
     }
 
     @Test fun targetPrecedesEmptySearchAndContinuationFinishesWithoutAnotherVictory() {
-        val f = thresholdFixture(Difficulty.Easy, 11)
+        val f = thresholdFixture(Difficulty.Easy, 5)
         f.overrideCandidates = emptyList()
         f.levels.clear()
         assertEquals(GameStatus.AwaitingFinishOrContinue, f.aiMove().snapshot!!.status)

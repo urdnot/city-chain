@@ -74,7 +74,7 @@ class ImeCacheIntegrationTest {
             ActivityScenario.launch(MenuTestHost::class.java).use { scenario ->
                 val model = portraitModel(scenario)
                 ui.waitUntil(20000) { model.state.value.canStart }
-                ui.onNodeWithText("Старт").performClick()
+                ui.onNodeWithText("Новая игра").performClick()
                 ui.waitUntil(20000) { model.state.value.canSubmit }
                 val token = model.state.value.actionToken
                 val session = model.state.value.session
@@ -139,7 +139,7 @@ class ImeCacheIntegrationTest {
             ActivityScenario.launch(MenuTestHost::class.java).use { scenario ->
                 val model = portraitModel(scenario)
                 ui.waitUntil(20000) { model.state.value.canStart }
-                ui.onNodeWithText("Старт").performClick()
+                ui.onNodeWithText("Новая игра").performClick()
                 ui.waitUntil(20000) { model.state.value.canSubmit }
                 val restored = ui.awaitPortrait(scenario, "reload", false) { fresh.imeCache.value }
                 assertEquals(saved.window, restored.window)

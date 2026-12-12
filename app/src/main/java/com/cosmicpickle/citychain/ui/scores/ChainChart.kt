@@ -116,8 +116,7 @@ private fun ChainChart(values: List<Int>, position: MutableFloatState) {
         )
     }
     val color = when (LocalAppTheme.current) {
-        AppThemeMode.Light -> Color.Black
-        AppThemeMode.Dark -> Color.White
+        AppThemeMode.Light, AppThemeMode.Dark -> MaterialTheme.colorScheme.onSurface
         AppThemeMode.Notebook -> LocalCitiesSemanticColors.current.historyLetter
     }
     val axis = MaterialTheme.colorScheme.onSurface

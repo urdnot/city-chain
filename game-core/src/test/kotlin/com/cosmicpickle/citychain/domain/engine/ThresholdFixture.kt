@@ -5,7 +5,7 @@ import com.cosmicpickle.citychain.domain.model.Difficulty
 import org.junit.Assert.assertTrue
 
 /** Generated names/IDs are synthetic; all have the playable first/last letter а. */
-internal fun thresholdFixture(mode: Difficulty, humanMoves: Int, humanRank: Double = 0.0, futureRank: Double = humanRank, hintCostPoints: Int = 0,
+internal fun thresholdFixture(mode: Difficulty, humanMoves: Int, humanRank: Double = 0.0, futureRank: Double = humanRank, hintCostPoints: Int = 0, multiplier: Int = 6,
     targets: com.cosmicpickle.citychain.domain.scoring.ScoreTargets = com.cosmicpickle.citychain.domain.ai.testScoreTargets): EngineFixture {
     val alphabet = "бвгджзклмнпрстфхцчш"
     fun suffix(index: Int) = "${alphabet[index / alphabet.length]}${alphabet[index % alphabet.length]}"
@@ -23,7 +23,7 @@ internal fun thresholdFixture(mode: Difficulty, humanMoves: Int, humanRank: Doub
     val fixture = EngineFixture(entries, targets = targets)
     assertTrue(fixture.start(fixture.config.copy(difficulty = mode, hintCostPoints = hintCostPoints)) is EngineResult.Applied)
     repeat(humanMoves) { index ->
-        assertTrue(fixture.submit(entries.first { it.cityId == "human-$index" }.canonicalName, multiplier = 6) is EngineResult.Applied)
+        assertTrue(fixture.submit(entries.first { it.cityId == "human-$index" }.canonicalName, multiplier = multiplier) is EngineResult.Applied)
         if (index < humanMoves - 1) assertTrue(fixture.aiMove() is EngineResult.Applied)
     }
     return fixture

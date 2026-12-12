@@ -7,7 +7,7 @@ import org.junit.Test
 
 class EngineLevelContinuationTest {
     @Test fun scoreVictoryAlsoUsesHardForFirstAndLaterReplies() {
-        verifyContinuation(Difficulty.Easy, 11)
+        verifyContinuation(Difficulty.Easy, 5)
         verifyContinuation(Difficulty.Hard, 28)
     }
 

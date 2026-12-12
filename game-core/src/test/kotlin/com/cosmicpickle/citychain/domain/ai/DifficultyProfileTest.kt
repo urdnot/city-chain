@@ -14,8 +14,8 @@ class DifficultyProfileTest {
         val entries = (1..3).map { rankedCity("$it", difficulty = it) }
         val store = InMemoryAICitiesStore(entries, "v1")
         val expected = listOf(
-            Triple(Difficulty.Easy, 1, 6600L),
-            Triple(Difficulty.Medium, 2, 9900L),
+            Triple(Difficulty.Easy, 1, 3000L),
+            Triple(Difficulty.Medium, 2, 5000L),
             Triple(Difficulty.Hard, 3, 16500L),
         )
         expected.forEach { (mode, max, targets) ->

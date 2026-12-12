@@ -196,7 +196,7 @@ class GameCoordinator(
             saved = entry.party
             storeVersion = entry.version
             entry.party?.takeIf { it.confirmedName != null }?.let { completeInterruptedExit(it) }
-            publish(state.value.copy(readingSavedGame = false, hasSavedGame = saved != null, unreadableSavedGame = entry.unreadable,
+            publish(state.value.copy(readingSavedGame = false, savedGameSummary = saved?.menuSummary, unreadableSavedGame = entry.unreadable,
                 operation = OperationPhase.Idle, problem = null, operationId = null))
         }
     }
@@ -357,7 +357,7 @@ class GameCoordinator(
         val dialog = suspendedDialog
         suspendedDialog = null
         publish(before.copy(route = SessionRoute.Game, session = session, generation = generation, paused = false,
-            hasSavedGame = true, draft = party.draft, draftVersion = 0, checkingCity = false,
+            savedGameSummary = party.menuSummary, draft = party.draft, draftVersion = 0, checkingCity = false,
             game = GamePresentation(hint = hint, silentAiReply = party.silentReply, message = party.message?.restore()),
             resumeEditor = editor, operation = OperationPhase.Idle, operationId = null,
             booster = booster, exitRequest = null, completion = dialog, problem = null))
@@ -1038,7 +1038,7 @@ class GameCoordinator(
         active = null; retry = null; scheduledAi.clear()
         publish(state.value.copy(route = SessionRoute.Menu, menuContext = state.value.menuContext + 1,
             session = null, draft = "", draftVersion = 0, generation = epoch.incrementAndGet(),
-            paused = false, hasSavedGame = saved != null, checkingCity = false, booster = null, resumeEditor = null,
+            paused = false, savedGameSummary = saved?.menuSummary, checkingCity = false, booster = null, resumeEditor = null,
             operation = OperationPhase.Idle, operationId = null, problem = null, exitRequest = null,
             completion = null, game = GamePresentation()))
     }

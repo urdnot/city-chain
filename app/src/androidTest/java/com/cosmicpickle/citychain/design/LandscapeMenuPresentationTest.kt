@@ -40,6 +40,36 @@ class LandscapeMenuPresentationTest {
             rotate(s, landscape); block(s)
         }
     }
+    @Test fun continueSubtitleFitsButtonAndRetainsFullAccessibleText() {
+        for (landscape in listOf(false, true)) host(landscape = landscape) { scenario ->
+            for (city in listOf("Осло", "Петропавловск-Камчатский".repeat(4))) {
+                val subtitle = "RU - $city"
+                scenario.onActivity { activity ->
+                    activity.setContent {
+                        val density = LocalDensity.current.density
+                        CompositionLocalProvider(LocalDensity provides Density(density, 1.5f)) {
+                            MenuDesignTheme {
+                                MainMenuContent("Легкая", false, true, true, true, {}, {}, {}, {}, {},
+                                    onResumeGame = {}, continueSubtitle = subtitle)
+                            }
+                        }
+                    }
+                }
+                val button = ui.onNodeWithTag("menu-continue").performScrollTo()
+                button.assert(hasText(subtitle)).assertHasClickAction()
+                ui.onAllNodes(hasText(subtitle)).assertCountEquals(1)
+                val child = ui.onNodeWithText(subtitle, useUnmergedTree = true)
+                val result = mutableListOf<TextLayoutResult>()
+                child.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(result) }
+                val text = result.single()
+                assertEquals(1, text.lineCount)
+                assertEquals(city.length > 10, text.isLineEllipsized(0))
+                assertEquals(button.fetchSemanticsNode().boundsInRoot.width * 0.8f,
+                    text.size.width.toFloat(), 1f)
+            }
+        }
+    }
+
     private fun rotate(s: ActivityScenario<MainMenuPrototypeActivity>, landscape: Boolean) {
         s.onActivity { it.requestedOrientation = if (landscape) ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE else ActivityInfo.SCREEN_ORIENTATION_PORTRAIT }
         ui.waitUntil(10000) {
@@ -107,7 +137,7 @@ class LandscapeMenuPresentationTest {
         rotate(s, false)
         ui.onNodeWithText("Сложная").assertExists()
         assertTrue(node("menu-difficulty").fetchSemanticsNode().boundsInRoot.bottom < node("menu-language").fetchSemanticsNode().boundsInRoot.top)
-        ui.onNodeWithText("Старт").performClick(); s.onActivity { assertEquals("Start:2", it.lastEvent) }
+        ui.onNodeWithText("Новая игра").performClick(); s.onActivity { assertEquals("Start:2", it.lastEvent) }
     }
     @Test fun longOptionsUseThreeDotsWithFullSemanticsAndScaleRecalculation() = host("long-values", landscape = true) { s ->
         val fullDifficulty = "Очень длинное название уровня сложности"

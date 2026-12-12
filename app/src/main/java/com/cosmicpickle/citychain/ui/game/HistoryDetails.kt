@@ -5,6 +5,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -16,6 +17,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Density
@@ -44,32 +46,54 @@ internal fun HistoryDetails(city: PlayedCity, style: TextStyle, open: (() -> Uni
                 measurer.measure(name.subSequence(start, end).trimEdges(), style, softWrap = false).size.width
             }
         }
-        Column(Modifier.fillMaxWidth().padding(vertical = historyGap),
+        val layouts = remember(name, ends) { mutableStateMapOf<Int, TextLayoutResult>() }
+        val last = layouts[ends.lastIndex]
+        val mark = remember(last, open != null, width, prefix, density) {
+            if (open == null || last == null) null else with(density) {
+                linkMarkBounds(last, width, if (ends.size == 1) prefix else 0, ends.size == 1)
+            }
+        }
+        Column(Modifier.fillMaxWidth().padding(bottom = historyGap),
             horizontalAlignment = Alignment.CenterHorizontally) {
-            ends.forEachIndexed { index, end ->
-                val start = if (index == 0) 0 else ends[index - 1]
-                val part = name.subSequence(start, end).trimEdges()
-                Row(horizontalArrangement = spacing, verticalAlignment = Alignment.CenterVertically) {
-                    if (index == 0) city.status?.let {
-                        val capital = it == CityStatus.Capital
-                        val label = strings.text(if (capital) R.string.history_capital else R.string.history_region)
-                        Icon(painterResource(if (capital) R.drawable.ic_capital else R.drawable.ic_regional_center),
-                            null, tag("status").size(with(density) { status.toDp() })
-                                .semantics { text = AnnotatedString(label) }, tint = colors.onSurface)
-                    }
-                    if (part.isNotEmpty()) {
-                        // Announce the complete original name once, regardless of visual line breaks.
-                        val modifier = when {
-                            ends.size == 1 -> tag("name")
-                            index == 0 -> tag("name").semantics { text = name }
-                            else -> tag("name-line-$index").clearAndSetSemantics {}
+            Box {
+                Column(Modifier.fillMaxWidth().padding(vertical = historyGap),
+                    horizontalAlignment = Alignment.CenterHorizontally) {
+                    ends.forEachIndexed { index, end ->
+                        val start = if (index == 0) 0 else ends[index - 1]
+                        val part = name.subSequence(start, end).trimEdges()
+                        Row(horizontalArrangement = spacing, verticalAlignment = Alignment.CenterVertically) {
+                            if (index == 0) city.status?.let {
+                                val capital = it == CityStatus.Capital
+                                val label = strings.text(if (capital) R.string.history_capital else R.string.history_region)
+                                Icon(painterResource(if (capital) R.drawable.ic_capital else R.drawable.ic_regional_center),
+                                    null, tag("status").size(with(density) { status.toDp() })
+                                        .semantics { text = AnnotatedString(label) }, tint = colors.onSurface)
+                            }
+                            if (part.isNotEmpty()) {
+                                // Announce the complete original name once, regardless of visual line breaks.
+                                val modifier = when {
+                                    ends.size == 1 -> tag("name")
+                                    index == 0 -> tag("name").semantics { text = name }
+                                    else -> tag("name-line-$index").clearAndSetSemantics {}
+                                }
+                                val target = modifier.weight(1f, fill = false)
+                                val marked = if (index == ends.lastIndex && mark != null) target.historyLinkMark(
+                                    painterResource(R.drawable.ic_external_link), LocalCitiesSemanticColors.current.historyLink, mark
+                                ) else target
+                                Text(part, marked, style = style, color = colors.onSurface,
+                                    onTextLayout = { layouts[index] = it })
+                            }
                         }
-                        Text(part, modifier.weight(1f, fill = false).historyLongPress(city.cityId, open),
-                            style = style, color = colors.onSurface)
                     }
                 }
+                if (open != null) {
+                    // The overlay is measured after the title and never participates in wrapping.
+                    Box(Modifier.matchParentSize()
+                        .titleFrameLayout(layouts, prefix, ends.lastIndex, mark)
+                        .then(tag("hold")).historyHold(city.cityId, open))
+                }
             }
-            Box(Modifier.padding(top = historyGap)) { CountryCaption(city.countryName, city.population, tag) }
+            CountryCaption(city.countryName, city.population, tag)
         }
     }
 }

@@ -33,7 +33,6 @@ internal fun Modifier.citiesScreenBackground(): Modifier {
     return drawWithCache {
         val step = paper.gridStep.toPx()
         val stroke = paper.gridWidth.toPx()
-        val margin = paper.marginInset.toPx()
         onDrawBehind {
             drawRect(color)
             drawRect(brush, alpha = .3f)
@@ -47,7 +46,6 @@ internal fun Modifier.citiesScreenBackground(): Modifier {
                 drawLine(paper.gridColor, Offset(0f, y), Offset(size.width, y), strokeWidth = stroke)
                 y += step
             }
-            drawLine(paper.marginColor, Offset(margin, 0f), Offset(margin, size.height), paper.marginWidth.toPx())
         }
     }
 }

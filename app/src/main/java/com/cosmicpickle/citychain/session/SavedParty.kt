@@ -20,6 +20,8 @@ internal data class SavedParty(
     val confirmedName: String? = null,
     val message: SavedMessage? = null,
 ) {
+    val menuSummary get() = SavedGameSummary(engine.config.language, engine.moves.lastOrNull()?.spelling)
+
     init {
         require(selectionStart in 0..draft.length && selectionEnd in 0..draft.length)
         require(boosterUnits >= 0 && boosterCarry in 0..999999)

@@ -85,7 +85,7 @@ class GameCoordinatorTest {
                 }
             }
             // Two ordinary moves reach the Easy target in the short completion fixture.
-            val targets = if (threshold) testScoreTargets else com.cosmicpickle.citychain.domain.scoring.ScoreTargets(60, 9900, 16500)
+            val targets = if (threshold) testScoreTargets else com.cosmicpickle.citychain.domain.scoring.ScoreTargets(60, 5000, 16500)
             val engine = GameEngine(targets, InMemoryPlayerCitiesLookup(cities, "fixture"), memory, ai, RandomSource { 0.99999 }, "rules", com.cosmicpickle.citychain.domain.language.GameLanguageProfiles.russian.copy(rulesVersion = "rules"))
             return object : GameRuntime {
                 override fun restore(saved: SessionCheckpoint, cancellation: OperationCancellation) = engine.restore(saved)
@@ -196,6 +196,28 @@ class GameCoordinatorTest {
         } finally { f.close() }
     }
 
+    @Test fun restoredMenuShowsAcceptedSpellingInSavedLanguage() = runTest {
+        val disk = SavedPartyStore(Checkpoints())
+        val original = Fixture(this)
+        try {
+            original.coordinator.attachSavedGames(disk)
+            original.start()
+            original.coordinator.pauseGame(); original.pump()
+            val entry = disk.read()
+            val party = requireNotNull(entry.party)
+            val snapshot = party.engine
+            val move = snapshot.moves.single().copy(spelling = "Moskva")
+            disk.replace(entry.version, party.copy(engine = snapshot.copy(
+                config = snapshot.config.copy(language = GameLanguage.English), moves = listOf(move))))
+        } finally { original.close() }
+        val fresh = Fixture(this)
+        try {
+            fresh.coordinator.attachSavedGames(disk); fresh.pump()
+            assertEquals(GameLanguage.Russian, fresh.state.displayedSettings!!.language)
+            assertEquals("EN - Moskva", fresh.state.savedGameSummary?.subtitle)
+        } finally { fresh.close() }
+    }
+
     @Test fun interruptionDuringOpeningRestoresExactlyOneFirstCity() = runTest {
         val disk = SavedPartyStore(Checkpoints())
         val f = Fixture(this)
@@ -208,6 +230,7 @@ class GameCoordinatorTest {
             f.coordinator.background(); f.pump()
             assertEquals(SessionRoute.Menu, f.state.route)
             assertTrue(f.state.hasSavedGame)
+            assertNull(f.state.savedGameSummary?.subtitle)
             f.coordinator.setForeground(true)
             f.coordinator.resumeGame(); f.pump()
             assertEquals(opening.engine.sessionId, f.state.session!!.sessionId)
@@ -1130,7 +1153,10 @@ class GameCoordinatorTest {
         val f = Fixture(this, Difficulty.Easy, threshold = true)
         try {
             f.start()
-            repeat(17) { f.submit(f.factory.humanNames[it]) }
+            for (name in f.factory.humanNames) {
+                f.submit(name)
+                if (f.state.canContinue) break
+            }
             assertTrue(f.state.canContinue); assertFalse(f.state.canSubmit)
             assertEquals(GameStatus.AwaitingFinishOrContinue, f.state.session!!.status)
             val victory = f.state.session!!.humanVictory

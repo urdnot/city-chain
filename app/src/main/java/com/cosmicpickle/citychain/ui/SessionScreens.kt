@@ -72,6 +72,7 @@ fun MenuScreen(
             difficulty = state.displayedSettings?.difficulty?.label() ?: strings.text(R.string.difficulty_unavailable),
             canPrevious = state.canPreviousDifficulty, canNext = state.canNextDifficulty,
             canStart = state.canStart, canOpenScores = state.canOpenScores,
+            continueSubtitle = state.savedGameSummary?.subtitle,
             onResumeGame = onResumeGame.takeIf { state.hasSavedGame },
             confirmReplacement = state.confirmingReplacement,
             onCancelReplacement = onCancelReplacement, onReplaceGame = onReplaceGame,

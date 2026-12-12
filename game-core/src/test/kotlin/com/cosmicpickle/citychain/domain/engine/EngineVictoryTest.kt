@@ -14,8 +14,8 @@ class EngineVictoryTest {
             for (delta in -1L..1L) {
                 val target = balance + delta
                 val policy = com.cosmicpickle.citychain.domain.scoring.ScoreTargets(
-                    if (mode == Difficulty.Easy) target else 6600L,
-                    if (mode == Difficulty.Medium) target else 9900L,
+                    if (mode == Difficulty.Easy) target else 3000L,
+                    if (mode == Difficulty.Medium) target else 5000L,
                     if (mode == Difficulty.Hard) target else 16500L,
                 )
                 val f = thresholdFixture(mode, moves, targets = policy)
@@ -30,7 +30,7 @@ class EngineVictoryTest {
     }
 
     @Test fun scoreAloneCausesActiveVictoryBeforeSourceAndRandomCalls() {
-        for ((mode, moves) in listOf(Difficulty.Easy to 11, Difficulty.Medium to 17, Difficulty.Hard to 28)) {
+        for ((mode, moves) in listOf(Difficulty.Easy to 5, Difficulty.Medium to 9, Difficulty.Hard to 28)) {
             val f = thresholdFixture(mode, moves)
             val before = f.engine.snapshot()!!
             val reads = listOf(f.visits, f.draws, f.nameReads, f.dataReads)
@@ -48,10 +48,26 @@ class EngineVictoryTest {
         }
     }
 
+    @Test fun defaultVictoryBoundariesUseNetBalance() {
+        for ((mode, target) in listOf(Difficulty.Easy to 3000L, Difficulty.Medium to 5000L, Difficulty.Hard to 16500L)) {
+            val moves = (target / 600 + 1).toInt()
+            // Generate a pending AI turn. A custom target keeps the fixture playing until this turn.
+            val source = thresholdFixture(mode, moves, targets = com.cosmicpickle.citychain.domain.scoring.ScoreTargets(20000, 20000, 20000))
+            val saved = SessionCheckpoint.from(source.engine.snapshot()!!)
+            for (balance in target - 1..target + 1) {
+                val game = EngineFixture(source.entries)
+                val restored = game.engine.restore(saved.copy(hintSpend = moves * 600L - balance))
+                assertEquals(balance, restored.humanScore)
+                val expected = if (balance >= target) GameStatus.AwaitingFinishOrContinue else GameStatus.HumanTurn
+                assertEquals(expected, (game.aiMove() as EngineResult.Applied).snapshot.status)
+            }
+        }
+    }
+
     @Test fun longChainBelowTargetStillGetsReply() {
         for (mode in Difficulty.values()) {
             for (moves in listOf(1, 41)) {
-                val f = thresholdFixture(mode, moves, 1.0)
+                val f = thresholdFixture(mode, moves, humanRank = 1.0, multiplier = 1)
                 val visits = f.visits
                 val state = (f.aiMove() as EngineResult.Applied).snapshot
                 assertEquals(GameStatus.HumanTurn, state.status)

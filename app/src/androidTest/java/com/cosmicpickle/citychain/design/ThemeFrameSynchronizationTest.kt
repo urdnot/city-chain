@@ -81,10 +81,10 @@ class ThemeFrameSynchronizationTest {
                     presentedFrame()
                     val title = ui.onNodeWithTag("app-bar-title").fetchSemanticsNode().boundsInWindow
                     val bitmap = ins.uiAutomation.takeScreenshot()
-                    val white = bitmap.getPixel(2, title.center.y.toInt()) == android.graphics.Color.WHITE &&
-                        bitmap.getPixel(2, (title.bottom + title.height * 1.7f).toInt()) == android.graphics.Color.WHITE
+                    val lightFrame = bitmap.getPixel(2, title.center.y.toInt()) == 0xFFECECEC.toInt() &&
+                        bitmap.getPixel(2, (title.bottom + title.height * 1.7f).toInt()) == 0xFFECECEC.toInt()
                     bitmap.recycle()
-                    consecutive = if (white) consecutive + 1 else 0
+                    consecutive = if (lightFrame) consecutive + 1 else 0
                     check(android.os.SystemClock.uptimeMillis() < deadline) { "Initial Activity window did not settle" }
                 }
             }
@@ -100,8 +100,8 @@ class ThemeFrameSynchronizationTest {
                 val bar = bitmap.getPixel(x, yBar)
                 val body = bitmap.getPixel(x, yBody)
                 fun colorOf(theme: AppThemeMode) = when (theme) {
-                    AppThemeMode.Dark -> 0x000000
-                    AppThemeMode.Light -> 0xffffff
+                    AppThemeMode.Dark -> 0x262626
+                    AppThemeMode.Light -> 0xececec
                     AppThemeMode.Notebook -> 0xf8fbff
                 }
                 fun matches(color: Int, theme: AppThemeMode) = listOf(16, 8, 0).all {

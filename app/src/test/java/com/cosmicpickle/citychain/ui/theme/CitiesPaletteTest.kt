@@ -10,8 +10,8 @@ import kotlin.math.pow
 class CitiesPaletteTest {
     @Test fun scoreAndBoosterShareTheOpaqueTrackColor() {
         for ((mode, expected) in mapOf(
-            AppThemeMode.Light to Color(0xFFD1D1D1),
-            AppThemeMode.Dark to Color(0xFF2E2E2E),
+            AppThemeMode.Light to Color(0xFFCECECE),
+            AppThemeMode.Dark to Color(0xFF484747),
             AppThemeMode.Notebook to Color(0xFFBEDAF4),
         )) {
             assertEquals(expected, citiesColors(mode).scoreTrackColor(mode))
@@ -31,13 +31,16 @@ class CitiesPaletteTest {
         }
     }
 
-    @Test fun neutralRolesInvertAndRedDoesNot() {
+    @Test fun neutralRolesMatchApprovedPalettes() {
         val light = citiesColors(AppThemeMode.Light)
         val dark = citiesColors(AppThemeMode.Dark)
-        assertEquals(Color.White, light.surface); assertEquals(Color.Black, dark.surface)
-        assertEquals(light.primary, dark.onPrimary); assertEquals(light.onPrimary, dark.primary)
-        assertEquals(Color(0xFF626262), light.onSurfaceVariant)
-        assertEquals(Color(0xFF9D9D9D), dark.onSurfaceVariant)
+        assertEquals(Color(0xFFECECEC), light.surface); assertEquals(Color(0xFF262626), dark.surface)
+        assertEquals(Color(0xFF434343), light.primary)
+        assertEquals(Color(0xFFE2DFDA), dark.primary)
+        assertEquals(light.surface, light.onPrimary)
+        assertEquals(dark.surface, dark.onPrimary)
+        assertEquals(Color(0xFF646464), light.onSurfaceVariant)
+        assertEquals(Color(0xFFB1ADA7), dark.onSurfaceVariant)
         assertEquals(light.error, dark.error); assertEquals(CitiesRed, dark.error)
         for (colors in listOf(light, dark)) {
             assertEquals(colors.surface, colors.surfaceContainer)
@@ -50,8 +53,8 @@ class CitiesPaletteTest {
         fun check(mode: AppThemeMode, edge: Color, center: Color) {
             assertEquals(listOf(edge, center, edge), citiesColors(mode).citiesDivider(mode))
         }
-        check(AppThemeMode.Light, Color.White, Color(0xFFD0D0D0))
-        check(AppThemeMode.Dark, Color.Black, Color(0xFF2F2F2F))
+        check(AppThemeMode.Light, Color(0xFFECECEC), Color(0xFFCECECE))
+        check(AppThemeMode.Dark, Color(0xFF262626), Color(0xFF484747))
         check(AppThemeMode.Notebook, Color(0xFF86B9E6), citiesColors(AppThemeMode.Notebook).onSurface)
     }
 
@@ -70,7 +73,7 @@ class CitiesPaletteTest {
             assertTrue(contrast(c.onSurfaceVariant, c.surface) >= 4.5)
             assertTrue(contrast(c.onPrimary, c.primary) >= 4.5)
         }
-        assertTrue(contrast(CitiesRed, Color.Black) < 4.5)
+        assertTrue(contrast(CitiesRed, citiesColors(AppThemeMode.Dark).surface) < 4.5)
         val paper = citiesColors(AppThemeMode.Notebook).surface
         val letter = citiesSemanticColors(AppThemeMode.Notebook).historyLetter
         assertTrue(contrast(letter, paper) >= 4.5)

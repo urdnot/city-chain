@@ -58,11 +58,11 @@ class ThemeActivityTest {
         ins.uiAutomation.takeScreenshot().also { bitmap ->
             if (name == "game-dark") {
                 val rect = ui.onNodeWithTag("game-score").fetchSemanticsNode().boundsInWindow
-                var white = 0
+                var inkPixels = 0
                 for (y in rect.top.toInt() until rect.bottom.toInt()) for (x in rect.left.toInt() until rect.right.toInt()) {
-                    if (bitmap.getPixel(x, y) == android.graphics.Color.WHITE) white++
+                    if (bitmap.getPixel(x, y) == 0xFFE2DFDA.toInt()) inkPixels++
                 }
-                assertTrue("Score must remain visible on black", white > 20)
+                assertTrue("Score must remain visible on graphite", inkPixels > 20)
             }
             File(dir, "$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
             try { inspect(bitmap) } finally { bitmap.recycle() }
@@ -129,10 +129,10 @@ class ThemeActivityTest {
                 }
             }
         }
-        verify("light", 0xFFFFFF, 0xD0D0D0)
+        verify("light", 0xECECEC, 0xCECECE)
         toggle()
         assertEquals(menu, bounds(tags))
-        verify("dark", 0, 0x2F2F2F)
+        verify("dark", 0x262626, 0x484747)
         toggle()
         assertEquals(menu, bounds(tags))
         verify("notebook")
@@ -143,7 +143,7 @@ class ThemeActivityTest {
             ui.onNodeWithContentDescription("В главное меню").performClick()
             ui.waitUntil(10000) { model.state.value.route == SessionRoute.Menu }
         }
-        ui.onNodeWithText("Старт").performClick()
+        ui.onNodeWithText("Новая игра").performClick()
         ui.waitUntil(20000) { model.state.value.canSubmit }
         verify("game")
         val portraitWidth = bounds(tags).getValue("app-bar-divider").width
@@ -200,7 +200,7 @@ class ThemeActivityTest {
         ui.onNodeWithText("Достижения").performClick()
         checkHeader(SessionRoute.Scores)
         ui.onNodeWithContentDescription("В главное меню").performClick()
-        ui.onNodeWithText("Старт").performClick()
+        ui.onNodeWithText("Новая игра").performClick()
         checkHeader(SessionRoute.Game)
     }
 
@@ -229,7 +229,7 @@ class ThemeActivityTest {
         val scores = bounds(listOf("app-bar-title", "theme-toggle"))
         toggle(); assertEquals(scores, bounds(scores.keys.toList())); screenshot("scores-light")
         ui.onNodeWithContentDescription("В главное меню").performClick()
-        ui.onNodeWithText("Старт").performClick()
+        ui.onNodeWithText("Новая игра").performClick()
         ui.waitUntil(20000) { model.state.value.canSubmit }; ui.waitForIdle()
         val before = model.state.value
         val gameTags = listOf("game-history", "city-input", "app-bar-title", "theme-toggle")
@@ -252,7 +252,7 @@ class ThemeActivityTest {
     }
 
     @Test fun openImeDraftSelectionSessionAndHeightCacheSurviveToggle() = host { scenario, model ->
-        ui.onNodeWithText("Старт").performClick()
+        ui.onNodeWithText("Новая игра").performClick()
         ui.waitUntil(20000) { model.state.value.canSubmit }
         ui.onNodeWithTag("city-input").performClick().performTextReplacement("Анапа")
         ui.onNodeWithTag("city-input").performTextInputSelection(androidx.compose.ui.text.TextRange(1, 3))
@@ -285,7 +285,7 @@ class ThemeActivityTest {
         val factory = Factory()
         factory.runtime.before = { if (it is EngineCommand.Start) { entered.countDown(); check(release.await(20, TimeUnit.SECONDS)) } }
         try { host(factory) { _, model ->
-            ui.onNodeWithText("Старт").performClick()
+            ui.onNodeWithText("Новая игра").performClick()
             assertTrue(entered.await(10, TimeUnit.SECONDS))
             val operation = model.state.value.operationId
             toggle(); assertEquals(operation, model.state.value.operationId)
@@ -311,7 +311,7 @@ class ThemeActivityTest {
         scenario.onActivity { it.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE }
         Thread.sleep(600); ui.waitForIdle()
         toggle(); toggle()
-        ui.onNodeWithText("Старт").performClick()
+        ui.onNodeWithText("Новая игра").performClick()
         ui.waitUntil(20000) { model.state.value.canSubmit }; ui.waitForIdle()
         screenshot("game-landscape-notebook")
         ui.onNodeWithTag("city-input").performClick().performTextReplacement("Анапа")

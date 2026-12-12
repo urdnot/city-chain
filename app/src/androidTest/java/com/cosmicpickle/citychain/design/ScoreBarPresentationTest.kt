@@ -26,14 +26,14 @@ class ScoreBarPresentationTest {
                 val style = scoreBarStyle()
                 fun labels(width: Int, amount: String, scale: Float = 1f) =
                     measure.barLabels(width, Density(1f, scale), style, "Points", amount)
-                val short = "4 290 / 6 600"
+                val short = "2 290 / 3 000"
                 val wide = labels(600, short)
                 assertEquals(18f, wide.title.layoutInput.style.fontSize.value, 0f)
                 assertTrue(wide.saved > 0)
                 val narrow = labels(wide.title.size.width + wide.amount.size.width + 31, short)
                 assertTrue(narrow.title.layoutInput.style.fontSize.value < 18f)
                 assertEquals(narrow.left.y, narrow.right.y, 1f)
-                val long = "9 223 372 036 854 775 807 / 6 600"
+                val long = "9 223 372 036 854 775 807 / 3 000"
                 val wrapped = labels(240, long, 1.5f)
                 assertEquals(14f, wrapped.amount.layoutInput.style.fontSize.value, 0f)
                 assertEquals(long, wrapped.amount.layoutInput.text.text)
@@ -46,9 +46,9 @@ class ScoreBarPresentationTest {
     }
 
     @Test fun fullBarStillAnnouncesActualBalance() {
-        ui.setContent { GameContent(GameFixtures.state("ready").copy(score = 7250), {}, {}, {}, {}, {}, scoreTarget = 6600) }
+        ui.setContent { GameContent(GameFixtures.state("ready").copy(score = 3250), {}, {}, {}, {}, {}) }
         ui.onNodeWithTag("game-score")
-            .assertContentDescriptionEquals("Очки: 7\u00a0250 из 6\u00a0600")
+            .assertContentDescriptionEquals("Очки: 3\u00a0250 из 3\u00a0000")
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.ProgressBarRangeInfo,
                 ProgressBarRangeInfo(1f, 0f..1f)))
     }
@@ -56,7 +56,7 @@ class ScoreBarPresentationTest {
     @Test fun browsingEarlierMovesKeepsHeaderAndMultiplierInPlace() {
         val state = GameFixtures.state("history-scroll")
         ui.setContent {
-            GameContent(state, {}, {}, {}, {}, {}, scoreTarget = 6600, booster = ScoreBooster())
+            GameContent(state, {}, {}, {}, {}, {}, scoreTarget = 3000, booster = ScoreBooster())
         }
         fun bounds(tag: String) = ui.onNodeWithTag(tag).fetchSemanticsNode().boundsInRoot
         val header = bounds("game-score")

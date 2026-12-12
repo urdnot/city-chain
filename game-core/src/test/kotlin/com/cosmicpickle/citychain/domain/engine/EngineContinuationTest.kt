@@ -6,7 +6,7 @@ import org.junit.Test
 
 class EngineContinuationTest {
     @Test fun continuationAnswersOnceAndKeepsScoringWithoutAnotherVictory() {
-        val f = thresholdFixture(Difficulty.Easy, 11, futureRank = 0.5)
+        val f = thresholdFixture(Difficulty.Easy, 5, futureRank = 0.5)
         val victory = (f.aiMove() as EngineResult.Applied).snapshot
         val command = EngineCommand.Continue(f.header("continue"))
         val result = f.engine.execute(command) as EngineResult.Applied
@@ -26,7 +26,7 @@ class EngineContinuationTest {
         assertEquals(EngineRejection.WrongPhase, (f.aiMove() as EngineResult.Rejected).reason)
         assertTrue(f.submit(f.entries.first { it.cityId == "human-0" }.canonicalName) is EngineResult.Rejected)
         assertSame(continued, f.engine.snapshot())
-        val nextHuman = f.submit(f.entries.first { it.cityId == "human-11" }.canonicalName) as EngineResult.Applied
+        val nextHuman = f.submit(f.entries.first { it.cityId == "human-5" }.canonicalName) as EngineResult.Applied
         assertEquals(victory.humanScore + 50, nextHuman.snapshot.humanScore)
         assertEquals(GameStatus.HumanTurn, (f.aiMove() as EngineResult.Applied).snapshot.status)
         assertEquals(HumanVictoryReason.ScoreTargetReached, f.engine.snapshot()!!.humanVictory)
@@ -34,7 +34,7 @@ class EngineContinuationTest {
     }
 
     @Test fun continuationErrorKeepsDecisionAndAllowsSameRequestToRetry() {
-        val f = thresholdFixture(Difficulty.Easy, 11)
+        val f = thresholdFixture(Difficulty.Easy, 5)
         val before = (f.aiMove() as EngineResult.Applied).snapshot
         val command = EngineCommand.Continue(f.header("continue"))
         f.failAfterEmission = true
@@ -50,11 +50,11 @@ class EngineContinuationTest {
 
     @Test fun exhaustionDuringOrAfterContinuationRetainsOriginalVictory() {
         for (immediate in listOf(true, false)) {
-            val f = thresholdFixture(Difficulty.Easy, 11)
+            val f = thresholdFixture(Difficulty.Easy, 5)
             val before = (f.aiMove() as EngineResult.Applied).snapshot
             if (!immediate) {
                 f.engine.execute(EngineCommand.Continue(f.header()))
-                f.submit(f.entries.first { it.cityId == "human-11" }.canonicalName)
+                f.submit(f.entries.first { it.cityId == "human-5" }.canonicalName)
             }
             f.overrideCandidates = emptyList()
             val result = if (immediate) f.engine.execute(EngineCommand.Continue(f.header())) else f.aiMove()

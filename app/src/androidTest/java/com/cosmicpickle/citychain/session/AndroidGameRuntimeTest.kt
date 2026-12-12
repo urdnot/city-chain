@@ -27,8 +27,8 @@ class AndroidGameRuntimeTest {
         val alternate = InstrumentationRegistry.getArguments().getString("alternateBalance") == "true"
         val targets = AndroidGameRuntimeFactory(instrumentation.targetContext).targets
         val expected = mapOf(
-            Difficulty.Easy to if (alternate) 7000L else 6600L,
-            Difficulty.Medium to 9900L,
+            Difficulty.Easy to if (alternate) 7000L else 3000L,
+            Difficulty.Medium to 5000L,
             Difficulty.Hard to 16500L,
         )
         for ((mode, target) in expected) {

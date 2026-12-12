@@ -2,9 +2,6 @@ package com.cosmicpickle.citychain.ui.game
 
 import android.content.ActivityNotFoundException
 import android.widget.Toast
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.awaitLongPressOrCancellation
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.*
@@ -110,19 +107,6 @@ internal fun HistoryLinkHost(
                     { links.confirm(link.id) }, "history-link-open")
                 DialogAction(strings.text(R.string.cancel), enabled, dismiss, "history-link-cancel", secondary = true)
             }
-        }
-    }
-}
-
-@Composable
-internal fun Modifier.historyLongPress(cityId: String?, open: (() -> Unit)?): Modifier {
-    if (open == null) return this
-    val currentOpen by rememberUpdatedState(open)
-    return pointerInput(cityId) {
-        awaitEachGesture {
-            // Leave the down event available to the scrolling history until the hold wins.
-            val down = awaitFirstDown()
-            if (awaitLongPressOrCancellation(down.id) != null) currentOpen()
         }
     }
 }

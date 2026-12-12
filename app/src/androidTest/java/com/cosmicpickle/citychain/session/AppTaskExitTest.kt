@@ -81,7 +81,7 @@ class AppTaskExitTest {
         }
     }
     private fun start(model: GameViewModel) {
-        ui.onNodeWithText("Старт").performClick()
+        ui.onNodeWithText("Новая игра").performClick()
         ready(model) { it.canSubmit }
     }
     private fun earnScore(model: GameViewModel) {

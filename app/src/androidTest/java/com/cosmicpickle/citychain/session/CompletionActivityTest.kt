@@ -82,7 +82,7 @@ class CompletionActivityTest {
                     }
                 }
             }
-            val engine = GameEngine(ScoreTargets(100, 9900, 16500), InMemoryPlayerCitiesLookup(entries.map { City(it.cityId, mapOf(settings.language to CityNames(it.canonicalName))) }, "completion"), memory, ai, RandomSource { .99 }, "rules", com.cosmicpickle.citychain.domain.language.GameLanguageProfiles.russian.copy(rulesVersion = "rules"))
+            val engine = GameEngine(ScoreTargets(100, 5000, 16500), InMemoryPlayerCitiesLookup(entries.map { City(it.cityId, mapOf(settings.language to CityNames(it.canonicalName))) }, "completion"), memory, ai, RandomSource { .99 }, "rules", com.cosmicpickle.citychain.domain.language.GameLanguageProfiles.russian.copy(rulesVersion = "rules"))
             return object : GameRuntime {
                 override val config = SessionConfig(settings.language, settings.difficulty, "rules", "completion", hintCostPoints = hintCost)
                 override fun execute(command: EngineCommand, cancellation: OperationCancellation): EngineResult {
@@ -119,7 +119,7 @@ class CompletionActivityTest {
             ActivityScenario.launch(MenuTestHost::class.java).use { scenario ->
                 lateinit var model: GameViewModel
                 scenario.onActivity { model = it.model; it.window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
-                waitState(model) { it.canStart }; ui.onNodeWithText("Старт").performClick()
+                waitState(model) { it.canStart }; ui.onNodeWithText("Новая игра").performClick()
                 waitState(model) { it.canSubmit }; action(scenario, model, factory)
             }
         } finally { MenuTestHost.factory = null; factory.workers.forEach { it.awaitClosed() } }
@@ -610,7 +610,7 @@ class CompletionActivityTest {
             submit(model, "Ата")
             waitState(model) { it.completion?.kind == CompletionKind.FullWin }
             val score = model.state.value.session!!.humanScore
-            assertTrue(score in 1L until 9900L)
+            assertTrue(score in 1L until 5000L)
             assertEquals(0, scores.calls.get())
             ui.onNodeWithTag("record-name").performTextReplacement("ACE")
             ui.onNodeWithText("Сохранить и выйти").performClick()

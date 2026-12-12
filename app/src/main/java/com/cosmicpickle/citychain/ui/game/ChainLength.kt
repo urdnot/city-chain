@@ -42,9 +42,10 @@ private fun TextMeasurer.fitDigits(samples: List<String>, base: TextStyle, size:
 @Composable
 internal fun ChainFeedbackRow(
     count: Int, style: TextStyle, booster: ScoreBooster?, clock: () -> Long,
+    modifier: Modifier = Modifier,
     feedback: @Composable () -> Unit,
 ) {
-    BoxWithConstraints(Modifier.fillMaxWidth()) {
+    BoxWithConstraints(modifier.fillMaxWidth()) {
         val density = LocalDensity.current
         val preferred = with(density) { style.lineHeight.roundToPx() }
         val size = with(density) { feedbackRingSize(constraints.maxWidth, preferred) }

@@ -68,6 +68,7 @@ internal fun MainMenuContent(
     onAbout: () -> Unit = {},
     canOpenAbout: Boolean = canOpenScores,
     onResumeGame: (() -> Unit)? = null,
+    continueSubtitle: String? = null,
     confirmReplacement: Boolean = false,
     onCancelReplacement: () -> Unit = {},
     onReplaceGame: () -> Unit = {},
@@ -95,10 +96,10 @@ internal fun MainMenuContent(
                 content = {
                     Column {
                         if (onResumeGame != null) {
-                            MenuAction(strings.text(R.string.continue_saved_game), canStart, true, onResumeGame, Modifier.testTag("menu-continue"))
+                            MenuAction(strings.text(R.string.continue_saved_game), canStart, true, onResumeGame, Modifier.testTag("menu-continue"), subtitle = continueSubtitle)
                             Spacer(Modifier.height(MenuDimensions.gap))
                         }
-                        MenuAction(strings.text(if (onResumeGame == null) R.string.start else R.string.new_game),
+                        MenuAction(strings.text(R.string.new_game),
                             canStart, onResumeGame == null, onStart, Modifier.testTag("menu-start"))
                         Spacer(Modifier.height(MenuDimensions.gap))
                         val difficultySelector: @Composable (Modifier) -> Unit = { selectorModifier ->
@@ -163,13 +164,22 @@ internal fun MainMenuContent(
 }
 
 @Composable
-private fun MenuAction(text: String, enabled: Boolean, filled: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun MenuAction(text: String, enabled: Boolean, filled: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, subtitle: String? = null) {
     val colors = if (filled) ButtonDefaults.buttonColors() else ButtonDefaults.outlinedButtonColors(containerColor = LocalCitiesAppearance.current.controlContainer, contentColor = MaterialTheme.colorScheme.onSurface)
     Button(onClick, modifier.fillMaxWidth().heightIn(min = MenuDimensions.actionHeight), enabled = enabled,
         shape = LocalCitiesAppearance.current.actionShape, colors = colors,
         border = if (filled) null else BorderStroke(1.5.dp, MaterialTheme.colorScheme.outline),
-        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 12.dp)) {
-        Text(text, style = MaterialTheme.typography.headlineSmall)
+        contentPadding = PaddingValues(horizontal = if (subtitle == null) 12.dp else 0.dp, vertical = 12.dp)) {
+        if (subtitle == null) {
+            Text(text, style = MaterialTheme.typography.headlineSmall)
+        } else {
+            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(text, Modifier.padding(horizontal = 12.dp), style = MaterialTheme.typography.headlineSmall)
+                Text(subtitle, Modifier.fillMaxWidth(0.8f), style = MaterialTheme.typography.bodyMedium,
+                    color = if (enabled) LocalContentColor.current.copy(alpha = 0.78f) else LocalContentColor.current,
+                    textAlign = TextAlign.Center, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+            }
+        }
     }
 }
 

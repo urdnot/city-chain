@@ -140,13 +140,13 @@ class ConsoleGameTest {
         val names = (0 until 140).map { "А${alphabet[it / alphabet.length]}${alphabet[it % alphabet.length]}а" }
         val cities = listOf(city("1", "Москва")) + names.mapIndexed { index, name -> city((index + 2).toString(), name) }
         val dialogue = Dialogue(cities, Difficulty.Easy, rank = 0.0)
-        // AI selects the first unused entry, so human chooses even entries; 66 human moves reach the score target.
-        assertEquals(0, dialogue.run(*(0 until 66).map { names[it * 2] }.toTypedArray()))
+        // AI selects the first unused entry, so human chooses even entries; 30 human moves reach the score target.
+        assertEquals(0, dialogue.run(*(0 until 30).map { names[it * 2] }.toTypedArray()))
         val result = dialogue.engine.snapshot()!!
         assertEquals(GameResult.HumanWon(HumanVictoryReason.ScoreTargetReached), result.result)
         assertFalse(result.continuedAfterVictory)
-        assertEquals(66, result.humanCorrectMoves)
-        assertEquals(6600L, result.humanScore)
+        assertEquals(30, result.humanCorrectMoves)
+        assertEquals(3000L, result.humanScore)
         assertTrue(dialogue.output.toString().contains("Достигнута цель по очкам."))
     }
 

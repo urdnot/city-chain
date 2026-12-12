@@ -162,7 +162,9 @@ internal fun GameContent(
         val quotedLetter = state.requiredLetter?.let { strings.text(R.string.city_caption_letter, it) }
         val inputColor = MaterialTheme.colorScheme.onSurface.copy(alpha = if (state.awaitingAiReply) .38f else 1f)
         val outlineColor = if (state.awaitingAiReply) inputColor else MaterialTheme.colorScheme.outline
-        val captionColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = if (state.awaitingAiReply) .38f else 1f)
+        val captionColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = if (paused || state.awaitingAiReply) .38f else 1f)
+        val fieldContainer = LocalCitiesAppearance.current.controlContainer.takeUnless { it.alpha == 0f }
+            ?: MaterialTheme.colorScheme.surface
         val inputLabelStyle = MaterialTheme.typography.labelMedium
         // A wide sample letter keeps the scale stable when the required letter changes.
         val sizingLabel = strings.text(R.string.city_on_letter, "W")
@@ -256,7 +258,8 @@ internal fun GameContent(
             if (!paused) onEditorPosition?.invoke(fieldValue.selection.start, fieldValue.selection.end, ime)
         }
         val pausedLabel = strings.text(R.string.game_paused)
-        val pausedBody = if (paused) Modifier.alpha(.75f)
+        val dimmed = if (paused) Modifier.alpha(.75f) else Modifier
+        val pausedBody = if (paused) Modifier
             .focusProperties { onEnter = { cancelFocusChange() } }.focusGroup()
             .clearAndSetSemantics { contentDescription = pausedLabel }
             .pointerInput(Unit) {
@@ -276,8 +279,8 @@ internal fun GameContent(
                         val sectionDensity = LocalDensity.current
                         val labelHalfHeight = with(sectionDensity) { labelClearance(this).toDp() }
                         val inputFrameHeight = with(sectionDensity) { fieldHeight(this).toDp() }
-                        PositionedCityHistory(state.sessionId, state.history, onHistoryFrame)
-                        ScoreBar(state.score, goal, latest, Modifier, ::labels)
+                        PositionedCityHistory(state.sessionId, state.history, dimmed, onHistoryFrame)
+                        ScoreBar(state.score, goal, latest, dimmed, ::labels)
                         val feedback: @Composable () -> Unit = {
                             Column(Modifier.fillMaxWidth().testTag("game-feedback"), horizontalAlignment = Alignment.CenterHorizontally) {
                                 if (state.statusMessage.isNotEmpty()) Text(state.statusMessage, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = messageStyle,
@@ -311,13 +314,13 @@ internal fun GameContent(
                                 if (state.showRetry || state.canRetry) TextButton(onClick = onRetry, enabled = state.canRetry, modifier = Modifier.heightIn(min = 48.dp)) { Text(retryText) }
                             }
                         }
-                        ChainFeedbackRow(state.history.size, scoreStyle, booster, boosterClock, feedback)
+                        ChainFeedbackRow(state.history.size, scoreStyle, booster, boosterClock, dimmed, feedback)
                         Row(Modifier.fillMaxWidth().testTag("game-input-row"),
                             verticalAlignment = Alignment.Top) {
                           if (onCityHint != null) {
                               val description = strings.text(R.string.city_hint_cost, hintCostPoints)
                               val appearance = LocalCitiesAppearance.current
-                              Box(Modifier.padding(top = labelHalfHeight)
+                              Box(dimmed.padding(top = labelHalfHeight)
                                   .width(hintTargetWidth).height(inputFrameHeight)
                                   .testTag("city-hint").semantics { contentDescription = description }
                                   .clickable(enabled = state.canSubmit, role = Role.Button, onClick = onCityHint),
@@ -359,12 +362,13 @@ internal fun GameContent(
                                 keyboardActions = KeyboardActions(onDone = { submit() }),
                                 trailingIcon = { if (state.draft.isNotEmpty()) IconButton(onClick = { if (state.canEdit) { retainFocus(); onDraft("") } }, enabled = state.canEdit,
                                     colors = IconButtonDefaults.iconButtonColors().let { colors ->
-                                        if (!state.awaitingAiReply) colors.copy(disabledContentColor = colors.contentColor) else colors
+                                        if (!paused && !state.awaitingAiReply) colors.copy(disabledContentColor = colors.contentColor) else colors
                                     },
                                     modifier = Modifier.size(48.dp).semantics { contentDescription = strings.text(R.string.clear_city) }) { Text("×", style = MaterialTheme.typography.headlineSmall) } },
                                 colors = OutlinedTextFieldDefaults.colors(
-                                    focusedContainerColor = LocalCitiesAppearance.current.controlContainer,
-                                    unfocusedContainerColor = LocalCitiesAppearance.current.controlContainer,
+                                    focusedContainerColor = fieldContainer,
+                                    unfocusedContainerColor = fieldContainer,
+                                    disabledContainerColor = fieldContainer,
                                     focusedTextColor = inputColor, unfocusedTextColor = inputColor,
                                     focusedBorderColor = if (state.awaitingAiReply) outlineColor else MaterialTheme.colorScheme.primary,
                                     unfocusedBorderColor = outlineColor))
@@ -375,7 +379,7 @@ internal fun GameContent(
                             }
                           }
                           Spacer(Modifier.width(inputGap))
-                          Box(Modifier.padding(top = labelHalfHeight)) {
+                          Box(dimmed.padding(top = labelHalfHeight)) {
                             val shape = LocalCitiesAppearance.current.actionShape
                             val gradient = LocalAppTheme.current == AppThemeMode.Notebook && !state.awaitingAiReply
                             val background = if (gradient) {
@@ -418,7 +422,7 @@ internal fun GameContent(
                         saved = ::saved, content = sections)
                 }
                 ScoreGainOverlay(scoreGains, { inputTop?.minus(viewportBounds.top) },
-                    onScoreGainFinished, Modifier.matchParentSize(), shortSide, onScorePopupFrame)
+                    onScoreGainFinished, Modifier.matchParentSize().then(dimmed), shortSide, onScorePopupFrame)
             }
         }
     }

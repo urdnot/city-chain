@@ -6,6 +6,7 @@ import com.cosmicpickle.citychain.ui.completion.ImeObservation
 import android.content.Intent
 import androidx.compose.foundation.background
 import androidx.compose.material3.MaterialTheme
+import kotlin.math.ceil
 import kotlin.math.roundToInt
 import android.graphics.Bitmap
 import android.os.Build
@@ -139,9 +140,13 @@ class CaptionHistoryPresentationTest {
         open.assertDoesNotExist()
         ui.runOnIdle { city.value = city.value.copy(cityId = "0") }
         ui.onAllNodes(action).assertCountEquals(0)
+        val beforeInvalid = opened.toList()
+        node("move-hold-0").assertDoesNotExist()
+        node("move-name-0").performTouchInput { longClick() }
+        ui.runOnIdle { assertEquals(beforeInvalid, opened) }
     }
 
-    @Test fun geoNamesRequestsOnlyFromNameAndPreservesMergedAction() = host { scenario ->
+    @Test fun geoNamesUsesTitleFrameAndPreservesMergedAction() = host { scenario ->
         val opened = mutableListOf<String>()
         val city = PlayedCity("New Amsterdam", LetterRange(0, 1), "NL", CityStatus.Capital, 12000, "123")
         scenario.onActivity { activity -> activity.setContent {
@@ -155,19 +160,103 @@ class CaptionHistoryPresentationTest {
         } }
         node("move-name-0").performTouchInput { click() }
         node("move-name-0").performTouchInput { down(center); cancel() }
-        for (part in listOf("status", "caption", "population", "people", "country")) {
+        for (part in listOf("caption", "population", "people", "country")) {
             node("move-$part-0").performTouchInput { longClick() }
         }
         ui.runOnIdle { assertTrue(opened.isEmpty()) }
         node("move-name-0").performTouchInput { longClick() }
         node("move-name-line-1-0").performTouchInput { longClick() }
+        node("move-status-0").performTouchInput { longClick() }
+        val mark = node("move-status-0").fetchSemanticsNode().boundsInRoot
+        val title = node("move-name-0").fetchSemanticsNode().boundsInRoot
+        val item = node("move-0").fetchSemanticsNode().boundsInRoot
+        val gap = androidx.compose.ui.geometry.Offset((mark.right + title.left) / 2, mark.center.y)
+        node("move-0").performTouchInput { longClick(gap - item.topLeft) }
+        node("move-0").performTouchInput { longClick(androidx.compose.ui.geometry.Offset(1f, gap.y - item.top)) }
         val action = SemanticsMatcher.keyIsDefined(SemanticsActions.OnLongClick)
         ui.onAllNodes(action).assertCountEquals(1)
         ui.onNode(action).assertTextContains(city.playedName).assertTextContains("NL")
             .performSemanticsAction(SemanticsActions.OnLongClick)
-        ui.runOnIdle { assertEquals(List(3) { "https://www.geonames.org/123/" }, opened) }
+        ui.runOnIdle { assertEquals(List(5) { "https://www.geonames.org/123/" }, opened) }
     }
 
+    @Test fun holdContourFollowsGestureClockAndResetsAcrossThemes() = host { scenario ->
+        val theme = mutableStateOf(AppThemeMode.Light)
+        val timeout = mutableStateOf(500L)
+        var requests = 0
+        scenario.onActivity { activity -> activity.setContent {
+            val system = androidx.compose.ui.platform.LocalViewConfiguration.current
+            val duration = timeout.value
+            val configuration = remember(system, duration) {
+                object : androidx.compose.ui.platform.ViewConfiguration by system {
+                    override val longPressTimeoutMillis = duration
+                }
+            }
+            CompositionLocalProvider(LocalAppTheme provides theme.value,
+                androidx.compose.ui.platform.LocalViewConfiguration provides configuration) {
+                MenuDesignTheme {
+                    val city = if (theme.value == AppThemeMode.Light)
+                        PlayedCity("Rome", LetterRange(0, 1), "IT")
+                    else PlayedCity("New Amsterdam", LetterRange(0, 1), "NL", CityStatus.Capital)
+                    Box(Modifier.width(190.dp).background(MaterialTheme.colorScheme.surface)) {
+                        HistoryDetails(city, historyCityStyle(), { requests++ }) { Modifier.testTag(it) }
+                    }
+                }
+            }
+        } }
+        fun pixels(): IntArray {
+            val b = node("hold").fetchSemanticsNode().boundsInWindow
+            lateinit var result: IntArray
+            scenario.onActivity { activity ->
+                val view = activity.window.decorView
+                val bitmap = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
+                view.draw(android.graphics.Canvas(bitmap))
+                val w = b.width.roundToInt()
+                val h = b.height.roundToInt()
+                result = IntArray(w * h)
+                bitmap.getPixels(result, 0, w, b.left.roundToInt(), b.top.roundToInt(), w, h)
+                bitmap.recycle()
+            }
+            return result
+        }
+        for (mode in AppThemeMode.entries) {
+            ui.runOnIdle { theme.value = mode; timeout.value = if (mode == AppThemeMode.Dark) 1200L else 500L }
+            val hold = node("hold")
+            val initial = pixels()
+            val bounds = hold.fetchSemanticsNode().boundsInWindow
+            val start = requests
+            ui.mainClock.autoAdvance = false
+            try {
+                hold.performTouchInput { down(center) }
+                ui.mainClock.advanceTimeBy(timeout.value / 4)
+                val first = pixels()
+                val quarter = first.indices.count { first[it] != initial[it] }
+                assertTrue("Partial perimeter in $mode", quarter > 0)
+                ui.mainClock.advanceTimeBy(timeout.value / 3)
+                val later = pixels()
+                assertTrue("Growing perimeter in $mode", later.indices.count { later[it] != initial[it] } > quarter)
+                val width = bounds.width.roundToInt()
+                val height = bounds.height.roundToInt()
+                val margin = (8 * ins.targetContext.resources.displayMetrics.density).roundToInt()
+                for (y in margin until height - margin) for (x in margin until width - margin) {
+                    assertEquals("Frame painted over title in $mode", initial[y * width + x], later[y * width + x])
+                }
+                val ink = com.cosmicpickle.citychain.ui.theme.citiesSemanticColors(mode).historyLink.toArgb()
+                assertTrue("Themed stroke in $mode", later.indices.any { later[it] == ink && initial[it] != ink })
+                assertEquals(bounds, hold.fetchSemanticsNode().boundsInWindow)
+                assertEquals(start, requests)
+                hold.performTouchInput { up() }
+                ui.mainClock.advanceTimeByFrame()
+                assertArrayEquals(initial, pixels())
+                hold.performTouchInput { down(center) }
+                ui.mainClock.advanceTimeBy(timeout.value + 100)
+                assertEquals(start + 1, requests)
+                ui.mainClock.advanceTimeBy(timeout.value)
+                hold.performTouchInput { up() }
+                assertEquals(start + 1, requests)
+            } finally { ui.mainClock.autoAdvance = true }
+        }
+    }
     @Test fun geoNamesFollowsHistoryThroughScrollAndReveal() = host { scenario ->
         val opened = mutableListOf<String>()
         val history = mutableStateOf((1..8).map {
@@ -210,6 +299,79 @@ class CaptionHistoryPresentationTest {
         assertEquals(1, failures)
     }
 
+    @Test fun externalMarkPreservesLayoutAndOnlyPaintsFreeSpace() = host { scenario ->
+        val mode = mutableStateOf(AppThemeMode.Light)
+        val scale = mutableStateOf(1f)
+        val linked = mutableStateOf(false)
+        val name = mutableStateOf("Andorra la Vella")
+        val tight = mutableStateOf(false)
+        scenario.onActivity { activity -> activity.setContent {
+            val density = LocalDensity.current
+            CompositionLocalProvider(LocalAppTheme provides mode.value,
+                LocalDensity provides Density(density.density, scale.value)) {
+                MenuDesignTheme {
+                    val style = historyCityStyle()
+                    val exact = rememberTextMeasurer().measure(name.value, style, softWrap = false).size.width
+                    val width = if (tight.value) with(LocalDensity.current) { exact.toDp() } else 150.dp
+                    Box(Modifier.width(width).background(MaterialTheme.colorScheme.surface).testTag("sample")) {
+                        val city = PlayedCity(name.value, LetterRange(0, 1), "AD")
+                        HistoryDetails(city, style, if (linked.value) ({}) else null) { Modifier.testTag(it) }
+                    }
+                }
+            }
+        } }
+        fun sample(): Bitmap {
+            ui.waitForIdle()
+            lateinit var result: Bitmap
+            scenario.onActivity { activity ->
+                val view = activity.window.decorView
+                result = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
+                view.draw(android.graphics.Canvas(result))
+            }
+            return result
+        }
+        fun compare(expected: String) {
+            ui.runOnIdle { linked.value = false }
+            val before = layout("name")
+            val bounds = node("sample").fetchSemanticsNode().boundsInWindow
+            val label = node("name").fetchSemanticsNode().boundsInWindow
+            val last = before.lineCount - 1
+            if (!tight.value) assertTrue(before.lineCount > 1)
+            val end = label.left + before.getLineRight(last)
+            val plain = sample()
+            ui.runOnIdle { linked.value = true }
+            val after = layout("name")
+            assertEquals(bounds, node("sample").fetchSemanticsNode().boundsInWindow)
+            assertEquals(label, node("name").fetchSemanticsNode().boundsInWindow)
+            assertEquals(before.size, after.size)
+            assertEquals((0..last).map { before.getLineEnd(it) }, (0 until after.lineCount).map { after.getLineEnd(it) })
+            val marked = sample()
+            try {
+                val bg = citiesColors(mode.value).surface.toArgb()
+                var changes = 0
+                for (y in bounds.top.roundToInt() until bounds.bottom.roundToInt())
+                    for (x in bounds.left.roundToInt() until bounds.right.roundToInt()) {
+                        val original = plain.getPixel(x, y)
+                        if (original == marked.getPixel(x, y)) continue
+                        assertEquals("Overlapping ink at $x,$y", bg, original)
+                        if (expected == "right") {
+                            assertTrue(x >= end.toInt())
+                            assertTrue(y >= (label.top + before.getLineTop(last)).toInt())
+                        } else assertTrue(x < ceil(end.toDouble()).toInt())
+                        changes++
+                    }
+                assertEquals("$expected, ${mode.value}, ${scale.value}, ${name.value}", expected != "hidden", changes > 0)
+            } finally { plain.recycle(); marked.recycle() }
+        }
+        for (theme in AppThemeMode.entries) for (font in listOf(1f, 1.5f)) {
+            ui.runOnIdle { mode.value = theme; scale.value = font }
+            compare("right")
+        }
+        ui.runOnIdle { tight.value = true; name.value = "TEST—" }
+        compare("above")
+        ui.runOnIdle { name.value = "TESTÉ" }
+        compare("hidden")
+    }
     @Test fun regionalMetadataAcrossThemesLanguagesAndLargeText() = host { scenario ->
         val mode = mutableStateOf(AppThemeMode.Light)
         val locale = mutableStateOf("ru")
@@ -525,8 +687,8 @@ class CaptionHistoryPresentationTest {
         node("move-caption-2").performSemanticsAction(SemanticsActions.GetTextLayoutResult){it(layout)}
         assertEquals(14f,layout.single().layoutInput.style.fontSize.value,0f)
         assertEquals(20f,layout.single().layoutInput.style.lineHeight.value,0f)
-        val faded=ColorUtils.compositeColors(ColorUtils.setAlphaComponent(0xff626262.toInt(),230),0xffffffff.toInt())
-        assertTrue(ColorUtils.calculateContrast(faded,0xffffffff.toInt())>=4.5)
+        val faded=ColorUtils.compositeColors(ColorUtils.setAlphaComponent(0xff646464.toInt(),230),0xffececec.toInt())
+        assertTrue(ColorUtils.calculateContrast(faded,0xffececec.toInt())>=4.5)
         capture("two-pairs-closed")
         for(count in listOf(0,1,2)) {
             s.onActivity { it.snapshot=GameFixtures.state("three-lines").copy(sessionId="count-$count",history=GameFixtures.state("three-lines").history.takeLast(count)) }

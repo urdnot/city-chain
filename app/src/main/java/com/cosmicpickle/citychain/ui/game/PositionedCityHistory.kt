@@ -57,7 +57,7 @@ internal fun historyPairHeight(measurer: TextMeasurer, cityStyle: TextStyle,
 }
 
 @Composable
-internal fun PositionedCityHistory(sessionId: String, history: List<PlayedCity>, onFrame: ((HistoryFrame) -> Unit)?) = key(sessionId) {
+internal fun PositionedCityHistory(sessionId: String, history: List<PlayedCity>, modifier: Modifier = Modifier, onFrame: ((HistoryFrame) -> Unit)?) = key(sessionId) {
     val list = rememberLazyListState()
     val presentation = remember { HistoryPresentation(history) }
     SideEffect { presentation.accept(history) }
@@ -139,7 +139,7 @@ internal fun PositionedCityHistory(sessionId: String, history: List<PlayedCity>,
     LaunchedEffect(list, stride, onFrame != null) {
         if (observer.value != null) snapshotFlow { currentFrame.value() }.collect { observer.value?.invoke(it) }
     }
-    Box(Modifier.fillMaxWidth().height(viewportHeight).clipToBounds().onGloballyPositioned { viewport[0] = it }) {
+    Box(modifier.fillMaxWidth().height(viewportHeight).clipToBounds().onGloballyPositioned { viewport[0] = it }) {
         LazyColumn(Modifier.fillMaxSize().testTag("game-history").graphicsLayer { alpha = if (reveal == null) 1f else 0f }
             .then(if (reveal != null) Modifier.clearAndSetSemantics {} else Modifier), state = list,
             verticalArrangement = Arrangement.Bottom) {

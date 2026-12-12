@@ -41,7 +41,7 @@ class MainMenuPresentationTest {
         assertEquals(viewport.center.y, (bounds.first().top + bounds.last().bottom) / 2, 1f)
         val density = InstrumentationRegistry.getInstrumentation().targetContext.resources.displayMetrics.density
         assertEquals(14 * density, bounds.last().top - bounds[bounds.lastIndex - 1].bottom, 1f)
-        ui.onNodeWithText("Старт").assertIsEnabled()
+        ui.onNodeWithText("Новая игра").assertIsEnabled()
         ui.onNodeWithText("Достижения").assertIsEnabled()
         ui.onNodeWithTag("menu-scroll").assert(SemanticsMatcher("No scrolling needed for baseline") {
             it.config[androidx.compose.ui.semantics.SemanticsProperties.VerticalScrollAxisRange].maxValue() == 0f
@@ -55,7 +55,7 @@ class MainMenuPresentationTest {
         ui.onNodeWithContentDescription("Следующая сложность").assertIsNotEnabled()
         ui.onNodeWithContentDescription("Предыдущий язык").assertIsNotEnabled()
         ui.onNodeWithContentDescription("Следующий язык").assertIsNotEnabled()
-        ui.onNodeWithText("Старт").performClick()
+        ui.onNodeWithText("Новая игра").performClick()
         scenario.onActivity { assertEquals("Start:2", it.lastEvent) }
         ui.onNodeWithText("Достижения").performClick()
         scenario.onActivity { assertEquals("Scores", it.lastEvent) }
@@ -82,8 +82,8 @@ class MainMenuPresentationTest {
                 ui.onNodeWithTag("menu-difficulty").assertIsDisplayed()
                 ui.onNodeWithTag("menu-language").assertIsDisplayed()
                 ui.onNodeWithTag("menu-scores").assertIsDisplayed()
-                if (fixture in listOf("loading", "read-error", "starting")) ui.onNodeWithText("Старт").assertIsNotEnabled()
-                else ui.onNodeWithText("Старт").assertIsEnabled()
+                if (fixture in listOf("loading", "read-error", "starting")) ui.onNodeWithText("Новая игра").assertIsNotEnabled()
+                else ui.onNodeWithText("Новая игра").assertIsEnabled()
                 ui.onNodeWithText("Сохранение настроек…").assertDoesNotExist()
             }
         }
@@ -92,7 +92,7 @@ class MainMenuPresentationTest {
     @Test fun retryReturnsToReadyWithoutRealStorage() = withHost("read-error") { scenario ->
         ui.onNodeWithText("Повторить чтение настроек").performClick()
         ui.onNodeWithText("Легкая").assertExists()
-        ui.onNodeWithText("Старт").assertIsEnabled()
+        ui.onNodeWithText("Новая игра").assertIsEnabled()
         scenario.onActivity { assertEquals("Retry:ReadSettings", it.lastEvent) }
     }
 
@@ -121,7 +121,7 @@ class MainMenuPresentationTest {
     @Test fun bundledFontHasCyrillicOffline() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val paint = Paint().apply { typeface = ResourcesCompat.getFont(context, R.font.russo_one_regular) }
-        "ГородаСтартЛегкаяРусскийДостиженияёЁ".toSet().forEach { assertTrue("Missing glyph $it", paint.hasGlyph(it.toString())) }
+        "ГородаНовая играЛегкаяРусскийДостиженияёЁ".toSet().forEach { assertTrue("Missing glyph $it", paint.hasGlyph(it.toString())) }
         assertTrue(context.resources.openRawResource(R.raw.russo_one_license).bufferedReader().readText().contains("SIL OPEN FONT LICENSE"))
     }
 }

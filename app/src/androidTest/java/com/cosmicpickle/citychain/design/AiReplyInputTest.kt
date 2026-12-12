@@ -45,8 +45,8 @@ class AiReplyInputTest {
             } }
             for (mode in AppThemeMode.entries) {
                 val (glass, ink, paper) = when (mode) {
-                    AppThemeMode.Light -> Triple(0xFFD54F, 0x000000, 0xFFFFFF)
-                    AppThemeMode.Dark -> Triple(0xFFE082, 0xFFFFFF, 0x000000)
+                    AppThemeMode.Light -> Triple(0xFFD54F, 0x434343, 0xECECEC)
+                    AppThemeMode.Dark -> Triple(0xFFE082, 0xE2DFDA, 0x262626)
                     AppThemeMode.Notebook -> Triple(0xFFDA66, 0x173E68, 0xF8FBFF)
                 }
                 for (dim in listOf(false, true)) {

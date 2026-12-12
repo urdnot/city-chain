@@ -105,7 +105,7 @@ class GameApprovedSnapshotTest {
                 ui.onNodeWithTag("scores-list").assertExists()
                 capture("scores-ready")
                 ui.onNodeWithContentDescription("В главное меню").performClick()
-                ui.onNodeWithText("Старт").performClick()
+                ui.onNodeWithText("Новая игра").performClick()
                 ui.waitUntil(20000) { model.state.value.canSubmit }
                 ui.onNodeWithTag("move-name-2", useUnmergedTree = true).assertTextEquals("Днепр")
                 ui.onNodeWithTag("game-score").assertContentDescriptionContains(com.cosmicpickle.citychain.ui.game.groupedScore(1000), substring = true)

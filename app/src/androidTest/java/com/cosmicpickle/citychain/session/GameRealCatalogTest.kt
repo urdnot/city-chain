@@ -32,7 +32,7 @@ class GameRealCatalogTest {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             lateinit var model: GameViewModel
             scenario.onActivity { model = it.model }
-            waitState(model) { it.canStart }; ui.onNodeWithText("Старт").performClick()
+            waitState(model) { it.canStart }; ui.onNodeWithText("Новая игра").performClick()
             waitState(model) { it.canSubmit }
             val initial = model.state.value.session!!
             fun country(index: Int) = initial.history.moves.getOrNull(index)?.city?.countryNames?.get("ru")

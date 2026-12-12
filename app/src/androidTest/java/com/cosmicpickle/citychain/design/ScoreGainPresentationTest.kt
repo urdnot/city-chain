@@ -371,8 +371,8 @@ class ScoreGainPresentationTest {
                 val history = bounds("game-history")
                 val arc = if (mode == AppThemeMode.Notebook) 0xad4700 else 0xb3261e
                 val ink = when (mode) {
-                    AppThemeMode.Light -> 0
-                    AppThemeMode.Dark -> 0xffffff
+                    AppThemeMode.Light -> 0x434343
+                    AppThemeMode.Dark -> 0xe2dfda
                     AppThemeMode.Notebook -> 0x173e68
                 }
                 // API 24 can still be presenting the previous window after Compose goes idle.
@@ -456,7 +456,7 @@ class ScoreGainPresentationTest {
                 }
             }
             val before = pixels("idle")
-            assertTrue(before.any { it == android.graphics.Color.BLACK })
+            assertTrue(before.any { it == 0xff434343.toInt() })
             val viewport = ui.onNodeWithTag("game-viewport").fetchSemanticsNode().boundsInWindow
             val arc = android.graphics.Color.rgb(179, 38, 30)
             ui.mainClock.autoAdvance = false

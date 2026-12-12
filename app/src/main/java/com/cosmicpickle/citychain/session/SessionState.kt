@@ -45,9 +45,13 @@ sealed interface SettingsChange {
 
 enum class AchievementReset { Ready, Checking, Clearing, CheckFailed, ClearFailed }
 
+data class SavedGameSummary(val language: GameLanguage, val lastCity: String?) {
+    val subtitle: String? get() = lastCity?.let { "${language.code.uppercase()} - $it" }
+}
+
 data class AppSessionState(
     val paused: Boolean = false,
-    val hasSavedGame: Boolean = false,
+    val savedGameSummary: SavedGameSummary? = null,
     val readingSavedGame: Boolean = false,
     val unreadableSavedGame: Boolean = false,
     val confirmingReplacement: Boolean = false,
@@ -77,6 +81,7 @@ data class AppSessionState(
     val scoreGains: List<ScoreGainEvent> = emptyList(),
     val achievementReset: AchievementReset = AchievementReset.Ready,
 ) {
+    val hasSavedGame get() = savedGameSummary != null
     val inputContext: InputContext? get() = session?.let { InputContext(generation, it.sessionId, it.revision, draftVersion, actionToken) }
     val canNavigateMenu get() = achievementReset == AchievementReset.Ready && session == null &&
         operation != OperationPhase.Starting && operation != OperationPhase.Executing && operation != OperationPhase.Disposing

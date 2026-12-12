@@ -77,7 +77,7 @@ class EnglishAcceptanceTest {
                 ui.waitUntil(60000) { model.state.value.canStart }
                 originalLanguage = model.state.value.displayedSettings!!.language
                 selectLanguage(model, GameLanguage.English)
-                ui.onNodeWithText("Start").assertIsDisplayed()
+                ui.onNodeWithText("New game").assertIsDisplayed()
                 ui.onNodeWithText("Achievements").assertIsDisplayed()
                 capture("english-menu")
                 // Start immediately after selection; persistence is not a gate.
@@ -145,7 +145,7 @@ class EnglishAcceptanceTest {
                 assertEquals(GameLanguage.English, model.state.value.displayedSettings!!.language)
                 assertNull(model.state.value.session)
                 selectLanguage(model, GameLanguage.Russian)
-                ui.onNodeWithText("Старт").assertExists()
+                ui.onNodeWithText("Новая игра").assertExists()
                 ui.onNodeWithTag("menu-start").performClick()
                 ui.waitUntil(60000) { model.state.value.canEdit }
                 assertEquals(GameLanguage.Russian, model.state.value.session!!.config.language)

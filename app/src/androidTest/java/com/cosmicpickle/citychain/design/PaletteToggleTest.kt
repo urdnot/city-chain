@@ -1,7 +1,12 @@
 package com.cosmicpickle.citychain.design
 
 import android.graphics.Bitmap
-import android.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.graphics.toArgb
+import com.cosmicpickle.citychain.ui.theme.citiesColors
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.*
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -21,6 +26,39 @@ import kotlin.math.roundToInt
 
 class PaletteToggleTest {
     @get:Rule val ui = createEmptyComposeRule()
+
+    @Test fun continueSubtitleContrastFollowsTheme() {
+        val subtitle = "RU - " + "Петропавловск-Камчатский".repeat(4)
+        ActivityScenario.launch(MainMenuPrototypeActivity::class.java).use { scenario ->
+            scenario.onActivity { activity -> activity.setContent {
+                var mode by remember { mutableStateOf(AppThemeMode.Light) }
+                CityGameTheme(mode, { mode = mode.next() }) {
+                    MainMenuContent("Легкая", false, true, true, true, {}, {}, {}, {}, {},
+                        onResumeGame = {}, continueSubtitle = subtitle)
+                }
+            } }
+            fun layout(text: String): TextLayoutResult {
+                val results = mutableListOf<TextLayoutResult>()
+                ui.onNodeWithText(text, useUnmergedTree = true)
+                    .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(results) }
+                return results.single()
+            }
+            for (mode in listOf(AppThemeMode.Light, AppThemeMode.Dark, AppThemeMode.Notebook)) {
+                val palette = citiesColors(mode)
+                val titleColor = layout("Продолжить").layoutInput.style.color
+                val caption = layout(subtitle)
+                val color = caption.layoutInput.style.color
+                assertEquals(palette.onPrimary, titleColor)
+                assertEquals(titleColor.copy(alpha = 0.78f), color)
+                assertTrue(caption.isLineEllipsized(0))
+                val background = palette.primary.luminance()
+                fun contrast(ink: Float) = (maxOf(ink, background) + 0.05f) / (minOf(ink, background) + 0.05f)
+                val ratio = contrast(color.compositeOver(palette.primary).luminance())
+                assertTrue("$mode subtitle contrast $ratio", ratio >= 4.5f && ratio < contrast(titleColor.luminance()))
+                if (mode != AppThemeMode.Notebook) ui.onNodeWithTag("theme-toggle").performClick()
+            }
+        }
+    }
 
     @Test fun paletteGeometryTintAndSingleActionFollowTheme() {
         ActivityScenario.launch(MainMenuPrototypeActivity::class.java).use { scenario ->
@@ -50,8 +88,9 @@ class PaletteToggleTest {
                 Thread.sleep(600)
                 val frame = ins.uiAutomation.takeScreenshot()
                 val rect = icon.fetchSemanticsNode().boundsInWindow
-                val ink = if (dark) Color.WHITE else Color.BLACK
-                val paper = if (dark) Color.BLACK else Color.WHITE
+                val colors = citiesColors(if (dark) AppThemeMode.Dark else AppThemeMode.Light)
+                val ink = colors.onSurface.toArgb()
+                val paper = colors.surface.toArgb()
                 fun pixel(x: Float, y: Float) = frame.getPixel(
                     (rect.left + x * rect.width / 24).roundToInt(),
                     (rect.top + y * rect.height / 24).roundToInt())
