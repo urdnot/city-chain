@@ -83,6 +83,13 @@ internal object GameFixtures {
         val base = GameContentState("prototype", listOf(city("Волгоград"), city("Днепр")), 1000,
             requiredLetter = "р", message = "Молодец!")
         return when (fixture) {
+            "player-move-indicator" -> base.copy(history = listOf(
+                city("Омск").copy(status = CityStatus.RegionalCenter, independentAnswer = true,
+                    population = 1_125_000),
+                city("Валдай").copy(independentAnswer = true, population = 14_000),
+                city("Рим").copy(status = CityStatus.Capital, independentAnswer = true,
+                    population = 2_318_895),
+            ), requiredLetter = "м")
             "country-long" -> base.copy(history = listOf(city("Рим"), PlayedCity("Грютвикен", LetterRange(8, 9), "Южная Георгия и Южные Сандвичевы о-ва")))
             "country-fallback" -> base.copy(history = listOf(PlayedCity("Рим", LetterRange(2, 3), "IT"), PlayedCity("Анапа", LetterRange(4, 5))))
             "long-history" -> base.copy(history = (1..40).map { city("Город $it") } + base.history)
@@ -130,12 +137,14 @@ class GamePrototypeActivity : ComponentActivity() {
         if (savedInstanceState == null) intent.getIntExtra("previewOrientation", -1).takeIf { it >= 0 }?.let { requestedOrientation = it }
         enableEdgeToEdge(statusBarStyle = SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.light(Color.WHITE, Color.BLACK))
-        snapshot = GameFixtures.state(intent.getStringExtra("fixture") ?: "ready")
+        val fixture = intent.getStringExtra("fixture") ?: "ready"
+        val playerMoveMarkers = fixture == "player-move-indicator"
+        snapshot = GameFixtures.state(fixture)
         val messageSample = intent.getStringExtra("messageSample")
         val bar = intent.getBooleanExtra("scoreBar", false)
         val language = GameLanguage.entries.firstOrNull { it.code == intent.getStringExtra("language") } ?: GameLanguage.Russian
         val target = resources.getInteger(com.cosmicpickle.citychain.R.integer.victory_easy_score).toLong()
-        if (bar) {
+        if (bar && !playerMoveMarkers) {
             val sample = when (language) {
                 GameLanguage.English -> Triple("Kyiv", "Ukraine", "Well done!")
                 GameLanguage.Ukrainian -> Triple("Київ", "Україна", "Молодець!")
@@ -234,7 +243,7 @@ class GamePrototypeActivity : ComponentActivity() {
                 hintCostPoints = resources.getInteger(com.cosmicpickle.citychain.R.integer.city_hint_cost_points),
                 booster = if (bar) remember { ScoreBooster().reward(0L).penalize(0L) } else null)
               }
-              if (bar) {
+              if (bar || playerMoveMarkers) {
                   var theme by rememberSaveable {
                       mutableStateOf(AppThemeMode.entries.firstOrNull { it.code == intent.getStringExtra("theme") }
                           ?: AppThemeMode.Notebook)

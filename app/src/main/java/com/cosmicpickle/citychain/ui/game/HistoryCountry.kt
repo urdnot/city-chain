@@ -15,7 +15,8 @@ internal fun Move.toPlayedCity(): PlayedCity {
         "PPLA" -> CityStatus.RegionalCenter
         else -> null
     }
-    return PlayedCity(playedName, letterRange, country, status, city.population, city.id)
+    return PlayedCity(playedName, letterRange, country, status, city.population, city.id,
+        independentAnswer = isIndependentAnswer)
 }
 
 internal fun compactPopulation(value: Long?): String? {

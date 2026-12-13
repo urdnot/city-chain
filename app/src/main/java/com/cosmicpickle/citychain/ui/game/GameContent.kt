@@ -78,6 +78,7 @@ internal data class PlayedCity(
     val status: CityStatus? = null,
     val population: Long? = null,
     val cityId: String? = null,
+    val independentAnswer: Boolean = false,
 ) {
     val geoNamesUrl: String? = cityId?.takeIf { id ->
         id.all { it in '0'..'9' } && (id.toLongOrNull() ?: 0L) > 0

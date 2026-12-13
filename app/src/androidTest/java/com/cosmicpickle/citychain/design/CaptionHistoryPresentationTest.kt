@@ -180,6 +180,52 @@ class CaptionHistoryPresentationTest {
         ui.runOnIdle { assertEquals(List(5) { "https://www.geonames.org/123/" }, opened) }
     }
 
+    @Test fun independentMoveUsesSameMarkerForEveryStatusOnNarrowRows() = host { scenario ->
+        val city = mutableStateOf(PlayedCity("New Amsterdam", LetterRange(0, 1),
+            "NL", cityId = "123", independentAnswer = true))
+        val opened = mutableListOf<String>()
+        scenario.onActivity { activity -> activity.setContent {
+            CompositionLocalProvider(
+                LocalGameLanguage provides GameLanguage.English,
+                LocalHistoryLinkRequest provides { url -> opened.add(url); Unit },
+            ) {
+                MenuDesignTheme {
+                    Box(Modifier.width(150.dp)) {
+                        HistoryCityPair(0, city.value, historyCityStyle(), { HistoryFrame(0, 0, emptyList()) })
+                    }
+                }
+            }
+        } }
+        fun bounds(part: String) = node("move-$part-0").fetchSemanticsNode().boundsInRoot
+        val marker = bounds("player-marker")
+        val title = bounds("name")
+        assertEquals(title.center.y, marker.center.y, 1f)
+        node("move-name-line-1-0").assertExists()
+        val action = SemanticsMatcher.keyIsDefined(SemanticsActions.OnLongClick)
+        val playerLabel = GameStrings(ins.targetContext, GameLanguage.English)
+            .text(com.cosmicpickle.citychain.R.string.history_player_move)
+        ui.onNode(action).assertTextContains(playerLabel).assertTextContains(city.value.playedName)
+        ui.onAllNodes(hasText(playerLabel)).assertCountEquals(1)
+        node("move-player-marker-0").performTouchInput { longClick() }
+        node("move-name-0").performTouchInput { longClick() }
+        for (status in CityStatus.entries) {
+            ui.runOnIdle { city.value = city.value.copy(status = status) }
+            val icon = bounds("status")
+            assertEquals(marker, bounds("player-marker"))
+            assertEquals(title, bounds("name"))
+            assertEquals(marker.center.x, icon.center.x, 1f)
+            assertEquals(marker.center.y, icon.center.y, 1f)
+            assertTrue(icon.width * kotlin.math.sqrt(2f) < marker.width)
+
+            ui.runOnIdle { city.value = city.value.copy(independentAnswer = false) }
+            node("move-player-marker-0").assertDoesNotExist()
+            ui.onAllNodes(hasText(playerLabel)).assertCountEquals(0)
+            assertEquals(icon.width, bounds("status").width, 1f)
+            ui.runOnIdle { city.value = city.value.copy(independentAnswer = true) }
+        }
+        ui.runOnIdle { assertEquals(List(2) { "https://www.geonames.org/123/" }, opened) }
+    }
+
     @Test fun holdContourFollowsGestureClockAndResetsAcrossThemes() = host { scenario ->
         val theme = mutableStateOf(AppThemeMode.Light)
         val timeout = mutableStateOf(500L)
@@ -539,7 +585,8 @@ class CaptionHistoryPresentationTest {
                     MaterialTheme.typography.bodyMedium, density)
                 Box(Modifier.requiredWidth(with(density) { (width - reduction.value).toDp() })) {
                     HistoryCityPair(0, PlayedCity(name, LetterRange(name.lastIndex, name.length),
-                        language.value.referenceCountry, CityStatus.Capital, AndorraPopulation), style, { HistoryFrame(null, 0, emptyList()) })
+                        language.value.referenceCountry, CityStatus.Capital, AndorraPopulation, independentAnswer = true),
+                        style, { HistoryFrame(null, 0, emptyList()) })
                 }
             }
         } }

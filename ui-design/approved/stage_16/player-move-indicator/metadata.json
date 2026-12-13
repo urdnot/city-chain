@@ -1,0 +1,1002 @@
+{
+  "avd": "CityGame_Manual_Compact_API24",
+  "api": "24",
+  "size": "Physical size: 720x1280",
+  "density": "Physical density: 320",
+  "fontScale": "1.0",
+  "keyboard": "com.android.inputmethod.latin/.LatinIME",
+  "revision": "7eca47e",
+  "fixture": "player-move-indicator",
+  "frames": [
+    {
+      "png": "notebook-portrait-ime-closed.png",
+      "theme": "notebook",
+      "orientation": "portrait",
+      "keyboardOpen": false,
+      "mode": "A",
+      "bodyBounds": "[56,178][664,1184]",
+      "history": [
+        {
+          "text": "",
+          "bounds": "[56,269][664,525]",
+          "id": "game-history"
+        },
+        {
+          "text": "",
+          "bounds": "[56,269][664,397]",
+          "id": "move-1"
+        },
+        {
+          "text": "",
+          "bounds": "[236,299][278,341]",
+          "id": "move-player-marker-1"
+        },
+        {
+          "text": "Валдай",
+          "bounds": "[285,288][485,351]",
+          "id": "move-name-1"
+        },
+        {
+          "text": "",
+          "bounds": "[252,361][277,386]",
+          "id": "move-people-1"
+        },
+        {
+          "text": "Население 14000",
+          "bounds": "[285,359][335,390]",
+          "id": "move-population-1"
+        },
+        {
+          "text": "",
+          "bounds": "[342,358][367,383]",
+          "id": "move-country-1"
+        },
+        {
+          "text": "Россия",
+          "bounds": "[375,359][468,390]",
+          "id": "move-caption-1"
+        },
+        {
+          "text": "",
+          "bounds": "[56,397][664,525]",
+          "id": "move-2"
+        },
+        {
+          "text": "",
+          "bounds": "[273,417][319,463]",
+          "id": "move-player-marker-2"
+        },
+        {
+          "text": "Столица",
+          "bounds": "[282,426][311,455]",
+          "id": "move-status-2"
+        },
+        {
+          "text": "Рим",
+          "bounds": "[327,405][447,474]",
+          "id": "move-name-2"
+        },
+        {
+          "text": "",
+          "bounds": "[232,485][260,513]",
+          "id": "move-people-2"
+        },
+        {
+          "text": "Население 2318895",
+          "bounds": "[268,483][341,517]",
+          "id": "move-population-2"
+        },
+        {
+          "text": "",
+          "bounds": "[349,482][377,510]",
+          "id": "move-country-2"
+        },
+        {
+          "text": "Италия",
+          "bounds": "[385,483][489,517]",
+          "id": "move-caption-2"
+        }
+      ],
+      "frame": [
+        "12-13 14:12:30.082  5151  5151 I GameCorrectionHistory: HistoryFrame(mainIndex=2, viewport=256, items=[HistoryItemFrame(index=1, offset=0, height=128, progress=0.0), HistoryItemFrame(index=2, offset=128, height=128, progress=1.0)], phase=Idle, presentedCount=3)"
+      ]
+    },
+    {
+      "png": "notebook-portrait-ime-open.png",
+      "theme": "notebook",
+      "orientation": "portrait",
+      "keyboardOpen": true,
+      "mode": "C",
+      "bodyBounds": "[56,178][664,658]",
+      "history": [
+        {
+          "text": "",
+          "bounds": "[56,178][664,344]",
+          "id": "game-history"
+        },
+        {
+          "text": "",
+          "bounds": "[56,178][664,194]",
+          "id": "move-1"
+        },
+        {
+          "text": "",
+          "bounds": "[252,180][277,194]",
+          "id": "move-people-1"
+        },
+        {
+          "text": "Население 14000",
+          "bounds": "[285,178][335,194]",
+          "id": "move-population-1"
+        },
+        {
+          "text": "",
+          "bounds": "[342,178][367,194]",
+          "id": "move-country-1"
+        },
+        {
+          "text": "Россия",
+          "bounds": "[375,178][468,194]",
+          "id": "move-caption-1"
+        },
+        {
+          "text": "",
+          "bounds": "[56,253][664,344]",
+          "id": "move-2"
+        },
+        {
+          "text": "",
+          "bounds": "[273,253][319,282]",
+          "id": "move-player-marker-2"
+        },
+        {
+          "text": "Столица",
+          "bounds": "[282,253][311,274]",
+          "id": "move-status-2"
+        },
+        {
+          "text": "Рим",
+          "bounds": "[327,253][447,293]",
+          "id": "move-name-2"
+        },
+        {
+          "text": "",
+          "bounds": "[232,304][260,332]",
+          "id": "move-people-2"
+        },
+        {
+          "text": "Население 2318895",
+          "bounds": "[268,302][341,336]",
+          "id": "move-population-2"
+        },
+        {
+          "text": "",
+          "bounds": "[349,301][377,329]",
+          "id": "move-country-2"
+        },
+        {
+          "text": "Италия",
+          "bounds": "[385,302][489,336]",
+          "id": "move-caption-2"
+        }
+      ],
+      "frame": [
+        "12-13 14:12:30.082  5151  5151 I GameCorrectionHistory: HistoryFrame(mainIndex=2, viewport=256, items=[HistoryItemFrame(index=1, offset=0, height=128, progress=0.0), HistoryItemFrame(index=2, offset=128, height=128, progress=1.0)], phase=Idle, presentedCount=3)"
+      ]
+    },
+    {
+      "png": "notebook-portrait-ime-open-scrolled.png",
+      "theme": "notebook",
+      "orientation": "portrait",
+      "keyboardOpen": true,
+      "mode": "C",
+      "bodyBounds": "[56,178][664,658]",
+      "history": [
+        {
+          "text": "",
+          "bounds": "[56,269][664,525]",
+          "id": "game-history"
+        },
+        {
+          "text": "",
+          "bounds": "[56,269][664,397]",
+          "id": "move-1"
+        },
+        {
+          "text": "",
+          "bounds": "[236,299][278,341]",
+          "id": "move-player-marker-1"
+        },
+        {
+          "text": "Валдай",
+          "bounds": "[285,288][485,351]",
+          "id": "move-name-1"
+        },
+        {
+          "text": "",
+          "bounds": "[252,361][277,386]",
+          "id": "move-people-1"
+        },
+        {
+          "text": "Население 14000",
+          "bounds": "[285,359][335,390]",
+          "id": "move-population-1"
+        },
+        {
+          "text": "",
+          "bounds": "[342,358][367,383]",
+          "id": "move-country-1"
+        },
+        {
+          "text": "Россия",
+          "bounds": "[375,359][468,390]",
+          "id": "move-caption-1"
+        },
+        {
+          "text": "",
+          "bounds": "[56,397][664,525]",
+          "id": "move-2"
+        },
+        {
+          "text": "",
+          "bounds": "[273,417][319,463]",
+          "id": "move-player-marker-2"
+        },
+        {
+          "text": "Столица",
+          "bounds": "[282,426][311,455]",
+          "id": "move-status-2"
+        },
+        {
+          "text": "Рим",
+          "bounds": "[327,405][447,474]",
+          "id": "move-name-2"
+        },
+        {
+          "text": "",
+          "bounds": "[232,485][260,513]",
+          "id": "move-people-2"
+        },
+        {
+          "text": "Население 2318895",
+          "bounds": "[268,483][341,517]",
+          "id": "move-population-2"
+        },
+        {
+          "text": "",
+          "bounds": "[349,482][377,510]",
+          "id": "move-country-2"
+        },
+        {
+          "text": "Италия",
+          "bounds": "[385,483][489,517]",
+          "id": "move-caption-2"
+        }
+      ],
+      "frame": []
+    },
+    {
+      "png": "notebook-landscape-ime-closed.png",
+      "theme": "notebook",
+      "orientation": "landscape",
+      "keyboardOpen": false,
+      "mode": "A",
+      "bodyBounds": "[56,178][1128,720]",
+      "history": [
+        {
+          "text": "",
+          "bounds": "[56,228][576,484]",
+          "id": "game-history"
+        },
+        {
+          "text": "",
+          "bounds": "[56,228][576,356]",
+          "id": "move-1"
+        },
+        {
+          "text": "",
+          "bounds": "[192,258][234,300]",
+          "id": "move-player-marker-1"
+        },
+        {
+          "text": "Валдай",
+          "bounds": "[241,247][441,310]",
+          "id": "move-name-1"
+        },
+        {
+          "text": "",
+          "bounds": "[208,320][233,345]",
+          "id": "move-people-1"
+        },
+        {
+          "text": "Население 14000",
+          "bounds": "[241,318][291,349]",
+          "id": "move-population-1"
+        },
+        {
+          "text": "",
+          "bounds": "[298,317][323,342]",
+          "id": "move-country-1"
+        },
+        {
+          "text": "Россия",
+          "bounds": "[331,318][424,349]",
+          "id": "move-caption-1"
+        },
+        {
+          "text": "",
+          "bounds": "[56,356][576,484]",
+          "id": "move-2"
+        },
+        {
+          "text": "",
+          "bounds": "[229,376][275,422]",
+          "id": "move-player-marker-2"
+        },
+        {
+          "text": "Столица",
+          "bounds": "[238,385][267,414]",
+          "id": "move-status-2"
+        },
+        {
+          "text": "Рим",
+          "bounds": "[283,364][403,433]",
+          "id": "move-name-2"
+        },
+        {
+          "text": "",
+          "bounds": "[188,444][216,472]",
+          "id": "move-people-2"
+        },
+        {
+          "text": "Население 2318895",
+          "bounds": "[224,442][297,476]",
+          "id": "move-population-2"
+        },
+        {
+          "text": "",
+          "bounds": "[305,441][333,469]",
+          "id": "move-country-2"
+        },
+        {
+          "text": "Италия",
+          "bounds": "[341,442][445,476]",
+          "id": "move-caption-2"
+        }
+      ],
+      "frame": [
+        "12-13 14:12:43.026  5346  5346 I GameCorrectionHistory: HistoryFrame(mainIndex=2, viewport=256, items=[HistoryItemFrame(index=1, offset=0, height=128, progress=0.0), HistoryItemFrame(index=2, offset=128, height=128, progress=1.0)], phase=Idle, presentedCount=3)"
+      ]
+    },
+    {
+      "png": "notebook-landscape-ime-open.png",
+      "theme": "notebook",
+      "orientation": "landscape",
+      "keyboardOpen": true,
+      "mode": "C",
+      "bodyBounds": "[56,178][1128,315]",
+      "history": [],
+      "frame": [
+        "12-13 14:12:43.026  5346  5346 I GameCorrectionHistory: HistoryFrame(mainIndex=2, viewport=256, items=[HistoryItemFrame(index=1, offset=0, height=128, progress=0.0), HistoryItemFrame(index=2, offset=128, height=128, progress=1.0)], phase=Idle, presentedCount=3)"
+      ]
+    },
+    {
+      "png": "notebook-landscape-ime-open-scrolled.png",
+      "theme": "notebook",
+      "orientation": "landscape",
+      "keyboardOpen": true,
+      "mode": "C",
+      "bodyBounds": "[56,178][1128,315]",
+      "history": [
+        {
+          "text": "",
+          "bounds": "[56,186][576,315]",
+          "id": "game-history"
+        },
+        {
+          "text": "",
+          "bounds": "[56,186][576,314]",
+          "id": "move-1"
+        },
+        {
+          "text": "",
+          "bounds": "[192,216][234,258]",
+          "id": "move-player-marker-1"
+        },
+        {
+          "text": "Валдай",
+          "bounds": "[241,205][441,268]",
+          "id": "move-name-1"
+        },
+        {
+          "text": "",
+          "bounds": "[208,278][233,303]",
+          "id": "move-people-1"
+        },
+        {
+          "text": "Население 14000",
+          "bounds": "[241,276][291,307]",
+          "id": "move-population-1"
+        },
+        {
+          "text": "",
+          "bounds": "[298,275][323,300]",
+          "id": "move-country-1"
+        },
+        {
+          "text": "Россия",
+          "bounds": "[331,276][424,307]",
+          "id": "move-caption-1"
+        },
+        {
+          "text": "",
+          "bounds": "[56,314][576,315]",
+          "id": "move-2"
+        }
+      ],
+      "frame": []
+    },
+    {
+      "png": "light-portrait-ime-closed.png",
+      "theme": "light",
+      "orientation": "portrait",
+      "keyboardOpen": false,
+      "mode": "A",
+      "bodyBounds": "[56,178][664,1184]",
+      "history": [
+        {
+          "text": "",
+          "bounds": "[56,269][664,525]",
+          "id": "game-history"
+        },
+        {
+          "text": "",
+          "bounds": "[56,269][664,397]",
+          "id": "move-1"
+        },
+        {
+          "text": "",
+          "bounds": "[236,299][278,341]",
+          "id": "move-player-marker-1"
+        },
+        {
+          "text": "Валдай",
+          "bounds": "[285,288][485,351]",
+          "id": "move-name-1"
+        },
+        {
+          "text": "",
+          "bounds": "[252,361][277,386]",
+          "id": "move-people-1"
+        },
+        {
+          "text": "Население 14000",
+          "bounds": "[285,359][335,390]",
+          "id": "move-population-1"
+        },
+        {
+          "text": "",
+          "bounds": "[342,358][367,383]",
+          "id": "move-country-1"
+        },
+        {
+          "text": "Россия",
+          "bounds": "[375,359][468,390]",
+          "id": "move-caption-1"
+        },
+        {
+          "text": "",
+          "bounds": "[56,397][664,525]",
+          "id": "move-2"
+        },
+        {
+          "text": "",
+          "bounds": "[273,417][319,463]",
+          "id": "move-player-marker-2"
+        },
+        {
+          "text": "Столица",
+          "bounds": "[282,426][311,455]",
+          "id": "move-status-2"
+        },
+        {
+          "text": "Рим",
+          "bounds": "[327,405][447,474]",
+          "id": "move-name-2"
+        },
+        {
+          "text": "",
+          "bounds": "[232,485][260,513]",
+          "id": "move-people-2"
+        },
+        {
+          "text": "Население 2318895",
+          "bounds": "[268,483][341,517]",
+          "id": "move-population-2"
+        },
+        {
+          "text": "",
+          "bounds": "[349,482][377,510]",
+          "id": "move-country-2"
+        },
+        {
+          "text": "Италия",
+          "bounds": "[385,483][489,517]",
+          "id": "move-caption-2"
+        }
+      ],
+      "frame": [
+        "12-13 14:12:56.609  5542  5542 I GameCorrectionHistory: HistoryFrame(mainIndex=2, viewport=256, items=[HistoryItemFrame(index=1, offset=0, height=128, progress=0.0), HistoryItemFrame(index=2, offset=128, height=128, progress=1.0)], phase=Idle, presentedCount=3)"
+      ]
+    },
+    {
+      "png": "light-portrait-ime-open.png",
+      "theme": "light",
+      "orientation": "portrait",
+      "keyboardOpen": true,
+      "mode": "C",
+      "bodyBounds": "[56,178][664,658]",
+      "history": [
+        {
+          "text": "",
+          "bounds": "[56,178][664,344]",
+          "id": "game-history"
+        },
+        {
+          "text": "",
+          "bounds": "[56,178][664,194]",
+          "id": "move-1"
+        },
+        {
+          "text": "",
+          "bounds": "[252,180][277,194]",
+          "id": "move-people-1"
+        },
+        {
+          "text": "Население 14000",
+          "bounds": "[285,178][335,194]",
+          "id": "move-population-1"
+        },
+        {
+          "text": "",
+          "bounds": "[342,178][367,194]",
+          "id": "move-country-1"
+        },
+        {
+          "text": "Россия",
+          "bounds": "[375,178][468,194]",
+          "id": "move-caption-1"
+        },
+        {
+          "text": "",
+          "bounds": "[56,253][664,344]",
+          "id": "move-2"
+        },
+        {
+          "text": "",
+          "bounds": "[273,253][319,282]",
+          "id": "move-player-marker-2"
+        },
+        {
+          "text": "Столица",
+          "bounds": "[282,253][311,274]",
+          "id": "move-status-2"
+        },
+        {
+          "text": "Рим",
+          "bounds": "[327,253][447,293]",
+          "id": "move-name-2"
+        },
+        {
+          "text": "",
+          "bounds": "[232,304][260,332]",
+          "id": "move-people-2"
+        },
+        {
+          "text": "Население 2318895",
+          "bounds": "[268,302][341,336]",
+          "id": "move-population-2"
+        },
+        {
+          "text": "",
+          "bounds": "[349,301][377,329]",
+          "id": "move-country-2"
+        },
+        {
+          "text": "Италия",
+          "bounds": "[385,302][489,336]",
+          "id": "move-caption-2"
+        }
+      ],
+      "frame": [
+        "12-13 14:12:56.609  5542  5542 I GameCorrectionHistory: HistoryFrame(mainIndex=2, viewport=256, items=[HistoryItemFrame(index=1, offset=0, height=128, progress=0.0), HistoryItemFrame(index=2, offset=128, height=128, progress=1.0)], phase=Idle, presentedCount=3)"
+      ]
+    },
+    {
+      "png": "light-landscape-ime-closed.png",
+      "theme": "light",
+      "orientation": "landscape",
+      "keyboardOpen": false,
+      "mode": "A",
+      "bodyBounds": "[56,178][1128,720]",
+      "history": [
+        {
+          "text": "",
+          "bounds": "[56,228][576,484]",
+          "id": "game-history"
+        },
+        {
+          "text": "",
+          "bounds": "[56,228][576,356]",
+          "id": "move-1"
+        },
+        {
+          "text": "",
+          "bounds": "[192,258][234,300]",
+          "id": "move-player-marker-1"
+        },
+        {
+          "text": "Валдай",
+          "bounds": "[241,247][441,310]",
+          "id": "move-name-1"
+        },
+        {
+          "text": "",
+          "bounds": "[208,320][233,345]",
+          "id": "move-people-1"
+        },
+        {
+          "text": "Население 14000",
+          "bounds": "[241,318][291,349]",
+          "id": "move-population-1"
+        },
+        {
+          "text": "",
+          "bounds": "[298,317][323,342]",
+          "id": "move-country-1"
+        },
+        {
+          "text": "Россия",
+          "bounds": "[331,318][424,349]",
+          "id": "move-caption-1"
+        },
+        {
+          "text": "",
+          "bounds": "[56,356][576,484]",
+          "id": "move-2"
+        },
+        {
+          "text": "",
+          "bounds": "[229,376][275,422]",
+          "id": "move-player-marker-2"
+        },
+        {
+          "text": "Столица",
+          "bounds": "[238,385][267,414]",
+          "id": "move-status-2"
+        },
+        {
+          "text": "Рим",
+          "bounds": "[283,364][403,433]",
+          "id": "move-name-2"
+        },
+        {
+          "text": "",
+          "bounds": "[188,444][216,472]",
+          "id": "move-people-2"
+        },
+        {
+          "text": "Население 2318895",
+          "bounds": "[224,442][297,476]",
+          "id": "move-population-2"
+        },
+        {
+          "text": "",
+          "bounds": "[305,441][333,469]",
+          "id": "move-country-2"
+        },
+        {
+          "text": "Италия",
+          "bounds": "[341,442][445,476]",
+          "id": "move-caption-2"
+        }
+      ],
+      "frame": [
+        "12-13 14:13:06.330  5673  5673 I GameCorrectionHistory: HistoryFrame(mainIndex=2, viewport=256, items=[HistoryItemFrame(index=1, offset=0, height=128, progress=0.0), HistoryItemFrame(index=2, offset=128, height=128, progress=1.0)], phase=Idle, presentedCount=3)"
+      ]
+    },
+    {
+      "png": "light-landscape-ime-open.png",
+      "theme": "light",
+      "orientation": "landscape",
+      "keyboardOpen": true,
+      "mode": "C",
+      "bodyBounds": "[56,178][1128,315]",
+      "history": [],
+      "frame": [
+        "12-13 14:13:06.330  5673  5673 I GameCorrectionHistory: HistoryFrame(mainIndex=2, viewport=256, items=[HistoryItemFrame(index=1, offset=0, height=128, progress=0.0), HistoryItemFrame(index=2, offset=128, height=128, progress=1.0)], phase=Idle, presentedCount=3)"
+      ]
+    },
+    {
+      "png": "dark-portrait-ime-closed.png",
+      "theme": "dark",
+      "orientation": "portrait",
+      "keyboardOpen": false,
+      "mode": "A",
+      "bodyBounds": "[56,178][664,1184]",
+      "history": [
+        {
+          "text": "",
+          "bounds": "[56,269][664,525]",
+          "id": "game-history"
+        },
+        {
+          "text": "",
+          "bounds": "[56,269][664,397]",
+          "id": "move-1"
+        },
+        {
+          "text": "",
+          "bounds": "[236,299][278,341]",
+          "id": "move-player-marker-1"
+        },
+        {
+          "text": "Валдай",
+          "bounds": "[285,288][485,351]",
+          "id": "move-name-1"
+        },
+        {
+          "text": "",
+          "bounds": "[252,361][277,386]",
+          "id": "move-people-1"
+        },
+        {
+          "text": "Население 14000",
+          "bounds": "[285,359][335,390]",
+          "id": "move-population-1"
+        },
+        {
+          "text": "",
+          "bounds": "[342,358][367,383]",
+          "id": "move-country-1"
+        },
+        {
+          "text": "Россия",
+          "bounds": "[375,359][468,390]",
+          "id": "move-caption-1"
+        },
+        {
+          "text": "",
+          "bounds": "[56,397][664,525]",
+          "id": "move-2"
+        },
+        {
+          "text": "",
+          "bounds": "[273,417][319,463]",
+          "id": "move-player-marker-2"
+        },
+        {
+          "text": "Столица",
+          "bounds": "[282,426][311,455]",
+          "id": "move-status-2"
+        },
+        {
+          "text": "Рим",
+          "bounds": "[327,405][447,474]",
+          "id": "move-name-2"
+        },
+        {
+          "text": "",
+          "bounds": "[232,485][260,513]",
+          "id": "move-people-2"
+        },
+        {
+          "text": "Население 2318895",
+          "bounds": "[268,483][341,517]",
+          "id": "move-population-2"
+        },
+        {
+          "text": "",
+          "bounds": "[349,482][377,510]",
+          "id": "move-country-2"
+        },
+        {
+          "text": "Италия",
+          "bounds": "[385,483][489,517]",
+          "id": "move-caption-2"
+        }
+      ],
+      "frame": [
+        "12-13 14:13:15.424  5807  5807 I GameCorrectionHistory: HistoryFrame(mainIndex=2, viewport=256, items=[HistoryItemFrame(index=1, offset=0, height=128, progress=0.0), HistoryItemFrame(index=2, offset=128, height=128, progress=1.0)], phase=Idle, presentedCount=3)"
+      ]
+    },
+    {
+      "png": "dark-portrait-ime-open.png",
+      "theme": "dark",
+      "orientation": "portrait",
+      "keyboardOpen": true,
+      "mode": "C",
+      "bodyBounds": "[56,178][664,658]",
+      "history": [
+        {
+          "text": "",
+          "bounds": "[56,178][664,344]",
+          "id": "game-history"
+        },
+        {
+          "text": "",
+          "bounds": "[56,178][664,194]",
+          "id": "move-1"
+        },
+        {
+          "text": "",
+          "bounds": "[252,180][277,194]",
+          "id": "move-people-1"
+        },
+        {
+          "text": "Население 14000",
+          "bounds": "[285,178][335,194]",
+          "id": "move-population-1"
+        },
+        {
+          "text": "",
+          "bounds": "[342,178][367,194]",
+          "id": "move-country-1"
+        },
+        {
+          "text": "Россия",
+          "bounds": "[375,178][468,194]",
+          "id": "move-caption-1"
+        },
+        {
+          "text": "",
+          "bounds": "[56,253][664,344]",
+          "id": "move-2"
+        },
+        {
+          "text": "",
+          "bounds": "[273,253][319,282]",
+          "id": "move-player-marker-2"
+        },
+        {
+          "text": "Столица",
+          "bounds": "[282,253][311,274]",
+          "id": "move-status-2"
+        },
+        {
+          "text": "Рим",
+          "bounds": "[327,253][447,293]",
+          "id": "move-name-2"
+        },
+        {
+          "text": "",
+          "bounds": "[232,304][260,332]",
+          "id": "move-people-2"
+        },
+        {
+          "text": "Население 2318895",
+          "bounds": "[268,302][341,336]",
+          "id": "move-population-2"
+        },
+        {
+          "text": "",
+          "bounds": "[349,301][377,329]",
+          "id": "move-country-2"
+        },
+        {
+          "text": "Италия",
+          "bounds": "[385,302][489,336]",
+          "id": "move-caption-2"
+        }
+      ],
+      "frame": [
+        "12-13 14:13:15.424  5807  5807 I GameCorrectionHistory: HistoryFrame(mainIndex=2, viewport=256, items=[HistoryItemFrame(index=1, offset=0, height=128, progress=0.0), HistoryItemFrame(index=2, offset=128, height=128, progress=1.0)], phase=Idle, presentedCount=3)"
+      ]
+    },
+    {
+      "png": "dark-landscape-ime-closed.png",
+      "theme": "dark",
+      "orientation": "landscape",
+      "keyboardOpen": false,
+      "mode": "A",
+      "bodyBounds": "[56,178][1128,720]",
+      "history": [
+        {
+          "text": "",
+          "bounds": "[56,228][576,484]",
+          "id": "game-history"
+        },
+        {
+          "text": "",
+          "bounds": "[56,228][576,356]",
+          "id": "move-1"
+        },
+        {
+          "text": "",
+          "bounds": "[192,258][234,300]",
+          "id": "move-player-marker-1"
+        },
+        {
+          "text": "Валдай",
+          "bounds": "[241,247][441,310]",
+          "id": "move-name-1"
+        },
+        {
+          "text": "",
+          "bounds": "[208,320][233,345]",
+          "id": "move-people-1"
+        },
+        {
+          "text": "Население 14000",
+          "bounds": "[241,318][291,349]",
+          "id": "move-population-1"
+        },
+        {
+          "text": "",
+          "bounds": "[298,317][323,342]",
+          "id": "move-country-1"
+        },
+        {
+          "text": "Россия",
+          "bounds": "[331,318][424,349]",
+          "id": "move-caption-1"
+        },
+        {
+          "text": "",
+          "bounds": "[56,356][576,484]",
+          "id": "move-2"
+        },
+        {
+          "text": "",
+          "bounds": "[229,376][275,422]",
+          "id": "move-player-marker-2"
+        },
+        {
+          "text": "Столица",
+          "bounds": "[238,385][267,414]",
+          "id": "move-status-2"
+        },
+        {
+          "text": "Рим",
+          "bounds": "[283,364][403,433]",
+          "id": "move-name-2"
+        },
+        {
+          "text": "",
+          "bounds": "[188,444][216,472]",
+          "id": "move-people-2"
+        },
+        {
+          "text": "Население 2318895",
+          "bounds": "[224,442][297,476]",
+          "id": "move-population-2"
+        },
+        {
+          "text": "",
+          "bounds": "[305,441][333,469]",
+          "id": "move-country-2"
+        },
+        {
+          "text": "Италия",
+          "bounds": "[341,442][445,476]",
+          "id": "move-caption-2"
+        }
+      ],
+      "frame": [
+        "12-13 14:13:25.206  5938  5938 I GameCorrectionHistory: HistoryFrame(mainIndex=2, viewport=256, items=[HistoryItemFrame(index=1, offset=0, height=128, progress=0.0), HistoryItemFrame(index=2, offset=128, height=128, progress=1.0)], phase=Idle, presentedCount=3)"
+      ]
+    },
+    {
+      "png": "dark-landscape-ime-open.png",
+      "theme": "dark",
+      "orientation": "landscape",
+      "keyboardOpen": true,
+      "mode": "C",
+      "bodyBounds": "[56,178][1128,315]",
+      "history": [],
+      "frame": [
+        "12-13 14:13:25.206  5938  5938 I GameCorrectionHistory: HistoryFrame(mainIndex=2, viewport=256, items=[HistoryItemFrame(index=1, offset=0, height=128, progress=0.0), HistoryItemFrame(index=2, offset=128, height=128, progress=1.0)], phase=Idle, presentedCount=3)"
+      ]
+    }
+  ]
+}

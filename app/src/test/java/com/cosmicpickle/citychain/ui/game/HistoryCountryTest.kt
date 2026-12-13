@@ -37,8 +37,10 @@ class HistoryCountryTest {
             GameLanguage.Russian, 'а', LetterRange(5, 6), playedName = "Виенна").toPlayedCity()
         val human = played(Player.Human, "PPLC", 100)
         val app = played(Player.App, "PPLA", 200)
-        assertEquals(PlayedCity("Виенна", LetterRange(5, 6), "—", CityStatus.Capital, 100, "100"), human)
-        assertEquals(human.copy(status = CityStatus.RegionalCenter, population = 200, cityId = "200"), app)
+        assertEquals(PlayedCity("Виенна", LetterRange(5, 6), "—", CityStatus.Capital, 100, "100",
+            independentAnswer = true), human)
+        assertEquals(human.copy(status = CityStatus.RegionalCenter, population = 200, cityId = "200",
+            independentAnswer = false), app)
         assertEquals("https://www.geonames.org/100/", human.geoNamesUrl)
         assertEquals("https://www.geonames.org/200/", app.geoNamesUrl)
         listOf(null, "PPLA2", "PPL", "pplc").forEach { assertNull(played(Player.App, it, 1).status) }

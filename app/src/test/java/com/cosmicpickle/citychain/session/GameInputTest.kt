@@ -10,6 +10,7 @@ import com.cosmicpickle.citychain.domain.catalog.*
 import com.cosmicpickle.citychain.domain.engine.*
 import com.cosmicpickle.citychain.domain.model.*
 import com.cosmicpickle.citychain.domain.search.*
+import com.cosmicpickle.citychain.ui.game.toPlayedCity
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.*
@@ -19,6 +20,31 @@ import java.io.IOException
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class GameInputTest {
+    @Test fun restoredPartyMarksIndependentAnswersIncludingAcceptedSpelling() {
+        val cancellation = OperationCancellation()
+        val settings = LastGameSettings(Difficulty.Hard, GameLanguage.Russian)
+        val runtime = Factory().open(settings, cancellation)
+        try {
+            val checkpoint = SessionCheckpoint.from(GameSession.newGame("marker", runtime.config)).copy(
+                status = GameStatus.AppTurn,
+                moves = listOf(
+                    SessionCheckpoint.AcceptedMove(Player.App, "start", "Москва", 0, false),
+                    SessionCheckpoint.AcceptedMove(Player.Human, "one", "Анапа", 10, false),
+                    SessionCheckpoint.AcceptedMove(Player.App, "reply", "Афины", 0, false),
+                    SessionCheckpoint.AcceptedMove(Player.Human, "alias", "Астрахан", 10, false),
+                    SessionCheckpoint.AcceptedMove(Player.App, "n", "Нью-Йорк", 0, false),
+                    SessionCheckpoint.AcceptedMove(Player.Human, "k", "Казань", 0, true),
+                ),
+            )
+            val saved = PartyCodec.decode(PartyCodec.encode(SavedParty(checkpoint)))
+            val history = runtime.restore(saved.engine, cancellation).history.moves.map { it.toPlayedCity() }
+            assertEquals(listOf("Анапа", "Астрахан"),
+                history.filter { it.independentAnswer }.map { it.playedName })
+        } finally {
+            runtime.close()
+        }
+    }
+
     private class Worker : GameWorker {
         val queue = ArrayDeque<() -> Unit>()
         var closes = 0

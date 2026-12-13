@@ -35,7 +35,7 @@ internal fun TextMeasurer.portraitReferenceWidth(
     val emphasized = AnnotatedString.Builder(name).apply {
         addStyle(SpanStyle(textDecoration = TextDecoration.Underline), name.lastIndex, name.length)
     }.toAnnotatedString()
-    val prefix = with(density) { statusSize(style) + historyGap.roundToPx() }
+    val prefix = with(density) { playerMoveMarkerSize(style) + historyGap.roundToPx() }
     val city = prefix + measure(emphasized, style, softWrap = false, density = density).size.width
     val numberWidth = captionTextWidth(referencePopulation, captionStyle, density)
     val caption = density.captionPrefixWidth(numberWidth, captionStyle) +

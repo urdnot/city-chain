@@ -14,9 +14,11 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.onLongClick
+import androidx.compose.ui.semantics.text
 import com.cosmicpickle.citychain.R
 import com.cosmicpickle.citychain.ui.localization.gameStrings
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.AnnotatedString
 import kotlin.math.roundToInt
 
 internal class HistoryReveal(val ticket: HistoryTicket, val oldIndices: List<Int>) {
@@ -53,8 +55,12 @@ internal fun HistoryCityPair(index: Int, city: PlayedCity, style: TextStyle, fra
     val url = city.geoNamesUrl
     val open: (() -> Unit)? = if (tagged && url != null && request != null) ({ request(url) }) else null
     val label = if (open != null) gameStrings().text(R.string.history_open_geonames) else null
+    val playerLabel = if (city.independentAnswer) {
+        gameStrings().text(R.string.history_player_move)
+    } else null
     Box(modifier.fillMaxWidth().tag("move-$index"), contentAlignment = Alignment.Center) {
         Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {
+            if (playerLabel != null) text = AnnotatedString(playerLabel)
             if (open != null) onLongClick(label) {
                 open()
                 true

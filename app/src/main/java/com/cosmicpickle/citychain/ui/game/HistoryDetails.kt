@@ -1,6 +1,8 @@
 package com.cosmicpickle.citychain.ui.game
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -23,10 +25,15 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.cosmicpickle.citychain.R
+import kotlin.math.ceil
+import kotlin.math.sqrt
 
 internal val historyGap = 4.dp
 private val spacing = Arrangement.spacedBy(historyGap, Alignment.CenterHorizontally)
 internal fun Density.statusSize(style: TextStyle) = (style.fontSize * .5f).roundToPx()
+
+internal fun Density.playerMoveMarkerSize(style: TextStyle): Int =
+    ceil(statusSize(style) * sqrt(2.0) + 2 * 1.dp.toPx()).toInt()
 
 @Composable
 internal fun HistoryDetails(city: PlayedCity, style: TextStyle, open: (() -> Unit)?,
@@ -35,9 +42,18 @@ internal fun HistoryDetails(city: PlayedCity, style: TextStyle, open: (() -> Uni
     val strings = gameStrings()
     val density = LocalDensity.current
     val measurer = rememberTextMeasurer()
-    val name = playedText(city, LocalCitiesSemanticColors.current.historyLetter)
-    val status = with(density) { if (city.status == null) 0 else statusSize(style) }
-    val prefix = if (status == 0) 0 else status + with(density) { historyGap.roundToPx() }
+    val historyColors = LocalCitiesSemanticColors.current
+    val name = playedText(city, historyColors.historyLetter)
+    val showPlayerMarker = city.independentAnswer
+    val status = with(density) { statusSize(style).toDp() }
+    val marker = with(density) {
+        when {
+            showPlayerMarker -> playerMoveMarkerSize(style)
+            city.status != null -> status.roundToPx()
+            else -> 0
+        }
+    }
+    val prefix = if (marker == 0) 0 else marker + with(density) { historyGap.roundToPx() }
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val width = constraints.maxWidth
         val ends = remember(width, name, prefix, style, density, measurer) {
@@ -62,12 +78,20 @@ internal fun HistoryDetails(city: PlayedCity, style: TextStyle, open: (() -> Uni
                         val start = if (index == 0) 0 else ends[index - 1]
                         val part = name.subSequence(start, end).trimEdges()
                         Row(horizontalArrangement = spacing, verticalAlignment = Alignment.CenterVertically) {
-                            if (index == 0) city.status?.let {
-                                val capital = it == CityStatus.Capital
-                                val label = strings.text(if (capital) R.string.history_capital else R.string.history_region)
-                                Icon(painterResource(if (capital) R.drawable.ic_capital else R.drawable.ic_regional_center),
-                                    null, tag("status").size(with(density) { status.toDp() })
-                                        .semantics { text = AnnotatedString(label) }, tint = colors.onSurface)
+                            if (index == 0 && marker > 0) {
+                                val size = Modifier.size(with(density) { marker.toDp() })
+                                val markerModifier = if (showPlayerMarker) {
+                                    tag("player-marker").then(size).background(historyColors.playerMoveMarker, CircleShape)
+                                } else size
+                                Box(markerModifier, contentAlignment = Alignment.Center) {
+                                    city.status?.let {
+                                        val capital = it == CityStatus.Capital
+                                        val label = strings.text(if (capital) R.string.history_capital else R.string.history_region)
+                                        Icon(painterResource(if (capital) R.drawable.ic_capital else R.drawable.ic_regional_center),
+                                            null, tag("status").size(status).semantics { text = AnnotatedString(label) },
+                                            tint = colors.onSurface)
+                                    }
+                                }
                             }
                             if (part.isNotEmpty()) {
                                 // Announce the complete original name once, regardless of visual line breaks.

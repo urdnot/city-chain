@@ -3,6 +3,9 @@ package com.cosmicpickle.citychain.session
 import androidx.compose.ui.test.*
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
 import com.cosmicpickle.citychain.MainActivity
@@ -32,7 +35,13 @@ class GameRealCatalogTest {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             lateinit var model: GameViewModel
             scenario.onActivity { model = it.model }
-            waitState(model) { it.canStart }; ui.onNodeWithText("Новая игра").performClick()
+            waitState(model) { it.canStart }
+            val hasSavedParty = model.state.value.savedGameSummary != null
+            ui.onNodeWithText("Новая игра").performClick()
+            if (hasSavedParty) {
+                ui.waitUntil(10_000) { ui.onAllNodesWithTag("replace-yes").fetchSemanticsNodes().isNotEmpty() }
+                ui.onNodeWithTag("replace-yes").performClick()
+            }
             waitState(model) { it.canSubmit }
             val initial = model.state.value.session!!
             fun country(index: Int) = initial.history.moves.getOrNull(index)?.city?.countryNames?.get("ru")
@@ -85,18 +94,28 @@ class GameRealCatalogTest {
             assertEquals(input.candidate.cityId, snapshot.history.moves[1].cityId)
             assertEquals(Player.Human, snapshot.history.moves[1].player); assertEquals(Player.App, snapshot.history.moves[2].player)
             assertEquals(PlayerScoreCalculator.calculatePoints(input.rank), snapshot.humanScore)
-            ui.onNodeWithTag("move-caption-2", useUnmergedTree = true)
-                .assertTextEquals(snapshot.history.moves[2].city.countryNames.getValue("ru")).assertIsDisplayed()
             ui.onNodeWithTag("city-input").assertIsFocused()
             ui.onNodeWithTag("game-score").assertContentDescriptionContains(com.cosmicpickle.citychain.ui.game.groupedScore(snapshot.humanScore), substring = true)
             ui.onNodeWithTag("game-message").assertTextEquals(
                 com.cosmicpickle.citychain.ui.localization.GameStrings(
                     InstrumentationRegistry.getInstrumentation().targetContext, GameLanguage.Russian
                 ).text((model.state.value.game.message as GameMessage.Praise).text))
+            val ime = WindowInsetsCompat.Type.ime()
+            scenario.onActivity { WindowCompat.getInsetsController(it.window, it.window.decorView).hide(ime) }
+            ui.waitUntil(10_000) {
+                var hidden = false
+                scenario.onActivity {
+                    hidden = ViewCompat.getRootWindowInsets(it.window.decorView)?.isVisible(ime) == false
+                }
+                hidden
+            }
             val history = ui.onNodeWithTag("game-history")
             val lastInList = hasTestTag("move-2") and hasAnyAncestor(hasTestTag("game-history") and hasScrollToIndexAction())
             ui.waitUntil(10_000) { ui.onAllNodes(lastInList).fetchSemanticsNodes().size == 1 }
-            history.performScrollTo().performScrollToIndex(0)
+            history.performScrollTo().performScrollToIndex(2)
+            ui.onNodeWithTag("move-caption-2", useUnmergedTree = true)
+                .assertTextEquals(snapshot.history.moves[2].city.countryNames.getValue("ru")).assertIsDisplayed()
+            history.performScrollToIndex(0)
             try {
                 ui.onNodeWithTag("move-0").assertIsDisplayed()
                 ui.onNodeWithTag("move-caption-0", useUnmergedTree = true).assertTextEquals(country(0)!!).assertIsDisplayed()
@@ -124,6 +143,31 @@ class GameRealCatalogTest {
             assertSame(snapshot, model.state.value.session)
             assertEquals(scoresBeforeExit, model.state.value.highScores)
             assertEquals(settingsBeforeExit, model.state.value.selectedSettings)
+
+            ui.onNodeWithTag("pause-toggle").performClick()
+            waitState(model) { it.paused }
+            ui.onNodeWithContentDescription("В главное меню").performClick()
+            waitState(model) { it.route == SessionRoute.Menu && it.canStart }
+            ui.onNodeWithTag("menu-continue").performClick()
+            waitState(model) { it.canEdit && it.session?.sessionId == snapshot.sessionId }
+            assertEquals(snapshot.history.moves, model.state.value.session!!.history.moves)
+
+            history.performScrollTo().performScrollToIndex(0)
+            ui.onNodeWithTag("move-0").assertIsDisplayed()
+            ui.onNodeWithTag("move-player-marker-0", useUnmergedTree = true).assertDoesNotExist()
+            history.performScrollToIndex(1)
+            val marker = ui.onNodeWithTag("move-player-marker-1", useUnmergedTree = true)
+            marker.assertIsDisplayed()
+            val url = "https://www.geonames.org/${input.candidate.cityId}/"
+            for (target in listOf(marker, ui.onNodeWithTag("move-name-1", useUnmergedTree = true))) {
+                target.performTouchInput { longClick() }
+                ui.waitUntil(10_000) {
+                    ui.onAllNodesWithTag("history-link-dialog").fetchSemanticsNodes().isNotEmpty()
+                }
+                ui.onNodeWithText(url, substring = true).assertIsDisplayed()
+                ui.onNodeWithTag("history-link-cancel").performScrollTo().performClick()
+                ui.waitUntil(10_000) { model.coordinator.historyLinks.request.value == null }
+            }
             println("Stage12 real catalog: ${initial.history.moves.single().playedName} -> ${input.typo} -> ${input.candidate.playedName} -> ${snapshot.history.moves.last().playedName}; score=${snapshot.humanScore}")
         }
         } finally { kotlinx.coroutines.runBlocking { settings.setLanguage(previousLanguage) } }
