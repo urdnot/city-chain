@@ -8,7 +8,8 @@ import com.cosmicpickle.citychain.domain.search.*
 
 internal class EngineFixture(val entries: List<AICandidate> = listOf(
     rankedCity("moscow", "Москва", 1, 0.9), rankedCity("athens", "Афины", 2, 0.5), rankedCity("ny", "Нью-Йорк", 1, 0.7),
-), cities: List<City> = entries.map { it.testCity() }, targets: com.cosmicpickle.citychain.domain.scoring.ScoreTargets = testScoreTargets) {
+), cities: List<City> = entries.map { it.testCity() }, targets: com.cosmicpickle.citychain.domain.scoring.ScoreTargets = testScoreTargets,
+   actionRewards: ActionRewards? = null) {
     val config = SessionConfig(GameLanguage.Russian, Difficulty.Easy, "engine-rules", "engine-catalog")
     private val originalNames = InMemoryPlayerCitiesLookup(cities, config.catalogVersion)
     val originalData = InMemoryAICitiesStore(entries, config.catalogVersion)
@@ -16,6 +17,7 @@ internal class EngineFixture(val entries: List<AICandidate> = listOf(
     var dataVersion = config.catalogVersion
     var aiVersion = config.catalogVersion
     var exactCalls = 0
+    var fuzzyCalls = 0
     var nameReads = 0
     var dataReads = 0
     val levels = mutableListOf<Int>()
@@ -47,6 +49,10 @@ internal class EngineFixture(val entries: List<AICandidate> = listOf(
             if (cityId in missingNames) return null
             return (alternateNames ?: originalNames).findName(cityId, playedName)
         }
+        override fun findSimilar(normalizedKey: String, maxDistance: Int, requiredFirstLetter: Char?): List<CityNameMatch> {
+            fuzzyCalls++
+            return originalNames.findSimilar(normalizedKey, maxDistance, requiredFirstLetter)
+        }
     }
     val data = object : CityGameplayLookup {
         override val language = config.language
@@ -74,7 +80,8 @@ internal class EngineFixture(val entries: List<AICandidate> = listOf(
         draws++
         randomFailure?.let { throw it }
         randomValue
-    }, config.rulesVersion, com.cosmicpickle.citychain.domain.language.GameLanguageProfiles.russian.copy(rulesVersion = config.rulesVersion))
+    }, config.rulesVersion, com.cosmicpickle.citychain.domain.language.GameLanguageProfiles.russian.copy(rulesVersion = config.rulesVersion),
+        actionRewards)
     private var sequence = 0
     fun header(id: String = "command-${++sequence}", revision: Long = engine.snapshot()?.revision ?: 0, sessionId: String = "s") =
         CommandHeader(id, sessionId, revision)

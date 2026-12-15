@@ -27,16 +27,25 @@ class CityNameResolver(
     init { require(profile.language == lookup.language) { "Resolver profile language mismatch" } }
     private val normalizer = profile.normalizer
 
-    fun resolve(input: String, requiredFirstLetter: Char? = null): NameResolution {
+    fun resolve(input: String, requiredFirstLetter: Char? = null, exactOnly: Boolean = false): NameResolution =
+        resolve(input, requiredFirstLetter, exact = true, similar = !exactOnly)
+
+    internal fun suggest(input: String, requiredFirstLetter: Char?): NameResolution =
+        resolve(input, requiredFirstLetter, exact = false, similar = true)
+
+    private fun resolve(input: String, requiredFirstLetter: Char?, exact: Boolean, similar: Boolean): NameResolution {
         if (input.length > MAX_INPUT_LENGTH) return NameResolution.Invalid(InputIssue.TooLong(MAX_INPUT_LENGTH))
         val normalized = normalizer.normalize(input)
         if (normalized is NameNormalizationResult.InvalidName) return NameResolution.Invalid(InputIssue.InvalidName(normalized.issue))
         val key = (normalized as NameNormalizationResult.Success).key
-        val exact = lookup.findExact(key)
-        if (exact.isNotEmpty()) return NameResolution.Exact(collapse(exact, input, MatchKind.Exact))
+        if (exact) {
+            val matches = lookup.findExact(key)
+            if (matches.isNotEmpty()) return NameResolution.Exact(collapse(matches, input, MatchKind.Exact))
+        }
+        if (!similar) return NameResolution.NoMatch
         val limit = when (key.length) { in 0..3 -> return NameResolution.NoMatch; in 4..7 -> 1; else -> 2 }
-        val similar = collapse(lookup.findSimilar(key, limit, requiredFirstLetter), input, MatchKind.Fuzzy).take(MAX_SUGGESTIONS)
-        return if (similar.isEmpty()) NameResolution.NoMatch else NameResolution.Fuzzy(similar)
+        val matches = collapse(lookup.findSimilar(key, limit, requiredFirstLetter), input, MatchKind.Fuzzy).take(MAX_SUGGESTIONS)
+        return if (matches.isEmpty()) NameResolution.NoMatch else NameResolution.Fuzzy(matches)
     }
 
     private fun collapse(matches: List<CityNameMatch>, input: String, kind: MatchKind): List<CityNameMatch> {

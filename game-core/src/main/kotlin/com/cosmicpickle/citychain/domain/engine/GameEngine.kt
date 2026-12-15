@@ -17,15 +17,17 @@ class GameEngine(
     private val playerLookup: PlayerCitiesLookup,
     private val gameplayLookup: CityGameplayLookup,
     private val aiStore: AICitiesStore,
-    random: RandomSource,
+    private val random: RandomSource,
     private val rulesVersion: String,
     private val languageProfile: GameLanguageProfile = GameLanguageProfiles.production.require(playerLookup.language),
+    private val actionRewards: ActionRewards? = null,
 ) {
     private val monitor = Any()
     private var current: GameSession? = null
     private var executing = false
     private val applied = HashMap<String, EngineCommand>()
-    private val validator = PlayerMoveValidator(CityNameResolver(playerLookup, languageProfile), rulesVersion)
+    private val resolver = CityNameResolver(playerLookup, languageProfile)
+    private val validator = PlayerMoveValidator(resolver, rulesVersion)
     private val planner = AIMovePlanner(aiStore, random)
 
     init { require(rulesVersion.isNotBlank()) }
@@ -74,6 +76,11 @@ class GameEngine(
             val result = when (command) {
                 is EngineCommand.Start -> start(command)
                 is EngineCommand.RequestCityHint -> requestCityHint()
+                is EngineCommand.RequestTextHint -> requestTextHint(command.input)
+                is EngineCommand.SkipTurn -> playAction(GameAction.Skip)
+                is EngineCommand.OfferLetters -> offerLetters()
+                is EngineCommand.ChangeLetter -> playAction(GameAction.ChangeLetter, command.letter)
+                is EngineCommand.UseJoker -> playAction(GameAction.Joker)
                 is EngineCommand.Submit -> submit(command)
                 is EngineCommand.Confirm -> confirm(command)
                 is EngineCommand.CancelChoice -> cancelChoice(command)
@@ -155,6 +162,9 @@ class GameEngine(
         checkConfiguration(session.config)
         val cached = session.paidHint
         if (cached != null) {
+            val name = playerLookup.findName(cached.cityId, cached.name)
+                ?: inconsistent("Missing purchased hint name for ${cached.cityId}")
+            if (name.firstSymbol.letter != session.requiredFirstLetter) return rejected(EngineRejection.WrongPhase)
             val next = if (session.pendingChoice == null) session else session.transition(GameStatus.HumanTurn)
             return EngineResult.Applied(next, emptyList())
         }
@@ -173,7 +183,7 @@ class GameEngine(
         val session = requireNotNull(current)
         if (session.status != GameStatus.HumanTurn) return rejected(EngineRejection.WrongPhase)
         checkConfiguration(session.config)
-        return when (val result = validator.validate(command.input, ValidationContext(session, session.revision))) {
+        return when (val result = validator.validate(command.input, ValidationContext(session, session.revision), command.exactOnly)) {
             is ValidationResult.AcceptedCandidate -> acceptHuman(session, result.candidate, command.multiplier)
             is ValidationResult.Rejected -> rejected(EngineRejection.InvalidMove(result.reason))
             is ValidationResult.Suggestions -> openChoice(session, result.pending)
@@ -189,8 +199,53 @@ class GameEngine(
             if (usedHint) 0 else
                 Math.multiplyExact(PlayerScoreCalculator.calculatePoints(data.familiarityRank), multiplier.toLong()),
             candidate.playedName, usedCityHint = usedHint)
-        val next = session.transition(GameStatus.AppTurn, session.history.moves + move)
+        val actions = actionRewards?.afterMove(session.actions, move) ?: session.actions
+        val next = session.transition(GameStatus.AppTurn, session.history.moves + move, actions = actions.nextTurn())
         return EngineResult.Applied(next, listOf(EngineEvent.MoveAccepted(move)))
+    }
+
+    private fun GameSession.canUse(action: GameAction): Boolean =
+        actionRewards != null && status == GameStatus.HumanTurn && actions.stock[action] > 0 &&
+            (!actions.jokerActive || action == GameAction.TextHint)
+
+    private fun requestTextHint(input: String): EngineResult {
+        val session = requireNotNull(current)
+        if (!session.canUse(GameAction.TextHint)) return rejected(EngineRejection.WrongPhase)
+        val candidates = (resolver.suggest(input, session.playerRequiredLetter) as? NameResolution.Fuzzy)?.candidates.orEmpty()
+        val candidate = candidates.maxByOrNull { indicators(session, it.name.cityId).familiarityRank }
+        val actions = session.actions
+        val updated = if (candidate == null) actions.copy(textHint = null) else actions.copy(
+            stock = actions.stock.spend(GameAction.TextHint),
+            textHint = TextCityHint(candidate.name.cityId, candidate.name.playedName, input),
+        )
+        return EngineResult.Applied(session.transition(GameStatus.HumanTurn, actions = updated), emptyList())
+    }
+
+    private fun offerLetters(): EngineResult {
+        val session = requireNotNull(current)
+        if (!session.canUse(GameAction.ChangeLetter)) return rejected(EngineRejection.WrongPhase)
+        if (session.actions.letters.isNotEmpty()) return EngineResult.Applied(session, emptyList())
+        val pool = languageProfile.playableEndings().filter { it != session.requiredFirstLetter }.toMutableList()
+        val letters = List(3) { pool.removeAt((random.nextDouble() * pool.size).toInt().coerceIn(pool.indices)) }
+        val next = session.transition(GameStatus.HumanTurn, actions = session.actions.copy(letters = letters))
+        return EngineResult.Applied(next, emptyList())
+    }
+
+    private fun playAction(action: GameAction, letter: Char? = null): EngineResult {
+        val session = requireNotNull(current)
+        if (!session.canUse(action)) return rejected(EngineRejection.WrongPhase)
+        val currentLetter = session.requiredFirstLetter ?: return rejected(EngineRejection.WrongPhase)
+        if (action == GameAction.ChangeLetter && letter !in session.actions.letters) return rejected(EngineRejection.StaleChoice)
+        val actions = session.actions.copy(
+            stock = session.actions.stock.spend(action),
+            history = session.actions.history + PlayedAction(action, session.history.moves.size, currentLetter, letter),
+            letters = emptyList(),
+            jokerActive = action == GameAction.Joker,
+            textHint = null,
+        )
+        val phase = if (action == GameAction.Skip) GameStatus.AppTurn else GameStatus.HumanTurn
+        val hint = session.paidHint.takeUnless { action == GameAction.Skip }
+        return EngineResult.Applied(session.transition(phase, actions = actions, paidHint = hint), emptyList())
     }
 
     private fun openChoice(session: GameSession, pending: PendingSelection): EngineResult.Applied {

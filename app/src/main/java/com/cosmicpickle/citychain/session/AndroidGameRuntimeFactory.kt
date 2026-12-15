@@ -13,6 +13,8 @@ import com.cosmicpickle.citychain.domain.ai.RandomSource
 import com.cosmicpickle.citychain.domain.engine.EngineCommand
 import com.cosmicpickle.citychain.domain.engine.EngineResult
 import com.cosmicpickle.citychain.domain.catalog.CityGameplayData
+import com.cosmicpickle.citychain.domain.model.ActionReward
+import com.cosmicpickle.citychain.domain.model.ActionRewards
 
 internal fun android.content.res.Resources.scoreTargets() = ScoreTargets(
     getInteger(R.integer.victory_easy_score).toLong(),
@@ -25,6 +27,7 @@ class AndroidGameRuntimeFactory internal constructor(
     internal val targets: ScoreTargets,
     private val hintCostPoints: Int = 0,
     private val rules: BoosterRules = BoosterRules(),
+    private val actionRewards: ActionRewards? = null,
     private val random: () -> RandomSource = { KotlinRandomSource() },
 ) : GameRuntimeFactory {
     constructor(context: Context, random: () -> RandomSource = { KotlinRandomSource() }) : this(
@@ -36,7 +39,14 @@ class AndroidGameRuntimeFactory internal constructor(
             capacities = getIntArray(R.array.booster_capacities),
             decayRates = getIntArray(R.array.booster_decay_rates),
             transitionMs = getInteger(R.integer.booster_transition_ms),
-        ) }, random)
+        ) }, with(context.resources) {
+            ActionRewards(
+                skip = ActionReward(getInteger(R.integer.action_skip_points), getInteger(R.integer.action_skip_limit)),
+                textHint = ActionReward(getInteger(R.integer.action_text_hint_answers), getInteger(R.integer.action_text_hint_limit)),
+                changeLetter = ActionReward(getInteger(R.integer.action_change_letter_points), getInteger(R.integer.action_change_letter_limit)),
+                joker = ActionReward(getInteger(R.integer.action_joker_points), getInteger(R.integer.action_joker_limit)),
+            )
+        }, random)
 
     override fun boosterRules() = rules
 
@@ -47,7 +57,7 @@ class AndroidGameRuntimeFactory internal constructor(
             return bundle.read(signal) {
                 require(settings.language == bundle.playerLookup.language) { "Unsupported game language" }
                 val sessionConfig = StartupProfiling.measure("runtime.session_config") { bundle.sessionConfig(settings.difficulty).copy(hintCostPoints = hintCostPoints) }
-                val engine = StartupProfiling.measure("runtime.engine_create") { bundle.newEngine(targets, random()) }
+                val engine = StartupProfiling.measure("runtime.engine_create") { bundle.newEngine(targets, random(), actionRewards) }
                 object : GameRuntime {
                     override val config = sessionConfig
                     override fun restore(saved: com.cosmicpickle.citychain.domain.engine.SessionCheckpoint, cancellation: OperationCancellation) =

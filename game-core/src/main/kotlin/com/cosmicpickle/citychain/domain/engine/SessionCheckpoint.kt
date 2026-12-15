@@ -18,6 +18,7 @@ data class SessionCheckpoint(
     val hintSpend: Long,
     val choiceKind: MatchKind?,
     val candidates: List<Candidate>,
+    val actions: GameActions = GameActions(),
 ) {
     data class AcceptedMove(val player: Player, val cityId: String, val spelling: String,
                             val points: Long, val hinted: Boolean)
@@ -28,13 +29,13 @@ data class SessionCheckpoint(
             requireNotNull(lookup.findName(id, spelling)).also {
                 require(it.cityId == id && it.playedName == spelling && it.language == config.language)
             }
-        val history = CitiesHistory.of(config.language, moves.map { saved ->
+        val history = CitiesHistory.withActions(config.language, moves.map { saved ->
             val catalog = name(saved.cityId, saved.spelling)
             Move(saved.player, catalog.city, config.language, catalog.lastSymbol.letter,
                 catalog.lastSymbol.range, saved.points, saved.spelling, saved.hinted)
-        })
+        }, actions.history)
         fun session(phase: GameStatus, at: Long, choice: GameChoice?) =
-            GameSession(sessionId, config, history, phase, at, victory, continued, choice, completion, hint, hintSpend)
+            GameSession(sessionId, config, history, phase, at, victory, continued, choice, completion, hint, hintSpend, actions)
         require((status == GameStatus.AwaitingChoice) == (choiceKind != null))
         require((choiceKind == null) == candidates.isEmpty())
         val choice = choiceKind?.let { kind ->
@@ -54,6 +55,6 @@ data class SessionCheckpoint(
                 AcceptedMove(it.player, it.cityId, it.playedName, it.points, it.usedCityHint)
             }, session.humanVictory, session.continuedAfterVictory, session.completionReason,
             session.paidHint, session.hintSpend, session.pendingChoice?.matchKind,
-            session.pendingChoice?.candidates.orEmpty().map { Candidate(it.cityId, it.playedName, it.distance) })
+            session.pendingChoice?.candidates.orEmpty().map { Candidate(it.cityId, it.playedName, it.distance) }, session.actions)
     }
 }

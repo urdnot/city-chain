@@ -31,7 +31,7 @@ internal data class SavedParty(
 }
 
 internal object PartyCodec {
-    private const val VERSION = 1
+    private const val VERSION = 2
 
     fun encode(party: SavedParty): ByteArray = ByteArrayOutputStream().use { buffer ->
         DataOutputStream(buffer).use { out ->
@@ -92,6 +92,23 @@ internal object PartyCodec {
                 party.confirmedName?.let(::writeUTF)
                 writeBoolean(party.message != null)
                 party.message?.let { writeUTF(it.key); writeUTF(it.argument) }
+                with(s.actions) {
+                    for (action in GameAction.entries) writeInt(stock[action])
+                    writeLong(earned)
+                    writeInt(answers)
+                    writeInt(history.size)
+                    for (event in history) {
+                        writeUTF(event.action.name)
+                        writeInt(event.afterCities)
+                        writeChar(event.letter.code)
+                        writeChar(event.replacement?.code ?: 0)
+                    }
+                    writeInt(letters.size)
+                    letters.forEach { writeChar(it.code) }
+                    writeBoolean(jokerActive)
+                    writeBoolean(textHint != null)
+                    textHint?.let { writeUTF(it.cityId); writeUTF(it.name); writeUTF(it.input) }
+                }
             }
         }
         buffer.toByteArray()
@@ -99,7 +116,8 @@ internal object PartyCodec {
 
     fun decode(bytes: ByteArray): SavedParty = DataInputStream(bytes.inputStream()).use {
         with(it) {
-            require(readInt() == VERSION) { "Unsupported saved game version" }
+            val version = readInt()
+            require(version in 1..VERSION) { "Unsupported saved game version" }
             val id = readUTF()
             val config = SessionConfig(requireNotNull(GameLanguage.fromCode(readUTF())),
                 Difficulty.valueOf(readUTF()), readUTF(), readUTF(), readInt(), readInt())
@@ -129,11 +147,24 @@ internal object PartyCodec {
             val engine = SessionCheckpoint(id, config, revision, status, moves, victory, continued, completion,
                 hint, spend, kind, candidates)
             val draft = buildString { repeat(count(2)) { append(readChar()) } }
-            SavedParty(engine, draft, readInt(), readInt(), readBoolean(), readLong(), readLong(),
+            val party = SavedParty(engine, draft, readInt(), readInt(), readBoolean(), readLong(), readLong(),
                 readLong().takeUnless { n -> n == -1L }, readLong().takeUnless { n -> n == -1L },
                 readUTF().takeIf(String::isNotEmpty), readBoolean(), if (readBoolean()) readUTF() else null,
                 if (available() > 0 && readBoolean()) SavedMessage(readUTF(), readUTF()) else null)
-                .also { require(available() == 0) }
+            val actions = if (version == 1) GameActions() else {
+                val stock = ActionStock(readInt(), readInt(), readInt(), readInt())
+                val earned = readLong()
+                val answers = readInt()
+                val history = List(count(12)) {
+                    PlayedAction(GameAction.valueOf(readUTF()), readInt(), readChar(), readChar().takeUnless { it.code == 0 })
+                }
+                val letters = List(count(2)) { readChar() }
+                val jokerActive = readBoolean()
+                val textHint = if (readBoolean()) TextCityHint(readUTF(), readUTF(), readUTF()) else null
+                GameActions(stock, earned, answers, history, letters, jokerActive, textHint)
+            }
+            require(available() == 0)
+            party.copy(engine = engine.copy(actions = actions))
         }
     }
 }

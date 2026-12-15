@@ -98,15 +98,15 @@ class ReleaseAcceptanceTest {
                             ui.onNodeWithTag("city-input").performScrollTo().performClick().performTextReplacement(draft)
                             ui.onNodeWithTag("city-submit").performClick()
                             if(index==1) {
-                                ui.waitUntil(15000) { model.state.value.game.hint!=null }
-                                val correction = requireNotNull(model.state.value.game.hint).playedName
-                                // Scroll the whole column so the pinned score bar cannot cover the hint.
+                                ui.waitUntil(15000) { model.state.value.canSubmit && model.state.value.game.message is GameMessage.Rejected }
+                                ui.onNodeWithTag("game-hint").assertDoesNotExist()
+                                // Scroll the whole column so the pinned score bar cannot cover the rejection message.
                                 if (landscape) scrollLandscapeBody(toBottom = false)
-                                val hint = ui.onNodeWithTag("game-hint").performScrollTo().assertIsDisplayed()
-                                capture("$prefix-hint")
-                                hint.performClick()
-                                ui.waitUntil(5000) { model.state.value.draft == correction && model.state.value.canSubmit }
+                                ui.onNodeWithTag("game-message").performScrollTo().assertIsDisplayed()
+                                capture("$prefix-typo")
                                 if (landscape) scrollLandscapeBody(toBottom = true)
+                                ui.onNodeWithTag("city-input").performScrollTo().performTextReplacement(input.first)
+                                ui.waitUntil(5000) { model.state.value.draft == input.first && model.state.value.canSubmit }
                                 ui.onNodeWithTag("city-submit").performScrollTo().assertIsDisplayed().performClick()
                             }
                             ui.waitUntil(20000) { model.state.value.session!!.history.moves.size>=before+2 && model.state.value.canSubmit }

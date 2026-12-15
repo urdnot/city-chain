@@ -81,7 +81,12 @@ class EnglishAcceptanceTest {
                 ui.onNodeWithText("Achievements").assertIsDisplayed()
                 capture("english-menu")
                 // Start immediately after selection; persistence is not a gate.
+                val replacingSavedParty = model.state.value.savedGameSummary != null
                 ui.onNodeWithTag("menu-start").performClick()
+                if (replacingSavedParty) {
+                    ui.waitUntil(10000) { model.state.value.confirmingReplacement }
+                    ui.onNodeWithTag("replace-yes").performClick()
+                }
                 ui.waitUntil(90000) { model.state.value.canEdit }
                 assertEquals(GameLanguage.English, model.state.value.session!!.config.language)
                 fun nextName(typo: Boolean): String {
@@ -105,12 +110,14 @@ class EnglishAcceptanceTest {
                 ui.onNodeWithTag("city-submit").performClick()
                 ui.waitUntil(60000) { model.state.value.canEdit && model.state.value.session!!.history.moves.size >= 3 }
                 val before = model.state.value.session!!.history.moves.size
-                val typo = nextName(true).removeRange(2, 3)
+                val exact = nextName(true)
+                val typo = exact.removeRange(2, 3)
                 ui.onNodeWithTag("city-input").performTextReplacement(typo)
                 ui.onNodeWithTag("city-submit").performClick()
-                ui.waitUntil(60000) { model.state.value.game.hint != null }
-                ui.onNodeWithTag("game-hint").performClick()
+                ui.waitUntil(60000) { model.state.value.canSubmit && model.state.value.game.message is GameMessage.Rejected }
+                ui.onNodeWithTag("game-hint").assertDoesNotExist()
                 assertEquals(before, model.state.value.session!!.history.moves.size)
+                ui.onNodeWithTag("city-input").performTextReplacement(exact)
                 ui.onNodeWithTag("city-submit").performClick()
                 ui.waitUntil(60000) { model.state.value.canEdit && model.state.value.session!!.history.moves.size > before }
                 ui.openEditorIme("city-input", landscape = false); capture("english-game-portrait-ime")

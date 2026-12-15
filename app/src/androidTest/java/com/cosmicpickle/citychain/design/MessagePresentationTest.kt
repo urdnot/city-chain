@@ -68,7 +68,7 @@ class MessagePresentationTest {
                     .fetchSemanticsNodes().isNotEmpty() }
                 lateinit var base: com.cosmicpickle.citychain.ui.game.GameContentState
                 s.onActivity { base = it.snapshot }
-                val last = base.history.single()
+                val last = base.history.filterIsInstance<com.cosmicpickle.citychain.ui.game.PlayedCity>().single()
                 val previous = last.copy(playedName = "Минск", countryName = "Беларусь",
                     letterRange = com.cosmicpickle.citychain.domain.model.LetterRange(4, 5), population = 2_000_000)
                 fun show(count: Int, message: String = "", hint: String? = null) {

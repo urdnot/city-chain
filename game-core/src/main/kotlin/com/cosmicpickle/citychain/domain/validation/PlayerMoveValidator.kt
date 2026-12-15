@@ -6,9 +6,9 @@ import com.cosmicpickle.citychain.domain.search.*
 class PlayerMoveValidator(private val resolver: CityNameResolver, val rulesVersion: String) {
     init { require(rulesVersion.isNotBlank()) { "rulesVersion must not be blank" } }
 
-    fun validate(input: String, context: ValidationContext): ValidationResult {
+    fun validate(input: String, context: ValidationContext, exactOnly: Boolean = false): ValidationResult {
         contextFailure(context)?.let { return ValidationResult.Rejected(it) }
-        return when (val result = resolver.resolve(input, context.session.requiredFirstLetter)) {
+        return when (val result = resolver.resolve(input, context.session.playerRequiredLetter, exactOnly)) {
             is NameResolution.Invalid -> ValidationResult.Rejected(when (val reason = result.reason) {
                 is InputIssue.TooLong -> RejectionReason.InputTooLong(reason.maximum)
                 is InputIssue.InvalidName -> RejectionReason.InvalidName(reason.issue)
@@ -51,8 +51,8 @@ class PlayerMoveValidator(private val resolver: CityNameResolver, val rulesVersi
     internal fun evaluate(match: CityNameMatch, context: ValidationContext): ValidatedCandidate {
         val reason = when {
             match.name.cityId in context.session.usedCityIds -> RejectionReason.CityAlreadyUsed(match.name.cityId)
-            context.session.requiredFirstLetter != null && context.session.requiredFirstLetter != match.name.firstSymbol.letter ->
-                RejectionReason.WrongFirstLetter(requireNotNull(context.session.requiredFirstLetter), match.name.firstSymbol.letter)
+            context.session.playerRequiredLetter != null && context.session.playerRequiredLetter != match.name.firstSymbol.letter ->
+                RejectionReason.WrongFirstLetter(requireNotNull(context.session.playerRequiredLetter), match.name.firstSymbol.letter)
             else -> null
         }
         return ValidatedCandidate(match, reason?.let(CandidateEligibility::Unavailable) ?: CandidateEligibility.Available)

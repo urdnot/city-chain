@@ -11,6 +11,9 @@ import com.cosmicpickle.citychain.domain.engine.*
 import com.cosmicpickle.citychain.domain.model.*
 import com.cosmicpickle.citychain.domain.search.*
 import com.cosmicpickle.citychain.ui.game.toPlayedCity
+import com.cosmicpickle.citychain.ui.game.toHistoryEntries
+import com.cosmicpickle.citychain.ui.game.PlayedCity
+import com.cosmicpickle.citychain.ui.game.PlayedHistoryAction
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.*
@@ -35,11 +38,19 @@ class GameInputTest {
                     SessionCheckpoint.AcceptedMove(Player.App, "n", "Нью-Йорк", 0, false),
                     SessionCheckpoint.AcceptedMove(Player.Human, "k", "Казань", 0, true),
                 ),
+                actions = GameActions(history = listOf(PlayedAction(GameAction.ChangeLetter, 3, 'н', 'а'),
+                    PlayedAction(GameAction.Joker, 3, 'а'))),
             )
             val saved = PartyCodec.decode(PartyCodec.encode(SavedParty(checkpoint)))
-            val history = runtime.restore(saved.engine, cancellation).history.moves.map { it.toPlayedCity() }
+            val restored = runtime.restore(saved.engine, cancellation)
+            val history = restored.history.moves.map { it.toPlayedCity() }
             assertEquals(listOf("Анапа", "Астрахан"),
                 history.filter { it.independentAnswer }.map { it.playedName })
+            val carousel = restored.toHistoryEntries()
+            assertEquals(checkpoint.actions.history, carousel.subList(3, 5).filterIsInstance<PlayedHistoryAction>().map { it.event })
+            assertEquals(6, restored.completedChainLength)
+            assertEquals("Казань", (carousel.last() as PlayedCity).playedName)
+            assertEquals("Казань", saved.menuSummary.lastCity)
         } finally {
             runtime.close()
         }
@@ -52,7 +63,7 @@ class GameInputTest {
         override fun close() { closes++ }
         fun next() = queue.removeFirst()()
     }
-    private class Factory(private val hintCost: Int = 0) : GameRuntimeFactory {
+    private class Factory(private val hintCost: Int = 0, private val actionRewards: ActionRewards? = null) : GameRuntimeFactory {
         var startId = "start"
         var rankFailure = false
         var noCandidates = false
@@ -78,7 +89,9 @@ class GameInputTest {
                     }
                 }
             }
-            val engine = GameEngine(testScoreTargets, InMemoryPlayerCitiesLookup(cities, "fixture"), memory, ai, RandomSource { 0.99 }, "rules", com.cosmicpickle.citychain.domain.language.GameLanguageProfiles.russian.copy(rulesVersion = "rules"))
+            val engine = GameEngine(testScoreTargets, InMemoryPlayerCitiesLookup(cities, "fixture"), memory, ai,
+                RandomSource { 0.99 }, "rules", com.cosmicpickle.citychain.domain.language.GameLanguageProfiles.russian.copy(rulesVersion = "rules"),
+                actionRewards)
             return object : GameRuntime {
                 override fun restore(saved: SessionCheckpoint, cancellation: OperationCancellation) = engine.restore(saved)
                 override val config = SessionConfig(settings.language, settings.difficulty, "rules", "fixture", hintCostPoints = hintCost)
@@ -328,6 +341,38 @@ class GameInputTest {
             f.submit("Казань")
             assertTrue(f.state.game.message is GameMessage.Praise)
             assertEquals(before + 1, draws)
+        } finally { f.close() }
+    }
+
+    @Test fun exactSubmitAndTextActionKeepTheirDraftAndCostsSeparate() = runTest {
+        val f = Fixture(this, Factory(actionRewards = ActionRewards(textHint = ActionReward(1, 5))))
+        try {
+            f.start()
+            f.factory.onlyCandidate = "n"
+            f.submit("Афины")
+            f.factory.onlyCandidate = null
+            assertEquals(1, f.state.session!!.actions.stock.textHint)
+            assertEquals('к', f.state.session!!.requiredFirstLetter)
+
+            f.coordinator.changeDraft("Казннь"); f.pump()
+            val stale = f.state.inputContext!!
+            f.coordinator.changeDraft("Казань"); f.pump()
+            f.coordinator.useAction(stale, GameAction.TextHint); f.pump()
+            assertEquals(1, f.state.session!!.actions.stock.textHint)
+            f.coordinator.changeDraft("Казннь"); f.pump()
+            f.coordinator.submit(f.state.inputContext!!, exactOnly = true); f.pump()
+            assertNull(f.state.game.hint)
+            val before = f.state.session!!.humanScore
+            f.coordinator.useAction(f.state.inputContext!!, GameAction.TextHint); f.pump()
+            val hint = f.state.game.hint!!
+            assertEquals("Казань", hint.playedName)
+            assertEquals(0, f.state.session!!.actions.stock.textHint)
+            assertEquals(before, f.state.session!!.humanScore)
+            f.coordinator.tapHint(hint); f.pump()
+            assertEquals("Казань", f.state.draft)
+            assertEquals(before, f.state.session!!.humanScore)
+            f.coordinator.submit(f.state.inputContext!!, exactOnly = true); f.pump()
+            assertTrue(f.state.session!!.humanScore > before)
         } finally { f.close() }
     }
 

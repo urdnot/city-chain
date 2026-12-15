@@ -102,6 +102,11 @@ data class AppSessionState(
         (session?.status == GameStatus.HumanTurn || session?.status == GameStatus.AwaitingChoice)
     val canSubmit get() = !paused && available && (session?.status == GameStatus.HumanTurn || session?.status == GameStatus.AwaitingChoice)
     val canConfirm get() = !paused && available && session?.status == GameStatus.AwaitingChoice
+    fun canUseAction(action: GameAction): Boolean {
+        val current = session ?: return false
+        return canSubmit && !game.letterDialog && current.status == GameStatus.HumanTurn &&
+            current.actions.stock[action] > 0 && (!current.actions.jokerActive || action == GameAction.TextHint)
+    }
     val awaitingAiReply get() = session?.status == GameStatus.AppTurn
     val playerInputLetter get() = if (awaitingAiReply) game.lastPlayerLetter else session?.requiredFirstLetter
     private val decisionAvailable get() = operation == OperationPhase.Idle && exitRequest == null &&

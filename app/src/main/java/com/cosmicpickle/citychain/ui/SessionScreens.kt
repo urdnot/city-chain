@@ -164,7 +164,7 @@ fun AppRoot(state: AppSessionState, coordinator: GameCoordinator,
             SessionRoute.About -> AboutScreen({ coordinator.backToMenu(state.menuContext) })
             SessionRoute.Game -> HistoryLinkHost(coordinator.historyLinks, completionIme) { pending, visible ->
                 GameScreen(state, coordinator::changeDraft,
-                    { state.inputContext?.let(coordinator::submit) }, coordinator::tapHint,
+                    { state.inputContext?.let { coordinator.submit(it, exactOnly = true) } }, coordinator::tapHint,
                     { state.operationId?.let(coordinator::retryOperation) }, coordinator::requestExit, resize, coordinator,
                     onCityHint = { state.inputContext?.let(coordinator::requestCityHint) },
                     dialogVisible = visibleDialog != null || visible, historyPromptPending = pending)

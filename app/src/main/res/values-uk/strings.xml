@@ -127,4 +127,13 @@
     <string name="new_game">Нова гра</string>
     <string name="replace_game_prompt">Почати нову гру? Збережену партію буде втрачено.</string>
     <string name="unreadable_saved_game">Не вдалося відкрити збережену партію. Можна почати нову гру.</string>
+    <string name="action_skip">Пропустити хід</string>
+    <string name="action_text_hint">Підказка за текстом</string>
+    <string name="action_change_letter">Змінити літеру</string>
+    <string name="action_joker">Джокер</string>
+    <string name="action_stock">Доступно %1$d</string>
+    <string name="action_change_letter_title">Обери літеру</string>
+    <string name="action_joker_input">Місто на будь-яку літеру</string>
+    <string name="action_joker_history">Джокер замінив %1$s на будь-яку літеру</string>
+    <string name="action_letter_history">Літеру %1$s замінено на %2$s</string>
 </resources>

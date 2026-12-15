@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.collect
 import androidx.compose.ui.platform.LocalDensity
 import com.cosmicpickle.citychain.domain.engine.EngineRejection
 import com.cosmicpickle.citychain.domain.model.GameStatus
+import com.cosmicpickle.citychain.domain.model.GameAction
 import com.cosmicpickle.citychain.domain.validation.RejectionReason
 import com.cosmicpickle.citychain.session.*
 import com.cosmicpickle.citychain.ui.game.*
@@ -66,7 +67,9 @@ internal fun GameScreen(state: AppSessionState, onDraft: (String) -> Unit, onSub
         }
     }
     val imeVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
-    BackHandler(enabled = !historyPromptPending && !imeVisible && state.completion == null) { onExit() }
+    val letterDialog = state.game.letterDialog && !state.paused &&
+        state.completion == null && !historyPromptPending
+    BackHandler(enabled = !historyPromptPending && !imeVisible && state.completion == null && !letterDialog) { onExit() }
     // Completion owns its progress and retry controls. Keep them out of the measured game rows.
     val modal = state.completion
     val operation = if (modal == null) state.operation else OperationPhase.Idle
@@ -104,19 +107,25 @@ internal fun GameScreen(state: AppSessionState, onDraft: (String) -> Unit, onSub
         CompletionKind.LevelWin -> strings.text(R.string.awaiting_decision)
         CompletionKind.FullWin -> strings.text(R.string.game_finished)
     }
-    val history = remember(session.history.moves) {
-        session.history.moves.map { it.toPlayedCity() }
+    val history = remember(session.history.moves, session.actions.history) {
+        session.toHistoryEntries()
     }
+    val availableActions = if (!historyPromptPending && !dialogVisible)
+        GameAction.entries.filterTo(mutableSetOf(), state::canUseAction) else emptySet()
     val resources = androidx.compose.ui.platform.LocalContext.current.resources
     val targets = remember(resources) { resources.scoreTargets() }
     GameContent(GameContentState(
         sessionId = session.sessionId, history = history, score = session.humanScore,
-        draft = state.draft, requiredLetter = state.playerInputLetter?.toString(),
+        draft = state.draft, requiredLetter = if (session.actions.jokerActive) "*"
+            else state.playerInputLetter?.toString(),
         message = if (state.paused) strings.text(R.string.game_paused) else message,
         hint = displayedHint.takeUnless { state.paused },
         canEdit = state.canEdit, canSubmit = state.canSubmit, awaitingAiReply = state.awaitingAiReply,
         canRetry = failed && state.operationId != null, showRetry = failed, statusMessage = status,
         cursorRequest = (state.game.cursorRequest ?: state.resumeEditor)?.takeIf { it.draftVersion == state.draftVersion },
+        actionStock = session.actions.stock,
+        availableActions = availableActions,
+        letterOptions = session.actions.letters.takeIf { letterDialog }.orEmpty(),
     ), onDraft, onSubmit, { hint?.let(onHint) }, onRetry,
         onBack = onExit, onCityHint = onCityHint,
         paused = state.paused,
@@ -130,5 +139,8 @@ internal fun GameScreen(state: AppSessionState, onDraft: (String) -> Unit, onSub
         pendingGain = state.scoreGains.lastOrNull(),
         resize = resize, scoreGains = popups, dialogVisible = dialogVisible,
         onScoreGainFinished = { event -> popups.removeAll { it.id == event.id } },
-        onScorePopupFrame = onScorePopupFrame)
+        onScorePopupFrame = onScorePopupFrame,
+        onAction = { action -> state.inputContext?.let { scoreFeedback?.useAction(it, action) } },
+        onActionLetter = { letter -> state.inputContext?.let { scoreFeedback?.chooseActionLetter(it, letter) } },
+        onDismissLetters = { scoreFeedback?.dismissActionLetters() })
 }

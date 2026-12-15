@@ -39,7 +39,24 @@ class SavedPartyStoreTest {
 
     @Test fun incompatiblePayloadIsDistinctFromMissingGame() {
         val bytes = PartyCodec.encode(SavedParty(snapshot))
-        bytes[3] = 2
+        bytes[3] = 3
         assertThrows(IllegalArgumentException::class.java) { PartyCodec.decode(bytes) }
+    }
+
+    @Test fun codecRestoresActionStateAndReadsVersionOne() {
+        val party = SavedParty(snapshot.copy(actions = GameActions(
+            stock = ActionStock(2, 1, 1, 0), earned = 5000, answers = 6,
+            history = listOf(PlayedAction(GameAction.ChangeLetter, 3, 'м', 'в'),
+                PlayedAction(GameAction.Joker, 3, 'в')),
+            letters = listOf('а', 'б', 'к'), jokerActive = true,
+            textHint = TextCityHint("17", "Вена", "Вина"),
+        )), "Вина", correctedId = "17")
+        assertEquals(party, PartyCodec.decode(PartyCodec.encode(party)))
+        val oldParty = SavedParty(snapshot, "Минск")
+        val encoded = PartyCodec.encode(oldParty)
+        // Version 1 ended before the new stock, progress, counts and two state flags.
+        val oldBytes = encoded.copyOf(encoded.size - (7 * Int.SIZE_BYTES + Long.SIZE_BYTES + 2))
+        oldBytes[3] = 1
+        assertEquals(oldParty, PartyCodec.decode(oldBytes))
     }
 }

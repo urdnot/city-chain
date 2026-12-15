@@ -15,10 +15,16 @@ data class CommandHeader(val commandId: String, val sessionId: String, val expec
 sealed interface EngineCommand {
     val header: CommandHeader
     data class Start(override val header: CommandHeader, val config: SessionConfig) : EngineCommand
-    data class Submit(override val header: CommandHeader, val input: String, val multiplier: Int = 1) : EngineCommand
+    data class Submit(override val header: CommandHeader, val input: String, val multiplier: Int = 1,
+                      val exactOnly: Boolean = false) : EngineCommand
     data class Confirm(override val header: CommandHeader, val token: ChoiceToken, val cityId: String, val multiplier: Int = 1) : EngineCommand
     data class CancelChoice(override val header: CommandHeader, val token: ChoiceToken) : EngineCommand
     data class RequestCityHint(override val header: CommandHeader) : EngineCommand
+    data class RequestTextHint(override val header: CommandHeader, val input: String) : EngineCommand
+    data class SkipTurn(override val header: CommandHeader) : EngineCommand
+    data class OfferLetters(override val header: CommandHeader) : EngineCommand
+    data class ChangeLetter(override val header: CommandHeader, val letter: Char) : EngineCommand
+    data class UseJoker(override val header: CommandHeader) : EngineCommand
     data class MakeAiMove(override val header: CommandHeader) : EngineCommand
     data class Continue(override val header: CommandHeader) : EngineCommand
     data class Finish(override val header: CommandHeader) : EngineCommand

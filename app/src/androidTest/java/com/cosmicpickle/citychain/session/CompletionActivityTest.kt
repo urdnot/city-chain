@@ -250,8 +250,7 @@ class CompletionActivityTest {
                 val input = ui.onNodeWithTag("city-input")
                 fun geometry() = listOf(area, ring).map { it.fetchSemanticsNode().size }
                 fun checkLength() {
-                    ui.onNodeWithTag("chain-digits", useUnmergedTree = true)
-                        .assertTextEquals(model.state.value.session!!.history.moves.size.toString())
+                    ui.onNodeWithTag("chain-digits", useUnmergedTree = true).assertDoesNotExist()
                 }
                 fun silent() {
                     checkLength()
@@ -589,7 +588,7 @@ class CompletionActivityTest {
                 scenario.recreate(); scenario.onActivity { assertSame(model, it.model) }
                 release.countDown(); waitState(model) { it.canSubmit }
                 assertEquals(Difficulty.Hard, model.state.value.session!!.effectiveAiDifficulty)
-                ui.onNodeWithTag("chain-digits", useUnmergedTree = true).assertTextEquals("3")
+                assertEquals(3, model.state.value.session!!.history.moves.size)
                 assertEquals(Difficulty.Easy, model.state.value.selectedSettings!!.difficulty)
                 assertEquals(4, runtime.commands.size)
                 assertEquals(0, scores.calls.get())
@@ -807,7 +806,7 @@ class CompletionActivityTest {
                     waitState(model) { it.canSubmit && it.session!!.humanScore == 100L }
                     ui.onNodeWithContentDescription("В главное меню").performClick()
                     waitState(model) { it.completion != null }
-                    val tags = listOf("game-score", "game-history", "chain-length", "score-booster", "city-submit")
+                    val tags = listOf("game-score", "game-history", "game-action-Skip", "score-booster", "city-submit")
                     fun geometry() = tags.associateWith { ui.onNodeWithTag(it, true).fetchSemanticsNode().boundsInRoot }
                     fun captureFrame(stage: String) {
                         if (!capture) return

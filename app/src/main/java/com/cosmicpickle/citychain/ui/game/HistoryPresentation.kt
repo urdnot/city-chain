@@ -7,7 +7,7 @@ internal data class HistoryTicket(val generation: Int, val index: Int)
 
 /** The pending queue is a range in the accepted snapshot, not another game history. */
 @Stable
-internal class HistoryPresentation(initial: List<PlayedCity>) {
+internal class HistoryPresentation(initial: List<HistoryEntry>) {
     var accepted by mutableStateOf(initial)
         private set
     var generation by mutableIntStateOf(0)
@@ -19,7 +19,7 @@ internal class HistoryPresentation(initial: List<PlayedCity>) {
     var current by mutableStateOf<HistoryTicket?>(null)
         private set
 
-    fun accept(next: List<PlayedCity>) {
+    fun accept(next: List<HistoryEntry>) {
         if (next == accepted) return
         val appended = next.size >= accepted.size && accepted.indices.all { next[it] == accepted[it] }
         accepted = next

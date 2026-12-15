@@ -11,6 +11,7 @@ import com.cosmicpickle.citychain.domain.model.*
 import com.cosmicpickle.citychain.domain.scoring.ScoreBooster
 import com.cosmicpickle.citychain.domain.search.MatchKind
 import com.cosmicpickle.citychain.domain.validation.ValidatedCandidate
+import com.cosmicpickle.citychain.domain.validation.RejectionReason
 import kotlinx.coroutines.*
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.*
@@ -132,6 +133,7 @@ class GameCoordinator(
         val rankChoice: GameChoice? = null,
         val step: GameStep = GameStep.Engine,
         val continuation: InputContext? = null,
+        val exactOnly: Boolean = false,
         val finishing: Boolean = false,
         val answerNanos: Long? = null,
     )
@@ -346,7 +348,9 @@ class GameCoordinator(
         cancellation.set(null)
         val candidate = session.pendingChoice?.candidates?.find { it.cityId == party.correctedId }
         val hint = candidate?.let { GameHint(generation, requireNotNull(session.pendingChoice).token, 0,
-            it.cityId, it.playedName) }
+            it.cityId, it.playedName) } ?: session.actions.textHint
+            ?.takeIf { it.cityId == party.correctedId && it.input == party.draft }
+            ?.let { GameHint(generation, null, 0, it.cityId, it.name) }
         val booster = ScoreBooster.restore(boosterRules, ScoreBooster.Remaining(party.boosterUnits, party.boosterCarry))
         cursorStart = party.selectionStart
         cursorEnd = party.selectionEnd
@@ -603,21 +607,55 @@ class GameCoordinator(
                 ++sequence, requireNotNull(edited.session).sessionId, edited.draftVersion, edited.draft))), false)
         }
     }
-    private fun cancelPending(continuation: InputContext? = null) {
+    private fun cancelPending(continuation: InputContext? = null, exactOnly: Boolean = false) {
         val snapshot = requireNotNull(state.value.session)
         val header = CommandHeader(newId(), snapshot.sessionId, snapshot.revision)
         launch(Work(epoch.get(), ++sequence, header, command = EngineCommand.CancelChoice(header, snapshot.pendingChoice!!.token),
-            step = GameStep.CancellingChoice, continuation = continuation, answerNanos = answers.duration(eventTime)))
+            step = GameStep.CancellingChoice, continuation = continuation, exactOnly = exactOnly,
+            answerNanos = answers.duration(eventTime)))
     }
     fun requestCityHint(context: InputContext) = post {
         if (matches(context) && state.value.canSubmit) withInputCheckpoint { command { EngineCommand.RequestCityHint(it) } }
     }
 
-    fun submit(context: InputContext) = post {
+    fun submit(context: InputContext) = submit(context, exactOnly = false)
+
+    fun submit(context: InputContext, exactOnly: Boolean) = post {
         if (matches(context) && state.value.canSubmit) withInputCheckpoint {
-            if (state.value.session?.pendingChoice != null) cancelPending(context)
-            else command { EngineCommand.Submit(it, state.value.draft, multiplier()) }
+            if (state.value.session?.pendingChoice != null) cancelPending(context, exactOnly)
+            else command { EngineCommand.Submit(it, state.value.draft, multiplier(), exactOnly) }
         }
+    }
+
+    fun useAction(context: InputContext, action: GameAction) = post {
+        val before = state.value
+        if (!matches(context) || !before.canUseAction(action)) return@post
+        withInputCheckpoint {
+            command { header ->
+                when (action) {
+                    GameAction.Skip -> EngineCommand.SkipTurn(header)
+                    GameAction.TextHint -> EngineCommand.RequestTextHint(header, before.draft)
+                    GameAction.ChangeLetter -> EngineCommand.OfferLetters(header)
+                    GameAction.Joker -> EngineCommand.UseJoker(header)
+                }
+            }
+        }
+    }
+
+    fun chooseActionLetter(context: InputContext, letter: Char) = post {
+        val before = state.value
+        if (!matches(context) || !before.game.letterDialog || !before.canSubmit ||
+            before.session?.actions?.letters?.contains(letter) != true) return@post
+        withInputCheckpoint {
+            command(before.copy(game = before.game.copy(letterDialog = false))) {
+                EngineCommand.ChangeLetter(it, letter)
+            }
+        }
+    }
+
+    fun dismissActionLetters() = post {
+        val before = state.value
+        if (before.game.letterDialog) publish(before.copy(game = before.game.copy(letterDialog = false)))
     }
     private suspend fun withInputCheckpoint(action: () -> Unit) {
         val before = state.value
@@ -767,6 +805,13 @@ class GameCoordinator(
         val usedHint = humanMove != null && humanMove.cityId == previous?.paidHint?.cityId
         val hintResult = work.command is EngineCommand.RequestCityHint &&
             (result is EngineResult.Applied || result is EngineResult.AlreadyApplied)
+        val textHintResult = work.command is EngineCommand.RequestTextHint &&
+            (result is EngineResult.Applied || result is EngineResult.AlreadyApplied)
+        val textHint = snapshot?.actions?.textHint?.takeIf {
+            textHintResult && it.input == state.value.draft
+        }?.let { GameHint(work.generation, null, state.value.draftVersion, it.cityId, it.name) }
+        val offeredLetters = work.command is EngineCommand.OfferLetters && snapshot?.actions?.letters?.isNotEmpty() == true &&
+            (result is EngineResult.Applied || result is EngineResult.AlreadyApplied) && !state.value.paused
         val suggestedName = if (hintResult) snapshot?.paidHint?.name else null
         val draft = suggestedName ?: if (acceptedHuman) "" else state.value.draft
         val draftVersion = state.value.draftVersion + if (suggestedName != null || acceptedHuman) 1 else 0
@@ -778,15 +823,17 @@ class GameCoordinator(
             operation = OperationPhase.Idle, operationId = null,
             problem = if (result is EngineResult.Rejected) SessionProblem.Rejected(result.reason) else null,
             draft = draft, draftVersion = draftVersion,
-            game = state.value.game.copy(step = GameStep.Idle, hint = null,
+            game = state.value.game.copy(step = GameStep.Idle, hint = textHint, letterDialog = offeredLetters,
                 cursorRequest = if (suggestedName != null) DraftCursorRequest(++sequence, requireNotNull(snapshot).sessionId, draftVersion, draft)
                     else state.value.game.cursorRequest,
-                lastPlayerLetter = if (acceptedHuman) previous?.requiredFirstLetter else state.value.game.lastPlayerLetter,
+                lastPlayerLetter = if (acceptedHuman || work.command is EngineCommand.SkipTurn) previous?.requiredFirstLetter
+                    else state.value.game.lastPlayerLetter,
                 silentAiReply = snapshot?.status == GameStatus.AppTurn &&
                     (usedHint || state.value.game.silentAiReply),
                 message = when {
                     result is EngineResult.Rejected -> feedback.rejected(result.reason)
                     hintResult -> if (suggestedName == null) GameMessage.HintExhausted else null
+                    textHintResult -> if (textHint == null) feedback.rejected(EngineRejection.InvalidMove(RejectionReason.NoMatch)) else null
                     usedHint -> null
                     acceptedHuman -> feedback.accepted()
                     else -> state.value.game.message
@@ -813,7 +860,7 @@ class GameCoordinator(
             val context = work.continuation
             if (context != null && context.generation == epoch.get() && context.draftVersion == resolved.draftVersion &&
                 context.sessionId == snapshot?.sessionId && snapshot.status == GameStatus.HumanTurn) {
-                command(resolved, work.answerNanos) { EngineCommand.Submit(it, resolved.draft, multiplier()) }; return
+                command(resolved, work.answerNanos) { EngineCommand.Submit(it, resolved.draft, multiplier(), work.exactOnly) }; return
             }
         }
         if ((result is EngineResult.Applied || result is EngineResult.AlreadyApplied) &&

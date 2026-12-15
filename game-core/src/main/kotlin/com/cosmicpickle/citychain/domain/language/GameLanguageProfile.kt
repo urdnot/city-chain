@@ -18,6 +18,18 @@ data class GameLanguageProfile(
     val normalizer: CityNameNormalizer,
     val letterRules: CityLetterRules,
 ) {
+    /** Probe the same ending rules used for catalog names and keep the normalized letters. */
+    internal fun playableEndings(): List<Char> {
+        val alphabet = when (language) {
+            GameLanguage.Russian -> 'а'..'я'
+            GameLanguage.Ukrainian -> "абвгґдеєжзиіїйклмнопрстуфхцчшщьюя".asIterable()
+            GameLanguage.English -> 'a'..'z'
+            GameLanguage.Spanish -> "abcdefghijklmnñopqrstuvwxyz".asIterable()
+        }
+        return alphabet.mapNotNull { (letterRules.lastSymbol(it.toString()) as? CitySymbolResult.Found)?.letter }
+            .distinct()
+    }
+
     init {
         require(rulesVersion.isNotBlank()) { "Missing letter rules version" }
         require(normalizationVersion.isNotBlank()) { "Missing normalization version" }

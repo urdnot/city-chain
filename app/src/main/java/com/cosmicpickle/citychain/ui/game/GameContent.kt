@@ -65,11 +65,17 @@ import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
 import androidx.compose.ui.unit.sp
 import com.cosmicpickle.citychain.domain.model.LetterRange
+import com.cosmicpickle.citychain.domain.model.ActionStock
+import com.cosmicpickle.citychain.domain.model.GameAction
+import com.cosmicpickle.citychain.domain.model.PlayedAction
 import com.cosmicpickle.citychain.session.DraftCursorRequest
 import com.cosmicpickle.citychain.ui.components.CitiesTopAppBar
 import com.cosmicpickle.citychain.ui.menu.MenuDesignTheme
 
 internal enum class CityStatus { Capital, RegionalCenter }
+
+internal sealed interface HistoryEntry
+internal data class PlayedHistoryAction(val event: PlayedAction) : HistoryEntry
 
 internal data class PlayedCity(
     val playedName: String,
@@ -79,7 +85,7 @@ internal data class PlayedCity(
     val population: Long? = null,
     val cityId: String? = null,
     val independentAnswer: Boolean = false,
-) {
+) : HistoryEntry {
     val geoNamesUrl: String? = cityId?.takeIf { id ->
         id.all { it in '0'..'9' } && (id.toLongOrNull() ?: 0L) > 0
     }?.let { "https://www.geonames.org/$it/" }
@@ -87,7 +93,7 @@ internal data class PlayedCity(
 
 internal data class GameContentState(
     val sessionId: String,
-    val history: List<PlayedCity>,
+    val history: List<HistoryEntry>,
     val score: Long,
     val draft: String = "",
     val requiredLetter: String? = null,
@@ -100,6 +106,9 @@ internal data class GameContentState(
     val statusMessage: String = "",
     val cursorRequest: DraftCursorRequest? = null,
     val awaitingAiReply: Boolean = false,
+    val actionStock: ActionStock? = null,
+    val availableActions: Set<GameAction> = emptySet(),
+    val letterOptions: List<Char> = emptyList(),
 )
 
 internal fun playedText(city: PlayedCity, highlight: Color) = AnnotatedString.Builder(city.playedName).apply {
@@ -135,6 +144,9 @@ internal fun GameContent(
     paused: Boolean = false,
     onPauseToggle: (() -> Unit)? = null,
     onEditorPosition: ((Int, Int, Boolean) -> Unit)? = null,
+    onAction: (GameAction) -> Unit = {},
+    onActionLetter: (Char) -> Unit = {},
+    onDismissLetters: () -> Unit = {},
 ) {
     val strings = gameStrings()
     if (com.cosmicpickle.citychain.diagnostics.StartupProfiling.enabled) LaunchedEffect(state.sessionId) {
@@ -154,6 +166,7 @@ internal fun GameContent(
         val density = LocalDensity.current
         var viewportBounds by remember { mutableStateOf(Rect.Zero) }
         var inputTop by remember { mutableStateOf<Float?>(null) }
+        var inputCaptionTop by remember { mutableStateOf<Float?>(null) }
         val goal = scoreTarget ?: androidx.compose.ui.res.integerResource(R.integer.victory_easy_score).toLong()
         val latest = pendingGain ?: scoreGains.lastOrNull()
         val barStyle = scoreBarStyle()
@@ -161,6 +174,7 @@ internal fun GameContent(
         val scoreStyle = scoreTextStyle(MaterialTheme.typography.headlineSmall)
         val inputLabel = state.requiredLetter?.let { strings.text(R.string.city_on_letter, it) } ?: strings.text(R.string.city_name)
         val quotedLetter = state.requiredLetter?.let { strings.text(R.string.city_caption_letter, it) }
+        val accessibleInputLabel = if (state.requiredLetter == "*") strings.text(R.string.action_joker_input) else inputLabel
         val inputColor = MaterialTheme.colorScheme.onSurface.copy(alpha = if (state.awaitingAiReply) .38f else 1f)
         val outlineColor = if (state.awaitingAiReply) inputColor else MaterialTheme.colorScheme.outline
         val captionColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = if (paused || state.awaitingAiReply) .38f else 1f)
@@ -206,11 +220,12 @@ internal fun GameContent(
         val amountText = groupedScore(state.score) + " / " + groupedScore(goal)
         fun labels(width: Int, at: Density) = labelMeasurer.barLabels(width, at, barStyle, title, amountText)
         fun saved(width: Int, at: Density) = labels(width, at).saved
-        fun portraitSectionHeights(width: Int, at: Density): List<Int> = with(at) {
+        fun portraitSectionHeights(width: Int, at: Density, grid: Boolean): List<Int> = with(at) {
             val history = 2 * historyPairHeight(labelMeasurer, cityStyle, captionStyle, at)
             val score = labels(width, at).height
             val ring = feedbackRingSize(width, scoreStyle.lineHeight.roundToPx())
-            val space = (width - 2 * feedbackSide(ring)).coerceAtLeast(0)
+            val panel = if (state.actionStock != null) actionPanelGeometry(width, grid, this) else null
+            val space = (width - 2 * (panel?.width ?: ring) - 2 * FeedbackGap.roundToPx()).coerceAtLeast(0)
             val status = if (state.statusMessage.isEmpty()) 0 else textHeight(state.statusMessage, messageStyle, space, at)
             val feedback = labelMeasurer.feedbackHeight(messageStyle, at)
             val retry = if (state.showRetry || state.canRetry) {
@@ -220,7 +235,8 @@ internal fun GameContent(
                 maxOf(48.dp.roundToPx(), textHeight(retryText, retryStyle, innerWidth, at) +
                     padding.calculateTopPadding().roundToPx() + padding.calculateBottomPadding().roundToPx())
             } else 0
-            listOf(history, score, maxOf(ring, status + feedback + retry), labelClearance(at).roundToInt() + fieldHeight(at))
+            listOf(history, score, maxOf(panel?.height ?: ring, ring, status + feedback + retry),
+                labelClearance(at).roundToInt() + fieldHeight(at))
         }
         // The opening gate has already closed the game keyboard. Further insets belong to the dialog.
         val gameIme = if (dialogVisible) false else imeOverride
@@ -259,6 +275,7 @@ internal fun GameContent(
             if (!paused) onEditorPosition?.invoke(fieldValue.selection.start, fieldValue.selection.end, ime)
         }
         val pausedLabel = strings.text(R.string.game_paused)
+        val letterChoiceActive = state.letterOptions.isNotEmpty() && !paused
         val dimmed = if (paused) Modifier.alpha(.75f) else Modifier
         val pausedBody = if (paused) Modifier
             .focusProperties { onEnter = { cancelFocusChange() } }.focusGroup()
@@ -268,14 +285,15 @@ internal fun GameContent(
                     while (true) awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() }
                 }
             } else Modifier
-        fun submit() { if (state.canSubmit) { retainFocus(); onSubmit() } }
+        fun submit() { if (state.canSubmit && !letterChoiceActive) { retainFocus(); onSubmit() } }
         Column(modifier.fillMaxSize().citiesScreenBackground()
             .windowInsetsPadding(WindowInsets.systemBars.union(WindowInsets.displayCutout))) {
             CitiesTopAppBar(strings.text(R.string.game_title), onBack = onBack, paused = paused, onPauseToggle = onPauseToggle)
             GameViewport(Modifier.weight(1f).then(pausedBody), dialogVisible, { viewportBounds = it }) { shortSide, fullHeight ->
                 val viewport = resizeViewportPx?.coerceIn(1, constraints.maxHeight) ?: constraints.maxHeight
                 val controller = resize ?: remember { StableImeController(com.cosmicpickle.citychain.data.settings.MemoryImeLayoutCache()) }
-                val bodyPadding = 28.dp
+                val bodyPadding = if (state.actionStock != null && maxWidth < 400.dp) 20.dp else 28.dp
+                val preferActionGrid = maxHeight >= 340.dp
                 val sections: @Composable () -> Unit = {
                         val sectionDensity = LocalDensity.current
                         val labelHalfHeight = with(sectionDensity) { labelClearance(this).toDp() }
@@ -315,7 +333,8 @@ internal fun GameContent(
                                 if (state.showRetry || state.canRetry) TextButton(onClick = onRetry, enabled = state.canRetry, modifier = Modifier.heightIn(min = 48.dp)) { Text(retryText) }
                             }
                         }
-                        ChainFeedbackRow(state.history.size, scoreStyle, booster, boosterClock, dimmed, feedback)
+                        ChainFeedbackRow(state.history.count { it is PlayedCity }, scoreStyle, booster, boosterClock, dimmed,
+                            state.actionStock, state.availableActions, preferActionGrid, state.sessionId, onAction, feedback)
                         Row(Modifier.fillMaxWidth().testTag("game-input-row"),
                             verticalAlignment = Alignment.Top) {
                           if (onCityHint != null) {
@@ -352,7 +371,7 @@ internal fun GameContent(
                                     .focusRequester(focus).onFocusChanged { inputFocused = it.isFocused }
                                     .testTag("city-input").semantics {
                                         if (!state.canEdit) disabled()
-                                        contentDescription = inputLabel
+                                        contentDescription = accessibleInputLabel
                                         stateDescription = if (state.canEdit) strings.text(R.string.editing_city) else strings.text(R.string.editing_city_unavailable)
                                     },
                                 textStyle = messageStyle,
@@ -376,7 +395,11 @@ internal fun GameContent(
                               // A fixed caption masks only its section of the outline. It never
                               // changes position with focus, text or IME; the editor owns its accessible name.
                               CityInputCaption(inputLabel, quotedLetter, state.requiredLetter,
-                                  Modifier.align(Alignment.TopStart), color = captionColor)
+                                  Modifier.align(Alignment.TopStart).then(
+                                      if (state.actionStock != null) Modifier.onGloballyPositioned {
+                                          inputCaptionTop = it.positionInRoot().y
+                                      } else Modifier
+                                  ), color = captionColor)
                             }
                           }
                           Spacer(Modifier.width(inputGap))
@@ -413,7 +436,8 @@ internal fun GameContent(
                     val referenceWidth = remember(language, cityStyle, captionStyle, labelMeasurer, density) {
                         labelMeasurer.portraitReferenceWidth(language, cityStyle, captionStyle, density)
                     }
-                    StableImeLayout(controller, viewport, bodyModifier, motion, referenceWidth, ::portraitSectionHeights,
+                    StableImeLayout(controller, viewport, bodyModifier, motion, referenceWidth,
+                        { width, density -> portraitSectionHeights(width, density, preferActionGrid) },
                         rotationHeight = fullHeight.takeIf { inheritedKeyboard },
                         fitsReference = { scale, width ->
                             val at = Density(density.density * scale, density.fontScale)
@@ -424,6 +448,12 @@ internal fun GameContent(
                 }
                 ScoreGainOverlay(scoreGains, { inputTop?.minus(viewportBounds.top) },
                     onScoreGainFinished, Modifier.matchParentSize().then(dimmed), shortSide, onScorePopupFrame)
+                ActionLetterDialog(state.letterOptions.takeIf { letterChoiceActive }.orEmpty(), maxWidth, maxHeight, ime,
+                    captionTop = with(density) { inputCaptionTop?.minus(viewportBounds.top)?.toDp() },
+                    canRestoreIme = state.canEdit, paused = paused,
+                    onHideIme = { keyboard?.hide() },
+                    onRestoreIme = { focus.requestFocus(); keyboard?.show() },
+                    onLetter = onActionLetter, onDismiss = onDismissLetters)
             }
         }
     }

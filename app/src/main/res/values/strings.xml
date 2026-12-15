@@ -127,4 +127,13 @@
     <string name="new_game">New game</string>
     <string name="replace_game_prompt">Start a new game? Your saved game will be lost.</string>
     <string name="unreadable_saved_game">The saved game cannot be opened. You can start a new game.</string>
+    <string name="action_skip">Skip turn</string>
+    <string name="action_text_hint">Text hint</string>
+    <string name="action_change_letter">Change letter</string>
+    <string name="action_joker">Joker</string>
+    <string name="action_stock">%1$d available</string>
+    <string name="action_change_letter_title">Choose a letter</string>
+    <string name="action_joker_input">City starting with any letter</string>
+    <string name="action_joker_history">Joker replaces %1$s with any letter</string>
+    <string name="action_letter_history">Letter changed from %1$s to %2$s</string>
 </resources>

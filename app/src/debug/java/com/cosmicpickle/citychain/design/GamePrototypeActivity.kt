@@ -27,6 +27,9 @@ import com.cosmicpickle.citychain.domain.scoring.ScoreBooster
 import com.cosmicpickle.citychain.ui.localization.*
 import com.cosmicpickle.citychain.ui.theme.CityGameTheme
 import com.cosmicpickle.citychain.domain.model.LetterRange
+import com.cosmicpickle.citychain.domain.model.ActionStock
+import com.cosmicpickle.citychain.domain.model.GameAction
+import com.cosmicpickle.citychain.domain.model.PlayedAction
 import com.cosmicpickle.citychain.ui.game.*
 import com.cosmicpickle.citychain.data.settings.*
 import com.cosmicpickle.citychain.session.DraftCursorRequest
@@ -139,12 +142,33 @@ class GamePrototypeActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.light(Color.WHITE, Color.BLACK))
         val fixture = intent.getStringExtra("fixture") ?: "ready"
         val playerMoveMarkers = fixture == "player-move-indicator"
+        val actionPreview = fixture.startsWith("action-elements")
         snapshot = GameFixtures.state(fixture)
         val messageSample = intent.getStringExtra("messageSample")
         val bar = intent.getBooleanExtra("scoreBar", false)
         val language = GameLanguage.entries.firstOrNull { it.code == intent.getStringExtra("language") } ?: GameLanguage.Russian
         val target = resources.getInteger(com.cosmicpickle.citychain.R.integer.victory_easy_score).toLong()
-        if (bar && !playerMoveMarkers) {
+        if (actionPreview) {
+            val (name, country, letter) = when (language) {
+                GameLanguage.English -> Triple("Rome", "Italy", 'e')
+                GameLanguage.Ukrainian -> Triple("Рим", "Італія", 'м')
+                else -> Triple("Рим", "Италия", 'м')
+            }
+            val joker = fixture == "action-elements-joker"
+            val city = PlayedCity(name, LetterRange(name.lastIndex, name.length), country,
+                CityStatus.Capital, 2_318_895, independentAnswer = true)
+            snapshot = snapshot.copy(
+                history = if (joker) listOf(city, PlayedHistoryAction(PlayedAction(GameAction.Joker, 1, letter))) else listOf(city),
+                requiredLetter = if (joker) "*" else letter.toString(),
+                message = when (language) {
+                    GameLanguage.English -> "Well done!"
+                    GameLanguage.Ukrainian -> "Молодець!"
+                    else -> "Молодец!"
+                },
+                actionStock = ActionStock(2, 0, 3, if (joker) 0 else 1),
+                availableActions = if (joker) setOf(GameAction.TextHint) else GameAction.entries.toSet(),
+            )
+        } else if (bar && !playerMoveMarkers) {
             val sample = when (language) {
                 GameLanguage.English -> Triple("Kyiv", "Ukraine", "Well done!")
                 GameLanguage.Ukrainian -> Triple("Київ", "Україна", "Молодець!")
@@ -229,7 +253,12 @@ class GamePrototypeActivity : ComponentActivity() {
                     hint = null, canEdit = false, canSubmit = false) else frame,
                 paused = paused, onPauseToggle = if (paused) ({ event("Resume") }) else null,
                 onDraft = { event(if (it.isEmpty()) "Clear" else "Draft:$it"); draft = it; cursorRequest = null },
-                onSubmit = { event("Submit:$draft") },
+                onSubmit = {
+                    event("Submit:$draft")
+                    if (actionPreview) snapshot.actionStock?.let {
+                        snapshot = snapshot.copy(actionStock = it.copy(textHint = (it.textHint + 1).coerceAtMost(5)))
+                    }
+                },
                 onHint = { if (snapshot.canEdit && snapshot.hint != null) {
                     event("Hint"); draft = snapshot.hint.orEmpty()
                     cursorRequest = DraftCursorRequest(++cursorSequence, snapshot.sessionId, 0, draft)
@@ -241,9 +270,25 @@ class GamePrototypeActivity : ComponentActivity() {
                 motionOverride = motionOverride, scoreTarget = target.takeIf { bar },
                 onCityHint = if (bar) ({ event("CityHint") }) else null,
                 hintCostPoints = resources.getInteger(com.cosmicpickle.citychain.R.integer.city_hint_cost_points),
-                booster = if (bar) remember { ScoreBooster().reward(0L).penalize(0L) } else null)
+                booster = if (bar) remember { ScoreBooster().reward(0L).penalize(0L) } else null,
+                onAction = { action ->
+                    event("Action:$action")
+                    if (actionPreview && action == GameAction.ChangeLetter) {
+                        val pool = if (language == GameLanguage.English) "kmste" else "кмсвг"
+                        val letters = pool.filter { it.toString() != snapshot.requiredLetter }.take(3).toList()
+                        snapshot = snapshot.copy(letterOptions = letters)
+                    }
+                },
+                onDismissLetters = { snapshot = snapshot.copy(letterOptions = emptyList()) },
+                onActionLetter = { letter ->
+                    event("Letter:$letter")
+                    val old = snapshot.requiredLetter?.singleOrNull() ?: 'м'
+                    snapshot = snapshot.copy(requiredLetter = letter.toString(), letterOptions = emptyList(),
+                        history = snapshot.history + PlayedHistoryAction(PlayedAction(GameAction.ChangeLetter, 1, old, letter)),
+                        actionStock = snapshot.actionStock?.let { it.copy(changeLetter = (it.changeLetter - 1).coerceAtLeast(0)) })
+                })
               }
-              if (bar || playerMoveMarkers) {
+              if (bar || playerMoveMarkers || actionPreview) {
                   var theme by rememberSaveable {
                       mutableStateOf(AppThemeMode.entries.firstOrNull { it.code == intent.getStringExtra("theme") }
                           ?: AppThemeMode.Notebook)

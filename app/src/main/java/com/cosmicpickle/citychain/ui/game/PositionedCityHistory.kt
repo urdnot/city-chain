@@ -57,7 +57,7 @@ internal fun historyPairHeight(measurer: TextMeasurer, cityStyle: TextStyle,
 }
 
 @Composable
-internal fun PositionedCityHistory(sessionId: String, history: List<PlayedCity>, modifier: Modifier = Modifier, onFrame: ((HistoryFrame) -> Unit)?) = key(sessionId) {
+internal fun PositionedCityHistory(sessionId: String, history: List<HistoryEntry>, modifier: Modifier = Modifier, onFrame: ((HistoryFrame) -> Unit)?) = key(sessionId) {
     val list = rememberLazyListState()
     val presentation = remember { HistoryPresentation(history) }
     SideEffect { presentation.accept(history) }
@@ -144,7 +144,7 @@ internal fun PositionedCityHistory(sessionId: String, history: List<PlayedCity>,
             .then(if (reveal != null) Modifier.clearAndSetSemantics {} else Modifier), state = list,
             verticalArrangement = Arrangement.Bottom) {
             items(presentation.presentedCount, key = { "$sessionId:$it" }) { index ->
-                HistoryCityPair(index, presentation.accepted[index], style, ::frame, tagged = reveal == null)
+                HistoryRow(index, presentation.accepted[index], style, ::frame, tagged = reveal == null)
             }
         }
         reveal?.let { scene ->

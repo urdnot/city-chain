@@ -26,7 +26,7 @@ class GameRealCatalogTest {
         ui.waitUntil(30000) { predicate(model.state.value) }; ui.waitForIdle()
     }
 
-    @Test fun productionGameShowsVerifiedFuzzyThenAcceptsHumanAndAiFromCurrentAsset() {
+    @Test fun productionGameRejectsTypoThenAcceptsExactHumanAndAiFromCurrentAsset() {
         val settings = com.cosmicpickle.citychain.data.settings.SettingsStorage.get(
             InstrumentationRegistry.getInstrumentation().targetContext)
         val previousLanguage = kotlinx.coroutines.runBlocking { settings.read().language }
@@ -49,7 +49,7 @@ class GameRealCatalogTest {
             ui.onNodeWithTag("move-caption-0", useUnmergedTree = true).assertTextEquals(country(0)!!)
             // A separate read-only test owner; production engine/random/settings remain untouched.
             val bundle = AndroidCatalogProvider(InstrumentationRegistry.getInstrumentation().targetContext).getOrOpen()
-            data class Input(val candidate: ValidatedCandidate, val typo: String, val hint: String, val rank: Double)
+            data class Input(val candidate: ValidatedCandidate, val typo: String, val rank: Double)
             val input = try {
                 val resolver = CityNameResolver(bundle.playerLookup)
                 val validator = PlayerMoveValidator(resolver, bundle.rulesVersion)
@@ -67,25 +67,16 @@ class GameRealCatalogTest {
                         }
                         if (!replyAvailable) return@mapNotNull null
                         val typo = name.removeRange(2, 3)
-                        val fuzzy = validator.validate(typo, context) as? ValidationResult.Suggestions ?: return@mapNotNull null
-                        var leader = fuzzy.candidates.first()
-                        var maximum = Double.NEGATIVE_INFINITY
-                        for (candidate in fuzzy.candidates) {
-                            val rank = bundle.gameplayLookup.find(candidate.cityId)!!.familiarityRank
-                            if (rank > maximum) { maximum = rank; leader = candidate }
-                        }
-                        Input(exact.candidate, typo, leader.playedName, bundle.gameplayLookup.find(exact.candidate.cityId)!!.familiarityRank)
+                        if (validator.validate(typo, context) !is ValidationResult.Suggestions) return@mapNotNull null
+                        Input(exact.candidate, typo, bundle.gameplayLookup.find(exact.candidate.cityId)!!.familiarityRank)
                     }.first()
             } finally { bundle.close() }
             ui.onNodeWithTag("city-input").performTextReplacement(input.typo)
             waitState(model) { it.draft == input.typo && it.canSubmit }
             ui.onNodeWithContentDescription("Подтвердить город").performClick()
-            waitState(model) { it.game.hint != null }
-            assertEquals(input.hint, model.state.value.game.hint!!.playedName)
-            assertEquals(initial.requiredFirstLetter,
-                (RussianCityLetterRules().firstSymbol(input.hint) as CitySymbolResult.Found).letter)
+            waitState(model) { it.canSubmit && it.game.message is GameMessage.Rejected }
             assertEquals(initial.history.moves, model.state.value.session!!.history.moves)
-            ui.onNodeWithText("Может, «${input.hint}»?").assertExists()
+            ui.onNodeWithTag("game-hint").assertDoesNotExist()
             ui.onNodeWithTag("city-input").performTextReplacement(input.candidate.playedName)
             waitState(model) { it.draft == input.candidate.playedName && it.canSubmit }
             ui.onNodeWithTag("city-input").performImeAction()

@@ -112,8 +112,9 @@ class AndroidCatalogBundle internal constructor(
         cursors.query(installed().database, sql, args, signals.get())
     }
 
-    fun newEngine(targets: ScoreTargets, random: RandomSource = KotlinRandomSource()): GameEngine = read {
-        GameEngine(targets, playerLookup, gameplayLookup, aiStore, random, rulesVersion, languageProfile = profile)
+    fun newEngine(targets: ScoreTargets, random: RandomSource = KotlinRandomSource(), actionRewards: ActionRewards? = null): GameEngine = read {
+        GameEngine(targets, playerLookup, gameplayLookup, aiStore, random, rulesVersion, languageProfile = profile,
+            actionRewards = actionRewards)
     }
     fun sessionConfig(difficulty: Difficulty): SessionConfig = read {
         SessionConfig(language, difficulty, rulesVersion, catalogVersion, PlayerScoreCalculator.VERSION)

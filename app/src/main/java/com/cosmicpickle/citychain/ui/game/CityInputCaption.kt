@@ -26,11 +26,12 @@ internal fun highlightedCaption(
     display: String, quotedLetter: String?, letter: String?, accent: Color?,
 ): AnnotatedString = buildAnnotatedString {
     append(display)
-    if (accent != null && !letter.isNullOrEmpty() && quotedLetter != null && display.endsWith(quotedLetter)) {
+    if (!letter.isNullOrEmpty() && quotedLetter != null && display.endsWith(quotedLetter)) {
         val offset = quotedLetter.indexOf(letter)
         if (offset >= 0) {
             val start = display.length - quotedLetter.length + offset
-            addStyle(SpanStyle(color = accent), start, start + letter.length)
+            if (accent != null) addStyle(SpanStyle(color = accent), start, start + letter.length)
+            if (letter == "*") addStyle(centeredActionStar, start, start + letter.length)
         }
     }
 }

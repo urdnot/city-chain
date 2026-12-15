@@ -27,7 +27,7 @@ internal class HistoryReveal(val ticket: HistoryTicket, val oldIndices: List<Int
 }
 
 @Composable
-internal fun HistoryRevealLayer(scene: HistoryReveal, history: List<PlayedCity>, style: TextStyle,
+internal fun HistoryRevealLayer(scene: HistoryReveal, history: List<HistoryEntry>, style: TextStyle,
     frame: () -> HistoryFrame, viewport: () -> LayoutCoordinates?, modifier: Modifier = Modifier) {
     fun position(index: Int) = Modifier.onGloballyPositioned { row ->
         viewport()?.takeIf { it.isAttached && row.isAttached }?.let { root ->
@@ -36,13 +36,22 @@ internal fun HistoryRevealLayer(scene: HistoryReveal, history: List<PlayedCity>,
     }
     Column(modifier.fillMaxWidth().wrapContentHeight(Alignment.Bottom, unbounded = true)) {
         scene.oldIndices.forEach { index ->
-            key(index) { HistoryCityPair(index, history[index], style, frame, position(index)) }
+            key(index) { HistoryRow(index, history[index], style, frame, position(index)) }
         }
         AnimatedVisibility(scene.visibility,
             enter = fadeIn(historyFadeInSpec) + expandVertically(historyPlacementSpec, Alignment.Bottom, clip = false),
             exit = ExitTransition.None) {
-            HistoryCityPair(scene.ticket.index, history[scene.ticket.index], style, frame, position(scene.ticket.index))
+            HistoryRow(scene.ticket.index, history[scene.ticket.index], style, frame, position(scene.ticket.index))
         }
+    }
+}
+
+@Composable
+internal fun HistoryRow(index: Int, entry: HistoryEntry, style: TextStyle, frame: () -> HistoryFrame,
+    modifier: Modifier = Modifier, tagged: Boolean = true) {
+    when (entry) {
+        is PlayedCity -> HistoryCityPair(index, entry, style, frame, modifier, tagged)
+        is PlayedHistoryAction -> ActionHistoryRow(index, entry.event, modifier, tagged)
     }
 }
 

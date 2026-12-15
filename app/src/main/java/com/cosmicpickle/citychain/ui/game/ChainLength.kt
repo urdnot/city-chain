@@ -19,6 +19,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
 import com.cosmicpickle.citychain.R
 import com.cosmicpickle.citychain.domain.scoring.ScoreBooster
+import com.cosmicpickle.citychain.domain.model.ActionStock
+import com.cosmicpickle.citychain.domain.model.GameAction
 import com.cosmicpickle.citychain.ui.localization.gameStrings
 
 private val triples = ('0'..'9').map { it.toString().repeat(3) }
@@ -43,12 +45,18 @@ private fun TextMeasurer.fitDigits(samples: List<String>, base: TextStyle, size:
 internal fun ChainFeedbackRow(
     count: Int, style: TextStyle, booster: ScoreBooster?, clock: () -> Long,
     modifier: Modifier = Modifier,
+    actionStock: ActionStock? = null,
+    availableActions: Set<GameAction> = emptySet(),
+    preferActionGrid: Boolean = true,
+    sessionId: String = "",
+    onAction: (GameAction) -> Unit = {},
     feedback: @Composable () -> Unit,
 ) {
     BoxWithConstraints(modifier.fillMaxWidth()) {
         val density = LocalDensity.current
         val preferred = with(density) { style.lineHeight.roundToPx() }
         val size = with(density) { feedbackRingSize(constraints.maxWidth, preferred) }
+        val panel = if (actionStock == null) null else actionPanelGeometry(constraints.maxWidth, preferActionGrid, density)
         val slot = Modifier.size(with(density) { size.toDp() })
         val ratio = size.toFloat() / preferred
         val ringStyle = style.copy(fontSize = style.fontSize * ratio, lineHeight = style.lineHeight * ratio)
@@ -62,13 +70,18 @@ internal fun ChainFeedbackRow(
         val label = gameStrings().text(R.string.game_chain_length, count)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(FeedbackGap),
             verticalAlignment = Alignment.CenterVertically) {
-            Box(slot.testTag("chain-length").clearAndSetSemantics { contentDescription = label },
+            if (actionStock != null && panel != null) {
+                ActionPanel(sessionId, actionStock, availableActions, panel, onAction)
+            } else Box(slot.testTag("chain-length").clearAndSetSemantics { contentDescription = label },
                 contentAlignment = Alignment.Center) {
                 Text(digits, Modifier.fillMaxWidth().testTag("chain-digits"), style = numberStyle,
                     color = MaterialTheme.colorScheme.onSurface, textAlign = TextAlign.Center, maxLines = 1)
             }
             Box(Modifier.weight(1f)) { feedback() }
-            if (booster == null) Spacer(slot) else BoosterRing(booster, clock, ringStyle, slot)
+            val right = panel?.let { Modifier.width(with(density) { it.width.toDp() }) } ?: slot
+            Box(right, contentAlignment = Alignment.Center) {
+                if (booster == null) Spacer(slot) else BoosterRing(booster, clock, ringStyle, slot)
+            }
         }
     }
 }

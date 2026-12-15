@@ -23,11 +23,14 @@ import com.cosmicpickle.citychain.data.settings.PortraitWindow
 import com.cosmicpickle.citychain.ui.game.ImeScenario
 import com.cosmicpickle.citychain.data.settings.ImeLayoutCachePort
 import com.cosmicpickle.citychain.data.settings.MemoryImeLayoutCache
+import com.cosmicpickle.citychain.data.statistics.ChainStatistics
+import com.cosmicpickle.citychain.data.statistics.Milestones
 import com.cosmicpickle.citychain.domain.ai.RandomSource
 import com.cosmicpickle.citychain.domain.catalog.*
 import com.cosmicpickle.citychain.domain.engine.*
 import com.cosmicpickle.citychain.domain.model.*
 import com.cosmicpickle.citychain.domain.search.*
+import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
@@ -35,7 +38,10 @@ import java.util.concurrent.*
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicBoolean
 
-internal class InputRuntimeFactory : GameRuntimeFactory {
+internal class InputRuntimeFactory(
+    private val actionRewards: ActionRewards? = null,
+    private val startingTextHints: Int = 0,
+) : GameRuntimeFactory {
     val commands = CopyOnWriteArrayList<EngineCommand>()
     val closes = AtomicInteger()
     val opens = AtomicInteger()
@@ -46,7 +52,8 @@ internal class InputRuntimeFactory : GameRuntimeFactory {
         opens.incrementAndGet()
         fun city(id: String, name: String, aliases: List<String> = emptyList()) = City(id, mapOf(GameLanguage.Russian to CityNames(name, aliases)))
         val cities = listOf(city("s", "Москва"), city("one", "Анапа"), city("two", "Анапа"), city("a", "Астрахань", listOf("Астрахан")),
-            city("af", "Афины"), city("n", "Нью-Йорк"), city("k", "Казань"), city("wrong-letter", "Бнапо"))
+            city("af", "Афины"), city("n", "Нью-Йорк"), city("k", "Казань"), city("wrong-letter", "Бнапо")) +
+            if (actionRewards != null) listOf(city("nal", "Нальчик"), city("kos", "Кострома")) else emptyList()
         val data = cities.map { AICandidate(it, CityGameplayData(it.id, settings.language, 1,
             when (it.id) { "wrong-letter" -> 1.0; "two" -> 0.9; else -> 0.7 })) }
         val memory = InMemoryAICitiesStore(data, "fixture")
@@ -55,11 +62,25 @@ internal class InputRuntimeFactory : GameRuntimeFactory {
                 memory.visitCandidates(query) { if (query.requiredFirstLetter != null || it.cityId == "s") consume(it) }
             }
         }
-        val engine = GameEngine(testScoreTargets, InMemoryPlayerCitiesLookup(cities, "fixture"), memory, ai, RandomSource { 0.99 }, "rules", com.cosmicpickle.citychain.domain.language.GameLanguageProfiles.russian.copy(rulesVersion = "rules"))
+        fun newEngine() = GameEngine(testScoreTargets, InMemoryPlayerCitiesLookup(cities, "fixture"), memory, ai, RandomSource { 0.99 },
+            "rules", com.cosmicpickle.citychain.domain.language.GameLanguageProfiles.russian.copy(rulesVersion = "rules"),
+            actionRewards ?: ActionRewards().takeIf { startingTextHints > 0 })
+        var engine = newEngine()
         return object : GameRuntime {
             override val config = SessionConfig(settings.language, settings.difficulty, "rules", "fixture")
+            override fun restore(saved: SessionCheckpoint, cancellation: OperationCancellation): GameSession {
+                cancellation.throwIfCancelled()
+                return engine.restore(saved)
+            }
             override fun execute(command: EngineCommand, cancellation: OperationCancellation): EngineResult {
-                commands.add(command); before(command); cancellation.throwIfCancelled(); return engine.execute(command)
+                commands.add(command); before(command); cancellation.throwIfCancelled()
+                val result = engine.execute(command)
+                if (startingTextHints == 0 || command !is EngineCommand.Start || result !is EngineResult.Applied) return result
+                val checkpoint = SessionCheckpoint.from(result.snapshot)
+                engine = newEngine()
+                return EngineResult.AlreadyApplied(engine.restore(checkpoint.copy(
+                    actions = checkpoint.actions.copy(stock = ActionStock(textHint = startingTextHints)),
+                )))
             }
             override fun readGameplay(cityIds: List<String>, cancellation: OperationCancellation): List<CityGameplayData> {
                 reads.incrementAndGet(); beforeRank(); cancellation.throwIfCancelled()
@@ -72,19 +93,23 @@ internal class InputRuntimeFactory : GameRuntimeFactory {
 
 class GameInputActivityTest {
     @get:Rule val ui = createEmptyComposeRule()
-    private class Factory(val runtime: InputRuntimeFactory, val cache: ImeLayoutCachePort = MemoryImeLayoutCache()) : ViewModelProvider.Factory {
+    private class Factory(val runtime: InputRuntimeFactory, val cache: ImeLayoutCachePort = MemoryImeLayoutCache(),
+        private val statistics: ChainStatistics? = null) : ViewModelProvider.Factory {
         val workers = mutableListOf<TrackedWorker>()
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
             val worker = TrackedWorker().also { workers.add(it) }
             @Suppress("UNCHECKED_CAST")
-            return GameViewModel(cache, MemoryAppearanceSettings(AppThemeMode.Light)) { GameCoordinator(it, TestSettings, TestScores, runtime, worker) } as T
+            return GameViewModel(cache, MemoryAppearanceSettings(AppThemeMode.Light)) {
+                GameCoordinator(it, TestSettings, TestScores, runtime, worker, statistics = statistics)
+            } as T
         }
     }
     private fun waitState(model: GameViewModel, predicate: (AppSessionState) -> Boolean) {
         ui.waitUntil(20000) { predicate(model.state.value) }; ui.waitForIdle()
     }
-    private fun withGame(runtime: InputRuntimeFactory = InputRuntimeFactory(), cache: ImeLayoutCachePort = MemoryImeLayoutCache(), action: (ActivityScenario<MenuTestHost>, GameViewModel) -> Unit) {
-        val factory = Factory(runtime, cache); MenuTestHost.factory = factory
+    private fun withGame(runtime: InputRuntimeFactory = InputRuntimeFactory(), cache: ImeLayoutCachePort = MemoryImeLayoutCache(),
+        statistics: ChainStatistics? = null, action: (ActivityScenario<MenuTestHost>, GameViewModel) -> Unit) {
+        val factory = Factory(runtime, cache, statistics); MenuTestHost.factory = factory
         try {
             ActivityScenario.launch(MenuTestHost::class.java).use { scenario ->
                 lateinit var model: GameViewModel
@@ -98,6 +123,115 @@ class GameInputActivityTest {
     private fun enter(model: GameViewModel, text: String) {
         ui.onNodeWithTag("city-input").performTextReplacement(text)
         waitState(model) { it.draft == text && it.canSubmit }
+    }
+
+    private fun requestTextHint(model: GameViewModel) {
+        tapAction(GameAction.TextHint)
+        waitState(model) { it.canSubmit && it.game.hint != null }
+    }
+
+    private fun tapAction(action: GameAction) {
+        val control = ui.onNodeWithTag("game-action-${action.name}")
+        val carousel = ui.onNodeWithTag("game-actions-carousel")
+        if (ui.onAllNodesWithTag("game-actions-carousel").fetchSemanticsNodes().isNotEmpty()) {
+            // Reveal the outer panel first so the inner scroll can expose the requested action.
+            carousel.performScrollTo()
+            val panel = carousel.fetchSemanticsNode()
+            val scroll = panel.config[androidx.compose.ui.semantics.SemanticsProperties.VerticalScrollAxisRange]
+            val offset = action.ordinal * panel.size.height - scroll.value()
+            if (offset != 0f) carousel.performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, offset) }
+        } else {
+            control.performScrollTo()
+        }
+        ui.waitUntil(5000) { control.isDisplayed() }
+        control.assertIsEnabled().performClick()
+    }
+
+    @Test fun liveActionsEarnSpendAndPreserveTheCityCount() {
+        // Bring each threshold within one correct answer while using the production screen and coordinator.
+        val reward = ActionReward(1, 1)
+        val runtime = InputRuntimeFactory(ActionRewards(reward, reward, reward, reward))
+        val lengths = MutableStateFlow(emptyList<Int>())
+        val statistics = object : ChainStatistics {
+            override fun history() = lengths
+            override val countries = MutableStateFlow(emptyMap<String, Long>())
+            override val milestones = MutableStateFlow(Milestones())
+            override suspend fun append(sessionId: String, length: Int, countries: Map<String, Int>, records: Milestones) {
+                lengths.value += length
+            }
+        }
+        withGame(runtime, statistics = statistics) { scenario, model ->
+            fun session() = requireNotNull(model.state.value.session)
+            fun action(action: GameAction) = ui.onNodeWithTag("game-action-${action.name}")
+            GameAction.entries.forEach { action(it).assertIsNotEnabled() }
+            enter(model, "Астрахань")
+            send()
+            waitState(model) { it.canSubmit && it.session?.history?.moves?.size == 3 }
+            assertEquals(ActionStock(1, 1, 1, 1), session().actions.stock)
+            val score = session().humanScore
+
+            enter(model, "Казан")
+            send()
+            waitState(model) { it.canSubmit && it.game.message is GameMessage.Rejected }
+            assertTrue(runtime.commands.filterIsInstance<EngineCommand.Submit>().last().exactOnly)
+            assertNull(model.state.value.game.hint)
+            assertEquals('к', session().requiredFirstLetter)
+            val revision = session().revision
+            tapAction(GameAction.TextHint)
+            waitState(model) { it.canSubmit && it.session!!.revision > revision }
+            assertEquals("Казань", model.state.value.game.hint?.playedName)
+            ui.onNodeWithTag("game-hint").performScrollTo().performClick()
+            waitState(model) { it.canSubmit && it.draft == "Казань" }
+            assertEquals(0, session().actions.stock.textHint)
+            assertEquals(3, session().history.moves.size)
+            assertEquals(score, session().humanScore)
+
+            tapAction(GameAction.Skip)
+            waitState(model) { it.canSubmit && it.session?.history?.moves?.size == 4 }
+            assertEquals(0, session().actions.stock.skip)
+            assertEquals(score, session().humanScore)
+            assertEquals(Player.App, session().history.moves.last().player)
+
+            tapAction(GameAction.ChangeLetter)
+            waitState(model) { it.game.letterDialog }
+            val letters = session().actions.letters
+            Espresso.pressBack()
+            waitState(model) { !it.game.letterDialog }
+            assertEquals(1, session().actions.stock.changeLetter)
+            tapAction(GameAction.ChangeLetter)
+            waitState(model) { it.game.letterDialog }
+            assertEquals(letters, session().actions.letters)
+            ui.onNodeWithTag("action-letter-0").performClick()
+            waitState(model) { it.canSubmit && it.session?.requiredFirstLetter == letters.first() }
+            assertEquals(0, session().actions.stock.changeLetter)
+
+            tapAction(GameAction.Joker)
+            waitState(model) { it.canSubmit && it.session?.actions?.jokerActive == true }
+            assertEquals(0, session().actions.stock.joker)
+            assertEquals(4, session().history.moves.size)
+            scenario.onActivity { it.requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE }
+            ui.waitUntil(10000) { ui.onAllNodesWithTag("landscape-game-body").fetchSemanticsNodes().isNotEmpty() }
+            ui.onNodeWithTag("city-input").assertContentDescriptionContains("Город на любую букву")
+            ui.onNodeWithTag("pause-toggle").performClick()
+            waitState(model) { it.paused }
+            ui.onNodeWithTag("pause-toggle").performClick()
+            waitState(model) { it.canSubmit && it.session?.actions?.jokerActive == true }
+            enter(model, "Афины")
+            send()
+            waitState(model) { it.canSubmit && it.session?.history?.moves?.size == 6 }
+            assertFalse(session().actions.jokerActive)
+            assertTrue(session().humanScore > score)
+
+            ui.onNodeWithTag("city-hint").performScrollTo().performClick()
+            waitState(model) { it.canSubmit && it.session?.paidHint != null }
+            assertTrue(runtime.commands.any { it is EngineCommand.RequestCityHint })
+            assertEquals(1, session().actions.stock.textHint)
+            model.coordinator.requestExit()
+            waitState(model) { it.completion != null }
+            ui.onNodeWithTag("completion-confirm").performScrollTo().performClick()
+            waitState(model) { it.route == SessionRoute.Menu }
+            assertEquals(listOf(6), lengths.value)
+        }
     }
     private fun russianMessage(id: Int) = com.cosmicpickle.citychain.ui.localization.GameStrings(
         InstrumentationRegistry.getInstrumentation().targetContext, GameLanguage.Russian
@@ -222,7 +356,7 @@ class GameInputActivityTest {
                 if (model.theme.value != mode) ui.onNodeWithTag("theme-toggle").performClick()
                 ui.waitUntil(5000) { model.theme.value == mode }
                 ui.onNodeWithTag("city-submit").assertIsEnabled()
-                ui.onNodeWithTag("chain-digits", useUnmergedTree = true).assertIsDisplayed().assertTextEquals("1")
+                ui.onNodeWithTag("game-action-Skip").assertIsNotEnabled()
                 val samples = submitFill(mode.name)
                 val expected = when (mode) {
                     AppThemeMode.Light -> List(3) { 0x434343 }
@@ -288,12 +422,11 @@ class GameInputActivityTest {
 
     @Test fun correctionKeepsButtonsBrightAndEditorActive() = withSoftIme {
         for (mode in AppThemeMode.entries) {
-            val runtime = InputRuntimeFactory()
+            val runtime = InputRuntimeFactory(startingTextHints = 1)
             withGame(runtime) { scenario, model ->
                 repeat(mode.ordinal) { ui.onNodeWithTag("theme-toggle").performClick(); ui.waitForIdle() }
                 assertEquals(mode, model.theme.value)
                 val field = ui.onNodeWithTag("city-input")
-                val release = CountDownLatch(1)
                 lateinit var probe: ImeFrames
                 scenario.onActivity { probe = ImeFrames(it.window.decorView).also { it.start() } }
                 try {
@@ -301,47 +434,26 @@ class GameInputActivityTest {
                     enter(model, "Анапо")
                     ui.waitUntil(10000) { probe.shown.get() }
                     probe.recording.set(true)
-                    // Avoid capturing the submit button's own ripple in the reference image.
-                    field.performImeAction()
-                    waitState(model) { it.game.hint != null }
+                    requestTextHint(model)
                     val before = buttonPixels()
                     val score = model.state.value.session!!.humanScore
-                    runtime.before = { if (it is EngineCommand.CancelChoice) check(release.await(30, TimeUnit.SECONDS)) }
                     ui.onNodeWithTag("game-hint").performScrollTo().assertIsDisplayed().performClick()
-                    waitState(model) { it.game.step == GameStep.CancellingChoice }
+                    waitState(model) { it.canSubmit && it.draft == "Анапа" }
                     field.assertIsEnabled().assertIsFocused().assertTextContains("Анапа")
                     field.assert(SemanticsMatcher.expectValue(
                         androidx.compose.ui.semantics.SemanticsProperties.TextSelectionRange,
                         androidx.compose.ui.text.TextRange("Анапа".length)))
-                    val during = buttonPixels()
-                    before.keys.forEach { ui.onNodeWithTag(it).assertIsNotEnabled().performTouchInput { click() } }
-                    field.performTextInput("а")
-                    waitState(model) { it.draft == "Анапаа" }
-                    release.countDown()
-                    waitState(model) { it.canSubmit }
-                    val after = buttonPixels()
                     before.keys.forEach { ui.onNodeWithTag(it).assertIsEnabled() }
                     assertEquals(score, model.state.value.session!!.humanScore)
-                    assertEquals(1, runtime.commands.count { it is EngineCommand.Submit })
+                    assertEquals(0, runtime.commands.count { it is EngineCommand.Submit })
                     assertFalse(runtime.commands.any { it is EngineCommand.RequestCityHint })
-                    assertEquals("$mode buttons changed during cancellation", emptyList<String>(),
-                        before.keys.filter { before[it] != during[it] })
-                    assertTrue("$mode colors after cancellation", before == after)
-
-                    // Repeat without a gate, then explicitly accept the corrected city.
-                    enter(model, "Анапо")
-                    field.performImeAction()
-                    waitState(model) { it.game.hint != null }
-                    ui.onNodeWithTag("game-hint").performScrollTo().assertIsDisplayed().performClick()
-                    waitState(model) { it.canSubmit && it.draft == "Анапа" }
-                    assertTrue(before == buttonPixels())
+                    assertTrue("$mode colors changed after copying the suggestion", before == buttonPixels())
                     field.performImeAction()
                     waitState(model) { it.canSubmit && it.session!!.history.moves.size == 3 }
                     field.assertIsFocused()
                     assertTrue(probe.shown.get())
                     assertFalse(probe.hidden.get())
                 } finally {
-                    release.countDown()
                     InstrumentationRegistry.getInstrumentation().runOnMainSync { probe.stop() }
                 }
             }
@@ -360,7 +472,7 @@ class GameInputActivityTest {
                 lateinit var probe: ImeFrames
                 scenario.onActivity { probe = ImeFrames(it.window.decorView).also { it.start() } }
                 try {
-                    field.performClick()
+                    ui.openEditorIme("city-input", landscape = false)
                     enter(model, "Абракадабра")
                     ui.waitUntil(10000) { probe.shown.get() }
                     probe.recording.set(true)
@@ -383,33 +495,27 @@ class GameInputActivityTest {
         }
     }
 
-    @Test fun openImeAndFocusSurviveHintRankCancelSubmitAndAiWithoutAcceptingBusyInput() = withSoftIme {
+    @Test fun openImeAndFocusSurviveExactRankingAndAiWithoutAcceptingBusyInput() = withSoftIme {
         for (imeSubmit in listOf(false, true)) {
             val runtime = InputRuntimeFactory()
             withGame(runtime) { scenario, model ->
-                val rank = CountDownLatch(1); val cancel = CountDownLatch(1); val ai = CountDownLatch(1)
+                val rank = CountDownLatch(1); val ai = CountDownLatch(1)
                 lateinit var probe: ImeFrames
                 scenario.onActivity { probe = ImeFrames(it.window.decorView).also { it.start() } }
                 try {
-                    ui.onNodeWithTag("city-input").performClick(); enter(model, "Анапо")
+                    ui.onNodeWithTag("city-input").performClick(); enter(model, "Анапа")
                     ui.waitUntil(10000) { probe.shown.get() }; probe.recording.set(true)
                     runtime.beforeRank = { check(rank.await(20, TimeUnit.SECONDS)) }
-                    send(); waitState(model) { it.game.step == GameStep.Ranking }
-                    frames(probe); ui.onNodeWithTag("city-input").assertIsFocused()
-                    tryLockedInput()
-                    ui.runOnIdle { assertEquals("Анапо", model.state.value.draft) }
-                    assertEquals(1, runtime.commands.count { it is EngineCommand.Submit })
-                    assertTrue(probe.shown.get()); assertFalse(probe.hidden.get())
-                    rank.countDown(); waitState(model) { it.game.hint != null }
-                    runtime.before = { if (it is EngineCommand.CancelChoice) check(cancel.await(20, TimeUnit.SECONDS)) }
-                    ui.onNodeWithTag("game-hint").performClick()
-                    waitState(model) { it.game.step == GameStep.CancellingChoice }
-                    frames(probe); ui.onNodeWithTag("city-input").assertIsFocused()
-                    assertTrue(probe.shown.get()); assertFalse(probe.hidden.get())
-                    assertEquals(1, model.state.value.session!!.history.moves.size)
-                    cancel.countDown(); waitState(model) { it.canSubmit && it.draft == "Анапа" }
                     runtime.before = { if (it is EngineCommand.MakeAiMove) check(ai.await(20, TimeUnit.SECONDS)) }
                     if (imeSubmit) ui.onNodeWithTag("city-input").performImeAction() else send()
+                    waitState(model) { it.game.step == GameStep.Ranking }
+                    frames(probe); ui.onNodeWithTag("city-input").assertIsFocused()
+                    tryLockedInput()
+                    ui.runOnIdle { assertEquals("Анапа", model.state.value.draft) }
+                    assertEquals(1, runtime.commands.count { it is EngineCommand.Submit })
+                    assertTrue(probe.shown.get()); assertFalse(probe.hidden.get())
+                    assertEquals(1, model.state.value.session!!.history.moves.size)
+                    rank.countDown()
                     waitState(model) { it.session!!.history.moves.size == 2 && it.operation == OperationPhase.Executing }
                     frames(probe); ui.onNodeWithTag("city-input").assertIsFocused()
                     tryLockedInput()
@@ -419,9 +525,9 @@ class GameInputActivityTest {
                     assertEquals(1, runtime.commands.count { it is EngineCommand.MakeAiMove })
                     ai.countDown(); waitState(model) { it.session!!.history.moves.size == 3 && it.operation == OperationPhase.Idle }
                     frames(probe); assertTrue(probe.shown.get()); assertFalse(probe.hidden.get())
-                    assertEquals(2, runtime.commands.count { it is EngineCommand.Submit })
+                    assertEquals(1, runtime.commands.count { it is EngineCommand.Submit })
                 } finally {
-                    rank.countDown(); cancel.countDown(); ai.countDown()
+                    rank.countDown(); ai.countDown()
                     InstrumentationRegistry.getInstrumentation().runOnMainSync { probe.stop() }
                 }
             }
@@ -429,7 +535,7 @@ class GameInputActivityTest {
     }
 
     @Test fun explicitlyHiddenImeStaysHiddenAfterHintSubmitAndLateAi() = withSoftIme {
-        val runtime = InputRuntimeFactory()
+        val runtime = InputRuntimeFactory(startingTextHints = 1)
         withGame(runtime) { scenario, model ->
             lateinit var probe: ImeFrames
             val ai = CountDownLatch(1)
@@ -438,7 +544,7 @@ class GameInputActivityTest {
                 frames(probe); assertFalse(probe.shown.get()) // A new game does not open IME.
                 ui.onNodeWithTag("city-input").performClick(); enter(model, "Анапо")
                 ui.waitUntil(10000) { probe.shown.get() }
-                send(); waitState(model) { it.game.hint != null }
+                requestTextHint(model)
                 Espresso.pressBack(); ui.waitUntil(10000) { !probe.shown.get() }
                 ui.onNodeWithTag("game-hint").performClick(); waitState(model) { it.canSubmit && it.draft == "Анапа" }
                 frames(probe); assertFalse(probe.shown.get())
@@ -572,7 +678,7 @@ class GameInputActivityTest {
             fun verify() {
                 assertEquals(chosen, model.state.value.game.message)
                 ui.onNodeWithTag("game-message").assertTextEquals(expected)
-                ui.onNodeWithTag("chain-digits", useUnmergedTree = true).assertTextEquals("1")
+                ui.onNodeWithTag("game-action-Skip").assertIsNotEnabled()
                 assertEquals(1, model.state.value.session!!.history.moves.size)
             }
             editor.performClick()
@@ -611,13 +717,12 @@ class GameInputActivityTest {
         }
     }
 
-    @Test fun hintTapRecreationAndImeSubmissionRequireSeparateAcceptance() {
-        val runtime = InputRuntimeFactory()
+    @Test fun hintTapRecreationAndImeSubmissionRequireSeparateAcceptance() = withSoftIme {
+        val runtime = InputRuntimeFactory(startingTextHints = 1)
         withGame(runtime) { scenario, model ->
-            val length = ui.onNodeWithTag("chain-digits", useUnmergedTree = true)
-            length.assertTextEquals("1")
-            enter(model, "Анапо"); send(); waitState(model) { it.game.hint != null }
-            length.assertTextEquals("1")
+            ui.openEditorIme("city-input", landscape = false)
+            enter(model, "Анапо")
+            requestTextHint(model)
             ui.onNodeWithText("Может, «Анапа»?").assertExists()
             assertEquals(1, model.state.value.session!!.history.moves.size)
             val hint = model.state.value.game.hint
@@ -635,7 +740,6 @@ class GameInputActivityTest {
             assertEquals(0, runtime.commands.count { it is EngineCommand.Confirm })
             ui.onNodeWithTag("city-input").performImeAction()
             waitState(model) { it.session!!.history.moves.size == 3 && it.operation == OperationPhase.Idle }
-            ui.onNodeWithTag("chain-digits", useUnmergedTree = true).assertTextEquals("3")
             assertEquals("two", model.state.value.session!!.history.moves[1].cityId)
             ui.onNodeWithTag("game-message").assertTextEquals(
                 russianMessage((model.state.value.game.message as GameMessage.Praise).text))
@@ -645,8 +749,9 @@ class GameInputActivityTest {
     }
 
     @Test fun editAndClearCancelHintAndAliasHistoryKeepsOriginalName() {
-        withGame { _, model ->
-            enter(model, "Анапо"); send(); waitState(model) { it.game.hint != null }
+        withGame(InputRuntimeFactory(startingTextHints = 1)) { _, model ->
+            enter(model, "Анапо")
+            requestTextHint(model)
             ui.onNodeWithContentDescription("Очистить город").performClick()
             waitState(model) { it.canSubmit && it.draft.isEmpty() }
             assertNull(model.state.value.game.hint); assertEquals(0L, model.state.value.session!!.humanScore)
@@ -658,21 +763,16 @@ class GameInputActivityTest {
         }
     }
 
-    @Test fun rankCancelAndAiWorkSurviveRecreationWithoutDuplicateSideEffects() {
-        for (phase in listOf("rank", "cancel", "ai")) {
+    @Test fun rankAndAiWorkSurviveRecreationWithoutDuplicateSideEffects() {
+        for (phase in listOf("rank", "ai")) {
             val runtime = InputRuntimeFactory()
             val entered = CountDownLatch(1); val release = CountDownLatch(1)
             fun block() { entered.countDown(); check(release.await(20, TimeUnit.SECONDS)) }
             try {
                 withGame(runtime) { scenario, model ->
                     if (phase == "rank") runtime.beforeRank = { block() }
-                    if (phase == "cancel") runtime.before = { if (it is EngineCommand.CancelChoice) block() }
                     if (phase == "ai") runtime.before = { if (it is EngineCommand.MakeAiMove) block() }
-                    enter(model, if (phase == "ai") "Астрахан" else "Анапо"); send()
-                    if (phase == "cancel") {
-                        waitState(model) { it.game.hint != null }
-                        ui.onNodeWithContentDescription("Очистить город").performClick()
-                    }
+                    enter(model, if (phase == "ai") "Астрахан" else "Анапа"); send()
                     assertTrue(entered.await(10, TimeUnit.SECONDS))
                     val snapshot = model.state.value.session
                     scenario.recreate(); scenario.onActivity { assertSame(model, it.model) }
@@ -738,7 +838,7 @@ class GameInputActivityTest {
         }
     }
 
-    @Test fun clearDuringRankIgnoresLateHintAndFreshOwnerHasNoGame() {
+    @Test fun clearDuringRankIgnoresLateResultAndFreshOwnerHasNoGame() {
         val runtime = InputRuntimeFactory()
         val factory = Factory(runtime)
         val entered = CountDownLatch(1); val release = CountDownLatch(1)
@@ -750,11 +850,14 @@ class GameInputActivityTest {
                 waitState(original) { it.canStart }; ui.onNodeWithText("Новая игра").performClick()
                 waitState(original) { it.canSubmit }
                 runtime.beforeRank = { entered.countDown(); check(release.await(20, TimeUnit.SECONDS)) }
-                enter(original, "Анапо"); send(); assertTrue(entered.await(10, TimeUnit.SECONDS))
+                enter(original, "Анапа"); send(); assertTrue(entered.await(10, TimeUnit.SECONDS))
                 val old = original.state.value
                 scenario.close(); assertEquals(0, runtime.closes.get())
                 release.countDown(); factory.workers.first().awaitClosed()
-                assertSame(old, original.state.value); assertNull(original.state.value.game.hint)
+                assertSame(old.session, original.state.value.session)
+                assertEquals(old.draft, original.state.value.draft)
+                assertNull(original.state.value.game.hint)
+                assertFalse(runtime.commands.any { it is EngineCommand.Confirm || it is EngineCommand.MakeAiMove })
                 ActivityScenario.launch(MenuTestHost::class.java).use { freshScenario ->
                     lateinit var fresh: GameViewModel
                     freshScenario.onActivity { fresh = it.model }

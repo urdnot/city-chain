@@ -2,6 +2,16 @@ package com.cosmicpickle.citychain.ui.game
 
 import com.cosmicpickle.citychain.domain.model.GameLanguage
 import com.cosmicpickle.citychain.domain.model.Move
+import com.cosmicpickle.citychain.domain.model.GameSession
+import com.cosmicpickle.citychain.domain.model.GameAction
+
+internal fun GameSession.toHistoryEntries(): List<HistoryEntry> = buildList {
+    val afterCities = actions.history.filter { it.action != GameAction.Skip }.groupBy { it.afterCities }
+    history.moves.forEachIndexed { index, move ->
+        add(move.toPlayedCity())
+        afterCities[index + 1]?.forEach { add(PlayedHistoryAction(it)) }
+    }
+}
 
 /** Resolve from the selected city's immutable snapshot, never by its played alias or another IO call. */
 internal fun Move.toPlayedCity(): PlayedCity {

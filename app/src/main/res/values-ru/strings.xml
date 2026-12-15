@@ -127,4 +127,13 @@
     <string name="new_game">Новая игра</string>
     <string name="replace_game_prompt">Начать новую игру? Сохранённая партия будет потеряна.</string>
     <string name="unreadable_saved_game">Не удалось открыть сохранённую партию. Можно начать новую игру.</string>
+    <string name="action_skip">Пропустить ход</string>
+    <string name="action_text_hint">Подсказка по тексту</string>
+    <string name="action_change_letter">Сменить букву</string>
+    <string name="action_joker">Джокер</string>
+    <string name="action_stock">Доступно %1$d</string>
+    <string name="action_change_letter_title">Выбери букву</string>
+    <string name="action_joker_input">Город на любую букву</string>
+    <string name="action_joker_history">Джокер заменил %1$s на любую букву</string>
+    <string name="action_letter_history">Буква %1$s заменена на %2$s</string>
 </resources>
