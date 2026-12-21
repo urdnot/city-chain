@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.toArgb
 import com.cosmicpickle.citychain.domain.model.GameLanguage
 import com.cosmicpickle.citychain.ui.localization.LocalGameLanguage
@@ -34,6 +35,7 @@ import com.cosmicpickle.citychain.ui.localization.GameStrings
 import com.cosmicpickle.citychain.data.settings.AppThemeMode
 import com.cosmicpickle.citychain.ui.theme.LocalAppTheme
 import com.cosmicpickle.citychain.ui.theme.citiesColors
+import com.cosmicpickle.citychain.ui.theme.citiesSemanticColors
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
@@ -44,10 +46,15 @@ import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.graphics.ColorUtils
 import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
 import com.cosmicpickle.citychain.domain.model.LetterRange
+import com.cosmicpickle.citychain.domain.model.City
+import com.cosmicpickle.citychain.domain.model.CityNames
+import com.cosmicpickle.citychain.domain.model.Move
+import com.cosmicpickle.citychain.domain.model.Player
 import com.cosmicpickle.citychain.ui.game.*
 import com.cosmicpickle.citychain.ui.menu.MenuDesignTheme
 import org.json.JSONObject
@@ -226,6 +233,58 @@ class CaptionHistoryPresentationTest {
         ui.runOnIdle { assertEquals(List(2) { "https://www.geonames.org/123/" }, opened) }
     }
 
+    @Test fun administrativeIconIsWhiteOnlyOnPlayerMarkerAcrossThemes() = host { scenario ->
+        val language = GameLanguage.English
+        val ordinary = City("123", mapOf(language to CityNames("Amsterdam")), countryCode = "NL")
+        val answer = Move(Player.Human, ordinary, language, 'm', LetterRange(8, 9))
+        val move = mutableStateOf(answer)
+        val theme = mutableStateOf(AppThemeMode.Light)
+        val focusedRow = HistoryFrame(0, 0, listOf(HistoryItemFrame(0, 0, 0, 1f)))
+        scenario.onActivity { activity -> activity.setContent {
+            CompositionLocalProvider(LocalAppTheme provides theme.value, LocalGameLanguage provides language) {
+                MenuDesignTheme {
+                    Box(Modifier.width(250.dp).background(MaterialTheme.colorScheme.surface)) {
+                        HistoryCityPair(0, move.value.toPlayedCity(), historyCityStyle().copy(fontSize = 42.sp),
+                            { focusedRow })
+                    }
+                }
+            }
+        } }
+
+        fun assertPainted(tag: String, expected: Int, reason: String) {
+            val item = node(tag).assertIsDisplayed().fetchSemanticsNode()
+            val origin = item.layoutInfo.coordinates.localToScreen(Offset.Zero)
+            ins.uiAutomation.waitForIdle(250, 5000)
+            val image = screen()
+            try {
+                val left = origin.x.roundToInt()
+                val top = origin.y.roundToInt()
+                val center = image.getPixel(left + item.size.width / 2, top + item.size.height / 2)
+                val found = (top until top + item.size.height).any { y ->
+                    (left until left + item.size.width).any { x -> image.getPixel(x, y) == expected }
+                }
+                assertTrue("$reason at ($left, $top), expected ${expected.toUInt().toString(16)}, center ${center.toUInt().toString(16)}", found)
+            } finally { image.recycle() }
+        }
+
+        for (mode in AppThemeMode.entries) {
+            ui.runOnIdle { theme.value = mode; move.value = answer }
+            node("move-status-0").assertDoesNotExist()
+            assertPainted("move-player-marker-0", citiesSemanticColors(mode).playerMoveMarker.toArgb(), "$mode plain marker")
+            for (code in listOf("PPLC", "PPLA")) {
+                val administrative = answer.copy(city = City(ordinary.id, ordinary.names, countryCode = "NL", featureCode = code))
+                ui.runOnIdle { move.value = administrative }
+                node("move-player-marker-0").assertIsDisplayed()
+                assertPainted("move-status-0", android.graphics.Color.WHITE, "$mode $code independent answer")
+                for (unmarked in listOf(administrative.copy(player = Player.App), administrative.copy(usedCityHint = true))) {
+                    ui.runOnIdle { move.value = unmarked }
+                    node("move-player-marker-0").assertDoesNotExist()
+                    assertPainted("move-status-0", citiesColors(mode).onSurface.toArgb(), "$mode $code unmarked icon")
+                }
+            }
+        }
+    }
+
     @Test fun holdContourFollowsGestureClockAndResetsAcrossThemes() = host { scenario ->
         val theme = mutableStateOf(AppThemeMode.Light)
         val timeout = mutableStateOf(500L)
@@ -378,17 +437,26 @@ class CaptionHistoryPresentationTest {
         }
         fun compare(expected: String) {
             ui.runOnIdle { linked.value = false }
-            val before = layout("name")
+            var lastTag = "name"
+            var line = 1
+            while (ui.onAllNodesWithTag("name-line-$line", useUnmergedTree = true)
+                    .fetchSemanticsNodes().isNotEmpty()) {
+                lastTag = "name-line-${line++}"
+            }
+            val before = layout(lastTag)
             val bounds = node("sample").fetchSemanticsNode().boundsInWindow
-            val label = node("name").fetchSemanticsNode().boundsInWindow
+            val label = node(lastTag).fetchSemanticsNode().boundsInWindow
             val last = before.lineCount - 1
-            if (!tight.value) assertTrue(before.lineCount > 1)
+            if (!tight.value) {
+                assertTrue(line > 1)
+                assertEquals("Vella", before.layoutInput.text.text)
+            }
             val end = label.left + before.getLineRight(last)
             val plain = sample()
             ui.runOnIdle { linked.value = true }
-            val after = layout("name")
+            val after = layout(lastTag)
             assertEquals(bounds, node("sample").fetchSemanticsNode().boundsInWindow)
-            assertEquals(label, node("name").fetchSemanticsNode().boundsInWindow)
+            assertEquals(label, node(lastTag).fetchSemanticsNode().boundsInWindow)
             assertEquals(before.size, after.size)
             assertEquals((0..last).map { before.getLineEnd(it) }, (0 until after.lineCount).map { after.getLineEnd(it) })
             val marked = sample()
@@ -592,16 +660,44 @@ class CaptionHistoryPresentationTest {
         } }
         for (catalogue in listOf(GameLanguage.Russian, GameLanguage.English, GameLanguage.Ukrainian)) {
             val name = requireNotNull(catalogue.portraitReference)
+            val boundary = name.indexOfLast { it == ' ' || it == '-' }
             ui.runOnIdle { language.value = catalogue; reduction.value = 0 }
             assertEquals(name, layout("move-name-0").layoutInput.text.text)
             assertEquals(catalogue.referenceCountry, layout("move-caption-0").layoutInput.text.text)
             assertEquals("20K,", layout("move-population-0").layoutInput.text.text)
             node("move-name-line-1-0").assertDoesNotExist()
             ui.runOnIdle { reduction.value = 1 }
-            assertTrue(layout("move-name-0").layoutInput.text.text.length < name.length)
-            node("move-name-line-1-0").assertExists()
+            val first = name.substring(0, boundary + 1).trimEnd()
+            assertEquals(first, layout("move-name-0").layoutInput.text.text)
+            val last = layout("move-name-line-1-0").layoutInput.text
+            assertEquals(name.substring(boundary + 1), last.text)
+            assertTrue(last.spanStyles.any { it.start == last.length - 1 && it.end == last.length })
             ui.onAllNodes(hasText(name)).assertCountEquals(1)
+            ui.runOnIdle { reduction.value = 0 }
+            assertEquals(name, layout("move-name-0").layoutInput.text.text)
+            node("move-name-line-1-0").assertDoesNotExist()
         }
+    }
+
+    @Test fun singleWordKeepsTheGameLetterAndItsNeighborsTogetherWithoutMarker() = host { scenario ->
+        val city = PlayedCity("Ярославль", LetterRange(7, 8), "Россия", cityId = "468902")
+        var opens = 0
+        scenario.onActivity { activity -> activity.setContent {
+            MenuDesignTheme {
+                val style = historyCityStyle()
+                val width = rememberTextMeasurer().measure(city.playedName, style, softWrap = false).size.width
+                Box(Modifier.requiredWidth(with(LocalDensity.current) { (width - 1).toDp() })) {
+                    HistoryDetails(city, style, { opens++ }) { Modifier.testTag(it) }
+                }
+            }
+        } }
+        assertEquals("Яросла", layout("name").layoutInput.text.text)
+        val last = layout("name-line-1").layoutInput.text
+        assertEquals("вль", last.text)
+        assertTrue(last.spanStyles.any { it.start == 1 && it.end == 2 })
+        node("name").assertTextEquals(city.playedName)
+        node("name-line-1").performTouchInput { longClick() }
+        ui.runOnIdle { assertEquals(1, opens) }
     }
 
     @Test fun populationOnNewAndOlderMoves() = host { scenario ->

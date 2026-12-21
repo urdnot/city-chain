@@ -126,6 +126,10 @@ class AchievementResetTest {
                     node("menu-scores").performClick()
                     visible("clear-achievements")
                     node("scores-page-$page").performClick()
+                    if (page == 0) {
+                        visible("country-legend")
+                        node("chain-chart").assertContentDescriptionContains("7", substring = true)
+                    }
                     ui.waitForIdle()
                     val brush = node("clear-achievements")
                     val palette = node("theme-toggle")
@@ -158,7 +162,7 @@ class AchievementResetTest {
                     brush.performClick()
                     val original = context.resources.configuration.orientation
                     var requested = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
-                    if (page == 2) {
+                    if (page == 0) {
                         val landscape = original != Configuration.ORIENTATION_LANDSCAPE
                         activity.onActivity {
                             requested = it.requestedOrientation
@@ -184,7 +188,11 @@ class AchievementResetTest {
                         assertTrue(stats.countries.first().isEmpty())
                         assertEquals(Milestones(), stats.milestones.first())
                     }
-                    if (page == 2) {
+                    if (page == 0) {
+                        visible("country-legend")
+                        node("chain-chart").assertContentDescriptionContains("No completed games", substring = true)
+                        node("country-legend").assertContentDescriptionEquals("Gray means 0 answers.")
+                        ui.onNodeWithTag("milestone-value-0", useUnmergedTree = true).assertTextEquals("No record")
                         activity.onActivity { it.requestedOrientation = requested }
                         ui.waitUntil(10000) { context.resources.configuration.orientation == original }
                         ui.waitForIdle()

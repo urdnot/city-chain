@@ -102,6 +102,7 @@ class GameApprovedSnapshotTest {
                 }
                 capture("menu-ready")
                 ui.onNodeWithText("Достижения").performClick()
+                ui.onNodeWithTag("scores-page-2").performClick()
                 ui.onNodeWithTag("scores-list").assertExists()
                 capture("scores-ready")
                 ui.onNodeWithContentDescription("В главное меню").performClick()

@@ -50,13 +50,15 @@ internal fun ChainFeedbackRow(
     preferActionGrid: Boolean = true,
     sessionId: String = "",
     onAction: (GameAction) -> Unit = {},
+    actionDimming: Map<GameAction, Float> = emptyMap(),
+    fixedActionGrid: Boolean = false,
     feedback: @Composable () -> Unit,
 ) {
     BoxWithConstraints(modifier.fillMaxWidth()) {
         val density = LocalDensity.current
         val preferred = with(density) { style.lineHeight.roundToPx() }
         val size = with(density) { feedbackRingSize(constraints.maxWidth, preferred) }
-        val panel = if (actionStock == null) null else actionPanelGeometry(constraints.maxWidth, preferActionGrid, density)
+        val panel = if (actionStock == null) null else actionPanelGeometry(constraints.maxWidth, preferActionGrid, density, fixedActionGrid)
         val slot = Modifier.size(with(density) { size.toDp() })
         val ratio = size.toFloat() / preferred
         val ringStyle = style.copy(fontSize = style.fontSize * ratio, lineHeight = style.lineHeight * ratio)
@@ -71,7 +73,7 @@ internal fun ChainFeedbackRow(
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(FeedbackGap),
             verticalAlignment = Alignment.CenterVertically) {
             if (actionStock != null && panel != null) {
-                ActionPanel(sessionId, actionStock, availableActions, panel, onAction)
+                ActionPanel(sessionId, actionStock, availableActions, panel, actionDimming, onAction, fixedActionGrid)
             } else Box(slot.testTag("chain-length").clearAndSetSemantics { contentDescription = label },
                 contentAlignment = Alignment.Center) {
                 Text(digits, Modifier.fillMaxWidth().testTag("chain-digits"), style = numberStyle,

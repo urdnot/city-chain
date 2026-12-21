@@ -85,8 +85,22 @@ internal fun TextMeasurer.barLabels(width: Int, at: Density, base: TextStyle,
 }
 
 @Composable
-internal fun ScoreBar(score: Long, target: Long, event: ScoreGainEvent?, modifier: Modifier,
-    measure: (Int, Density) -> BarLabels) {
+internal fun scoreBarProgress(score: Long, target: Long, event: ScoreGainEvent?): () -> Float {
+    val fraction = scoreFraction(score, target)
+    val motion = remember(event?.sessionId, target) {
+        Animatable(event?.let { scoreFraction(it.before, target) } ?: fraction)
+    }
+    val disabled = rememberCoroutineScope().coroutineContext[MotionDurationScale]?.scaleFactor == 0f
+    LaunchedEffect(event?.id, fraction, motion, disabled) {
+        if (event == null || disabled) motion.snapTo(fraction)
+        else motion.animateTo(fraction, tween(400, easing = FastOutSlowInEasing))
+    }
+    return { if (event == null || disabled) fraction else motion.value }
+}
+
+@Composable
+internal fun ScoreBar(score: Long, target: Long, progress: () -> Float, modifier: Modifier,
+    measure: ((Int, Density) -> BarLabels)? = null, trackHeight: Dp = 8.dp) {
     val mode = LocalAppTheme.current
     val notebook = mode == AppThemeMode.Notebook
     val colors = MaterialTheme.colorScheme
@@ -96,30 +110,23 @@ internal fun ScoreBar(score: Long, target: Long, event: ScoreGainEvent?, modifie
     val shape = if (notebook) RoundedCornerShape(12.dp) else RectangleShape
     val fraction = scoreFraction(score, target)
     val description = gameStrings().text(R.string.score_bar_description, groupedScore(score), groupedScore(target))
-    val motion = remember(event?.sessionId, target) {
-        Animatable(event?.let { scoreFraction(it.before, target) } ?: fraction)
-    }
-    val disabled = rememberCoroutineScope().coroutineContext[MotionDurationScale]?.scaleFactor == 0f
-    LaunchedEffect(event?.id, fraction, motion, disabled) {
-        if (event == null || disabled) motion.snapTo(fraction)
-        else motion.animateTo(fraction, tween(400, easing = FastOutSlowInEasing))
-    }
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val density = LocalDensity.current
-        val labels = measure(constraints.maxWidth, density)
+        val labels = measure?.invoke(constraints.maxWidth, density)
         val border = if (notebook) Modifier.border(1.dp, colors.outline, shape) else Modifier
-        Canvas(modifier.fillMaxWidth().height(with(density) { labels.height.toDp() })
+        Canvas(modifier.fillMaxWidth().height(labels?.let { with(density) { it.height.toDp() } } ?: trackHeight)
             .then(border).clip(shape).background(track).clearAndSetSemantics {
                 testTag = "game-score"
                 contentDescription = description
                 progressBarRangeInfo = ProgressBarRangeInfo(fraction, 0f..1f)
             }) {
-            val progress = if (event == null || disabled) fraction else motion.value
+            val progress = progress()
             val edge = size.width * progress
             if (progress > 0f) drawRect(fill, size = Size(edge, size.height))
             if (notebook && progress > 0f && progress < 1f) {
                 drawLine(colors.outline, Offset(edge, 0f), Offset(edge, size.height), 1.dp.toPx())
             }
+            if (labels == null) return@Canvas
             fun paint(color: Color) {
                 drawText(labels.title, color, labels.left)
                 drawText(labels.amount, color, labels.right)

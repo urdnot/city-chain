@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -27,9 +28,18 @@ import com.cosmicpickle.citychain.data.settings.AppThemeMode
 import com.cosmicpickle.citychain.domain.model.GameLanguage
 import com.cosmicpickle.citychain.ui.localization.LocalGameLanguage
 import com.cosmicpickle.citychain.ui.theme.LocalAppTheme
+import com.cosmicpickle.citychain.ui.theme.citiesColors
 import java.io.File
 import com.cosmicpickle.citychain.ui.menu.MenuDesignTheme
 import com.cosmicpickle.citychain.ui.scores.*
+import com.cosmicpickle.citychain.session.AndroidGameRuntimeFactory
+import com.cosmicpickle.citychain.session.GameViewModelFactory
+import com.cosmicpickle.citychain.session.MenuTestHost
+import com.cosmicpickle.citychain.session.TestScores
+import com.cosmicpickle.citychain.session.TestSettings
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flow
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
@@ -93,7 +103,7 @@ class HighScoresPresentationTest {
                 MenuDesignTheme { HighScoresContent(data.value, {}, {}, personal = data.value) }
             }
         } }
-        for ((page, prefix) in listOf("", "personal-").withIndex()) {
+        for ((page, prefix) in listOf(2 to "", 1 to "personal-")) {
             node("scores-page-$page").performClick()
             ui.runOnIdle { data.value = short }
             val list = node("${prefix}scores-list")
@@ -136,6 +146,7 @@ class HighScoresPresentationTest {
                 }
             }
         } }
+        node("scores-page-2").performClick()
         fun bounds(id: String) = node("score-$id").fetchSemanticsNode().boundsInRoot
         assertTrue(bounds("name-0").bottom <= bounds("value-0").top)
         assertFalse(layout("score-value-0").hasVisualOverflow)
@@ -148,16 +159,17 @@ class HighScoresPresentationTest {
         val first = node("scores-page-0")
         val second = node("scores-page-1")
         val third = node("scores-page-2")
-        first.assertIsSelected().assertContentDescriptionEquals("Общие, страница 1 из 3")
+        first.assertIsSelected().assertContentDescriptionEquals("Статистика, страница 1 из 3")
         second.assertIsNotSelected().assertContentDescriptionEquals("Личные, страница 2 из 3")
-        third.assertIsNotSelected().assertContentDescriptionEquals("Статистика, страница 3 из 3")
+        third.assertIsNotSelected().assertContentDescriptionEquals("Общие, страница 3 из 3")
+        node("chain-chart").assertIsDisplayed()
         for (dot in listOf(first, second, third)) {
             dot.assertWidthIsAtLeast(48.dp).assertHeightIsAtLeast(48.dp).assertHasClickAction()
         }
         val bounds = first.fetchSemanticsNode().boundsInRoot
         assertTrue(bounds.right <= second.fetchSemanticsNode().boundsInRoot.left)
         assertTrue(second.fetchSemanticsNode().boundsInRoot.right <= third.fetchSemanticsNode().boundsInRoot.left)
-        node("scores-pager").performTouchInput { swipeLeft() }
+        node("scores-title-0").performTouchInput { swipeLeft() }
         second.assertIsSelected()
         ui.onNodeWithText("Личные").assertIsDisplayed()
             .assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
@@ -166,15 +178,18 @@ class HighScoresPresentationTest {
         node("scores-pager").performTouchInput { swipeLeft() }
         third.assertIsSelected()
         second.assertIsNotSelected()
-        ui.onNodeWithText("Статистика").assertIsDisplayed()
+        ui.onNodeWithText("Общие").assertIsDisplayed()
             .assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
+        node("scores-list").assertIsDisplayed()
         node("scores-pager").performTouchInput { swipeLeft() }
         third.assertIsSelected()
-        ui.onNodeWithText("Статистика").performTouchInput { swipeRight() }
+        node("scores-pager").performTouchInput { swipeRight() }
         second.assertIsSelected()
         node("scores-pager").performTouchInput { swipeRight() }
         first.assertIsSelected()
-        ui.onNodeWithText("Общие").assertIsDisplayed()
+        ui.onNodeWithText("Статистика").assertIsDisplayed()
+        node("scores-title-0").performTouchInput { swipeRight() }
+        first.assertIsSelected()
         assertEquals(bounds, first.fetchSemanticsNode().boundsInRoot)
         // A hardware Tab leaves touch mode so the selectable control can take focus.
         val input = InstrumentationRegistry.getInstrumentation()
@@ -188,9 +203,9 @@ class HighScoresPresentationTest {
 
     @Test fun localizedPagesAndThemes() = withHost { scenario ->
         val cases = listOf(
-            Triple(GameLanguage.English, AppThemeMode.Light, listOf("Overall", "Personal", "Statistics")),
-            Triple(GameLanguage.Russian, AppThemeMode.Dark, listOf("Общие", "Личные", "Статистика")),
-            Triple(GameLanguage.Ukrainian, AppThemeMode.Notebook, listOf("Загальні", "Особисті", "Статистика")),
+            Triple(GameLanguage.English, AppThemeMode.Light, listOf("Statistics", "Personal", "Overall")),
+            Triple(GameLanguage.Russian, AppThemeMode.Dark, listOf("Статистика", "Личные", "Общие")),
+            Triple(GameLanguage.Ukrainian, AppThemeMode.Notebook, listOf("Статистика", "Особисті", "Загальні")),
         )
         for ((language, theme, titles) in cases) {
             scenario.onActivity { activity -> activity.setContent {
@@ -217,7 +232,7 @@ class HighScoresPresentationTest {
                 val heading = ui.onNodeWithText(title).assertIsDisplayed().fetchSemanticsNode().boundsInRoot
                 val pager = node("scores-pager").fetchSemanticsNode().boundsInRoot
                 assertEquals(pager.center.x, heading.center.x, 1f)
-                if (index == 0) {
+                if (index == 2) {
                     node("scores-list").performScrollToIndex(9)
                     val last = node("score-9").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
                     assertTrue(last.bottom <= dot.fetchSemanticsNode().boundsInRoot.top)
@@ -234,6 +249,7 @@ class HighScoresPresentationTest {
                     assertTrue(last.bottom <= dot.fetchSemanticsNode().boundsInRoot.top)
                     list.performScrollToIndex(0)
                 } else {
+                    node("chain-chart").assertIsDisplayed()
                     node("scores-list").assertIsNotDisplayed()
                     node("personal-scores-list").assertIsNotDisplayed()
                 }
@@ -257,6 +273,134 @@ class HighScoresPresentationTest {
                 error("Opening statistics must never write")
         }
 
+    @Test fun statisticsReservesItsLayoutDuringIndependentReads() = withHost { scenario ->
+        val history = CompletableDeferred<List<Int>>()
+        val geometry = CompletableDeferred<Unit>()
+        val counts = CompletableDeferred<Map<String, Long>>()
+        val milestones = CompletableDeferred<Milestones>()
+        val repo = chains(flow { emit(counts.await()) }, { flow { emit(milestones.await()) } }) {
+            flow { emit(history.await()) }
+        }
+        val assets = InstrumentationRegistry.getInstrumentation().targetContext.assets
+        scenario.onActivity { activity -> activity.setContent {
+            val scope = androidx.compose.runtime.rememberCoroutineScope()
+            val reads = androidx.compose.runtime.remember(scope) {
+                StatisticsReads(scope, repo) {
+                    geometry.await()
+                    CountryGeometry.load(assets)
+                }
+            }
+            CompositionLocalProvider(LocalAppTheme provides AppThemeMode.Light) {
+                MenuDesignTheme { HighScoresContent(HighScoresUiState.Loading, {}, {}, retainedStatistics = reads) }
+            }
+        } }
+        val chart = node("chain-chart").assertContentDescriptionEquals("X — игры, Y — города. Загрузка статистики…")
+        val title = node("country-title")
+        val frame = node("country-map-frame")
+        val loadingHeading = node("milestones-title")
+        val loadingMarker = SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Загрузка статистики…")
+        loadingHeading.assert(loadingMarker)
+        val titleBounds = title.fetchSemanticsNode().boundsInRoot
+        val frameBounds = frame.fetchSemanticsNode().boundsInRoot
+        val chartBounds = chart.fetchSemanticsNode().boundsInRoot
+        val milestonesTop = loadingHeading.fetchSemanticsNode().positionInRoot.y
+        val axisInk = citiesColors(AppThemeMode.Light).onSurface.toArgb()
+        ui.waitUntil(5000) { axisInk in axisStrip() }
+        node("country-map").assertDoesNotExist()
+        node("country-legend").assertDoesNotExist()
+        for (index in 0..5) {
+            node("milestone-$index").assertExists()
+            node("milestone-value-$index").assertTextEquals("")
+        }
+        val capture = InstrumentationRegistry.getArguments().getString("captureStatisticsEntry") == "true"
+        if (capture) capturePage("statistics-01-loading.png")
+        history.complete(listOf(17))
+        ui.waitUntil(5000) { chart.fetchSemanticsNode().config[SemanticsProperties.ContentDescription].single().contains("17") }
+        assertEquals(chartBounds, chart.fetchSemanticsNode().boundsInRoot)
+        assertEquals(titleBounds, title.fetchSemanticsNode().boundsInRoot)
+        assertEquals(frameBounds, frame.fetchSemanticsNode().boundsInRoot)
+        ui.waitUntil(5000) { axisInk in axisStrip() }
+        if (capture) capturePage("statistics-02-chart.png")
+
+        counts.complete(mapOf("PL" to 4L))
+        node("country-map").assertDoesNotExist()
+        node("country-legend").assertDoesNotExist()
+        geometry.complete(Unit)
+        ui.waitUntil(5000) { ui.onAllNodesWithTag("country-map").fetchSemanticsNodes().isNotEmpty() }
+        node("country-legend").assertContentDescriptionContains("1, 2, 4", substring = true)
+        assertEquals(frameBounds, frame.fetchSemanticsNode().boundsInRoot)
+        assertEquals(milestonesTop, loadingHeading.fetchSemanticsNode().positionInRoot.y, 1f)
+        milestones.complete(Milestones())
+        ui.waitUntil(5000) { ui.onAllNodesWithText("Нет рекорда").fetchSemanticsNodes().size == 6 }
+        loadingHeading.assert(!loadingMarker)
+        if (capture) capturePage("statistics-03-ready.png")
+    }
+
+    @Test fun statisticsRetainsResultsAcrossNavigationRotationAndIndependentRetry() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val history = MutableStateFlow(listOf(17))
+        val counts = MutableStateFlow(mapOf("PL" to 4L))
+        val records = MutableStateFlow(Milestones(chain = 17))
+        val failCountries = CompletableDeferred<Unit>()
+        val recovered = CompletableDeferred<Unit>()
+        var countryReads = 0
+        val repo = chains(flow {
+            if (++countryReads == 1) {
+                emit(counts.value)
+                failCountries.await()
+                throw java.io.IOException()
+            }
+            recovered.await()
+            counts.collect { emit(it) }
+        }, { records }) { history }
+        MenuTestHost.factory = GameViewModelFactory(TestSettings, TestScores, { AndroidGameRuntimeFactory(context) },
+            statistics = repo)
+        try {
+            ActivityScenario.launch(MenuTestHost::class.java).use { scenario ->
+                val chart = node("chain-chart")
+                val legend = node("country-legend")
+                val record = node("milestone-value-0")
+                fun assertResults() {
+                    chart.assertContentDescriptionContains("17", substring = true)
+                    legend.assertContentDescriptionContains("1, 2, 4", substring = true)
+                    record.assertTextEquals("17 городов")
+                }
+                node("menu-scores").performClick()
+                ui.waitUntil(10000) { ui.onAllNodesWithTag("country-legend").fetchSemanticsNodes().size == 1 }
+                assertResults()
+                node("scores-page-2").performClick()
+                node("scores-page-0").performClick()
+                assertResults()
+                ui.onNodeWithContentDescription("В главное меню").performClick()
+                node("menu-scores").performClick()
+                assertResults()
+                val capture = InstrumentationRegistry.getArguments().getString("captureStatisticsEntry") == "true"
+                if (capture) capturePage("statistics-04-reopen.png")
+                scenario.onActivity { it.requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE }
+                ui.waitUntil(10000) {
+                    context.resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+                }
+                assertResults()
+                if (capture) capturePage("statistics-05-rotated.png")
+                ui.runOnIdle { assertEquals(1, countryReads) }
+
+                failCountries.complete(Unit)
+                ui.waitUntil(5000) { ui.onAllNodesWithTag("country-retry").fetchSemanticsNodes().size == 1 }
+                assertResults()
+                node("country-retry").performScrollTo().performClick()
+                assertResults()
+                assertEquals(2, ui.runOnIdle { countryReads })
+                counts.value = mapOf("PL" to 16L)
+                recovered.complete(Unit)
+                ui.waitUntil(5000) {
+                    legend.fetchSemanticsNode().config[SemanticsProperties.ContentDescription].single().contains("16")
+                }
+                chart.assertContentDescriptionContains("17", substring = true)
+                record.assertTextEquals("17 городов")
+            }
+        } finally { MenuTestHost.factory = null }
+    }
+
     @Test fun milestoneReadFailureCanRetryWithoutChangingPage() = withHost { scenario ->
         var attempts = 0
         val repo = chains(records = { kotlinx.coroutines.flow.flow {
@@ -266,11 +410,11 @@ class HighScoresPresentationTest {
         scenario.onActivity { it.setContent {
             MenuDesignTheme { HighScoresContent(HighScoresUiState.Loading, {}, {}, statistics = repo) }
         } }
-        node("scores-page-2").performClick()
+        node("scores-page-0").performClick()
         node("milestones-retry").performScrollTo().performClick()
         node("milestone-value-0").assertTextEquals("21 город")
         node("milestone-value-1").assertTextEquals("Нет рекорда")
-        node("scores-page-2").assertIsSelected()
+        node("scores-page-0").assertIsSelected()
     }
 
     @Test fun milestonesAcrossLanguagesAndThemes() = withHost { scenario ->
@@ -291,7 +435,7 @@ class HighScoresPresentationTest {
                 MenuDesignTheme { HighScoresContent(HighScoresUiState.Loading, {}, {}, statistics = repo) }
             }
         } }
-        node("scores-page-2").performClick()
+        node("scores-page-0").performClick()
         for (i in 0..5) node("milestone-value-$i").assertTextEquals("Нет рекорда")
         val name = "Петропавловск-Камчатский"
         data.value = Milestones(87, 800000000, 24, LongestName("1", "ru", name, 23), 1452, 38572.7)
@@ -328,10 +472,10 @@ class HighScoresPresentationTest {
             for (i in 1..5) assertTrue(node("milestone-$i").fetchSemanticsNode().positionInRoot.y >
                 node("milestone-" + (i - 1)).fetchSemanticsNode().positionInRoot.y)
             assertTrue(node("milestone-5").fetchSemanticsNode().boundsInRoot.bottom <=
-                node("scores-page-2").fetchSemanticsNode().boundsInRoot.top + 1)
+                node("scores-page-0").fetchSemanticsNode().boundsInRoot.top + 1)
             if (capture) capturePage("milestones-end-" + lang.code + ".png")
         }
-        node("milestone-5").performTouchInput { swipeRight() }
+        node("milestone-5").performTouchInput { swipeLeft() }
         node("scores-page-1").assertIsSelected()
     }
 
@@ -352,7 +496,7 @@ class HighScoresPresentationTest {
                 MenuDesignTheme { HighScoresContent(HighScoresUiState.Loading, {}, {}, statistics = repo) }
             }
         } }
-        node("scores-page-2").performClick()
+        node("scores-page-0").performClick()
         fun map() = node("country-map")
         fun awaitMap() = ui.waitUntil(15000) {
             ui.onAllNodesWithTag("country-map", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
@@ -396,7 +540,7 @@ class HighScoresPresentationTest {
             awaitLegend("1, 31, 125, 281, 500")
             legend.assert(!hasContentDescription("100+", substring = true))
             assertTrue(legend.fetchSemanticsNode().boundsInRoot.bottom <=
-                node("scores-page-2").fetchSemanticsNode().boundsInRoot.top + 1)
+                node("scores-page-0").fetchSemanticsNode().boundsInRoot.top + 1)
             if (capture) capturePage("countries-" + language.code + ".png")
             map().performScrollTo().assertHasNoClickAction()
             val before = map().fetchSemanticsNode().boundsInRoot
@@ -407,11 +551,11 @@ class HighScoresPresentationTest {
                 pinch(center - near, center + near, center - far, center + far)
                 doubleClick()
             }
-            node("scores-page-2").assertIsSelected()
+            node("scores-page-0").assertIsSelected()
             assertEquals(before, map().fetchSemanticsNode().boundsInRoot)
-            map().performTouchInput { swipeRight() }
+            map().performTouchInput { swipeLeft() }
             node("scores-page-1").assertIsSelected()
-            node("scores-page-2").performClick()
+            node("scores-page-0").performClick()
         }
         awaitMap()
         totals.value = mapOf("AU" to Long.MAX_VALUE)
@@ -419,7 +563,7 @@ class HighScoresPresentationTest {
         if (capture) capturePage("countries-large-font.png")
         totals.value = emptyMap()
         awaitLegend("Сірий означає 0 відповідей.")
-        node("country-legend").performScrollTo().performTouchInput { swipeRight() }
+        node("country-legend").performScrollTo().performTouchInput { swipeLeft() }
         node("scores-page-1").assertIsSelected()
     }
 
@@ -436,7 +580,7 @@ class HighScoresPresentationTest {
     }
 
     @Test fun rotationKeepsStatisticsSelected() = withHost("long-history") { scenario ->
-        node("scores-page-2").performClick()
+        node("scores-page-0").performClick()
         node("chain-title").assertIsDisplayed()
         fun firstGame(): Int {
             val description = node("chain-chart").fetchSemanticsNode().config[SemanticsProperties.ContentDescription].single()
@@ -469,7 +613,7 @@ class HighScoresPresentationTest {
             assertTrue(if (landscape) first.x < second.x else first.y < second.y)
             node("milestones-title").performScrollTo().assertIsDisplayed()
             node("chain-title").performScrollTo()
-            node("scores-page-2").assertIsSelected()
+            node("scores-page-0").assertIsSelected()
             assertEquals(anchor, firstGame())
         }
     }
@@ -485,14 +629,14 @@ class HighScoresPresentationTest {
                 MenuDesignTheme { HighScoresContent(HighScoresUiState.Loading, {}, {}, statistics = repo) }
             }
         }
-        node("scores-page-2").performClick()
+        node("scores-page-0").performClick()
         ui.waitUntil(15000) {
             listOf("chain-chart", "country-legend").all { tag ->
                 ui.onAllNodesWithTag(tag, useUnmergedTree = true).fetchSemanticsNodes().size == 1
             }
         }
         node("chain-chart").assertContentDescriptionEquals("X — игры, Y — города. Нет завершённых партий")
-        val size = layout("scores-title-2").layoutInput.style.fontSize.value * .9f
+        val size = layout("scores-title-0").layoutInput.style.fontSize.value * .9f
         for (tag in listOf("chain-title", "country-title")) {
             val heading = layout(tag)
             assertEquals(size, heading.layoutInput.style.fontSize.value, .01f)
@@ -518,7 +662,7 @@ class HighScoresPresentationTest {
         }
         node("country-legend").performScrollTo().assertIsDisplayed()
             .assert(hasContentDescription("7", substring = true))
-        node("scores-page-2").assertIsSelected()
+        node("scores-page-0").assertIsSelected()
     }
 
     @Test fun chartScrollScaleAndThemes() = withHost { scenario ->
@@ -534,7 +678,7 @@ class HighScoresPresentationTest {
                     MenuDesignTheme { HighScoresContent(HighScoresUiState.Loading, {}, {}, statistics = repo) }
                 }
             } }
-            node("scores-page-2").performClick()
+            node("scores-page-0").performClick()
             val (title, oldCaption) = when (language) {
                 GameLanguage.English -> "Results history" to "Chain"
                 GameLanguage.Ukrainian -> "Історія результатів" to "Ланцюжок"
@@ -545,7 +689,7 @@ class HighScoresPresentationTest {
                 .assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
             fun assertCenteredTitle() {
                 val text = layout("chain-title")
-                assertEquals(layout("scores-title-2").layoutInput.style.fontSize.value * .9f,
+                assertEquals(layout("scores-title-0").layoutInput.style.fontSize.value * .9f,
                     text.layoutInput.style.fontSize.value, .01f)
                 assertFalse(text.hasVisualOverflow)
                 val titleLeft = node("chain-title").fetchSemanticsNode().positionInRoot.x
@@ -561,7 +705,7 @@ class HighScoresPresentationTest {
                 capturePage("results-" + language.code + ".png")
             val chart = node("chain-chart").performScrollTo().assertIsDisplayed()
             val bounds = chart.fetchSemanticsNode().boundsInRoot
-            val dots = node("scores-page-2").fetchSemanticsNode().boundsInRoot
+            val dots = node("scores-page-0").fetchSemanticsNode().boundsInRoot
             assertTrue(bounds.bottom <= dots.top)
             chart.assertHeightIsAtLeast(160.dp)
             fun description() = chart.fetchSemanticsNode().config[SemanticsProperties.ContentDescription].single()
@@ -576,7 +720,7 @@ class HighScoresPresentationTest {
                 capturePage("chain-" + language.code + ".png")
             val fixedAxis = axisStrip()
             chart.performTouchInput { swipeRight() }
-            node("scores-page-2").assertIsSelected()
+            node("scores-page-0").assertIsSelected()
             val range = Regex("""(\d+)–(\d+)""").find(description())!!.groupValues
             val last = range[2].toInt()
             assertTrue(last < 500)
@@ -591,9 +735,9 @@ class HighScoresPresentationTest {
             if (InstrumentationRegistry.getArguments().getString("captureScores") == "true")
                 capturePage("first-" + language.code + ".png")
             chart.performTouchInput { swipeRight() }
-            node("scores-page-2").assertIsSelected()
+            node("scores-page-0").assertIsSelected()
             node("scores-page-1").performClick()
-            node("scores-page-2").performClick()
+            node("scores-page-0").performClick()
             assertTrue(description(), description().contains(" 1–"))
             chart.performSemanticsAction(SemanticsActions.ScrollBy) { it(100000f, 0f) }
             assertTrue(description(), description().endsWith("100"))
@@ -620,7 +764,7 @@ class HighScoresPresentationTest {
                 MenuDesignTheme { HighScoresContent(HighScoresUiState.Loading, {}, {}, statistics = repo) }
             }
         } }
-        node("scores-page-2").performClick()
+        node("scores-page-0").performClick()
         ui.waitUntil(15000) {
             ui.onAllNodesWithTag("chain-chart", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
         }
@@ -659,7 +803,7 @@ class HighScoresPresentationTest {
         scenario.onActivity { it.setContent {
             MenuDesignTheme { HighScoresContent(HighScoresUiState.Error, {}, {}, statistics = repo) }
         } }
-        node("scores-page-2").performClick()
+        node("scores-page-0").performClick()
         node("chain-title").assertTextEquals("История результатов")
         val failure = "Не удалось прочитать статистику"
         ui.waitUntil(10000) { ui.onAllNodesWithText(failure).fetchSemanticsNodes().isNotEmpty() }
@@ -673,10 +817,10 @@ class HighScoresPresentationTest {
         scenario.onActivity { activity -> activity.setContent {
             MenuDesignTheme { HighScoresContent(data.value, {}, {}, personal = data.value) }
         } }
-        node("scores-page-2").performClick()
+        node("scores-page-0").performClick()
         for (value in listOf(HighScoresUiState.Loading, HighScoresUiState.Error, HighScoresFixtures.mixed)) {
             ui.runOnIdle { data.value = value }
-            node("scores-page-2").assertIsSelected()
+            node("scores-page-0").assertIsSelected()
             ui.onNodeWithText("Статистика").assertIsDisplayed()
             node("scores-list").assertIsNotDisplayed()
             node("personal-scores-list").assertIsNotDisplayed()
@@ -709,11 +853,12 @@ class HighScoresPresentationTest {
         node("scores-page-1").assertIsSelected()
         ui.onNodeWithTag("personal-score-0").assert(hasText(name)).assert(hasText(Long.MAX_VALUE.toString()))
         node("personal-score-1").assertDoesNotExist()
-        node("scores-page-0").performClick()
+        node("scores-page-2").performClick()
         node("score-name-0").assertTextEquals("ACE")
     }
 
     @Test fun configuredScoresRemainReadableWhenScrolling() = withHost { _ ->
+        node("scores-page-2").performClick()
         val capture = InstrumentationRegistry.getArguments().getString("captureScores") == "true"
         val expected = listOf(21000, 18000, 15600, 13200, 10800, 9000, 7200, 5400, 3600, 1800)
         expected.forEachIndexed { index, points ->
@@ -740,6 +885,7 @@ class HighScoresPresentationTest {
                 }
             }
         } }
+        node("scores-page-2").performClick()
         val names = (0..9).map { node("score-name-$it").assertIsDisplayed().fetchSemanticsNode().boundsInRoot }
         val scores = (0..9).map { node("score-value-$it").assertIsDisplayed().fetchSemanticsNode().boundsInRoot }
         names.forEach { assertEquals(names[0].left, it.left, .5f) }
@@ -752,6 +898,7 @@ class HighScoresPresentationTest {
     }
 
     @Test fun duplicateRowsAreSeparateAndSnapshotsKeepSourceOrder() = withHost("duplicates") { scenario ->
+        node("scores-page-2").performClick()
         node("score-name-0").assertTextEquals("SAME")
         node("score-name-1").assertTextEquals("SAME")
         node("score-place-0").assertTextEquals("1.")
@@ -760,6 +907,7 @@ class HighScoresPresentationTest {
         scenario.onActivity { it.setContent {
             MenuDesignTheme { HighScoresContent(HighScoresUiState.Ready(rows), {}, {}) }
         } }
+        node("scores-page-2").performClick()
         node("score-name-0").assertTextEquals("LOW")
         node("score-value-1").assertTextEquals(Long.MAX_VALUE.toString())
         node("score-name-2").assertTextEquals("LOW")
@@ -767,10 +915,11 @@ class HighScoresPresentationTest {
     }
 
     @Test fun errorAndLoadingAreExplicitAndRetryIsLocal() = withHost("error") { scenario ->
+        node("scores-page-2").performClick()
         ui.onNodeWithText("Не удалось прочитать рекорды").assertExists()
         node("scores-page-1").performClick()
         ui.onNodeWithText("Повторить чтение рекордов").assertIsNotDisplayed()
-        node("scores-page-0").performClick()
+        node("scores-page-2").performClick()
         ui.onNodeWithText("Повторить чтение рекордов").performScrollTo().assertIsDisplayed()
         ui.onNodeWithTag("scores-list").assertDoesNotExist()
         ui.onNodeWithText("Повторить чтение рекордов").assertHeightIsAtLeast(48.dp).performClick()
@@ -780,6 +929,7 @@ class HighScoresPresentationTest {
     }
 
     @Test fun loadingHasNavigationWithoutAFakeBoard() = withHost("loading") { _ ->
+        node("scores-page-2").performClick()
         ui.onNodeWithText("Загрузка рекордов…").assertExists()
         node("scores-page-1").performClick()
         ui.onNodeWithText("Личные").assertIsDisplayed()
@@ -789,6 +939,7 @@ class HighScoresPresentationTest {
     }
 
     @Test fun headerAndRowsHaveAccessibleSemantics() = withHost { _ ->
+        node("scores-page-2").performClick()
         ui.onNodeWithText("Достижения").assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
         ui.onNodeWithContentDescription("В главное меню").assertWidthIsAtLeast(48.dp).assertHeightIsAtLeast(48.dp)
         ui.onNodeWithTag("score-0").assert(hasText("1.")).assert(hasText("ACE")).assert(hasText("21000"))
@@ -811,6 +962,7 @@ class HighScoresPresentationTest {
                     MenuDesignTheme { HighScoresContent(HighScoresUiState.Ready(List(10) { HighScore("界".repeat(20), Long.MAX_VALUE) }), {}, {}) }
                 }
             } }
+            node("scores-page-2").performClick()
             // A new font scale preserves LazyColumn's scroll position; inspect the first row explicitly.
             ui.onNodeWithTag("scores-list").performScrollToIndex(0)
             node("score-name-0").assertTextEquals("界".repeat(20))
@@ -840,6 +992,7 @@ class HighScoresPresentationTest {
                 MenuDesignTheme { HighScoresContent(HighScoresUiState.Ready(listOf(HighScore("李🌻", 88))), {}, {}) }
             }
         } }
+        node("scores-page-2").performClick()
         val name = node("score-name-0").assertTextEquals("李🌻").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
         val score = node("score-value-0").assertTextEquals("88").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
         assertTrue(name.right <= score.left)
@@ -854,6 +1007,7 @@ class HighScoresPresentationTest {
                 }
             }
         } }
+        node("scores-page-2").performClick()
         val top = ui.onNodeWithContentDescription("В главное меню").fetchSemanticsNode().boundsInRoot
         ui.onNodeWithTag("scores-list").performScrollToIndex(9)
         node("score-9").assertIsDisplayed()
@@ -862,9 +1016,9 @@ class HighScoresPresentationTest {
         node("personal-score-0").assertIsDisplayed()
         node("personal-scores-list").performScrollToIndex(5)
         val fifth = node("personal-score-5").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
-        node("scores-page-2").performClick()
-        ui.onNodeWithText("Статистика").assertIsDisplayed()
         node("scores-page-0").performClick()
+        ui.onNodeWithText("Статистика").assertIsDisplayed()
+        node("scores-page-2").performClick()
         assertEquals(last, node("score-9").fetchSemanticsNode().boundsInRoot)
         node("scores-page-1").performClick()
         assertEquals(fifth, node("personal-score-5").fetchSemanticsNode().boundsInRoot)

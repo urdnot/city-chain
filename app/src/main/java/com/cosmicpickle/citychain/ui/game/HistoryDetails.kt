@@ -11,11 +11,13 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import com.cosmicpickle.citychain.ui.localization.gameStrings
 import com.cosmicpickle.citychain.ui.theme.LocalCitiesSemanticColors
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.getTextLayoutResult
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.AnnotatedString
@@ -56,9 +58,8 @@ internal fun HistoryDetails(city: PlayedCity, style: TextStyle, open: (() -> Uni
     val prefix = if (marker == 0) 0 else marker + with(density) { historyGap.roundToPx() }
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val width = constraints.maxWidth
-        val ends = remember(width, name, prefix, style, density, measurer) {
-            if (prefix == 0) listOf(name.length)
-            else historyLineEnds(name.text, width, prefix) { start, end ->
+        val ends = remember(width, name, prefix, city.letterRange, style, density, measurer) {
+            historyLineEnds(name.text, width, prefix, city.letterRange.startInclusive) { start, end ->
                 measurer.measure(name.subSequence(start, end).trimEdges(), style, softWrap = false).size.width
             }
         }
@@ -89,7 +90,7 @@ internal fun HistoryDetails(city: PlayedCity, style: TextStyle, open: (() -> Uni
                                         val label = strings.text(if (capital) R.string.history_capital else R.string.history_region)
                                         Icon(painterResource(if (capital) R.drawable.ic_capital else R.drawable.ic_regional_center),
                                             null, tag("status").size(status).semantics { text = AnnotatedString(label) },
-                                            tint = colors.onSurface)
+                                            tint = if (showPlayerMarker) Color.White else colors.onSurface)
                                     }
                                 }
                             }
@@ -98,7 +99,11 @@ internal fun HistoryDetails(city: PlayedCity, style: TextStyle, open: (() -> Uni
                                 val modifier = when {
                                     ends.size == 1 -> tag("name")
                                     index == 0 -> tag("name").semantics { text = name }
-                                    else -> tag("name-line-$index").clearAndSetSemantics {}
+                                    else -> tag("name-line-$index").clearAndSetSemantics {
+                                        getTextLayoutResult { results ->
+                                            layouts[index]?.let(results::add) ?: false
+                                        }
+                                    }
                                 }
                                 val target = modifier.weight(1f, fill = false)
                                 val marked = if (index == ends.lastIndex && mark != null) target.historyLinkMark(

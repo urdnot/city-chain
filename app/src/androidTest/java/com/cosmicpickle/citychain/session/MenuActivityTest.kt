@@ -139,12 +139,12 @@ class MenuActivityTest {
         }
     }
 
-    @Test fun personalPageSurvivesThemeAndRecreationButNewVisitsStartOnOverall() {
+    @Test fun personalPageSurvivesThemeAndRecreationButNewVisitsStartOnStatistics() {
         verifyPageRestoration(1, "Личные")
     }
 
-    @Test fun statisticsSurvivesThemeAndRecreationButNewVisitsStartOnOverall() {
-        verifyPageRestoration(2, "Статистика")
+    @Test fun overallPageSurvivesThemeAndRecreationButNewVisitsStartOnStatistics() {
+        verifyPageRestoration(2, "Общие")
     }
 
     private fun verifyPageRestoration(index: Int, title: String) {
@@ -153,9 +153,10 @@ class MenuActivityTest {
                 ui.onNodeWithText("Достижения").performClick()
                 waitState(model) { it.route == SessionRoute.Scores }
                 ui.onNodeWithTag("scores-page-0").assertIsSelected()
-                ui.onNodeWithTag("scores-page-$index").performClick()
+                ui.onNodeWithTag("scores-title-0").assertTextEquals("Статистика").assertIsDisplayed()
             }
             open()
+            ui.onNodeWithTag("scores-page-$index").performClick()
             ui.onNodeWithTag("theme-toggle").performClick()
             ui.onNodeWithText(title).assertIsDisplayed()
             rotateMenu(scenario, true)
@@ -168,8 +169,7 @@ class MenuActivityTest {
             open()
             ui.onNodeWithContentDescription("В главное меню").performClick()
             waitState(model) { it.route == SessionRoute.Menu }
-            ui.onNodeWithText("Достижения").performClick()
-            ui.onNodeWithTag("scores-page-0").assertIsSelected()
+            open()
         }
     }
 
@@ -375,6 +375,7 @@ class MenuActivityTest {
                     runBlocking { assertEquals(Difficulty.Hard, firstSettings.read().difficulty) }
                     ui.onNodeWithText("Достижения").performClick()
                     waitState(model) { it.route == SessionRoute.Scores && it.highScores is SourceState.Ready }
+                    ui.onNodeWithTag("scores-page-2").performClick()
                     ui.onNodeWithTag("score-0").assert(hasText("1.")).assert(hasText("ACE")).assert(hasText("21000"))
                     runBlocking { assertEquals(SaveScoreResult.Saved, scores.save("REAL", 24000)) }
                     waitState(model) { (it.highScores as? SourceState.Ready)?.value?.firstOrNull()?.playerName == "REAL" }
@@ -393,6 +394,7 @@ class MenuActivityTest {
                     assertEquals(Difficulty.Hard, model.state.value.displayedSettings!!.difficulty)
                     ui.onNodeWithText("Достижения").performClick()
                     waitState(model) { it.highScores is SourceState.Ready && it.route == SessionRoute.Scores }
+                    ui.onNodeWithTag("scores-page-2").performClick()
                     ui.onNodeWithTag("score-0").assert(hasText("1.")).assert(hasText("REAL")).assert(hasText("24000"))
                     ui.onNodeWithTag("scores-page-1").performClick()
                     ui.onNodeWithTag("personal-score-0").assert(hasText("REAL")).assert(hasText("24000"))

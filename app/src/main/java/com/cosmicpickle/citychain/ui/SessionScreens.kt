@@ -22,6 +22,7 @@ import com.cosmicpickle.citychain.data.settings.MemoryImeLayoutCache
 import com.cosmicpickle.citychain.ui.game.StableImeController
 import com.cosmicpickle.citychain.ui.game.HistoryLinkHost
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -34,6 +35,7 @@ import com.cosmicpickle.citychain.ui.completion.dialogReadyAfterIme
 import com.cosmicpickle.citychain.ui.completion.CompletionImeObserver
 import com.cosmicpickle.citychain.ui.scores.HighScoresContent
 import com.cosmicpickle.citychain.ui.scores.HighScoresUiState
+import com.cosmicpickle.citychain.ui.scores.StatisticsReads
 import com.cosmicpickle.citychain.ui.about.AboutDocumentScreen
 
 @Composable
@@ -93,12 +95,12 @@ fun MenuScreen(
 }
 
 @Composable
-fun HighScoresScreen(
+internal fun HighScoresScreen(
     state: AppSessionState,
     onBack: () -> Unit,
     onRetry: () -> Unit,
     onRetryPersonal: () -> Unit = onRetry,
-    statistics: com.cosmicpickle.citychain.data.statistics.ChainStatistics? = null,
+    statisticsReads: StatisticsReads? = null,
     onClear: (() -> Unit)? = null,
 ) {
     fun scores(source: SourceState<List<HighScore>>) = when (source) {
@@ -108,7 +110,7 @@ fun HighScoresScreen(
     }
     MenuDesignTheme {
         HighScoresContent(scores(state.highScores), onBack, onRetry,
-            personal = scores(state.personalScores), onRetryPersonal = onRetryPersonal, statistics = statistics,
+            personal = scores(state.personalScores), onRetryPersonal = onRetryPersonal, retainedStatistics = statisticsReads,
             onClear = onClear, resetting = state.achievementReset != AchievementReset.Ready)
     }
 }
@@ -159,7 +161,8 @@ fun AppRoot(state: AppSessionState, coordinator: GameCoordinator,
                 onRetryStart = { state.operationId?.let(coordinator::retryOperation) },
                 onAbout = { coordinator.openAbout(state.menuContext) })
             SessionRoute.Scores -> HighScoresScreen(state, { coordinator.backToMenu(state.menuContext) },
-                coordinator::retryScores, coordinator::retryPersonalScores, coordinator.statistics,
+                coordinator::retryScores, coordinator::retryPersonalScores,
+                coordinator.statisticsReads(LocalContext.current.applicationContext.assets),
                 if (coordinator.canResetAchievements) coordinator::clearAchievements else null)
             SessionRoute.About -> AboutScreen({ coordinator.backToMenu(state.menuContext) })
             SessionRoute.Game -> HistoryLinkHost(coordinator.historyLinks, completionIme) { pending, visible ->

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <integer name="city_hint_cost_points">500</integer>
+    <integer name="city_hint_cost_points">200</integer>
     <integer name="action_skip_points">1000</integer>
     <integer name="action_skip_limit">5</integer>
     <integer name="action_text_hint_answers">5</integer>

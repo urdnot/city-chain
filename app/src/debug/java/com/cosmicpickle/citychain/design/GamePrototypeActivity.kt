@@ -143,12 +143,32 @@ class GamePrototypeActivity : ComponentActivity() {
         val fixture = intent.getStringExtra("fixture") ?: "ready"
         val playerMoveMarkers = fixture == "player-move-indicator"
         val actionPreview = fixture.startsWith("action-elements")
+        val toolbarPreview = fixture.startsWith("landscape-correction")
+        val landscapePreview = toolbarPreview || fixture.startsWith("landscape-layout")
         snapshot = GameFixtures.state(fixture)
         val messageSample = intent.getStringExtra("messageSample")
-        val bar = intent.getBooleanExtra("scoreBar", false)
+        val bar = landscapePreview || intent.getBooleanExtra("scoreBar", false)
         val language = GameLanguage.entries.firstOrNull { it.code == intent.getStringExtra("language") } ?: GameLanguage.Russian
         val target = resources.getInteger(com.cosmicpickle.citychain.R.integer.victory_easy_score).toLong()
-        if (actionPreview) {
+        if (landscapePreview) {
+            val name = if (fixture.endsWith("-long")) "Сан-Хосе-де-лос-Арройос-Петропавловск-Камчатский" else
+                requireNotNull(language.portraitReference)
+            val letter = if (fixture.endsWith("-long")) name.lastIndex - 1 else name.lastIndex
+            val last = PlayedCity(name, LetterRange(letter, letter + 1), language.referenceCountry,
+                CityStatus.Capital, AndorraPopulation, cityId = "3041563", independentAnswer = true)
+            val (previous, country, message) = when (language) {
+                GameLanguage.English -> Triple("Dnipro", "Ukraine", "Well done!")
+                GameLanguage.Ukrainian -> Triple("Дніпро", "Україна", "Молодець!")
+                else -> Triple("Днепр", "Украина", "Молодец!")
+            }
+            snapshot = snapshot.copy(
+                history = listOf(PlayedCity(previous, LetterRange(previous.lastIndex, previous.length), country), last) + listOfNotNull(
+                    if (fixture.endsWith("-long")) PlayedHistoryAction(PlayedAction(GameAction.Joker, 1, name[letter])) else null),
+                message = message,
+                requiredLetter = if (fixture.endsWith("-long")) "*" else name[letter].toString().lowercase(),
+                actionStock = ActionStock(2, 0, 3, 1),
+                availableActions = GameAction.entries.toSet())
+        } else if (actionPreview) {
             val (name, country, letter) = when (language) {
                 GameLanguage.English -> Triple("Rome", "Italy", 'e')
                 GameLanguage.Ukrainian -> Triple("Рим", "Італія", 'м')
@@ -251,7 +271,9 @@ class GamePrototypeActivity : ComponentActivity() {
                 val frame = snapshot.copy(draft = draft, cursorRequest = cursorRequest)
                 GameContent(if (paused) frame.copy(message = gameStrings().text(com.cosmicpickle.citychain.R.string.game_paused),
                     hint = null, canEdit = false, canSubmit = false) else frame,
-                paused = paused, onPauseToggle = if (paused) ({ event("Resume") }) else null,
+                paused = paused, onPauseToggle = if (paused || landscapePreview) ({ event(if (paused) "Resume" else "Pause") }) else null,
+                revisedLandscapeLayout = landscapePreview,
+                revisedLandscapeToolbar = toolbarPreview,
                 onDraft = { event(if (it.isEmpty()) "Clear" else "Draft:$it"); draft = it; cursorRequest = null },
                 onSubmit = {
                     event("Submit:$draft")
@@ -262,6 +284,7 @@ class GamePrototypeActivity : ComponentActivity() {
                 onHint = { if (snapshot.canEdit && snapshot.hint != null) {
                     event("Hint"); draft = snapshot.hint.orEmpty()
                     cursorRequest = DraftCursorRequest(++cursorSequence, snapshot.sessionId, 0, draft)
+                    if (toolbarPreview) snapshot = snapshot.copy(hint = null)
                 } },
                 onRetry = { event("Retry") }, onBack = { event("Back") },
                 onHistoryFrame = { historyFrame = it; Log.i("GameCorrectionHistory", it.toString()) },

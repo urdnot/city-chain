@@ -25,6 +25,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.focusGroup
 import androidx.compose.ui.focus.focusProperties
@@ -70,6 +73,7 @@ import com.cosmicpickle.citychain.domain.model.GameAction
 import com.cosmicpickle.citychain.domain.model.PlayedAction
 import com.cosmicpickle.citychain.session.DraftCursorRequest
 import com.cosmicpickle.citychain.ui.components.CitiesTopAppBar
+import com.cosmicpickle.citychain.ui.components.CitiesTopAppBarHeight
 import com.cosmicpickle.citychain.ui.menu.MenuDesignTheme
 
 internal enum class CityStatus { Capital, RegionalCenter }
@@ -109,6 +113,7 @@ internal data class GameContentState(
     val actionStock: ActionStock? = null,
     val availableActions: Set<GameAction> = emptySet(),
     val letterOptions: List<Char> = emptyList(),
+    val temporarilyBlockedActions: Set<GameAction> = emptySet(),
 )
 
 internal fun playedText(city: PlayedCity, highlight: Color) = AnnotatedString.Builder(city.playedName).apply {
@@ -117,6 +122,7 @@ internal fun playedText(city: PlayedCity, highlight: Color) = AnnotatedString.Bu
 
 /** Pure presentation: callbacks own all accepted moves, hints and logical input gates. */
 @Composable
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 internal fun GameContent(
     state: GameContentState,
     onDraft: (String) -> Unit,
@@ -147,6 +153,8 @@ internal fun GameContent(
     onAction: (GameAction) -> Unit = {},
     onActionLetter: (Char) -> Unit = {},
     onDismissLetters: () -> Unit = {},
+    revisedLandscapeLayout: Boolean = false,
+    revisedLandscapeToolbar: Boolean = false,
 ) {
     val strings = gameStrings()
     if (com.cosmicpickle.citychain.diagnostics.StartupProfiling.enabled) LaunchedEffect(state.sessionId) {
@@ -169,15 +177,33 @@ internal fun GameContent(
         var inputCaptionTop by remember { mutableStateOf<Float?>(null) }
         val goal = scoreTarget ?: androidx.compose.ui.res.integerResource(R.integer.victory_easy_score).toLong()
         val latest = pendingGain ?: scoreGains.lastOrNull()
+        val scoreProgress = scoreBarProgress(state.score, goal, latest)
         val barStyle = scoreBarStyle()
         val title = strings.text(R.string.score_bar_title)
         val scoreStyle = scoreTextStyle(MaterialTheme.typography.headlineSmall)
         val inputLabel = state.requiredLetter?.let { strings.text(R.string.city_on_letter, it) } ?: strings.text(R.string.city_name)
         val quotedLetter = state.requiredLetter?.let { strings.text(R.string.city_caption_letter, it) }
         val accessibleInputLabel = if (state.requiredLetter == "*") strings.text(R.string.action_joker_input) else inputLabel
-        val inputColor = MaterialTheme.colorScheme.onSurface.copy(alpha = if (state.awaitingAiReply) .38f else 1f)
-        val outlineColor = if (state.awaitingAiReply) inputColor else MaterialTheme.colorScheme.outline
-        val captionColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = if (paused || state.awaitingAiReply) .38f else 1f)
+        val palette = MaterialTheme.colorScheme
+        val inputDim = controlDim(state.sessionId,
+            if (state.awaitingAiReply) ControlAppearance.TemporarilyBlocked else ControlAppearance.Ready, reset = paused)
+        val actionDimming = state.actionStock?.let { stock ->
+            GameAction.entries.associateWith { action ->
+                key(action) {
+                    val target = when {
+                        stock[action] == 0 -> ControlAppearance.Unavailable
+                        action in state.availableActions -> ControlAppearance.Ready
+                        action in state.temporarilyBlockedActions -> ControlAppearance.TemporarilyBlocked
+                        else -> ControlAppearance.Unavailable
+                    }
+                    controlDim(state.sessionId, target, reset = paused)
+                }
+            }
+        }.orEmpty()
+        val inputColor = palette.onSurface.copy(alpha = 1f - .62f * inputDim)
+        val fadedOutline = palette.onSurface.copy(alpha = .38f)
+        val outlineColor = lerp(palette.outline, fadedOutline, inputDim)
+        val captionColor = palette.onSurfaceVariant.copy(alpha = if (paused) .38f else inputColor.alpha)
         val fieldContainer = LocalCitiesAppearance.current.controlContainer.takeUnless { it.alpha == 0f }
             ?: MaterialTheme.colorScheme.surface
         val inputLabelStyle = MaterialTheme.typography.labelMedium
@@ -220,14 +246,15 @@ internal fun GameContent(
         val amountText = groupedScore(state.score) + " / " + groupedScore(goal)
         fun labels(width: Int, at: Density) = labelMeasurer.barLabels(width, at, barStyle, title, amountText)
         fun saved(width: Int, at: Density) = labels(width, at).saved
-        fun portraitSectionHeights(width: Int, at: Density, grid: Boolean): List<Int> = with(at) {
-            val history = 2 * historyPairHeight(labelMeasurer, cityStyle, captionStyle, at)
-            val score = labels(width, at).height
+        fun feedbackRowHeight(width: Int, at: Density, grid: Boolean, landscape: Boolean): Int = with(at) {
             val ring = feedbackRingSize(width, scoreStyle.lineHeight.roundToPx())
-            val panel = if (state.actionStock != null) actionPanelGeometry(width, grid, this) else null
+            val panel = if (state.actionStock != null) actionPanelGeometry(width, grid, this, revisedLandscapeLayout) else null
             val space = (width - 2 * (panel?.width ?: ring) - 2 * FeedbackGap.roundToPx()).coerceAtLeast(0)
             val status = if (state.statusMessage.isEmpty()) 0 else textHeight(state.statusMessage, messageStyle, space, at)
-            val feedback = labelMeasurer.feedbackHeight(messageStyle, at)
+            val feedback = if (landscape) maxOf(48.dp.roundToPx(),
+                textHeight("A\nA", messageStyle, Constraints.Infinity, at),
+                textHeight(message, messageStyle, space, at))
+            else labelMeasurer.feedbackHeight(messageStyle, at)
             val retry = if (state.showRetry || state.canRetry) {
                 val padding = ButtonDefaults.TextButtonContentPadding
                 val innerWidth = (space - (padding.calculateLeftPadding(LayoutDirection.Ltr) +
@@ -235,17 +262,43 @@ internal fun GameContent(
                 maxOf(48.dp.roundToPx(), textHeight(retryText, retryStyle, innerWidth, at) +
                     padding.calculateTopPadding().roundToPx() + padding.calculateBottomPadding().roundToPx())
             } else 0
-            listOf(history, score, maxOf(panel?.height ?: ring, ring, status + feedback + retry),
-                labelClearance(at).roundToInt() + fieldHeight(at))
+            maxOf(panel?.height ?: ring, ring, status + feedback + retry)
         }
+        fun portraitSectionHeights(width: Int, at: Density, grid: Boolean) = listOf(
+            2 * historyPairHeight(labelMeasurer, cityStyle, captionStyle, at),
+            labels(width, at).height,
+            feedbackRowHeight(width, at, grid, landscape = false),
+            labelClearance(at).roundToInt() + fieldHeight(at),
+        )
         // The opening gate has already closed the game keyboard. Further insets belong to the dialog.
         val gameIme = if (dialogVisible) false else imeOverride
         val ime = gameIme ?: (WindowInsets.ime.getBottom(density) > 0)
+        val revisedLandscape = landscape && revisedLandscapeLayout
+        val landscapeIme = if (!revisedLandscape || dialogVisible) ImePhase.Closed else
+            (motionOverride ?: gameIme?.let { ImeMotion(if (it) 1 else 0, if (it) 1 else 0, if (it) 1 else 0) }
+                ?: ImeMotion(WindowInsets.ime.getBottom(density), WindowInsets.imeAnimationSource.getBottom(density),
+                    WindowInsets.imeAnimationTarget.getBottom(density))).phase
+        var summaryRequested by remember(state.sessionId, revisedLandscape) { mutableStateOf(false) }
+        val lastCityIndex = if (revisedLandscape) state.history.indexOfLast { it is PlayedCity } else -1
+        val lastCity = state.history.getOrNull(lastCityIndex) as? PlayedCity
+        val compact = summaryRequested && lastCity != null && landscapeIme != ImePhase.Closed
+        val compactFeedback = compact && revisedLandscapeToolbar
+        val combinedFeedback = listOf(state.statusMessage, message).filter(String::isNotEmpty).joinToString("\n")
+        var feedbackOrigin by remember(state.sessionId) { mutableStateOf<Pair<String, Boolean>?>(null) }
+        val announceFeedback = !revisedLandscapeToolbar ||
+            feedbackOrigin?.let { (text, inToolbar) -> text != combinedFeedback || inToolbar == compactFeedback } != false
+        if (revisedLandscapeToolbar) {
+            LaunchedEffect(state.sessionId, combinedFeedback) {
+                feedbackOrigin = combinedFeedback to compactFeedback
+            }
+        }
+        var toolbarMessageOverflows by remember(compactFeedback, combinedFeedback) { mutableStateOf(false) }
         val landscapeKeyboard = rememberSaveable { mutableStateOf(false) }
         val inheritedKeyboard = remember(landscape) { !landscape && landscapeKeyboard.value }
         SideEffect { landscapeKeyboard.value = landscape && ime }
         val focus = remember(state.sessionId) { FocusRequester() }
         var inputFocused by remember { mutableStateOf(false) }
+        var editorScrollRequest by remember(state.sessionId) { mutableIntStateOf(0) }
         var editor by rememberSaveable(state.sessionId, stateSaver = TextFieldValue.Saver) {
             mutableStateOf(TextFieldValue(state.draft))
         }
@@ -286,55 +339,113 @@ internal fun GameContent(
                 }
             } else Modifier
         fun submit() { if (state.canSubmit && !letterChoiceActive) { retainFocus(); onSubmit() } }
+        fun applyHint() {
+            retainFocus()
+            onHint()
+            if (compactFeedback) editorScrollRequest++
+        }
         Column(modifier.fillMaxSize().citiesScreenBackground()
             .windowInsetsPadding(WindowInsets.systemBars.union(WindowInsets.displayCutout))) {
-            CitiesTopAppBar(strings.text(R.string.game_title), onBack = onBack, paused = paused, onPauseToggle = onPauseToggle)
+            CitiesTopAppBar(strings.text(R.string.game_title), onBack = onBack, paused = paused, onPauseToggle = onPauseToggle,
+                titleContent = if (compact) {
+                    {
+                        LandscapeSummary(lastCity, state.score, goal, scoreProgress,
+                            action = if (compactFeedback) state.history.lastOrNull() as? PlayedHistoryAction else null,
+                            feedback = combinedFeedback.takeIf { compactFeedback },
+                            announceFeedback = announceFeedback,
+                            applyHint = if (compactFeedback && state.hint != null && state.canEdit) ::applyHint else null,
+                            onFeedbackOverflow = { toolbarMessageOverflows = it })
+                    }
+                } else null,
+                expandedHeight = if (compactFeedback) LandscapeFeedbackToolbarHeight else CitiesTopAppBarHeight)
             GameViewport(Modifier.weight(1f).then(pausedBody), dialogVisible, { viewportBounds = it }) { shortSide, fullHeight ->
                 val viewport = resizeViewportPx?.coerceIn(1, constraints.maxHeight) ?: constraints.maxHeight
+                val ordinaryViewport = viewport + if (compactFeedback) with(density) {
+                    LandscapeFeedbackToolbarHeight.roundToPx() - CitiesTopAppBarHeight.roundToPx()
+                } else 0
                 val controller = resize ?: remember { StableImeController(com.cosmicpickle.citychain.data.settings.MemoryImeLayoutCache()) }
                 val bodyPadding = if (state.actionStock != null && maxWidth < 400.dp) 20.dp else 28.dp
                 val preferActionGrid = maxHeight >= 340.dp
+                val language = strings.language
+                val referenceWidth = remember(language, cityStyle, captionStyle, labelMeasurer, density) {
+                    labelMeasurer.portraitReferenceWidth(language, cityStyle, captionStyle, density)
+                }
+                val ordinaryWidth = with(density) {
+                    (constraints.maxWidth - 2 * bodyPadding.roundToPx() - 16.dp.roundToPx()).coerceAtLeast(0)
+                }
+                val historyWidth = landscapeHistoryWidth(ordinaryWidth, revised = true)
+                var stableHeight by remember(state.sessionId, historyWidth) { mutableIntStateOf(ordinaryViewport) }
+                if (revisedLandscape && (landscapeIme == ImePhase.Closed || landscapeIme == ImePhase.Opened)) {
+                    SideEffect { stableHeight = ordinaryViewport }
+                }
+                val historyDensity = if (revisedLandscape && historyWidth > referenceWidth) {
+                    val available = with(density) {
+                        stableHeight - fieldHeight(this) - labelClearance(this).roundToInt() - 3 * 8.dp.roundToPx()
+                    }
+                    val fitted = fittingContentWidth(historyWidth, referenceWidth, null) { candidate ->
+                        val at = Density(density.density * (historyWidth.toFloat() / candidate), density.fontScale)
+                        2 * historyPairHeight(labelMeasurer, cityStyle, captionStyle, at) <= available &&
+                            labelMeasurer.portraitReferenceWidth(language, cityStyle, captionStyle, at) <= historyWidth
+                    }
+                    Density(density.density * (historyWidth.toFloat() / fitted), density.fontScale)
+                } else density
                 val sections: @Composable () -> Unit = {
                         val sectionDensity = LocalDensity.current
                         val labelHalfHeight = with(sectionDensity) { labelClearance(this).toDp() }
                         val inputFrameHeight = with(sectionDensity) { fieldHeight(this).toDp() }
-                        PositionedCityHistory(state.sessionId, state.history, dimmed, onHistoryFrame)
-                        ScoreBar(state.score, goal, latest, dimmed, ::labels)
+                        if (revisedLandscape) {
+                            CompositionLocalProvider(LocalDensity provides historyDensity) {
+                                PositionedCityHistory(state.sessionId, state.history, dimmed, onHistoryFrame)
+                            }
+                        } else {
+                            PositionedCityHistory(state.sessionId, state.history, dimmed, onHistoryFrame)
+                        }
+                        if (compact) Spacer(Modifier) else ScoreBar(state.score, goal, scoreProgress, dimmed, ::labels)
                         val feedback: @Composable () -> Unit = {
                             Column(Modifier.fillMaxWidth().testTag("game-feedback"), horizontalAlignment = Alignment.CenterHorizontally) {
-                                if (state.statusMessage.isNotEmpty()) Text(state.statusMessage, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = messageStyle,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
-                                val hint = state.hint
-                                val hintAction = if (hint == null) Modifier else Modifier.clickable(
-                                    enabled = state.canEdit, onClickLabel = strings.text(R.string.apply_hint)
-                                ) { retainFocus(); onHint() }
-                                val target = Modifier.fillMaxWidth()
-                                    .testTag(if (hint == null) "game-message" else "game-hint")
-                                    .semantics { liveRegion = LiveRegionMode.Polite }
-                                    .then(hintAction)
-                                val color = if (paused) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
-                                if (!landscape) {
-                                    val height = labelMeasurer.feedbackHeight(messageStyle, sectionDensity)
-                                    BoxWithConstraints(Modifier.fillMaxWidth()) {
-                                        val width = constraints.maxWidth
-                                        val style = remember(message, messageStyle, width, height, sectionDensity, labelMeasurer) {
-                                            labelMeasurer.fitFeedback(message, messageStyle, width, height, sectionDensity)
-                                        }
-                                        Text(message, target.height(with(sectionDensity) { height.toDp() })
-                                            .wrapContentHeight(Alignment.CenterVertically),
-                                            style = style, color = color, textAlign = TextAlign.Center, maxLines = FeedbackLines)
+                                if (compactFeedback) {
+                                    if (toolbarMessageOverflows) {
+                                        Text(combinedFeedback, Modifier.fillMaxWidth().clearAndSetSemantics {},
+                                            style = messageStyle, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            textAlign = TextAlign.Center)
                                     }
                                 } else {
-                                    val twoLines = labelMeasurer.measure("A\nA", messageStyle, density = sectionDensity).size.height
-                                    Text(message, target.heightIn(min = maxOf(48.dp, with(sectionDensity) { twoLines.toDp() }))
-                                        .wrapContentHeight(Alignment.CenterVertically),
-                                        style = messageStyle, color = color, textAlign = TextAlign.Center)
+                                    val announcement = if (announceFeedback) Modifier.semantics { liveRegion = LiveRegionMode.Polite } else Modifier
+                                    if (state.statusMessage.isNotEmpty()) Text(state.statusMessage, announcement, style = messageStyle,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+                                    val hint = state.hint
+                                    val hintAction = if (hint == null) Modifier else Modifier.clickable(
+                                        enabled = state.canEdit, onClickLabel = strings.text(R.string.apply_hint), onClick = ::applyHint
+                                    )
+                                    val target = Modifier.fillMaxWidth()
+                                        .testTag(if (hint == null) "game-message" else "game-hint")
+                                        .then(announcement)
+                                        .then(hintAction)
+                                    val color = if (paused) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
+                                    if (!landscape) {
+                                        val height = labelMeasurer.feedbackHeight(messageStyle, sectionDensity)
+                                        BoxWithConstraints(Modifier.fillMaxWidth()) {
+                                            val width = constraints.maxWidth
+                                            val style = remember(message, messageStyle, width, height, sectionDensity, labelMeasurer) {
+                                                labelMeasurer.fitFeedback(message, messageStyle, width, height, sectionDensity)
+                                            }
+                                            Text(message, target.height(with(sectionDensity) { height.toDp() })
+                                                .wrapContentHeight(Alignment.CenterVertically),
+                                                style = style, color = color, textAlign = TextAlign.Center, maxLines = FeedbackLines)
+                                        }
+                                    } else {
+                                        val twoLines = labelMeasurer.measure("A\nA", messageStyle, density = sectionDensity).size.height
+                                        Text(message, target.heightIn(min = maxOf(48.dp, with(sectionDensity) { twoLines.toDp() }))
+                                            .wrapContentHeight(Alignment.CenterVertically),
+                                            style = messageStyle, color = color, textAlign = TextAlign.Center)
+                                    }
                                 }
                                 if (state.showRetry || state.canRetry) TextButton(onClick = onRetry, enabled = state.canRetry, modifier = Modifier.heightIn(min = 48.dp)) { Text(retryText) }
                             }
                         }
                         ChainFeedbackRow(state.history.count { it is PlayedCity }, scoreStyle, booster, boosterClock, dimmed,
-                            state.actionStock, state.availableActions, preferActionGrid, state.sessionId, onAction, feedback)
+                            state.actionStock, state.availableActions, preferActionGrid, state.sessionId, onAction,
+                            actionDimming, fixedActionGrid = revisedLandscapeLayout, feedback = feedback)
                         Row(Modifier.fillMaxWidth().testTag("game-input-row"),
                             verticalAlignment = Alignment.Top) {
                           if (onCityHint != null) {
@@ -382,7 +493,8 @@ internal fun GameContent(
                                 keyboardActions = KeyboardActions(onDone = { submit() }),
                                 trailingIcon = { if (state.draft.isNotEmpty()) IconButton(onClick = { if (state.canEdit) { retainFocus(); onDraft("") } }, enabled = state.canEdit,
                                     colors = IconButtonDefaults.iconButtonColors().let { colors ->
-                                        if (!paused && !state.awaitingAiReply) colors.copy(disabledContentColor = colors.contentColor) else colors
+                                        val color = lerp(colors.contentColor, colors.disabledContentColor, inputDim)
+                                        colors.copy(contentColor = color, disabledContentColor = if (paused) colors.disabledContentColor else color)
                                     },
                                     modifier = Modifier.size(48.dp).semantics { contentDescription = strings.text(R.string.clear_city) }) { Text("×", style = MaterialTheme.typography.headlineSmall) } },
                                 colors = OutlinedTextFieldDefaults.colors(
@@ -390,7 +502,7 @@ internal fun GameContent(
                                     unfocusedContainerColor = fieldContainer,
                                     disabledContainerColor = fieldContainer,
                                     focusedTextColor = inputColor, unfocusedTextColor = inputColor,
-                                    focusedBorderColor = if (state.awaitingAiReply) outlineColor else MaterialTheme.colorScheme.primary,
+                                    focusedBorderColor = lerp(palette.primary, fadedOutline, inputDim),
                                     unfocusedBorderColor = outlineColor))
                               // A fixed caption masks only its section of the outline. It never
                               // changes position with focus, text or IME; the editor owns its accessible name.
@@ -405,21 +517,22 @@ internal fun GameContent(
                           Spacer(Modifier.width(inputGap))
                           Box(dimmed.padding(top = labelHalfHeight)) {
                             val shape = LocalCitiesAppearance.current.actionShape
-                            val gradient = LocalAppTheme.current == AppThemeMode.Notebook && !state.awaitingAiReply
+                            val gradient = LocalAppTheme.current == AppThemeMode.Notebook
                             val background = if (gradient) {
                                 val brush = remember { Brush.verticalGradient(listOf(Color(0xFF487EA9), Color(0xFF173E68))) }
-                                Modifier.background(brush, shape)
+                                Modifier.clip(shape).drawWithContent {
+                                    drawRect(brush, alpha = 1f - inputDim)
+                                    drawContent()
+                                }
                             } else Modifier
                             FilledIconButton(onClick = { submit() }, enabled = state.canSubmit, shape = shape,
                                 colors = IconButtonDefaults.filledIconButtonColors().let { colors ->
-                                    when {
-                                        gradient -> colors.copy(containerColor = Color.Transparent, disabledContainerColor = Color.Transparent)
-                                        state.awaitingAiReply -> colors
-                                        else -> colors.copy(disabledContainerColor = colors.containerColor)
-                                    }
+                                    val activeColor = if (gradient) Color.Transparent else colors.containerColor
+                                    val color = lerp(activeColor, colors.disabledContainerColor, inputDim)
+                                    colors.copy(containerColor = color, disabledContainerColor = color)
                                 },
                                 modifier = Modifier.size(inputFrameHeight).then(background).testTag("city-submit").semantics { contentDescription = strings.text(R.string.submit_city) }) {
-                                val color = if (!state.awaitingAiReply) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface.copy(alpha = .38f)
+                                val color = lerp(palette.onPrimary, fadedOutline, inputDim)
                                 Canvas(Modifier.size(20.dp)) {
                                     drawPath(Path().apply { moveTo(size.width * .2f, 0f); lineTo(size.width, size.height / 2); lineTo(size.width * .2f, size.height); close() }, color)
                                 }
@@ -430,12 +543,31 @@ internal fun GameContent(
                 val bodyModifier = Modifier.fillMaxWidth().padding(horizontal = bodyPadding)
                 val motion = motionOverride ?: gameIme?.let { ImeMotion(if (it) 1 else 0, if (it) 1 else 0, if (it) 1 else 0) }
                 if (landscape) {
-                    LandscapeGameLayout(viewport, ime, inputFocused, bodyModifier, ::saved, sections)
+                    LandscapeGameLayout(viewport, ime, inputFocused, bodyModifier, ::saved,
+                        revised = revisedLandscape, imePhase = landscapeIme, compact = compact,
+                        editorScrollRequest = editorScrollRequest,
+                        ordinaryScoreHeight = { labels(it, density).height },
+                        ordinaryViewport = ordinaryViewport,
+                        ordinaryFeedbackHeight = if (compactFeedback) {
+                            { feedbackRowHeight(it, density, preferActionGrid, landscape = true) }
+                        } else null,
+                        tail = if (lastCity != null && landscapeIme != ImePhase.Closed) {
+                            {
+                                CompositionLocalProvider(LocalDensity provides historyDensity) {
+                                    HistoryCityPair(lastCityIndex, lastCity, cityStyle,
+                                        { HistoryFrame(null, 0, emptyList()) }, tagged = false)
+                                    Column {
+                                        for (entry in state.history.drop(lastCityIndex + 1)) {
+                                            if (entry is PlayedHistoryAction) {
+                                                ActionHistoryRow(0, entry.event, tagged = false)
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        } else null,
+                        onCompact = { summaryRequested = it }, content = sections)
                 } else {
-                    val language = strings.language
-                    val referenceWidth = remember(language, cityStyle, captionStyle, labelMeasurer, density) {
-                        labelMeasurer.portraitReferenceWidth(language, cityStyle, captionStyle, density)
-                    }
                     StableImeLayout(controller, viewport, bodyModifier, motion, referenceWidth,
                         { width, density -> portraitSectionHeights(width, density, preferActionGrid) },
                         rotationHeight = fullHeight.takeIf { inheritedKeyboard },

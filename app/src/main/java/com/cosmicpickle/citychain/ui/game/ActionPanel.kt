@@ -37,8 +37,11 @@ import androidx.compose.ui.text.font.FontSynthesis
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.BaselineShift
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import com.cosmicpickle.citychain.R
+import com.cosmicpickle.citychain.ui.theme.LocalCitiesSemanticColors
 import com.cosmicpickle.citychain.domain.model.ActionStock
 import com.cosmicpickle.citychain.domain.model.GameAction
 import com.cosmicpickle.citychain.domain.model.PlayedAction
@@ -48,13 +51,15 @@ private val ActionHeight = 48.dp
 
 internal data class ActionPanelGeometry(val width: Int, val height: Int, val grid: Boolean)
 
-internal fun actionPanelGeometry(width: Int, preferGrid: Boolean, density: Density): ActionPanelGeometry = with(density) {
+internal fun actionPanelGeometry(width: Int, preferGrid: Boolean, density: Density,
+    fixedGrid: Boolean = false): ActionPanelGeometry = with(density) {
     val cell = (48.dp * fontScale.coerceAtLeast(1f)).roundToPx()
     val maxSide = ((width - 2 * FeedbackGap.roundToPx() - 48.dp.roundToPx()) / 2).coerceAtLeast(0)
     val gridWidth = 2 * cell
-    val grid = preferGrid && maxSide >= gridWidth
+    val grid = fixedGrid || preferGrid && maxSide >= gridWidth
+    val fittedGridWidth = gridWidth.coerceAtMost(maxSide).coerceAtLeast(2 * ActionHeight.roundToPx())
     ActionPanelGeometry(
-        if (grid) gridWidth else cell.coerceAtMost(maxSide).coerceAtLeast(ActionHeight.roundToPx()),
+        if (grid) fittedGridWidth else cell.coerceAtMost(maxSide).coerceAtLeast(ActionHeight.roundToPx()),
         if (grid) 2 * ActionHeight.roundToPx() else ActionHeight.roundToPx(),
         grid,
     )
@@ -78,7 +83,8 @@ private val GameAction.label: Int
 
 @Composable
 internal fun ActionPanel(sessionId: String, stock: ActionStock, available: Set<GameAction>,
-    geometry: ActionPanelGeometry, onAction: (GameAction) -> Unit) {
+    geometry: ActionPanelGeometry, dimming: Map<GameAction, Float>, onAction: (GameAction) -> Unit,
+    fixedGrid: Boolean = false) {
     val density = LocalDensity.current
     val strings = gameStrings()
     val width = with(density) { geometry.width.toDp() }
@@ -105,14 +111,29 @@ internal fun ActionPanel(sessionId: String, stock: ActionStock, available: Set<G
                 stateDescription = strings.text(R.string.action_stock, stock[action])
             }.clickable(enabled = enabled, role = Role.Button) { onAction(action) },
             contentAlignment = Alignment.Center) {
-            Row(Modifier.offset(y = rowOffset.dp), verticalAlignment = Alignment.CenterVertically) {
-                Icon(painterResource(action.icon), null, Modifier.size(28.dp)
+            val label = "x${stock[action]}"
+            val labelStyle = MaterialTheme.typography.labelSmall
+            val icon: @Composable (Dp) -> Unit = { size ->
+                Icon(painterResource(action.icon), null, Modifier.size(size)
                     .graphicsLayer {
                         scaleX = scale.getValue(action).value
                         scaleY = scaleX
-                    }.alpha(if (enabled) 1f else .38f))
-                Text("x${stock[action]}", Modifier.clearAndSetSemantics {}, style = MaterialTheme.typography.labelSmall,
+                    }.alpha(1f - .62f * dimming.getValue(action)))
+            }
+            val counter: @Composable () -> Unit = {
+                Text(label, Modifier.clearAndSetSemantics {}, style = labelStyle,
                     maxLines = 1, softWrap = false, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            val stacked = fixedGrid && with(density) {
+                28.dp.roundToPx() + rememberTextMeasurer().measure(label, labelStyle).size.width > geometry.width / 2
+            }
+            if (stacked) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) { icon(20.dp); counter() }
+            } else {
+                Row(Modifier.offset(y = rowOffset.dp), verticalAlignment = Alignment.CenterVertically) {
+                    icon(28.dp)
+                    counter()
+                }
             }
         }
     }
@@ -135,36 +156,42 @@ internal fun ActionPanel(sessionId: String, stock: ActionStock, available: Set<G
 internal val centeredActionStar = SpanStyle(baselineShift = BaselineShift(-.20f))
 
 @Composable
-internal fun ActionHistoryRow(index: Int, event: PlayedAction, modifier: Modifier = Modifier, tagged: Boolean = true) {
+internal fun ActionHistoryRow(index: Int, event: PlayedAction, modifier: Modifier = Modifier, tagged: Boolean = true,
+    compact: Boolean = false) {
     val strings = gameStrings()
     val old = event.letter.uppercaseChar().toString()
     val next = event.replacement?.uppercaseChar()?.toString() ?: "*"
     val label = if (event.action == GameAction.Joker) strings.text(R.string.action_joker_history, old)
         else strings.text(R.string.action_letter_history, old, next)
     val tint = MaterialTheme.colorScheme.onSurfaceVariant
-    Row(modifier.fillMaxWidth().padding(vertical = 8.dp, horizontal = 4.dp)
-        .then(if (tagged) Modifier.testTag("move-action-$index") else Modifier)
+    val accent = if (compact) LocalCitiesSemanticColors.current.historyLetter else tint
+    val lineWidth = if (compact) 14.dp else 24.dp
+    val tag = if (compact) "landscape-summary-action" else "move-action-$index"
+    Row(modifier.fillMaxWidth().then(if (compact) Modifier else Modifier.padding(vertical = 8.dp, horizontal = 4.dp))
+        .then(if (tagged) Modifier.testTag(tag) else Modifier)
         .clearAndSetSemantics { contentDescription = label },
         horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically) {
-        HorizontalDivider(Modifier.width(24.dp), color = tint.copy(alpha = .55f))
-        Icon(painterResource(event.action.icon), null, Modifier.size(20.dp), tint = tint)
-        CenteredHistoryGlyph(old, tint)
-        Icon(painterResource(R.drawable.ic_action_history_arrow), null, Modifier.size(28.dp), tint = tint)
-        CenteredHistoryGlyph(next, tint)
-        HorizontalDivider(Modifier.width(24.dp), color = tint.copy(alpha = .55f))
+        HorizontalDivider(Modifier.width(lineWidth), color = tint.copy(alpha = .55f))
+        Icon(painterResource(event.action.icon), null, Modifier.size(if (compact) 16.dp else 20.dp), tint = tint)
+        CenteredHistoryGlyph(old, tint, compact)
+        Icon(painterResource(R.drawable.ic_action_history_arrow), null, Modifier.size(if (compact) 18.dp else 28.dp), tint = tint)
+        CenteredHistoryGlyph(next, accent, compact)
+        HorizontalDivider(Modifier.width(lineWidth), color = tint.copy(alpha = .55f))
     }
 }
 
 @Composable
-private fun CenteredHistoryGlyph(glyph: String, tint: Color) {
+private fun CenteredHistoryGlyph(glyph: String, tint: Color, compact: Boolean) {
     val style = MaterialTheme.typography.titleMedium
     val font = LocalFontFamilyResolver.current.resolve(
         style.fontFamily, style.fontWeight ?: FontWeight.Normal, style.fontStyle ?: FontStyle.Normal,
         style.fontSynthesis ?: FontSynthesis.All,
     ).value as Typeface
     val density = LocalDensity.current
-    val textSize = with(density) { style.fontSize.toPx() }
+    val textSize = with(density) {
+        if (compact) style.fontSize.toPx().coerceAtMost(19.dp.toPx()) else style.fontSize.toPx()
+    }
     val paint = remember(font, textSize, tint) {
         Paint(Paint.ANTI_ALIAS_FLAG).apply {
             typeface = font

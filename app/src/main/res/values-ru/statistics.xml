@@ -1,4 +1,5 @@
 <resources>
+    <string name="statistics_loading">Загрузка статистики…</string>
     <string name="chain_axis_games">игры</string>
     <string name="chain_axis_cities">города</string>
     <string name="chain_chart_title">История результатов</string>

@@ -72,11 +72,13 @@ class NotebookBackgroundTest {
         val ins = InstrumentationRegistry.getInstrumentation()
         ActivityScenario.launch(GamePrototypeActivity::class.java).use { scenario ->
             var paused by mutableStateOf(false)
+            var awaitingReply by mutableStateOf(false)
             var draft by mutableStateOf("")
             var theme by mutableStateOf(AppThemeMode.Notebook)
             scenario.onActivity { activity -> activity.setContent {
                 CityGameTheme(theme) {
-                    GameContent(GameFixtures.state("ready").copy(draft = draft, canEdit = !paused, canSubmit = !paused),
+                    GameContent(GameFixtures.state("ready").copy(draft = draft, canEdit = !paused && !awaitingReply,
+                        canSubmit = !paused && !awaitingReply, awaitingAiReply = awaitingReply),
                         {}, {}, {}, {}, {}, paused = paused, imeOverride = false)
                 }
             } }
@@ -116,6 +118,10 @@ class NotebookBackgroundTest {
                         scenario.onActivity { paused = next }
                         repeat(12) { sample() }
                     }
+                }
+                for (next in listOf(true, false)) {
+                    scenario.onActivity { awaitingReply = next }
+                    repeat(12) { sample() }
                 }
                 scenario.onActivity { paused = true }
                 sample()

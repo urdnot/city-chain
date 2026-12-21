@@ -16,4 +16,4 @@ data class DraftCursorRequest(val id: Long, val sessionId: String, val draftVers
     val start: Int = text.length, val end: Int = text.length, val openIme: Boolean = false)
 data class GamePresentation(val step: GameStep = GameStep.Idle, val hint: GameHint? = null, val message: GameMessage? = null,
     val cursorRequest: DraftCursorRequest? = null, val lastPlayerLetter: Char? = null,
-    val silentAiReply: Boolean = false, val letterDialog: Boolean = false)
+    val silentAiReply: Boolean = false, val letterDialog: Boolean = false, val messageId: Long? = null)

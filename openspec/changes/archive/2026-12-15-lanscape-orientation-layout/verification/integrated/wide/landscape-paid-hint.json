@@ -1,0 +1,13 @@
+{
+  "api": 24,
+  "widthPx": 1600,
+  "heightPx": 960,
+  "densityDpi": 240,
+  "screenWidthDp": 1066,
+  "screenHeightDp": 568,
+  "fontScale": 1,
+  "orientation": 2,
+  "imeVisible": true,
+  "host": "MainActivity\/MenuTestHost",
+  "fixture": "InputRuntimeFactory"
+}

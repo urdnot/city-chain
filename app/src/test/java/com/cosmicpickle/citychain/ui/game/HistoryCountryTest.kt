@@ -7,12 +7,12 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class HistoryCountryTest {
-    private fun lines(name: String, width: Int, prefix: Int = 0) =
-        historyLineEnds(name, width, prefix) { a, b -> name.substring(a, b).trim().length * 10 }
+    private fun lines(name: String, width: Int, prefix: Int = 0, gameLetterStart: Int = name.lastIndex) =
+        historyLineEnds(name, width, prefix, gameLetterStart) { a, b -> name.substring(a, b).trim().length * 10 }
 
     @Test fun exactFitAndOnePixelOverflow() {
         assertEquals(listOf(4), lines("Вена", 50, 10))
-        assertEquals(listOf(3, 4), lines("Вена", 49, 10))
+        assertEquals(listOf(2, 4), lines("Вена", 49, 10))
         assertEquals(listOf(4), lines("Вена", 70, 10))
     }
 
@@ -21,6 +21,24 @@ class HistoryCountryTest {
         assertEquals(listOf(4, 8), lines("New York", 60))
         assertEquals(listOf(2, 5), lines("Вен\u0301а", 30))
         assertEquals(listOf(2, 4), lines("Вена", 20))
+    }
+
+    @Test fun wrapsBeforeTheLetterPrecedingTheGameLetter() {
+        assertEquals(listOf(6, 9), lines("Ярославль", 80, gameLetterStart = 7))
+        assertEquals(listOf(1, 6), lines("Ло’рьь", 50, gameLetterStart = 3))
+    }
+
+    @Test fun wrapsAfterTheRightmostSeparator() {
+        assertEquals(listOf(11, 16), lines("Андорра-ла-Велья", 150))
+        assertEquals(listOf(11, 16), lines("Андорра‑да‑Велья", 150))
+        assertEquals(listOf(11, 16), lines("Andorra la Vella", 150))
+        assertEquals(listOf(13, 16), lines("La Roche-sur-Yon", 150))
+        assertEquals(listOf(14, 18), lines("Bielsko-Biała Nowa", 160))
+    }
+
+    @Test fun longBeginningPreservesTheLastPartOnItsOwnLine() {
+        assertEquals(listOf(8, 11, 16), lines("Андорра-ла-Велья", 90, 10))
+        assertEquals(listOf(4, 8, 11), lines("New Hamburg", 45))
     }
 
     @Test fun narrowRowsKeepAsMuchOfTheNameAsFits() {

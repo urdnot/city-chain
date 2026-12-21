@@ -28,6 +28,9 @@ import com.cosmicpickle.citychain.ui.theme.LocalThemeToggle
 import com.cosmicpickle.citychain.ui.theme.CityGameTheme
 import com.cosmicpickle.citychain.ui.theme.citiesDivider
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.Dp
+
+internal val CitiesTopAppBarHeight = 64.dp
 
 /** The approved menu bar, with an optional navigation action for other screens. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -40,6 +43,8 @@ internal fun CitiesTopAppBar(
     paused: Boolean = false,
     onPauseToggle: (() -> Unit)? = null,
     onToggleTheme: () -> Unit = LocalThemeToggle.current,
+    titleContent: (@Composable () -> Unit)? = null,
+    expandedHeight: Dp = CitiesTopAppBarHeight,
 ) {
     val strings = gameStrings()
     val mode = LocalAppTheme.current
@@ -51,9 +56,13 @@ internal fun CitiesTopAppBar(
             // Material animates containerColor changes. Paint the theme background directly
             // and keep both internal targets transparent to switch with the rest of the screen.
             modifier = Modifier.background(if (mode == AppThemeMode.Notebook) Color.Transparent else MaterialTheme.colorScheme.surface),
-            title = { Text(title, style = MaterialTheme.typography.titleLarge,
-                maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.widthIn(max = titleWidth).testTag("app-bar-title").semantics { heading() }) },
+            title = {
+                if (titleContent == null) {
+                    Text(title, style = MaterialTheme.typography.titleLarge,
+                        maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.widthIn(max = titleWidth).testTag("app-bar-title").semantics { heading() })
+                } else Box(Modifier.widthIn(max = titleWidth)) { titleContent() }
+            },
             navigationIcon = {
                 if (onBack != null) {
                     IconButton(onClick = onBack, modifier = Modifier.size(48.dp)
@@ -115,6 +124,7 @@ internal fun CitiesTopAppBar(
                 navigationIconContentColor = MaterialTheme.colorScheme.onSurface,
                 actionIconContentColor = MaterialTheme.colorScheme.onSurface),
             windowInsets = WindowInsets(0, 0, 0, 0),
+            expandedHeight = expandedHeight,
         )
         Box(Modifier.fillMaxWidth().height(1.dp).testTag("app-bar-divider")
             .background(Brush.horizontalGradient(MaterialTheme.colorScheme.citiesDivider(mode))))

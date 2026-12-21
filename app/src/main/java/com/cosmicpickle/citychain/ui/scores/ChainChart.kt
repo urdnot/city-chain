@@ -31,42 +31,29 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.cosmicpickle.citychain.R
 import com.cosmicpickle.citychain.data.settings.AppThemeMode
-import com.cosmicpickle.citychain.data.statistics.ChainStatistics
-import com.cosmicpickle.citychain.session.SourceState
 import com.cosmicpickle.citychain.ui.localization.gameStrings
 import com.cosmicpickle.citychain.ui.theme.LocalAppTheme
 import com.cosmicpickle.citychain.ui.theme.LocalCitiesSemanticColors
-import kotlinx.coroutines.flow.collect
 
 
 @Composable
-internal fun StatisticsPage(repository: ChainStatistics?, position: MutableFloatState) {
+internal fun StatisticsPage(reads: StatisticsReads, position: MutableFloatState) {
     val strings = gameStrings()
-    var attempt by remember { mutableIntStateOf(0) }
-
-    val state by produceState<SourceState<List<Int>>>(SourceState.Loading, repository, attempt) {
-        value = SourceState.Loading
-        try {
-            if (repository == null) value = SourceState.Ready(emptyList())
-            else repository.history().collect { value = SourceState.Ready(it) }
-        } catch (cancelled: kotlinx.coroutines.CancellationException) {
-            throw cancelled
-        } catch (failure: Exception) {
-            value = SourceState.Error(failure)
-        }
-    }
+    val state by reads.history.state.collectAsState()
+    LaunchedEffect(reads) { reads.start() }
     val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     val scroll = Modifier.fillMaxSize().verticalScroll(rememberScrollState())
         .padding(start = 16.dp, end = 16.dp, bottom = 16.dp)
     val chart: @Composable () -> Unit = {
         StatisticsHeading(strings.text(R.string.chain_chart_title), "chain-title")
-        when (val current = state) {
-            SourceState.Loading -> Unit
-            is SourceState.Error -> {
-                Text(strings.text(R.string.statistics_read_failed))
-                TextButton(onClick = { attempt++ }) { Text(strings.text(R.string.retry)) }
+        val current = state
+        ChainChart(current.value.orEmpty(), position, loading = current.value == null && !current.failed,
+            unreadable = current.value == null && current.failed)
+        if (current.failed) {
+            Text(strings.text(R.string.statistics_read_failed))
+            TextButton(onClick = reads.history::retry, modifier = Modifier.testTag("chain-retry")) {
+                Text(strings.text(R.string.retry))
             }
-            is SourceState.Ready -> ChainChart(current.value, position)
         }
     }
     Column(scroll) {
@@ -74,24 +61,24 @@ internal fun StatisticsPage(repository: ChainStatistics?, position: MutableFloat
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 Column(Modifier.weight(1f).align(androidx.compose.ui.Alignment.CenterVertically)
                     .semantics { isTraversalGroup = true }) { chart() }
-                Column(Modifier.weight(1f).semantics { isTraversalGroup = true }) { CountryStatisticsSection(repository) }
+                Column(Modifier.weight(1f).semantics { isTraversalGroup = true }) { CountryStatisticsSection(reads.countries) }
             }
         } else {
             chart()
             Spacer(Modifier.height(24.dp))
-            CountryStatisticsSection(repository)
+            CountryStatisticsSection(reads.countries)
         }
         Spacer(Modifier.height(24.dp))
-        MilestonesSection(repository)
+        MilestonesSection(reads.milestones)
     }
 }
 
 @Composable
-internal fun StatisticsHeading(title: String, tag: String) {
+internal fun StatisticsHeading(title: String, tag: String, modifier: Modifier = Modifier) {
     val pageStyle = MaterialTheme.typography.titleLarge
     Text(
         title,
-        modifier = Modifier.fillMaxWidth().testTag(tag).semantics { heading() },
+        modifier = modifier.fillMaxWidth().testTag(tag).semantics { heading() },
         style = pageStyle.copy(fontSize = pageStyle.fontSize * .9f),
         color = MaterialTheme.colorScheme.onSurface,
         textAlign = TextAlign.Center,
@@ -100,7 +87,7 @@ internal fun StatisticsHeading(title: String, tag: String) {
 }
 
 @Composable
-private fun ChainChart(values: List<Int>, position: MutableFloatState) {
+private fun ChainChart(values: List<Int>, position: MutableFloatState, loading: Boolean, unreadable: Boolean) {
     val strings = gameStrings()
     val density = LocalDensity.current
     val height = dimensionResource(R.dimen.statistics_plot_height)
@@ -141,10 +128,14 @@ private fun ChainChart(values: List<Int>, position: MutableFloatState) {
         val scroll = plot.offset(position.floatValue)
         val range = plot.visible(scroll)
         val peak = plot.peak(range)
-        val description = remember(strings, plot, range) {
-            if (peak == null) strings.text(R.string.statistics_empty)
-            else strings.text(R.string.statistics_values, range.joinToString { values[it].toString() }) + " " +
-                strings.text(R.string.statistics_range, range.first + 1, range.last + 1, values.size, peak)
+        val description = remember(strings, plot, range, loading, unreadable) {
+            when {
+                loading -> strings.text(R.string.statistics_loading)
+                unreadable -> ""
+                peak == null -> strings.text(R.string.statistics_empty)
+                else -> strings.text(R.string.statistics_values, range.joinToString { values[it].toString() }) + " " +
+                    strings.text(R.string.statistics_range, range.first + 1, range.last + 1, values.size, peak)
+            }
         }
         fun moveBy(delta: Float): Boolean {
             val current = plot.offset(position.floatValue)
@@ -157,7 +148,7 @@ private fun ChainChart(values: List<Int>, position: MutableFloatState) {
         Canvas(Modifier.fillMaxWidth().height(with(density) { axes.totalHeight.toDp() }).clipToBounds().testTag("chain-chart")
             .draggable(drag, Orientation.Horizontal)
             .semantics {
-                contentDescription = "X — $games, Y — $cities. $description"
+                contentDescription = "X — $games, Y — $cities. $description".trimEnd()
                 if (plot.limit > 0) {
                     horizontalScrollAxisRange = ScrollAxisRange({ scroll }, { plot.limit })
                     scrollBy { x, _ -> moveBy(x) }

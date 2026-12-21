@@ -51,6 +51,7 @@ class GameCoordinatorTest {
         var opens = 0
         var closes = 0
         var failOpen = false
+        var hintCostPoints = 0
         var replaySubmit = false
         var closeFailure: Exception? = null
         var closeAttempts = 0
@@ -89,7 +90,8 @@ class GameCoordinatorTest {
             val engine = GameEngine(targets, InMemoryPlayerCitiesLookup(cities, "fixture"), memory, ai, RandomSource { 0.99999 }, "rules", com.cosmicpickle.citychain.domain.language.GameLanguageProfiles.russian.copy(rulesVersion = "rules"))
             return object : GameRuntime {
                 override fun restore(saved: SessionCheckpoint, cancellation: OperationCancellation) = engine.restore(saved)
-                override val config = SessionConfig(settings.language, settings.difficulty, "rules", "fixture")
+                override val config = SessionConfig(settings.language, settings.difficulty, "rules", "fixture",
+                    hintCostPoints = hintCostPoints)
                 override fun readGameplay(cityIds: List<String>, cancellation: OperationCancellation) = cityIds.map { id ->
                     cancellation.throwIfCancelled(); candidates.single { it.cityId == id }.data
                 }
@@ -222,21 +224,70 @@ class GameCoordinatorTest {
         val disk = SavedPartyStore(Checkpoints())
         val f = Fixture(this)
         try {
+            f.factory.hintCostPoints = 500
             f.coordinator.attachSavedGames(disk); f.control()
             f.coordinator.start(f.state.menuContext); f.control()
             f.worker.next(); f.control()
             val opening = disk.read().party!!
             assertTrue(opening.engine.moves.isEmpty())
+            assertEquals(500, opening.engine.config.hintCostPoints)
             f.coordinator.background(); f.pump()
             assertEquals(SessionRoute.Menu, f.state.route)
             assertTrue(f.state.hasSavedGame)
             assertNull(f.state.savedGameSummary?.subtitle)
+            f.factory.hintCostPoints = 200
             f.coordinator.setForeground(true)
             f.coordinator.resumeGame(); f.pump()
             assertEquals(opening.engine.sessionId, f.state.session!!.sessionId)
             assertEquals(1, f.state.session!!.history.moves.size)
             assertEquals(1, f.factory.commands.count { it is EngineCommand.Start })
+            assertEquals(200, f.state.session!!.config.hintCostPoints)
+            assertEquals(200, disk.read().party!!.engine.config.hintCostPoints)
         } finally { f.close() }
+    }
+
+    @Test fun resumeUsesNewHintPriceAndKeepsPreviousPurchase() = runTest {
+        val disk = SavedPartyStore(Checkpoints())
+        val original = Fixture(this, threshold = true)
+        val previous = try {
+            original.factory.hintCostPoints = 500
+            original.coordinator.attachSavedGames(disk)
+            original.start()
+            original.submit(original.factory.humanNames.first())
+            original.coordinator.requestCityHint(original.state.inputContext!!)
+            original.pump()
+            requireNotNull(disk.read().party)
+        } finally { original.close() }
+        val previousHint = requireNotNull(previous.engine.hint)
+        val oldCheckpoint = previous.engine.copy(
+            // Give the saved player enough points to exercise both full prices.
+            moves = previous.engine.moves.map { if (it.player == Player.Human) it.copy(points = 1200) else it },
+            hintSpend = 500,
+        )
+        disk.replace(disk.read().version, previous.copy(engine = oldCheckpoint))
+
+        val fresh = Fixture(this, threshold = true)
+        try {
+            fresh.factory.hintCostPoints = 200
+            fresh.coordinator.attachSavedGames(disk); fresh.pump()
+            fresh.coordinator.resumeGame(); fresh.pump()
+            val restored = requireNotNull(fresh.state.session)
+            assertEquals(200, restored.config.hintCostPoints)
+            assertEquals(oldCheckpoint.revision, restored.revision)
+            assertEquals(700L, restored.humanScore)
+            assertEquals(previousHint, restored.paidHint)
+            assertEquals(oldCheckpoint.copy(config = oldCheckpoint.config.copy(hintCostPoints = 200)),
+                disk.read().party!!.engine)
+
+            fresh.coordinator.requestCityHint(fresh.state.inputContext!!); fresh.pump()
+            assertEquals(previousHint.name, fresh.state.draft)
+            assertEquals(500L, fresh.state.session!!.hintSpend)
+            fresh.submit(previousHint.name)
+            fresh.coordinator.requestCityHint(fresh.state.inputContext!!); fresh.pump()
+            assertNotNull(fresh.state.session!!.paidHint)
+            assertEquals(700L, fresh.state.session!!.hintSpend)
+            assertEquals(500L, fresh.state.session!!.humanScore)
+        } finally { fresh.close() }
     }
 
     @Test fun ignoreOldAiResultAndRetainOriginalOnFailedReplacement() = runTest {

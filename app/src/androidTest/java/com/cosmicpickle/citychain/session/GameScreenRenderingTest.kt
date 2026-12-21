@@ -19,6 +19,31 @@ import org.junit.Test
 class GameScreenRenderingTest {
     @get:Rule val ui = createComposeRule()
 
+    @Test fun restoredGameKeepsVisibleWaitingAcrossOperationStages() {
+        val language = GameLanguage.Russian
+        val start = Move(Player.App, City("s", mapOf(language to CityNames("Москва"))), language, 'а', LetterRange(5, 6))
+        val session = GameSession.newGame("waiting", SessionConfig(language, Difficulty.Easy, "r", "c"))
+            .withAcceptedHistory(listOf(start))
+        var state by mutableStateOf(AppSessionState(route = SessionRoute.Game, session = session,
+            operation = OperationPhase.Executing, operationId = 1))
+        val restore = StateRestorationTester(ui)
+        restore.setContent { CityGameTheme { GameScreen(state, {}, {}, {}, {}) } }
+        val waitText = "Подождите…"
+        val message = ui.onNodeWithTag("game-message")
+        ui.waitUntil(5000) { ui.onAllNodesWithText(waitText).fetchSemanticsNodes().isNotEmpty() }
+        ui.runOnIdle { state = state.copy(operationId = 2, game = GamePresentation(step = GameStep.Ranking)) }
+        message.assertTextEquals(waitText)
+        restore.emulateSavedInstanceStateRestore()
+        message.assertTextEquals(waitText)
+        ui.runOnIdle {
+            state = state.copy(operation = OperationPhase.Idle, operationId = null, game = GamePresentation(
+                message = GameMessages { 0 }.rejected(EngineRejection.InvalidMove(RejectionReason.NoMatch)), messageId = 2,
+            ))
+        }
+        message.assertTextEquals("Не удалось найти такой город")
+        message.assert(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, androidx.compose.ui.semantics.LiveRegionMode.Polite))
+    }
+
     @Test fun historyUsesPlayedAliasOriginalRangeLongScoreAndOnlyAcceptedRows() {
         fun city(id: String, name: String, aliases: List<String> = emptyList()) = City(id, mapOf(GameLanguage.Russian to CityNames(name, aliases)))
         val start = Move(Player.App, city("s", "Москва"), GameLanguage.Russian, 'а', LetterRange(5, 6))

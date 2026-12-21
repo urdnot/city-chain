@@ -41,6 +41,8 @@ import java.util.concurrent.atomic.AtomicBoolean
 internal class InputRuntimeFactory(
     private val actionRewards: ActionRewards? = null,
     private val startingTextHints: Int = 0,
+    private val hintCostPoints: Int = 0,
+    private val toolbarScenario: Boolean = false,
 ) : GameRuntimeFactory {
     val commands = CopyOnWriteArrayList<EngineCommand>()
     val closes = AtomicInteger()
@@ -51,9 +53,16 @@ internal class InputRuntimeFactory(
     override fun open(settings: LastGameSettings, cancellation: OperationCancellation): GameRuntime {
         opens.incrementAndGet()
         fun city(id: String, name: String, aliases: List<String> = emptyList()) = City(id, mapOf(GameLanguage.Russian to CityNames(name, aliases)))
-        val cities = listOf(city("s", "Москва"), city("one", "Анапа"), city("two", "Анапа"), city("a", "Астрахань", listOf("Астрахан")),
+        val opening = if (toolbarScenario) "Сан-Фернандо-дель-Валье-де-Катамарка" else "Москва"
+        val toolbarCities = if (toolbarScenario) {
+            ('а'..'я').map { letter -> city("change-$letter", "${letter.uppercaseChar()}миргород") } +
+                city("long-reply", "Долина-Сан-Фернандо-дель-Валье-де-Катамарка")
+        } else emptyList()
+        val initialStock = if (toolbarScenario) ActionStock(textHint = 1, changeLetter = 4, joker = 1)
+            else ActionStock(textHint = startingTextHints)
+        val cities = listOf(city("s", opening), city("one", "Анапа"), city("two", "Анапа"), city("a", "Астрахань", listOf("Астрахан")),
             city("af", "Афины"), city("n", "Нью-Йорк"), city("k", "Казань"), city("wrong-letter", "Бнапо")) +
-            if (actionRewards != null) listOf(city("nal", "Нальчик"), city("kos", "Кострома")) else emptyList()
+            toolbarCities + if (actionRewards != null) listOf(city("nal", "Нальчик"), city("kos", "Кострома")) else emptyList()
         val data = cities.map { AICandidate(it, CityGameplayData(it.id, settings.language, 1,
             when (it.id) { "wrong-letter" -> 1.0; "two" -> 0.9; else -> 0.7 })) }
         val memory = InMemoryAICitiesStore(data, "fixture")
@@ -64,10 +73,10 @@ internal class InputRuntimeFactory(
         }
         fun newEngine() = GameEngine(testScoreTargets, InMemoryPlayerCitiesLookup(cities, "fixture"), memory, ai, RandomSource { 0.99 },
             "rules", com.cosmicpickle.citychain.domain.language.GameLanguageProfiles.russian.copy(rulesVersion = "rules"),
-            actionRewards ?: ActionRewards().takeIf { startingTextHints > 0 })
+            actionRewards ?: ActionRewards().takeIf { initialStock != ActionStock() })
         var engine = newEngine()
         return object : GameRuntime {
-            override val config = SessionConfig(settings.language, settings.difficulty, "rules", "fixture")
+            override val config = SessionConfig(settings.language, settings.difficulty, "rules", "fixture", hintCostPoints = hintCostPoints)
             override fun restore(saved: SessionCheckpoint, cancellation: OperationCancellation): GameSession {
                 cancellation.throwIfCancelled()
                 return engine.restore(saved)
@@ -75,11 +84,11 @@ internal class InputRuntimeFactory(
             override fun execute(command: EngineCommand, cancellation: OperationCancellation): EngineResult {
                 commands.add(command); before(command); cancellation.throwIfCancelled()
                 val result = engine.execute(command)
-                if (startingTextHints == 0 || command !is EngineCommand.Start || result !is EngineResult.Applied) return result
+                if (initialStock == ActionStock() || command !is EngineCommand.Start || result !is EngineResult.Applied) return result
                 val checkpoint = SessionCheckpoint.from(result.snapshot)
                 engine = newEngine()
                 return EngineResult.AlreadyApplied(engine.restore(checkpoint.copy(
-                    actions = checkpoint.actions.copy(stock = ActionStock(textHint = startingTextHints)),
+                    actions = checkpoint.actions.copy(stock = initialStock),
                 )))
             }
             override fun readGameplay(cityIds: List<String>, cancellation: OperationCancellation): List<CityGameplayData> {
@@ -132,16 +141,14 @@ class GameInputActivityTest {
 
     private fun tapAction(action: GameAction) {
         val control = ui.onNodeWithTag("game-action-${action.name}")
-        val carousel = ui.onNodeWithTag("game-actions-carousel")
-        if (ui.onAllNodesWithTag("game-actions-carousel").fetchSemanticsNodes().isNotEmpty()) {
-            // Reveal the outer panel first so the inner scroll can expose the requested action.
-            carousel.performScrollTo()
-            val panel = carousel.fetchSemanticsNode()
-            val scroll = panel.config[androidx.compose.ui.semantics.SemanticsProperties.VerticalScrollAxisRange]
-            val offset = action.ordinal * panel.size.height - scroll.value()
-            if (offset != 0f) carousel.performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, offset) }
-        } else {
-            control.performScrollTo()
+        control.performScrollTo()
+        val score = ui.onAllNodesWithTag("game-score", useUnmergedTree = true).fetchSemanticsNodes().singleOrNull()
+        val target = control.fetchSemanticsNode().boundsInRoot
+        if (score?.boundsInRoot?.overlaps(target) == true) {
+            // Compose's scroll-to only accounts for the viewport. The pinned score can cover a cell inside it.
+            val overlap = score.boundsInRoot.bottom - target.top
+            ui.onNode(hasScrollAction() and (hasTestTag("game-body") or hasTestTag("landscape-game-body")))
+                .performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, -overlap) }
         }
         ui.waitUntil(5000) { control.isDisplayed() }
         control.assertIsEnabled().performClick()
@@ -460,6 +467,69 @@ class GameInputActivityTest {
         }
     }
 
+    @Test fun validationTimingInPortraitWithClosedKeyboard() = validationTiming(landscape = false, keyboardOpen = false)
+    @Test fun validationTimingInPortraitWithOpenKeyboard() = validationTiming(landscape = false, keyboardOpen = true)
+    @Test fun validationTimingInLandscapeWithClosedKeyboard() = validationTiming(landscape = true, keyboardOpen = false)
+    @Test fun validationTimingInLandscapeWithOpenKeyboard() = validationTiming(landscape = true, keyboardOpen = true)
+
+    private fun validationTiming(landscape: Boolean, keyboardOpen: Boolean) = withSoftIme {
+        val runtime = InputRuntimeFactory(startingTextHints = 1)
+        withGame(runtime) { scenario, model ->
+            scenario.onActivity {
+                it.requestedOrientation = if (landscape) android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+                    else android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+            }
+            val body = if (landscape) "landscape-game-body" else "game-body"
+            ui.waitUntil(15000) { ui.onAllNodesWithTag(body).fetchSemanticsNodes().isNotEmpty() }
+            if (keyboardOpen) ui.openEditorIme("city-input", landscape)
+
+            val waiting = russianMessage(com.cosmicpickle.citychain.R.string.wait)
+            val action = ui.onNodeWithTag("game-action-TextHint")
+            val input = ui.onNodeWithTag("city-input")
+            val submit = ui.onNodeWithTag("city-submit")
+            fun dimensions() = listOf("game-feedback", "game-input-row").map {
+                ui.onNodeWithTag(it).fetchSemanticsNode().size
+            }
+            fun draft(value: String) {
+                ui.runOnIdle { model.coordinator.changeDraft(value) }
+                waitState(model) { it.draft == value && it.canSubmit }
+            }
+
+            draft("Абракадабра")
+            val before = dimensions()
+            submit.performSemanticsAction(SemanticsActions.OnClick)
+            waitState(model) { it.canSubmit && it.game.message is GameMessage.Rejected }
+            ui.onNodeWithText(waiting).assertDoesNotExist()
+            action.assertIsEnabled()
+
+            val release = CountDownLatch(1)
+            try {
+                runtime.before = { if (it is EngineCommand.Submit) check(release.await(15, TimeUnit.SECONDS)) }
+                draft("Абракадабры")
+                submit.performSemanticsAction(SemanticsActions.OnClick)
+                waitState(model) { it.checkingCity }
+                submit.assertIsNotEnabled()
+                action.assertIsNotEnabled()
+                input.assertIsNotEnabled()
+                ui.waitUntil(7000) { ui.onAllNodesWithText(waiting).fetchSemanticsNodes().isNotEmpty() }
+                assertEquals(before, dimensions())
+                release.countDown()
+                waitState(model) { it.canSubmit && it.game.message is GameMessage.Rejected }
+                ui.onNodeWithText(waiting).assertDoesNotExist()
+                submit.assertIsEnabled()
+                action.assertIsEnabled()
+                if (keyboardOpen) input.assertIsFocused()
+                var imeVisible = false
+                scenario.onActivity {
+                    imeVisible = ViewCompat.getRootWindowInsets(it.window.decorView)
+                        ?.isVisible(WindowInsetsCompat.Type.ime()) == true
+                }
+                assertEquals(keyboardOpen, imeVisible)
+                assertEquals(2, runtime.commands.count { it is EngineCommand.Submit })
+            } finally { release.countDown() }
+        }
+    }
+
     @Test fun quickRejectionThenAcceptedMoveKeepsEditorAvailableOnReturn() = withSoftIme {
         for (mode in listOf(AppThemeMode.Light, AppThemeMode.Dark)) {
             withGame { scenario, model ->
@@ -565,6 +635,84 @@ class GameInputActivityTest {
         }
     }
 
+    @Test fun landscapeToolbarAppliesLiveSuggestionAndSubmitsAfterLetterActions() = withSoftIme {
+        val runtime = InputRuntimeFactory(toolbarScenario = true)
+        val ins = InstrumentationRegistry.getInstrumentation()
+        withGame(runtime) { scenario, model ->
+            fun rotate(orientation: Int, expectedBody: String) {
+                scenario.onActivity { it.requestedOrientation = orientation }
+                ui.waitUntil(10000) { ui.onAllNodesWithTag(expectedBody).fetchSemanticsNodes().isNotEmpty() }
+            }
+            fun chooseLetter(): Char {
+                tapAction(GameAction.ChangeLetter)
+                waitState(model) { it.game.letterDialog }
+                val letter = model.state.value.session!!.actions.letters.first()
+                ui.onNodeWithTag("action-letter-0").performClick()
+                waitState(model) { it.canSubmit && it.session!!.requiredFirstLetter == letter }
+                return letter
+            }
+            fun capture(name: String) {
+                val directory = java.io.File(ins.targetContext.getExternalFilesDir(null), "landscape-correction-integrated")
+                    .apply { mkdirs() }
+                ui.waitForIdle()
+                SystemClock.sleep(400)
+                ParcelFileDescriptor.AutoCloseInputStream(ins.uiAutomation.executeShellCommand("screencap -p")).use { png ->
+                    java.io.File(directory, "$name.png").outputStream().use { assertTrue(png.copyTo(it) > 0) }
+                }
+            }
+            fun awaitSummary() = ui.waitUntil(10000) { ui.onNodeWithTag("landscape-summary").isDisplayed() }
+            fun session() = model.state.value.session!!
+
+            rotate(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE, "landscape-game-body")
+            chooseLetter()
+            val letter = chooseLetter()
+            ui.openEditorIme("city-input", landscape = true)
+            awaitSummary()
+            ui.onNodeWithTag("landscape-summary-action").assertContentDescriptionContains(letter.uppercaseChar().toString(), substring = true)
+            ui.onNodeWithTag("landscape-summary-city").assertDoesNotExist()
+            capture("change-letter")
+            enter(model, "${letter.uppercaseChar()}миргород")
+            ui.onNodeWithTag("city-submit").performScrollTo().performClick()
+            waitState(model) { it.canSubmit && it.session!!.humanCorrectMoves == 1 }
+            val score = session().humanScore
+            assertTrue(score > 0)
+            Espresso.pressBack()
+            ui.waitUntil(10000) { ui.onNodeWithTag("app-bar-title").isDisplayed() }
+
+            repeat(2) { chooseLetter() }
+            tapAction(GameAction.Joker)
+            waitState(model) { it.canSubmit && it.session!!.actions.jokerActive }
+            ui.openEditorIme("city-input", landscape = true)
+            awaitSummary()
+            ui.onNodeWithTag("landscape-summary-action").assertContentDescriptionContains("Джокер", substring = true)
+            capture("joker")
+            enter(model, "Афин")
+            requestTextHint(model)
+            val turns = session().history.moves.size
+            val submits = runtime.commands.count { it is EngineCommand.Submit }
+            val hint = ui.onNode(hasTestTag("game-hint") and hasAnyAncestor(hasTestTag("landscape-summary")))
+            hint.assertIsDisplayed().assertTextContains("Может, «Афины»?")
+            capture("hint")
+            hint.performClick()
+            waitState(model) { it.canSubmit && it.draft == "Афины" }
+            val editor = ui.onNodeWithTag("city-input").assertIsFocused().assertIsDisplayed()
+            assertEquals(androidx.compose.ui.text.TextRange(5), editor.fetchSemanticsNode()
+                .config[androidx.compose.ui.semantics.SemanticsProperties.TextSelectionRange])
+            assertEquals(turns, session().history.moves.size)
+            assertEquals(submits, runtime.commands.count { it is EngineCommand.Submit })
+            capture("applied")
+            ui.onNodeWithTag("city-submit").assertIsDisplayed().performClick()
+            waitState(model) { it.canSubmit && it.session!!.humanCorrectMoves == 2 }
+            assertFalse(session().actions.jokerActive)
+            assertTrue(session().humanScore > score)
+            capture("accepted")
+            val active = session().sessionId
+            rotate(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT, "game-body")
+            ui.onNodeWithTag("landscape-summary").assertDoesNotExist()
+            assertEquals(active, session().sessionId)
+        }
+    }
+
     @Test fun landscapeRoundTripRetainsSessionAndDraftWithoutWritingPortraitCache() = withSoftIme {
         val ins = InstrumentationRegistry.getInstrumentation()
         val memory = MemoryImeLayoutCache()
@@ -575,7 +723,8 @@ class GameInputActivityTest {
                 memory.observePortraitLayout(heightPx, acceptedBaseHeightPx, scale, window)
             }
         }
-        val runtime = InputRuntimeFactory()
+        val runtime = InputRuntimeFactory(hintCostPoints =
+            ins.targetContext.resources.getInteger(com.cosmicpickle.citychain.R.integer.city_hint_cost_points))
         withGame(runtime, cache) { scenario, model ->
             fun rotate(landscape: Boolean) {
                 scenario.onActivity { it.requestedOrientation = if (landscape) android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE else android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT }
@@ -593,20 +742,22 @@ class GameInputActivityTest {
             }
             fun capture(name: String) {
                 ui.waitForIdle(); SystemClock.sleep(500)
-                val dir = java.io.File(ins.targetContext.getExternalFilesDir(null), "landscape-game-integrated").apply { mkdirs() }
-                val bitmap = ins.uiAutomation.takeScreenshot()
-                java.io.File(dir, "$name.png").outputStream().use { bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+                val dir = java.io.File(ins.targetContext.getExternalFilesDir(null), "landscape-overview-integrated").apply { mkdirs() }
+                val screenshot = java.io.File(dir, "$name.png")
+                ParcelFileDescriptor.AutoCloseInputStream(ins.uiAutomation.executeShellCommand("screencap -p")).use { png ->
+                    screenshot.outputStream().use { png.copyTo(it) }
+                }
+                val dimensions = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                android.graphics.BitmapFactory.decodeFile(screenshot.path, dimensions)
                 val shown = ime()
                 scenario.onActivity { a ->
                     val c = a.resources.configuration
                     java.io.File(dir, "$name.json").writeText(org.json.JSONObject().put("api", android.os.Build.VERSION.SDK_INT)
-                        .put("widthPx", bitmap.width).put("heightPx", bitmap.height).put("densityDpi", a.resources.displayMetrics.densityDpi)
+                        .put("widthPx", dimensions.outWidth).put("heightPx", dimensions.outHeight).put("densityDpi", a.resources.displayMetrics.densityDpi)
                         .put("screenWidthDp", c.screenWidthDp).put("screenHeightDp", c.screenHeightDp).put("fontScale", c.fontScale)
                         .put("orientation", c.orientation).put("imeVisible", shown).put("host", "MainActivity/MenuTestHost")
                         .put("fixture", "InputRuntimeFactory").toString(2))
                 }
-                shell("mkdir -p /data/local/tmp/landscape-game-integrated")
-                for (ext in listOf("png", "json")) shell("cp ${dir.absolutePath}/$name.$ext /data/local/tmp/landscape-game-integrated/$name.$ext")
             }
             rotate(false)
             enter(model, "Анапо")
@@ -630,7 +781,10 @@ class GameInputActivityTest {
             assertSame(session, model.state.value.session)
             val h = ui.onNodeWithTag("game-history").fetchSemanticsNode().boundsInRoot
             val score = ui.onNodeWithTag("game-score").fetchSemanticsNode().boundsInRoot
-            assertEquals(h.width, score.width, 1f); assertEquals(h.top, score.top, 1f)
+            assertEquals(.4f * (h.width + score.width), h.width, 1f)
+            assertEquals(h.top, score.top, 1f)
+            ui.onNodeWithTag("game-actions-grid").assertExists()
+            ui.onNodeWithTag("game-actions-carousel").assertDoesNotExist()
             capture("landscape-closed")
             ui.onNodeWithTag("city-input").performClick(); ui.waitUntil(10000) { ime() }
             ui.onNodeWithTag("city-input").assertIsDisplayed()
@@ -660,6 +814,29 @@ class GameInputActivityTest {
             assertEquals("Анапо", model.state.value.draft)
             assertEquals(commands, runtime.commands.toList())
             capture("portrait-return")
+            rotate(true)
+            ui.openEditorIme("city-input", landscape = true)
+            val editor = ui.onNodeWithTag("city-input")
+            editor.assertTextContains("Анапо")
+            enter(model, "Анапа")
+            ui.onNodeWithTag("city-submit").performScrollTo().performClick()
+            waitState(model) { it.canSubmit && it.session!!.history.moves.size == 3 }
+            val earned = model.state.value.session!!.humanScore
+            assertTrue(earned > 0)
+            fun renderedScore() = ui.onNodeWithTag("game-score", useUnmergedTree = true).fetchSemanticsNode()
+                .config[androidx.compose.ui.semantics.SemanticsProperties.ProgressBarRangeInfo].current
+            val beforeHint = renderedScore()
+            assertTrue(beforeHint > 0f)
+            assertTrue(ime())
+            capture("landscape-score")
+            ui.onNodeWithTag("city-hint").performScrollTo().performClick()
+            waitState(model) { it.canSubmit && it.session!!.paidHint != null }
+            val afterHint = model.state.value.session!!
+            assertEquals((earned - afterHint.config.hintCostPoints).coerceAtLeast(0L), afterHint.humanScore)
+            editor.assertTextContains(afterHint.paidHint!!.name).assertIsFocused()
+            ui.waitUntil(5000) { renderedScore() < beforeHint }
+            assertTrue(ime())
+            capture("landscape-paid-hint")
         }
     }
 
@@ -720,6 +897,7 @@ class GameInputActivityTest {
     @Test fun hintTapRecreationAndImeSubmissionRequireSeparateAcceptance() = withSoftIme {
         val runtime = InputRuntimeFactory(startingTextHints = 1)
         withGame(runtime) { scenario, model ->
+            scenario.onActivity { it.requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT }
             ui.openEditorIme("city-input", landscape = false)
             enter(model, "Анапо")
             requestTextHint(model)
@@ -752,7 +930,8 @@ class GameInputActivityTest {
         withGame(InputRuntimeFactory(startingTextHints = 1)) { _, model ->
             enter(model, "Анапо")
             requestTextHint(model)
-            ui.onNodeWithContentDescription("Очистить город").performClick()
+            ui.onNodeWithContentDescription("Очистить город").assertIsEnabled()
+                .performSemanticsAction(SemanticsActions.OnClick)
             waitState(model) { it.canSubmit && it.draft.isEmpty() }
             assertNull(model.state.value.game.hint); assertEquals(0L, model.state.value.session!!.humanScore)
             enter(model, "Астрахан"); send()

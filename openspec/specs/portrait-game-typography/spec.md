@@ -22,8 +22,8 @@ The game SHALL choose the largest fitting common enlargement for the full portra
 - **THEN** both reference lines fit independently without wrapping or shortening. Measure the crown and emphasized name on the first line. Measure the people icon, actual compact population of GeoNames 3041563 followed by a comma, globe and full localized country on the second. Include each line’s own gaps and rendered styles. The names remain RU «Андорра-ла-Велья», EN «Andorra la Vella» and UK «Андорра-да-Велья». The bundled population is currently 20,430, displayed as 20K.
 
 #### Scenario: User font scale or constrained layout
-- **WHEN** the regular text already exceeds either limit at the user's system font scale
-- **THEN** the game uses regular accessible sizing and existing wrapping or scrolling; enlargement is disabled in portrait C and landscape.
+- **WHEN** the regular portrait text already exceeds either limit at the user's system font scale
+- **THEN** the game uses regular accessible sizing and existing wrapping or scrolling. Common enlargement is disabled in portrait C. Landscape history sizing follows game-screen-presentation.
 
 #### Scenario: Saved scale fits only the bare name
 - **WHEN** a stored scale fits the name but the complete reference exceeds the usable width

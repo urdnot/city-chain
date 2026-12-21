@@ -19,6 +19,7 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.semantics.Role
@@ -35,6 +36,7 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -61,6 +63,7 @@ internal fun HighScoresContent(
     statistics: com.cosmicpickle.citychain.data.statistics.ChainStatistics? = null,
     onClear: (() -> Unit)? = null,
     resetting: Boolean = false,
+    retainedStatistics: StatisticsReads? = null,
 ) {
     val strings = gameStrings()
     val confirm = rememberSaveable { mutableStateOf(false) }
@@ -77,9 +80,9 @@ internal fun HighScoresContent(
             onClear = if (onClear == null) null else ({ confirm.value = true })) },
     ) { padding ->
         val titles = listOf(
-            strings.text(R.string.scores_overall),
-            strings.text(R.string.scores_personal),
             strings.text(R.string.scores_statistics),
+            strings.text(R.string.scores_personal),
+            strings.text(R.string.scores_overall),
         )
         val pager = rememberPagerState { titles.size }
         if (resetting) return@Scaffold
@@ -88,6 +91,10 @@ internal fun HighScoresContent(
         // Start at the newest game once the viewport is measured. Keep the offset across page disposal.
         val chartPosition = rememberSaveable { mutableFloatStateOf(Float.MAX_VALUE) }
         val scope = rememberCoroutineScope()
+        val assets = LocalContext.current.applicationContext.assets
+        val reads = retainedStatistics ?: remember(scope, statistics, assets) {
+            StatisticsReads(scope, statistics) { CountryGeometry.load(assets) }
+        }
         Column(Modifier.fillMaxSize().padding(padding)) {
             HorizontalPager(pager, Modifier.weight(1f).fillMaxWidth().testTag("scores-pager")) { page ->
                 Column(Modifier.fillMaxSize()) {
@@ -98,9 +105,9 @@ internal fun HighScoresContent(
                         textAlign = TextAlign.Center,
                     )
                     when (page) {
-                        0 -> ScorePage(state, listState, onRetry, "")
+                        0 -> StatisticsPage(reads, chartPosition)
                         1 -> ScorePage(personal, personalListState, onRetryPersonal, "personal-")
-                        2 -> StatisticsPage(statistics, chartPosition)
+                        2 -> ScorePage(state, listState, onRetry, "")
                     }
                 }
             }

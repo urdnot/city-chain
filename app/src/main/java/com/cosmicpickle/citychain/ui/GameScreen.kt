@@ -79,10 +79,8 @@ internal fun GameScreen(state: AppSessionState, onDraft: (String) -> Unit, onSub
         // Finishing clears the correction even while the dialog is still visible.
         rememberSaveable(session.sessionId, modal.id) { hint?.playedName.orEmpty() }.ifEmpty { null }
     } else hint?.playedName?.takeIf { !failed && operation != OperationPhase.Executing }
-    val message = when {
+    val rawMessage = when {
         failed -> if (operation == OperationPhase.Cancelled) strings.text(R.string.operation_cancelled) else strings.text(R.string.operation_failed)
-        operation == OperationPhase.Executing && state.game.silentAiReply -> ""
-        operation == OperationPhase.Executing -> if (state.game.step == GameStep.Ranking) strings.text(R.string.ranking_candidates) else strings.text(R.string.wait)
         else -> when (val feedback = state.game.message) {
             GameMessage.HintExhausted -> strings.text(R.string.city_hint_exhausted, session.requiredFirstLetter?.uppercaseChar().toString())
             is GameMessage.Praise -> strings.text(feedback.text)
@@ -107,24 +105,41 @@ internal fun GameScreen(state: AppSessionState, onDraft: (String) -> Unit, onSub
         CompletionKind.LevelWin -> strings.text(R.string.awaiting_decision)
         CompletionKind.FullWin -> strings.text(R.string.game_finished)
     }
+    val busy = operation == OperationPhase.Executing || state.awaitingAiReply
+    val notice = rawMessage.takeIf { it.isNotEmpty() }?.let {
+        val id = if (failed) "failure:${state.operationId}" else "result:${state.generation}:${state.game.messageId ?: state.game.message}"
+        FeedbackNotice(id, it)
+    }
+    val message = gameFeedbackText(session.sessionId, busy && !failed, notice, strings.text(R.string.wait),
+        clear = state.paused || modal != null || state.exitRequest != null || historyPromptPending || dialogVisible ||
+            status.isNotEmpty() || displayedHint != null || state.game.silentAiReply && !failed)
     val history = remember(session.history.moves, session.actions.history) {
         session.toHistoryEntries()
     }
     val availableActions = if (!historyPromptPending && !dialogVisible)
         GameAction.entries.filterTo(mutableSetOf(), state::canUseAction) else emptySet()
+    val temporarilyBlockedActions = if (unobstructed && !historyPromptPending && !dialogVisible && !letterDialog &&
+        (operation == OperationPhase.Executing || state.awaitingAiReply)) {
+        GameAction.entries.filterTo(mutableSetOf()) { !session.actions.jokerActive || it == GameAction.TextHint }
+    } else emptySet()
     val resources = androidx.compose.ui.platform.LocalContext.current.resources
     val targets = remember(resources) { resources.scoreTargets() }
     GameContent(GameContentState(
         sessionId = session.sessionId, history = history, score = session.humanScore,
         draft = state.draft, requiredLetter = if (session.actions.jokerActive) "*"
             else state.playerInputLetter?.toString(),
-        message = if (state.paused) strings.text(R.string.game_paused) else message,
+        message = when {
+            state.paused -> strings.text(R.string.game_paused)
+            modal != null -> rawMessage
+            else -> message
+        },
         hint = displayedHint.takeUnless { state.paused },
         canEdit = state.canEdit, canSubmit = state.canSubmit, awaitingAiReply = state.awaitingAiReply,
         canRetry = failed && state.operationId != null, showRetry = failed, statusMessage = status,
         cursorRequest = (state.game.cursorRequest ?: state.resumeEditor)?.takeIf { it.draftVersion == state.draftVersion },
         actionStock = session.actions.stock,
         availableActions = availableActions,
+        temporarilyBlockedActions = temporarilyBlockedActions,
         letterOptions = session.actions.letters.takeIf { letterDialog }.orEmpty(),
     ), onDraft, onSubmit, { hint?.let(onHint) }, onRetry,
         onBack = onExit, onCityHint = onCityHint,
@@ -138,6 +153,8 @@ internal fun GameScreen(state: AppSessionState, onDraft: (String) -> Unit, onSub
         scoreTarget = targets.targetFor(session.config.difficulty),
         pendingGain = state.scoreGains.lastOrNull(),
         resize = resize, scoreGains = popups, dialogVisible = dialogVisible,
+        revisedLandscapeLayout = true,
+        revisedLandscapeToolbar = true,
         onScoreGainFinished = { event -> popups.removeAll { it.id == event.id } },
         onScorePopupFrame = onScorePopupFrame,
         onAction = { action -> state.inputContext?.let { scoreFeedback?.useAction(it, action) } },

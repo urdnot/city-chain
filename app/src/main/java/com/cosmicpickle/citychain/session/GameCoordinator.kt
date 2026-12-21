@@ -1,5 +1,6 @@
 package com.cosmicpickle.citychain.session
 
+import android.content.res.AssetManager
 import com.cosmicpickle.citychain.data.scores.*
 import com.cosmicpickle.citychain.data.statistics.Milestones
 import com.cosmicpickle.citychain.data.statistics.milestonesFor
@@ -18,6 +19,8 @@ import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import com.cosmicpickle.citychain.data.statistics.StoredChains
+import com.cosmicpickle.citychain.ui.scores.CountryGeometry
+import com.cosmicpickle.citychain.ui.scores.StatisticsReads
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
@@ -53,6 +56,10 @@ class GameCoordinator(
     private val cancellation = AtomicReference<OperationCancellation?>()
     private val controlJob = SupervisorJob(scope.coroutineContext[Job])
     private val control = CoroutineScope(scope.coroutineContext + controlJob)
+    private var statisticsReads: StatisticsReads? = null
+    internal fun statisticsReads(assets: AssetManager): StatisticsReads =
+        statisticsReads ?: StatisticsReads(control, statistics) { CountryGeometry.load(assets) }
+            .also { statisticsReads = it }
     private val messages = Channel<suspend () -> Unit>(Channel.UNLIMITED)
     private var storage: SavedPartyStore? = null
     private var saved: SavedParty? = null
@@ -319,11 +326,12 @@ class GameCoordinator(
                 val config = party.engine.config
                 val opened = runtimeFactory.open(LastGameSettings(config.difficulty, config.language), signal)
                 runtime = opened
+                val checkpoint = party.engine.copy(config = config.copy(hintCostPoints = opened.config.hintCostPoints))
                 if (party.engine.revision == 0L && party.engine.moves.isEmpty()) {
-                    check(opened.config == party.engine.config)
+                    check(opened.config == checkpoint.config)
                     val opening = opened.execute(EngineCommand.Start(CommandHeader(newId(), party.engine.sessionId, 0), opened.config), signal)
                     requireNotNull((opening as? EngineResult.Applied)?.snapshot)
-                } else opened.restore(party.engine, signal)
+                } else opened.restore(checkpoint, signal)
             }
             if (restored.isFailure) runCatching { disposeRuntime() }
             response.complete(restored)
@@ -335,7 +343,9 @@ class GameCoordinator(
                 problem = SessionProblem.SourceFailure(it as? Exception ?: IllegalStateException(it))))
             return
         }
-        if (session.revision != party.engine.revision) {
+        if (session.revision != party.engine.revision ||
+            session.config.hintCostPoints != party.engine.config.hintCostPoints
+        ) {
             try { replaceSaved(party.copy(engine = SessionCheckpoint.from(session))) }
             catch (cancelled: CancellationException) { throw cancelled }
             catch (failure: Exception) {
@@ -441,6 +451,7 @@ class GameCoordinator(
                     checkNotNull(chains).reset(requested, checkNotNull(boards)::clearBoards)
                 }
                 post {
+                    if (requested) statisticsReads?.cleared()
                     observeBoards()
                     publish(state.value.copy(achievementReset = AchievementReset.Ready), false)
                 }
@@ -830,6 +841,8 @@ class GameCoordinator(
                     else state.value.game.lastPlayerLetter,
                 silentAiReply = snapshot?.status == GameStatus.AppTurn &&
                     (usedHint || state.value.game.silentAiReply),
+                messageId = if (result is EngineResult.Rejected || hintResult || textHintResult || acceptedHuman)
+                    work.attempt else state.value.game.messageId,
                 message = when {
                     result is EngineResult.Rejected -> feedback.rejected(result.reason)
                     hintResult -> if (suggestedName == null) GameMessage.HintExhausted else null

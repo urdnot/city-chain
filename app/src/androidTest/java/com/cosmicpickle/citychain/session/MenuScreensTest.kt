@@ -74,6 +74,7 @@ class MenuScreensTest {
         var state by mutableStateOf(AppSessionState(route = SessionRoute.Scores))
         var back = 0; var retry = 0
         ui.setContent { CityGameTheme { HighScoresScreen(state, { back++ }, { retry++ }) } }
+        ui.onNodeWithTag("scores-page-2").performClick()
         ui.onNodeWithText("Загрузка рекордов…").assertExists()
         ui.runOnIdle { state = state.copy(highScores = SourceState.Error(IOException())) }
         ui.onNodeWithText("Повторить чтение рекордов").performClick()

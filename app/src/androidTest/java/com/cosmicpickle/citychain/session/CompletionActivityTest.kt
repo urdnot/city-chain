@@ -292,6 +292,8 @@ class CompletionActivityTest {
                     }
                     replies.trySend(Unit).getOrThrow()
                     ui.waitUntil(10000) { entered.count == 0L }
+                    // The held reply runs beyond the normal delay for an operation indicator.
+                    SystemClock.sleep(400)
                     silent()
                     assertEquals(sizes, geometry())
                     release.countDown()
@@ -302,12 +304,13 @@ class CompletionActivityTest {
                     waitState(model) { it.draft == "Аба" && it.canSubmit }
                     ui.onNodeWithTag("city-submit").performClick()
                     waitState(model) { it.game.step == GameStep.WaitingForAi }
-                    message.assertTextEquals("Подождите…")
-                    replies.trySend(Unit).getOrThrow()
-                    waitState(model) { it.canSubmit && it.session!!.humanCorrectMoves == 2 }
                     val praise = model.state.value.game.message as GameMessage.Praise
                     val context = InstrumentationRegistry.getInstrumentation().targetContext
-                    message.assertTextEquals(com.cosmicpickle.citychain.ui.localization.GameStrings(context, GameLanguage.Russian).text(praise.text))
+                    val text = com.cosmicpickle.citychain.ui.localization.GameStrings(context, GameLanguage.Russian).text(praise.text)
+                    message.assertTextEquals(text)
+                    replies.trySend(Unit).getOrThrow()
+                    waitState(model) { it.canSubmit && it.session!!.humanCorrectMoves == 2 }
+                    message.assertTextEquals(text)
                 } finally {
                     replies.cancel()
                     release.countDown()
@@ -410,7 +413,7 @@ class CompletionActivityTest {
                 val bulb = ui.onNodeWithTag("city-hint")
                 fun checkBalance(expected: Long) {
                     assertEquals(expected, model.state.value.session!!.humanScore)
-                    bulb.assertContentDescriptionEquals("Подсказка за 500 очков")
+                    bulb.assertContentDescriptionEquals("Подсказка за $price очков")
                     // Compact landscape can scroll the bar outside the keyboard viewport.
                     if (landscape) return
                     val bar = ui.onNodeWithTag("game-score").fetchSemanticsNode()
@@ -424,7 +427,7 @@ class CompletionActivityTest {
                 checkBalance(balance)
                 ui.mainClock.autoAdvance = false
                 try {
-                    val after = (balance - 500).coerceAtLeast(0)
+                    val after = (balance - price).coerceAtLeast(0)
                     fun frame(name: String, millis: Long) {
                         ui.mainClock.advanceTimeBy(millis)
                         ui.waitForIdle()
@@ -635,6 +638,7 @@ class CompletionActivityTest {
                 waitState(model) { it.canStart && (it.personalScores as? SourceState.Ready)?.value == listOf(HighScore("Тест", score)) }
                 ui.onNodeWithText("Достижения").performClick()
                 waitState(model) { it.route == SessionRoute.Scores && it.highScores is SourceState.Ready }
+                ui.onNodeWithTag("scores-page-2").performClick()
                 ui.waitUntil(10000) { ui.onAllNodesWithTag("score-0").fetchSemanticsNodes().size == 1 }
                 ui.onNodeWithTag("score-name-0", true).assertTextEquals("ACE")
                 ui.onNodeWithTag("score-value-0", true).assertTextEquals("21000")
