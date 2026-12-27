@@ -109,7 +109,7 @@ class GameInputActivityTest {
             val worker = TrackedWorker().also { workers.add(it) }
             @Suppress("UNCHECKED_CAST")
             return GameViewModel(cache, MemoryAppearanceSettings(AppThemeMode.Light)) {
-                GameCoordinator(it, TestSettings, TestScores, runtime, worker, statistics = statistics)
+                GameCoordinator(it, TestSettings, runtime, worker, statistics = statistics)
             } as T
         }
     }
@@ -236,7 +236,7 @@ class GameInputActivityTest {
             model.coordinator.requestExit()
             waitState(model) { it.completion != null }
             ui.onNodeWithTag("completion-confirm").performScrollTo().performClick()
-            waitState(model) { it.route == SessionRoute.Menu }
+            waitState(model) { it.route == SessionRoute.Results }
             assertEquals(listOf(6), lengths.value)
         }
     }

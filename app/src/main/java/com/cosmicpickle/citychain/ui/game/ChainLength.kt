@@ -52,6 +52,7 @@ internal fun ChainFeedbackRow(
     onAction: (GameAction) -> Unit = {},
     actionDimming: Map<GameAction, Float> = emptyMap(),
     fixedActionGrid: Boolean = false,
+    urgentSeconds: Int = 10,
     feedback: @Composable () -> Unit,
 ) {
     BoxWithConstraints(modifier.fillMaxWidth()) {
@@ -82,7 +83,7 @@ internal fun ChainFeedbackRow(
             Box(Modifier.weight(1f)) { feedback() }
             val right = panel?.let { Modifier.width(with(density) { it.width.toDp() }) } ?: slot
             Box(right, contentAlignment = Alignment.Center) {
-                if (booster == null) Spacer(slot) else BoosterRing(booster, clock, ringStyle, slot)
+                if (booster == null) Spacer(slot) else BoosterRing(booster, clock, ringStyle, slot, urgentSeconds)
             }
         }
     }

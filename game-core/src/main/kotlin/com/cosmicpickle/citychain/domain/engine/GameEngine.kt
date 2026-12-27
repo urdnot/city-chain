@@ -9,6 +9,7 @@ import com.cosmicpickle.citychain.domain.validation.*
 import com.cosmicpickle.citychain.domain.scoring.PlayerScoreCalculator
 import com.cosmicpickle.citychain.domain.language.GameLanguageProfile
 import com.cosmicpickle.citychain.domain.language.GameLanguageProfiles
+import com.cosmicpickle.citychain.domain.language.battleEndings
 import java.util.concurrent.CancellationException
 
 /** One in-memory session owner. Sources are synchronous and must not retain callbacks. */
@@ -21,6 +22,8 @@ class GameEngine(
     private val rulesVersion: String,
     private val languageProfile: GameLanguageProfile = GameLanguageProfiles.production.require(playerLookup.language),
     private val actionRewards: ActionRewards? = null,
+    private val survivalRules: SurvivalRules = SurvivalRules(),
+    private val battleRules: BattleRules = BattleRules(),
 ) {
     private val monitor = Any()
     private var current: GameSession? = null
@@ -29,6 +32,7 @@ class GameEngine(
     private val resolver = CityNameResolver(playerLookup, languageProfile)
     private val validator = PlayerMoveValidator(resolver, rulesVersion)
     private val planner = AIMovePlanner(aiStore, random)
+    private val battleEndings by lazy { languageProfile.battleEndings() }
 
     init { require(rulesVersion.isNotBlank()) }
 
@@ -81,6 +85,7 @@ class GameEngine(
                 is EngineCommand.OfferLetters -> offerLetters()
                 is EngineCommand.ChangeLetter -> playAction(GameAction.ChangeLetter, command.letter)
                 is EngineCommand.UseJoker -> playAction(GameAction.Joker)
+                is EngineCommand.LoseLife -> loseLife()
                 is EngineCommand.Submit -> submit(command)
                 is EngineCommand.Confirm -> confirm(command)
                 is EngineCommand.CancelChoice -> cancelChoice(command)
@@ -149,7 +154,8 @@ class GameEngine(
 
     private fun start(command: EngineCommand.Start): EngineResult.Applied {
         checkConfiguration(command.config)
-        val initial = GameSession.newGame(command.header.sessionId, command.config)
+        val battle = if (command.config.battle) battleRules.start(battleEndings, random) else null
+        val initial = GameSession.newGame(command.header.sessionId, command.config, survivalRules, battle)
         val move = selectAiMove(initial, initial.effectiveAiDifficulty, SelectionMode.APP_MOVE)
             ?: throw DataFailure(EngineFailure.InitialCatalogEmpty)
         return EngineResult.Applied(initial.transition(GameStatus.HumanTurn, listOf(move)), listOf(EngineEvent.MoveAccepted(move)))
@@ -195,13 +201,27 @@ class GameEngine(
         require(multiplier > 0)
         val data = indicators(session, candidate.cityId)
         val usedHint = candidate.cityId == session.paidHint?.cityId
+        val ordinaryPoints = if (usedHint) 0 else
+            Math.multiplyExact(PlayerScoreCalculator.calculatePoints(data.familiarityRank), multiplier.toLong())
+        val doubled = ordinaryPoints > 0 && session.continuedAfterVictory &&
+            session.humanVictory == HumanVictoryReason.OpponentHealthDepleted &&
+            session.battle?.attackEndings?.contains(candidate.nextLetter) == true
         val move = Move(Player.Human, candidate.city, session.config.language, candidate.nextLetter, candidate.letterRange,
-            if (usedHint) 0 else
-                Math.multiplyExact(PlayerScoreCalculator.calculatePoints(data.familiarityRank), multiplier.toLong()),
-            candidate.playedName, usedCityHint = usedHint)
+            if (doubled) Math.multiplyExact(ordinaryPoints, 2L) else ordinaryPoints,
+            candidate.playedName, usedCityHint = usedHint, battleDoubled = doubled)
         val actions = actionRewards?.afterMove(session.actions, move) ?: session.actions
-        val next = session.transition(GameStatus.AppTurn, session.history.moves + move, actions = actions.nextTurn())
-        return EngineResult.Applied(next, listOf(EngineEvent.MoveAccepted(move)))
+        val battle = session.battle?.afterMove(move, battleEndings, random)
+        val moves = session.history.moves + move
+        val accepted = listOf(EngineEvent.MoveAccepted(move))
+        if (battle?.health == 0 && session.humanVictory == null) {
+            val victory = HumanVictoryReason.OpponentHealthDepleted
+            val next = session.transition(GameStatus.AwaitingFinishOrContinue, moves,
+                humanVictory = victory,
+                actions = actions.nextTurn(), battle = battle)
+            return EngineResult.Applied(next, accepted + EngineEvent.HumanVictoryAchieved(victory))
+        }
+        val next = session.transition(GameStatus.AppTurn, moves, actions = actions.nextTurn(), battle = battle)
+        return EngineResult.Applied(next, accepted)
     }
 
     private fun GameSession.canUse(action: GameAction): Boolean =
@@ -245,13 +265,35 @@ class GameEngine(
         )
         val phase = if (action == GameAction.Skip) GameStatus.AppTurn else GameStatus.HumanTurn
         val hint = session.paidHint.takeUnless { action == GameAction.Skip }
-        return EngineResult.Applied(session.transition(phase, actions = actions, paidHint = hint), emptyList())
+        val battle = if (action == GameAction.Skip) session.battle?.afterSkip(battleEndings, random) else session.battle
+        return EngineResult.Applied(session.transition(phase, actions = actions, paidHint = hint, battle = battle), emptyList())
     }
 
     private fun openChoice(session: GameSession, pending: PendingSelection): EngineResult.Applied {
         val choice = GameChoice(ChoiceToken(session.sessionId, Math.addExact(session.revision, 1)), pending)
         return EngineResult.Applied(session.transition(GameStatus.AwaitingChoice, pendingChoice = choice),
             listOf(EngineEvent.ChoiceRequested(choice)))
+    }
+
+    private fun loseLife(): EngineResult {
+        val session = requireNotNull(current)
+        val survival = session.survival ?: return rejected(EngineRejection.WrongPhase)
+        if (session.status != GameStatus.HumanTurn && session.status != GameStatus.AwaitingChoice || survival.lives == 0)
+            return rejected(EngineRejection.WrongPhase)
+        val letter = session.requiredFirstLetter ?: return rejected(EngineRejection.WrongPhase)
+        val nextLives = survival.loseLife()
+        val actions = session.actions.copy(
+            history = session.actions.history + PlayedAction(GameAction.Joker, session.history.moves.size, letter,
+                origin = HistoryActionOrigin.LifeLost),
+            letters = emptyList(), textHint = null, jokerActive = nextLives.lives > 0,
+        )
+        val next = if (nextLives.lives == 0) {
+            session.transition(GameStatus.Finished(GameResult.AppWon(HumanDefeatReason.LivesExhausted)),
+                completionReason = CompletionReason.LivesExhausted, paidHint = null, actions = actions, survival = nextLives,
+                battle = session.battle?.resetSeries())
+        } else session.transition(GameStatus.HumanTurn, paidHint = null, actions = actions, survival = nextLives,
+            battle = session.battle?.resetSeries())
+        return if (nextLives.lives == 0) terminal(next) else EngineResult.Applied(next, emptyList())
     }
 
     private fun confirm(command: EngineCommand.Confirm): EngineResult {
@@ -281,7 +323,7 @@ class GameEngine(
         val session = requireNotNull(current)
         if (session.status != GameStatus.AppTurn) return rejected(EngineRejection.WrongPhase)
         checkConfiguration(session.config)
-        if (session.humanVictory == null && session.humanScore >= targets.targetFor(session.config.difficulty)) {
+        if (!session.config.battle && session.humanVictory == null && session.humanScore >= targets.targetFor(session.config.difficulty)) {
             val next = session.transition(GameStatus.AwaitingFinishOrContinue, humanVictory = HumanVictoryReason.ScoreTargetReached)
             return EngineResult.Applied(next, listOf(EngineEvent.HumanVictoryAchieved(HumanVictoryReason.ScoreTargetReached)))
         }

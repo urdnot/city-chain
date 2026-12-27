@@ -1,0 +1,290 @@
+[
+  {
+    "state": "closed",
+    "ime": false,
+    "items": [
+      {
+        "text": "",
+        "description": "Атакующие окончания: д, и",
+        "class": "android.view.View",
+        "bounds": "[293,122][788,212]"
+      },
+      {
+        "text": "",
+        "description": "Пропустить ход",
+        "class": "android.view.View",
+        "bounds": "[56,843][192,979]"
+      },
+      {
+        "text": "",
+        "description": "Осталось секунд: 22",
+        "class": "android.view.View",
+        "bounds": "[809,900][967,1058]"
+      },
+      {
+        "text": "",
+        "description": "",
+        "class": "android.widget.EditText",
+        "bounds": "[204,1158][843,1316]"
+      },
+      {
+        "text": "",
+        "description": "Подтвердить город",
+        "class": "android.widget.Button",
+        "bounds": "[866,1158][1024,1316]"
+      },
+      {
+        "text": "",
+        "description": "Здоровье противника: 16 500 из 16 500",
+        "class": "android.widget.ProgressBar",
+        "bounds": "[56,328][754,373]"
+      },
+      {
+        "text": "",
+        "description": "Щит: города на конце с буквой С, 0 из 3",
+        "class": "android.view.View",
+        "bounds": "[754,308][841,394]"
+      },
+      {
+        "text": "",
+        "description": "Щит: города одной страны, 0 из 3",
+        "class": "android.view.View",
+        "bounds": "[841,308][928,394]"
+      },
+      {
+        "text": "",
+        "description": "Щит: города на конце с буквой Е, 0 из 3",
+        "class": "android.view.View",
+        "bounds": "[928,308][1022,394]"
+      },
+      {
+        "text": "Очки 0",
+        "description": "",
+        "class": "android.widget.TextView",
+        "bounds": "[56,283][187,328]"
+      },
+      {
+        "text": "",
+        "description": "Жизни: 3",
+        "class": "android.view.View",
+        "bounds": "[56,379][243,436]"
+      }
+    ]
+  },
+  {
+    "state": "open",
+    "ime": true,
+    "items": [
+      {
+        "text": "",
+        "description": "Атакующие окончания: д, и",
+        "class": "android.view.View",
+        "bounds": "[293,122][788,212]"
+      },
+      {
+        "text": "",
+        "description": "Пропустить ход",
+        "class": "android.view.View",
+        "bounds": "[56,843][192,979]"
+      },
+      {
+        "text": "",
+        "description": "Осталось секунд: 18",
+        "class": "android.view.View",
+        "bounds": "[809,900][967,1058]"
+      },
+      {
+        "text": "",
+        "description": "",
+        "class": "android.widget.EditText",
+        "bounds": "[204,1158][843,1316]"
+      },
+      {
+        "text": "",
+        "description": "Подтвердить город",
+        "class": "android.widget.Button",
+        "bounds": "[866,1158][1024,1316]"
+      },
+      {
+        "text": "",
+        "description": "Здоровье противника: 16 500 из 16 500",
+        "class": "android.widget.ProgressBar",
+        "bounds": "[56,328][754,373]"
+      },
+      {
+        "text": "",
+        "description": "Щит: города на конце с буквой С, 0 из 3",
+        "class": "android.view.View",
+        "bounds": "[754,308][841,394]"
+      },
+      {
+        "text": "",
+        "description": "Щит: города одной страны, 0 из 3",
+        "class": "android.view.View",
+        "bounds": "[841,308][928,394]"
+      },
+      {
+        "text": "",
+        "description": "Щит: города на конце с буквой Е, 0 из 3",
+        "class": "android.view.View",
+        "bounds": "[928,308][1022,394]"
+      },
+      {
+        "text": "Очки 0",
+        "description": "",
+        "class": "android.widget.TextView",
+        "bounds": "[56,283][187,328]"
+      },
+      {
+        "text": "",
+        "description": "Жизни: 3",
+        "class": "android.view.View",
+        "bounds": "[56,379][243,436]"
+      }
+    ]
+  },
+  {
+    "state": "reclosed",
+    "ime": false,
+    "items": [
+      {
+        "text": "",
+        "description": "Атакующие окончания: д, и",
+        "class": "android.view.View",
+        "bounds": "[293,122][788,212]"
+      },
+      {
+        "text": "",
+        "description": "Пропустить ход",
+        "class": "android.view.View",
+        "bounds": "[56,843][192,979]"
+      },
+      {
+        "text": "",
+        "description": "Осталось секунд: 13",
+        "class": "android.view.View",
+        "bounds": "[809,900][967,1058]"
+      },
+      {
+        "text": "",
+        "description": "",
+        "class": "android.widget.EditText",
+        "bounds": "[204,1158][843,1316]"
+      },
+      {
+        "text": "",
+        "description": "Подтвердить город",
+        "class": "android.widget.Button",
+        "bounds": "[866,1158][1024,1316]"
+      },
+      {
+        "text": "",
+        "description": "Здоровье противника: 16 500 из 16 500",
+        "class": "android.widget.ProgressBar",
+        "bounds": "[56,328][754,373]"
+      },
+      {
+        "text": "",
+        "description": "Щит: города на конце с буквой С, 0 из 3",
+        "class": "android.view.View",
+        "bounds": "[754,308][841,394]"
+      },
+      {
+        "text": "",
+        "description": "Щит: города одной страны, 0 из 3",
+        "class": "android.view.View",
+        "bounds": "[841,308][928,394]"
+      },
+      {
+        "text": "",
+        "description": "Щит: города на конце с буквой Е, 0 из 3",
+        "class": "android.view.View",
+        "bounds": "[928,308][1022,394]"
+      },
+      {
+        "text": "Очки 0",
+        "description": "",
+        "class": "android.widget.TextView",
+        "bounds": "[56,283][187,328]"
+      },
+      {
+        "text": "",
+        "description": "Жизни: 3",
+        "class": "android.view.View",
+        "bounds": "[56,379][243,436]"
+      }
+    ]
+  },
+  {
+    "state": "reopened",
+    "ime": true,
+    "items": [
+      {
+        "text": "",
+        "description": "Атакующие окончания: д, и",
+        "class": "android.view.View",
+        "bounds": "[293,122][788,212]"
+      },
+      {
+        "text": "",
+        "description": "Пропустить ход",
+        "class": "android.view.View",
+        "bounds": "[56,843][192,979]"
+      },
+      {
+        "text": "",
+        "description": "Осталось секунд: 8",
+        "class": "android.view.View",
+        "bounds": "[809,900][967,1058]"
+      },
+      {
+        "text": "",
+        "description": "",
+        "class": "android.widget.EditText",
+        "bounds": "[204,1158][843,1316]"
+      },
+      {
+        "text": "",
+        "description": "Подтвердить город",
+        "class": "android.widget.Button",
+        "bounds": "[866,1158][1024,1316]"
+      },
+      {
+        "text": "",
+        "description": "Здоровье противника: 16 500 из 16 500",
+        "class": "android.widget.ProgressBar",
+        "bounds": "[56,328][754,373]"
+      },
+      {
+        "text": "",
+        "description": "Щит: города на конце с буквой С, 0 из 3",
+        "class": "android.view.View",
+        "bounds": "[754,308][841,394]"
+      },
+      {
+        "text": "",
+        "description": "Щит: города одной страны, 0 из 3",
+        "class": "android.view.View",
+        "bounds": "[841,308][928,394]"
+      },
+      {
+        "text": "",
+        "description": "Щит: города на конце с буквой Е, 0 из 3",
+        "class": "android.view.View",
+        "bounds": "[928,308][1022,394]"
+      },
+      {
+        "text": "Очки 0",
+        "description": "",
+        "class": "android.widget.TextView",
+        "bounds": "[56,283][187,328]"
+      },
+      {
+        "text": "",
+        "description": "Жизни: 3",
+        "class": "android.view.View",
+        "bounds": "[56,379][243,436]"
+      }
+    ]
+  }
+]

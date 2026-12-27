@@ -1,0 +1,44 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="100"
+    android:viewportHeight="100">
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FF000000"
+        android:strokeWidth="4"
+        android:pathData="M24 5 H76 Q95 5 95 24 V76 Q95 95 76 95 H24 Q5 95 5 76 V24 Q5 5 24 5 Z" />
+    <group
+        android:scaleX="0.390625" android:scaleY="0.390625">
+        <path
+            android:name="letters"
+            android:strokeColor="#FF000000"
+            android:strokeWidth="8.1"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:pathData="M41.47 99.32 L59.14 56.54 Q61 52.82 62.86 56.54 L80.53 99.32 M47.98 84.44 H74.02
+                M209.88 60.26 C199.65 49.1 177.33 54.68 177.33 77 C177.33 99.32 199.65 104.9 209.88 93.74" />
+        <path
+            android:name="dots"
+            android:fillColor="#FF000000"
+            android:pathData="M97.1 90 A5.9 5.9 0 1 1 108.9 90 A5.9 5.9 0 1 1 97.1 90 Z
+                M122.1 90 A5.9 5.9 0 1 1 133.9 90 A5.9 5.9 0 1 1 122.1 90 Z
+                M147.1 90 A5.9 5.9 0 1 1 158.9 90 A5.9 5.9 0 1 1 147.1 90 Z" />
+        <path
+            android:name="bracket"
+            android:strokeColor="#FF000000"
+            android:strokeWidth="7.5"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:pathData="M36 117 V138 H220 V117 M128 139 V151" />
+        <path
+            android:name="lengthThreshold"
+            android:strokeColor="#FF000000"
+            android:strokeWidth="8"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:pathData="M81.36 177.56 L91.92 167.88 V210.12 M83.12 210.12 H100.72
+                M124.48 167.88 C133.28 167.88 136.8 174.92 136.8 189 C136.8 203.08 133.28 210.12 124.48 210.12 C115.68 210.12 112.16 203.08 112.16 189 C112.16 174.92 115.68 167.88 124.48 167.88 Z
+                M150 189 H176.4 M163.2 175.8 V202.2" />
+    </group>
+</vector>

@@ -1,0 +1,84 @@
+<resources>
+    <integer name="session_xp_base_numerator">1</integer>
+    <integer name="session_xp_base_denominator">5</integer>
+    <integer name="session_xp_rounding_step">10</integer>
+    <integer name="session_xp_win_base">100</integer>
+    <integer name="session_xp_easy_numerator">1</integer>
+    <integer name="session_xp_easy_denominator">1</integer>
+    <integer name="session_xp_medium_numerator">6</integer>
+    <integer name="session_xp_medium_denominator">5</integer>
+    <integer name="session_xp_hard_numerator">13</integer>
+    <integer name="session_xp_hard_denominator">10</integer>
+    <integer name="session_xp_metro_population">1000000</integer>
+    <integer name="session_xp_small_population_exclusive">10000</integer>
+    <integer name="session_xp_long_name_letters">10</integer>
+    <integer name="session_xp_short_name_letters">4</integer>
+    <integer name="session_xp_fast_seconds_exclusive">5</integer>
+
+    <!-- Each bonus contains XP per award, condition count and repeatable (1 or 0). -->
+    <integer-array name="session_xp_country">
+        <item>75</item>
+        <item>5</item>
+        <item>1</item>
+    </integer-array>
+    <integer-array name="session_xp_world">
+        <item>150</item>
+        <item>5</item>
+        <item>1</item>
+    </integer-array>
+    <integer-array name="session_xp_capitals">
+        <item>150</item>
+        <item>10</item>
+        <item>0</item>
+    </integer-array>
+    <integer-array name="session_xp_metropolises">
+        <item>100</item>
+        <item>10</item>
+        <item>0</item>
+    </integer-array>
+    <integer-array name="session_xp_small_towns">
+        <item>150</item>
+        <item>10</item>
+        <item>0</item>
+    </integer-array>
+    <integer-array name="session_xp_same_letter">
+        <item>100</item>
+        <item>5</item>
+        <item>1</item>
+    </integer-array>
+    <integer-array name="session_xp_alphabet">
+        <item>100</item>
+        <item>15</item>
+        <item>0</item>
+    </integer-array>
+    <integer-array name="session_xp_long_names">
+        <item>100</item>
+        <item>5</item>
+        <item>0</item>
+    </integer-array>
+    <integer-array name="session_xp_brevity">
+        <item>75</item>
+        <item>5</item>
+        <item>0</item>
+    </integer-array>
+    <integer-array name="session_xp_independence">
+        <item>75</item>
+        <item>10</item>
+        <item>1</item>
+    </integer-array>
+    <integer-array name="session_xp_lightning">
+        <item>50</item>
+        <item>5</item>
+        <item>1</item>
+    </integer-array>
+    <integer-array name="session_xp_unstoppable">
+        <item>75</item>
+        <item>3</item>
+        <item>1</item>
+    </integer-array>
+    <integer-array name="session_xp_excellence">
+        <item>150</item>
+        <item>1</item>
+        <item>1</item>
+    </integer-array>
+</resources>

@@ -6,8 +6,6 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.rememberSaveable
-import com.cosmicpickle.citychain.data.scores.HighScoreValidation
 import com.cosmicpickle.citychain.domain.model.Difficulty
 import com.cosmicpickle.citychain.session.*
 import com.cosmicpickle.citychain.ui.completion.*
@@ -15,6 +13,14 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
 import com.cosmicpickle.citychain.ui.game.GameContent
+import com.cosmicpickle.citychain.ui.SessionRewardScreen
+import com.cosmicpickle.citychain.data.settings.AppThemeMode
+import com.cosmicpickle.citychain.data.statistics.SessionOutcome
+import com.cosmicpickle.citychain.data.statistics.SessionResults
+import com.cosmicpickle.citychain.data.statistics.SessionReward
+import com.cosmicpickle.citychain.domain.model.GameLanguage
+import com.cosmicpickle.citychain.ui.localization.*
+import com.cosmicpickle.citychain.ui.theme.CityGameTheme
 
 /** Isolated presentation fixtures. No game runtime, catalog, settings or records repository. */
 class CompletionPrototypeActivity : ComponentActivity() {
@@ -29,8 +35,17 @@ class CompletionPrototypeActivity : ComponentActivity() {
         snapshot = fixture(intent.getStringExtra("fixture") ?: "exit")
         dialogVisible = !intent.getBooleanExtra("deferDialog", false)
         setContent {
-            var savedName by rememberSaveable { mutableStateOf(snapshot.name) }
-            val modal = snapshot.copy(name = savedName)
+            val language = GameLanguage.fromCode(intent.getStringExtra("language") ?: "ru") ?: GameLanguage.Russian
+            var theme by remember { mutableStateOf(AppThemeMode.entries.firstOrNull { it.code == intent.getStringExtra("theme") } ?: AppThemeMode.Default) }
+            CompositionLocalProvider(LocalGameLanguage provides language,
+                LocalGamePresentation provides GamePresentationProfiles.production.require(language)) {
+            CityGameTheme(theme, { theme = theme.next() }) {
+            if (intent.getStringExtra("fixture") == "results") {
+                val reward = SessionReward(2_500, SessionOutcome.Completed, 500, emptyList(), null, 500)
+                SessionRewardScreen(SessionResults("completion-preview", 2_500, SessionOutcome.Completed,
+                    reward, currentXp = 500), Difficulty.Easy, onExit = { event("results-exit"); finish() }, animate = false)
+            } else {
+            val modal = snapshot
             val ime = remember { CompletionImeMonitor() }
             Box(Modifier.fillMaxSize()) {
             CompletionImeObserver(ime, Modifier.matchParentSize())
@@ -41,27 +56,17 @@ class CompletionPrototypeActivity : ComponentActivity() {
             }
             if (dialogVisible) CompletionDialogHost(modal.id, ime) {
             CompletionDialogPresentation(modal, Difficulty.Easy,
-                onName = { proposed ->
-                    if (modal.canDecide) {
-                        savedName = proposed
-                        snapshot = snapshot.copy(name = proposed, nameIssue = null)
-                        event("name")
-                    }
-                },
-                onConfirm = {
-                    if (modal.canDecide) {
-                        val issue = if (modal.name.isEmpty()) null else HighScoreValidation.validate(modal.name, modal.score)
-                        if (issue != null) snapshot = snapshot.copy(nameIssue = issue)
-                        else { event("confirm"); dialogVisible = false }
-                    }
-                },
+                onConfirm = { if (modal.canDecide) { event("confirm"); dialogVisible = false } },
                 onDismiss = { if (modal.canDecide) { event("dismiss"); dialogVisible = false } },
                 onRetry = { event("retry") },
                 onExitAfterFailure = {
-                    if (modal.phase == CompletionPhase.SaveFailed || modal.phase == CompletionPhase.FinalizeFailed) {
+                    if (modal.phase == CompletionPhase.IntentFailed || modal.phase == CompletionPhase.FinalizeFailed) {
                         event("exit-after-failure"); dialogVisible = false
                     }
                 })
+            }
+            }
+            }
             }
             }
         }
@@ -81,13 +86,11 @@ class CompletionPrototypeActivity : ComponentActivity() {
             }
             val base = CompletionState("prototype", kind, 2500)
             return when (name.substringAfter(':', "ready")) {
-                "named" -> base.copy(name = "Alex")
-                "long" -> base.copy(name = "AlexanderMax", score = Long.MAX_VALUE)
+                "long" -> base.copy(score = Long.MAX_VALUE)
                 "wide-score" -> base.copy(score = 9999999)
-                "saving" -> base.copy(name = "Alex", phase = CompletionPhase.Saving)
-                "save-failed" -> base.copy(name = "Alex", phase = CompletionPhase.SaveFailed, error = com.cosmicpickle.citychain.session.CompletionError.SaveRetry)
-                "finalizing" -> base.copy(name = "Alex", phase = CompletionPhase.Finalizing, recordSaved = true)
-                "finalize-failed" -> base.copy(name = "Alex", phase = CompletionPhase.FinalizeFailed, recordSaved = true,
+                "save-failed" -> base.copy(phase = CompletionPhase.IntentFailed, error = CompletionError.Intent)
+                "finalizing" -> base.copy(phase = CompletionPhase.Finalizing)
+                "finalize-failed" -> base.copy(phase = CompletionPhase.FinalizeFailed,
                     error = com.cosmicpickle.citychain.session.CompletionError.FinalizeRetry)
                 else -> base
             }

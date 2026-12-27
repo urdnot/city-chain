@@ -55,6 +55,7 @@ internal fun LandscapeGameLayout(viewport: Int, ime: Boolean, inputFocused: Bool
     revised: Boolean = false, imePhase: ImePhase = ImePhase.Closed, compact: Boolean = false,
     ordinaryScoreHeight: (Int) -> Int = { 0 },
     ordinaryViewport: Int = viewport, ordinaryFeedbackHeight: ((Int) -> Int)? = null,
+    requiresFullStatus: Boolean = false,
     editorScrollRequest: Int = 0,
     tail: (@Composable () -> Unit)? = null, onCompact: (Boolean) -> Unit = {},
     content: @Composable () -> Unit) {
@@ -102,7 +103,8 @@ internal fun LandscapeGameLayout(viewport: Int, ime: Boolean, inputFocused: Bool
             val lastBottom = history.height - trailing.height
             // Project the unmodified layout at its automatic input position. The live scroll is independent.
             ordinaryNeedsSummary = needsLandscapeSummary(lastBottom - city.height, lastBottom,
-                (scrolled - ordinary.top).coerceAtLeast(0), minOf(history.height, scrolled + ordinaryViewport - ordinary.top))
+                (scrolled - ordinary.top).coerceAtLeast(0), minOf(history.height, scrolled + ordinaryViewport - ordinary.top)) ||
+                requiresFullStatus && ordinary.scrolls
         }
         val next = landscapePlacement(viewport, history.height, score.height, message.height, input.height,
             minimum, normal, if (compact) 0 else saved(right, density))

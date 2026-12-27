@@ -34,8 +34,10 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.constrainHeight
 import kotlin.math.roundToInt
 import com.cosmicpickle.citychain.ui.components.CitiesTopAppBar
@@ -72,6 +74,9 @@ internal fun MainMenuContent(
     confirmReplacement: Boolean = false,
     onCancelReplacement: () -> Unit = {},
     onReplaceGame: () -> Unit = {},
+    resultsTitle: String? = null,
+    resultsContent: (@Composable (Dp) -> Unit)? = null,
+    resultsThemeToggle: (() -> Unit)? = null,
 ) {
     val strings = gameStrings()
     if (confirmReplacement) {
@@ -85,15 +90,14 @@ internal fun MainMenuContent(
     Scaffold(
         modifier = modifier.fillMaxSize().citiesScreenBackground().safeDrawingPadding(),
         containerColor = Color.Transparent,
-        topBar = { CitiesTopAppBar(strings.text(R.string.game_title)) },
+        topBar = {
+            CitiesTopAppBar(resultsTitle ?: strings.text(R.string.game_title),
+                onToggleTheme = resultsThemeToggle ?: com.cosmicpickle.citychain.ui.theme.LocalThemeToggle.current)
+        },
     ) { padding ->
         BoxWithConstraints(Modifier.fillMaxSize().padding(padding)) {
             val availableHeight = maxHeight
-            // Measure the approved group independently: errors must not recenter its controls.
-            Layout(
-                modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).testTag("menu-scroll")
-                    .heightIn(min = availableHeight).padding(horizontal = MenuDimensions.horizontalPadding),
-                content = {
+            val choices: @Composable () -> Unit = {
                     Column {
                         if (onResumeGame != null) {
                             MenuAction(strings.text(R.string.continue_saved_game), canStart, true, onResumeGame, Modifier.testTag("menu-continue"), subtitle = continueSubtitle)
@@ -134,7 +138,25 @@ internal fun MainMenuContent(
                             MenuAction(strings.text(R.string.about), canOpenAbout, false, onAbout, Modifier.testTag("menu-about"))
                         }
                     }
-                    Column {
+            }
+            if (resultsContent != null) {
+                SubcomposeLayout(Modifier.fillMaxSize()) { constraints ->
+                    val contentWidth = (constraints.maxWidth - 2 * MenuDimensions.horizontalPadding.roundToPx()).coerceAtLeast(0)
+                    val group = subcompose("menu-choices", choices).single().measure(
+                        androidx.compose.ui.unit.Constraints(maxWidth = contentWidth))
+                    val scoreCenter = (mainMenuGroupTop(constraints.maxHeight, group.height, 24.dp.roundToPx()) / 2f)
+                        .roundToInt().toDp()
+                    val results = subcompose("results") { resultsContent(scoreCenter) }.single().measure(constraints)
+                    layout(constraints.maxWidth, constraints.maxHeight) { results.placeRelative(0, 0) }
+                }
+            } else {
+                // Measure the approved group independently: errors must not recenter its controls.
+                Layout(
+                    modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).testTag("menu-scroll")
+                        .heightIn(min = availableHeight).padding(horizontal = MenuDimensions.horizontalPadding),
+                    content = {
+                        choices()
+                        Column {
                         notices.forEach { notice ->
                             Spacer(Modifier.height(12.dp))
                             Text(notice.text, style = MaterialTheme.typography.bodyMedium,
@@ -145,23 +167,27 @@ internal fun MainMenuContent(
                                 }
                             }
                         }
+                        }
+                    },
+                ) { children, constraints ->
+                    val loose = constraints.copy(minHeight = 0)
+                    val group = children[0].measure(loose)
+                    val messages = children[1].measure(loose)
+                    val verticalPadding = 24.dp.roundToPx()
+                    val top = mainMenuGroupTop(constraints.minHeight, group.height, verticalPadding)
+                    val height = constraints.constrainHeight(top + group.height + messages.height + verticalPadding)
+                    layout(constraints.maxWidth, height) {
+                        group.placeRelative(0, top)
+                        messages.placeRelative(0, top + group.height)
                     }
-                },
-            ) { children, constraints ->
-                val loose = constraints.copy(minHeight = 0)
-                val group = children[0].measure(loose)
-                val messages = children[1].measure(loose)
-                val verticalPadding = 24.dp.roundToPx()
-                val top = maxOf(verticalPadding, ((constraints.minHeight - group.height) / 2f).roundToInt())
-                val height = constraints.constrainHeight(top + group.height + messages.height + verticalPadding)
-                layout(constraints.maxWidth, height) {
-                    group.placeRelative(0, top)
-                    messages.placeRelative(0, top + group.height)
                 }
             }
         }
     }
 }
+
+private fun mainMenuGroupTop(availableHeight: Int, groupHeight: Int, minimum: Int): Int =
+    maxOf(minimum, ((availableHeight - groupHeight) / 2f).roundToInt())
 
 @Composable
 private fun MenuAction(text: String, enabled: Boolean, filled: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, subtitle: String? = null) {

@@ -25,7 +25,7 @@ class ScoreGainLifecycleTest {
             override fun <T : ViewModel> create(modelClass: Class<T>): T {
                 val worker = TrackedWorker().also { workers.add(it) }
                 @Suppress("UNCHECKED_CAST")
-                return GameViewModel { GameCoordinator(it, TestSettings, TestScores, runtime, worker) } as T
+                return GameViewModel { GameCoordinator(it, TestSettings, runtime, worker) } as T
             }
         }
         try {

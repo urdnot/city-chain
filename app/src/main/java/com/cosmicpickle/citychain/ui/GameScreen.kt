@@ -103,7 +103,7 @@ internal fun GameScreen(state: AppSessionState, onDraft: (String) -> Unit, onSub
     val status = when (backgroundKind) {
         CompletionKind.Exit, null -> ""
         CompletionKind.LevelWin -> strings.text(R.string.awaiting_decision)
-        CompletionKind.FullWin -> strings.text(R.string.game_finished)
+        CompletionKind.FullWin, CompletionKind.Defeat -> strings.text(R.string.game_finished)
     }
     val busy = operation == OperationPhase.Executing || state.awaitingAiReply
     val notice = rawMessage.takeIf { it.isNotEmpty() }?.let {
@@ -141,6 +141,8 @@ internal fun GameScreen(state: AppSessionState, onDraft: (String) -> Unit, onSub
         availableActions = availableActions,
         temporarilyBlockedActions = temporarilyBlockedActions,
         letterOptions = session.actions.letters.takeIf { letterDialog }.orEmpty(),
+        survival = session.survival,
+        battle = session.battle,
     ), onDraft, onSubmit, { hint?.let(onHint) }, onRetry,
         onBack = onExit, onCityHint = onCityHint,
         paused = state.paused,
@@ -155,6 +157,7 @@ internal fun GameScreen(state: AppSessionState, onDraft: (String) -> Unit, onSub
         resize = resize, scoreGains = popups, dialogVisible = dialogVisible,
         revisedLandscapeLayout = true,
         revisedLandscapeToolbar = true,
+        urgentSeconds = resources.getInteger(com.cosmicpickle.citychain.R.integer.survival_urgent_seconds),
         onScoreGainFinished = { event -> popups.removeAll { it.id == event.id } },
         onScorePopupFrame = onScorePopupFrame,
         onAction = { action -> state.inputContext?.let { scoreFeedback?.useAction(it, action) } },

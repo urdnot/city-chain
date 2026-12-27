@@ -193,7 +193,7 @@ class PortraitTypographyTest {
         val job = SupervisorJob()
         val settings = SettingsStorage.create(file, CoroutineScope(job + Dispatchers.IO))
         try {
-            MenuTestHost.factory = GameViewModelFactory(settings, TestScores, {
+            MenuTestHost.factory = GameViewModelFactory(settings, {
                 AndroidGameRuntimeFactory(ins.targetContext) { KotlinRandomSource(kotlin.random.Random(42)) }
             })
             return ActivityScenario.launch(MenuTestHost::class.java).use { activity ->

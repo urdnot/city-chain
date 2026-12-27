@@ -19,9 +19,11 @@ data class SessionCheckpoint(
     val choiceKind: MatchKind?,
     val candidates: List<Candidate>,
     val actions: GameActions = GameActions(),
+    val survival: SurvivalState? = if (config.timed) SurvivalRules().start() else null,
+    val battle: BattleState? = null,
 ) {
     data class AcceptedMove(val player: Player, val cityId: String, val spelling: String,
-                            val points: Long, val hinted: Boolean)
+                            val points: Long, val hinted: Boolean, val battleDoubled: Boolean = false)
     data class Candidate(val cityId: String, val spelling: String, val distance: Int)
 
     internal fun materialize(lookup: PlayerCitiesLookup, validator: PlayerMoveValidator): GameSession {
@@ -32,10 +34,10 @@ data class SessionCheckpoint(
         val history = CitiesHistory.withActions(config.language, moves.map { saved ->
             val catalog = name(saved.cityId, saved.spelling)
             Move(saved.player, catalog.city, config.language, catalog.lastSymbol.letter,
-                catalog.lastSymbol.range, saved.points, saved.spelling, saved.hinted)
+                catalog.lastSymbol.range, saved.points, saved.spelling, saved.hinted, saved.battleDoubled)
         }, actions.history)
         fun session(phase: GameStatus, at: Long, choice: GameChoice?) =
-            GameSession(sessionId, config, history, phase, at, victory, continued, choice, completion, hint, hintSpend, actions)
+            GameSession(sessionId, config, history, phase, at, victory, continued, choice, completion, hint, hintSpend, actions, survival, battle)
         require((status == GameStatus.AwaitingChoice) == (choiceKind != null))
         require((choiceKind == null) == candidates.isEmpty())
         val choice = choiceKind?.let { kind ->
@@ -52,9 +54,9 @@ data class SessionCheckpoint(
     companion object {
         fun from(session: GameSession) = SessionCheckpoint(session.sessionId, session.config,
             session.revision, session.status, session.history.moves.map {
-                AcceptedMove(it.player, it.cityId, it.playedName, it.points, it.usedCityHint)
+                AcceptedMove(it.player, it.cityId, it.playedName, it.points, it.usedCityHint, it.battleDoubled)
             }, session.humanVictory, session.continuedAfterVictory, session.completionReason,
             session.paidHint, session.hintSpend, session.pendingChoice?.matchKind,
-            session.pendingChoice?.candidates.orEmpty().map { Candidate(it.cityId, it.playedName, it.distance) }, session.actions)
+            session.pendingChoice?.candidates.orEmpty().map { Candidate(it.cityId, it.playedName, it.distance) }, session.actions, session.survival, session.battle)
     }
 }

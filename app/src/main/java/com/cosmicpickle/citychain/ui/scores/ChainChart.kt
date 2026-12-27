@@ -37,12 +37,12 @@ import com.cosmicpickle.citychain.ui.theme.LocalCitiesSemanticColors
 
 
 @Composable
-internal fun StatisticsPage(reads: StatisticsReads, position: MutableFloatState) {
+internal fun StatisticsPage(reads: StatisticsReads, position: MutableFloatState, scrollState: ScrollState = rememberScrollState()) {
     val strings = gameStrings()
     val state by reads.history.state.collectAsState()
     LaunchedEffect(reads) { reads.start() }
     val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
-    val scroll = Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+    val scroll = Modifier.fillMaxSize().testTag("statistics-page").verticalScroll(scrollState)
         .padding(start = 16.dp, end = 16.dp, bottom = 16.dp)
     val chart: @Composable () -> Unit = {
         StatisticsHeading(strings.text(R.string.chain_chart_title), "chain-title")

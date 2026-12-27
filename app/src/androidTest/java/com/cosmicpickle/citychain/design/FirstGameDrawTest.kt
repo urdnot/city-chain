@@ -24,7 +24,7 @@ class FirstGameDrawTest {
         val job = SupervisorJob()
         val settings = SettingsStorage.create(file, CoroutineScope(job + Dispatchers.IO))
         try {
-            MenuTestHost.factory = GameViewModelFactory(settings, TestScores, { AndroidGameRuntimeFactory(context) })
+            MenuTestHost.factory = GameViewModelFactory(settings, { AndroidGameRuntimeFactory(context) })
             val runs = (0..1).map { pass ->
                 val start = ui.runOnIdle { trace.draws.size }
                 val window = ActivityScenario.launch(MenuTestHost::class.java).use { activity ->

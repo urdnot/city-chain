@@ -34,10 +34,11 @@ class LandscapeOverviewTest {
     private fun node(tag: String) = ui.onNodeWithTag(tag, useUnmergedTree = true)
 
     private fun host(fixture: String, language: String = "ru", orientation: Int = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE,
+        shields: Int = 3,
         run: (ActivityScenario<GamePrototypeActivity>) -> Unit) {
         ActivityScenario.launch<GamePrototypeActivity>(Intent(instrumentation.targetContext, GamePrototypeActivity::class.java)
             .putExtra("fixture", fixture).putExtra("language", language).putExtra("theme", "notebook")
-            .putExtra("previewOrientation", orientation)).use { scenario ->
+            .putExtra("previewOrientation", orientation).putExtra("shields", shields)).use { scenario ->
             val expected = if (orientation == ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE)
                 Configuration.ORIENTATION_LANDSCAPE else Configuration.ORIENTATION_PORTRAIT
             ui.waitUntil(10000) {
@@ -153,6 +154,112 @@ class LandscapeOverviewTest {
             ui.waitUntil(10000) { !ime(scenario) }
             node("app-bar-title").assertIsDisplayed()
             node("game-message").assertTextEquals("Город принят")
+        }
+    }
+
+    @Test fun survivalToolbarKeepsCorrectionAndInputAvailableWithIme() {
+        host("survival") { scenario ->
+            node("app-bar-title").assertIsDisplayed()
+            node("city-input").performScrollTo().performClick()
+            ui.waitUntil(10000) { ime(scenario) }
+            ui.waitUntil(10000) { node("landscape-summary").isDisplayed() }
+            node("city-input").assertIsDisplayed()
+            node("city-submit").assertIsDisplayed()
+            val score = node("game-score").fetchSemanticsNode().boundsInRoot
+            val ring = node("score-booster").fetchSemanticsNode().boundsInRoot
+            val city = node("landscape-summary-entry").fetchSemanticsNode().boundsInRoot
+            val message = node("game-message").fetchSemanticsNode().boundsInRoot
+            assertEquals(score.center.y, ring.center.y, 1f)
+            assertEquals(city.center.x, message.center.x, 1f)
+            ui.onAllNodesWithTag("score-booster").assertCountEquals(1)
+            val correction = "Петропавловск-Камчатский ".repeat(4).trim()
+            scenario.onActivity { it.snapshot = it.snapshot.copy(hint = correction) }
+            val hint = node("game-hint").assertHasClickAction().assertHeightIsEqualTo(24.dp)
+            assertEquals(message, hint.fetchSemanticsNode().boundsInRoot)
+            ui.onAllNodesWithText("Может, «$correction»?", useUnmergedTree = true).assertCountEquals(1)
+            node("game-feedback").performScrollTo().assertIsDisplayed()
+            assertTrue(ime(scenario))
+            hint.performClick()
+            node("city-input").assertTextContains(correction).assertIsFocused().assertIsDisplayed()
+            assertTrue(ime(scenario))
+            Espresso.pressBack()
+            ui.waitUntil(10000) { !ime(scenario) }
+            node("landscape-summary").assertDoesNotExist()
+            node("app-bar-title").assertIsDisplayed()
+            ui.onAllNodesWithTag("score-booster").assertCountEquals(1)
+        }
+    }
+
+    @Test fun battleToolbarKeepsHealthShieldsAndInputAvailableWithIme() {
+        fun currentScore() = ui.onNode(
+            hasText("Очки 4\u00a0370") and hasAnyAncestor(hasTestTag("battle-score")),
+            useUnmergedTree = true,
+        )
+        host("battle", shields = 4) { scenario ->
+            node("battle-attack").assertIsDisplayed()
+            currentScore().assertIsDisplayed()
+            capture("battle-landscape-4-shields", "battle-thresholds")
+            node("city-input").performScrollTo().performClick()
+            ui.waitUntil(10000) { ime(scenario) }
+            ui.waitUntil(10000) { node("landscape-summary").isDisplayed() }
+            node("city-input").assertIsDisplayed()
+            node("city-submit").assertIsDisplayed()
+            val health = node("game-score").fetchSemanticsNode().boundsInRoot
+            val slot = health.width * 1000f / 5000f
+            val roomySlot = slot >= with(ui.density) { 40.dp.toPx() }
+            val badges = (0..3).map { index ->
+                val badge = node("battle-shield-$index").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+                assertTrue(badge.width <= slot + 1f)
+                if (roomySlot) assertTrue(badge.width < slot * .75f)
+                badge
+            }
+            for ((index, badge) in badges.withIndex()) {
+                assertEquals(health.right - slot * (4 - index), badge.left, 2f)
+            }
+            currentScore().assertIsDisplayed()
+            capture("battle-landscape-ime-4-shields", "battle-thresholds")
+            val shield = node("battle-shield-0").fetchSemanticsNode().boundsInRoot
+            assertEquals(health.top, shield.top, 1f)
+            assertTrue(shield.bottom > health.bottom)
+            val ring = node("score-booster").fetchSemanticsNode().boundsInRoot
+            val lives = node("survival-lives").fetchSemanticsNode().boundsInRoot
+            val message = node("game-message").fetchSemanticsNode().boundsInRoot
+            val city = node("landscape-summary-entry").fetchSemanticsNode().boundsInRoot
+            assertEquals(health.center.y, ring.center.y, 1f)
+            assertTrue(ring.left > health.right)
+            assertEquals(health.left, lives.left, 1f)
+            assertTrue(lives.top > health.bottom)
+            assertTrue(shield.bottom <= lives.top + 1f)
+            assertEquals(lives.center.y, message.center.y, 1f)
+            assertEquals(health.right, message.right, 1f)
+            assertTrue(message.left > lives.right)
+            val shortText = ui.onNode(hasText("Молодец!") and hasAnyAncestor(hasTestTag("game-message")),
+                useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+            assertEquals(city.center.x, shortText.center.x, 2f)
+            ui.onAllNodesWithTag("game-score").assertCountEquals(1)
+            ui.onAllNodesWithTag("score-booster").assertCountEquals(1)
+            val correction = "Петропавловск-Камчатский"
+            scenario.onActivity { it.snapshot = it.snapshot.copy(hint = correction) }
+            val textLayouts = mutableListOf<TextLayoutResult>()
+            ui.onNode(hasText(correction, substring = true), useUnmergedTree = true)
+                .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(textLayouts) }
+            assertFalse(textLayouts.single().hasVisualOverflow)
+            assertFalse(textLayouts.single().isLineEllipsized(0))
+            capture("battle-landscape-ime-message", "battle-thresholds")
+            node("game-hint").assertHasClickAction().performClick()
+            node("city-input").assertTextContains(correction).assertIsFocused().assertIsDisplayed()
+            assertTrue(ime(scenario))
+            scenario.onActivity { activity ->
+                val old = requireNotNull(activity.snapshot.battle)
+                activity.snapshot = activity.snapshot.copy(battle = com.cosmicpickle.citychain.domain.model.BattleState(
+                    old.maximumHealth, old.health, old.shields, 3, 0, null, "аниое".toList(), shieldValue = old.shieldValue))
+            }
+            node("battle-attack").assertContentDescriptionContains("а, н, и, о, е", substring = true)
+            capture("battle-landscape-ime-5-endings", "battle-thresholds")
+            Espresso.pressBack(); ui.waitUntil(10000) { !ime(scenario) }
+            node("landscape-summary").assertDoesNotExist()
+            node("battle-attack").assertIsDisplayed()
+            ui.onAllNodesWithTag("game-score").assertCountEquals(1)
         }
     }
 

@@ -30,6 +30,11 @@ import com.cosmicpickle.citychain.domain.model.LetterRange
 import com.cosmicpickle.citychain.domain.model.ActionStock
 import com.cosmicpickle.citychain.domain.model.GameAction
 import com.cosmicpickle.citychain.domain.model.PlayedAction
+import com.cosmicpickle.citychain.domain.model.HistoryActionOrigin
+import com.cosmicpickle.citychain.domain.model.SurvivalState
+import com.cosmicpickle.citychain.domain.model.BattleState
+import com.cosmicpickle.citychain.domain.model.BattleShield
+import com.cosmicpickle.citychain.domain.scoring.BoosterRules
 import com.cosmicpickle.citychain.ui.game.*
 import com.cosmicpickle.citychain.data.settings.*
 import com.cosmicpickle.citychain.session.DraftCursorRequest
@@ -143,13 +148,19 @@ class GamePrototypeActivity : ComponentActivity() {
         val fixture = intent.getStringExtra("fixture") ?: "ready"
         val playerMoveMarkers = fixture == "player-move-indicator"
         val actionPreview = fixture.startsWith("action-elements")
-        val toolbarPreview = fixture.startsWith("landscape-correction")
+        val battlePreview = fixture.startsWith("battle")
+        val shieldDestructionPreview = fixture == "battle-shield-destruction"
+        val survivalPreview = fixture.startsWith("survival") || battlePreview
+        val toolbarPreview = fixture.startsWith("landscape-correction") || survivalPreview
         val landscapePreview = toolbarPreview || fixture.startsWith("landscape-layout")
         snapshot = GameFixtures.state(fixture)
         val messageSample = intent.getStringExtra("messageSample")
         val bar = landscapePreview || intent.getBooleanExtra("scoreBar", false)
         val language = GameLanguage.entries.firstOrNull { it.code == intent.getStringExtra("language") } ?: GameLanguage.Russian
-        val target = resources.getInteger(com.cosmicpickle.citychain.R.integer.victory_easy_score).toLong()
+        val target = resources.getInteger(when {
+            survivalPreview -> com.cosmicpickle.citychain.R.integer.victory_survival_score
+            else -> com.cosmicpickle.citychain.R.integer.victory_easy_score
+        }).toLong()
         if (landscapePreview) {
             val name = if (fixture.endsWith("-long")) "Сан-Хосе-де-лос-Арройос-Петропавловск-Камчатский" else
                 requireNotNull(language.portraitReference)
@@ -218,6 +229,44 @@ class GamePrototypeActivity : ComponentActivity() {
                 },
             )
         }
+        val sampleSlots = intent.getIntExtra("slots", 3).coerceIn(3, 5)
+        val sampleLives = intent.getIntExtra("lives", sampleSlots).coerceIn(1, sampleSlots)
+        val sampleSeconds = intent.getIntExtra("seconds", 25).coerceIn(0, 25)
+        val runningCountdown = survivalPreview && intent.getBooleanExtra("runningCountdown", false)
+        if (survivalPreview) {
+            val letter = snapshot.requiredLetter?.firstOrNull() ?: 'а'
+            snapshot = snapshot.copy(
+                survival = SurvivalState(sampleLives, sampleSlots, 5),
+                message = if (messageSample == "empty") "" else snapshot.message,
+                hint = intent.getStringExtra("correction"),
+                history = snapshot.history + List(sampleSlots - sampleLives) {
+                    PlayedHistoryAction(PlayedAction(GameAction.Joker, snapshot.history.count { it is PlayedCity },
+                        letter, origin = HistoryActionOrigin.LifeLost))
+                },
+                requiredLetter = if (sampleLives < sampleSlots) "*" else snapshot.requiredLetter,
+                availableActions = if (sampleLives < sampleSlots) setOf(GameAction.TextHint) else GameAction.entries.toSet(),
+            )
+        }
+        if (battlePreview) {
+            val letters = when (language) {
+                GameLanguage.English -> "aneio"
+                GameLanguage.Ukrainian -> "аноіс"
+                else -> "аниое"
+            }
+            val length = if (intent.getBooleanExtra("longLength", false)) BattleShield.Length(13, 1) else BattleShield.Length(7, 2)
+            val all = listOf(BattleShield.Ending(letters[0]), length, BattleShield.Country(), BattleShield.Ending(letters[1]))
+            val count = intent.getIntExtra("shields", 3).coerceIn(1, 4)
+            val removed = intent.getIntExtra("removed", 0).coerceIn(0, count)
+            val shields = all.take(count)
+            val active = shields.getOrNull(removed)
+            val progress = intent.getIntExtra("progress", 1).coerceIn(0, (active?.required ?: 1) - 1)
+            val maximum = resources.getInteger(com.cosmicpickle.citychain.R.integer.battle_initial_health)
+            val shieldStep = resources.getInteger(com.cosmicpickle.citychain.R.integer.battle_shield_value)
+            snapshot = snapshot.copy(score = 4370,
+                battle = BattleState(maximum, intent.getIntExtra("health", maximum).coerceIn((count - removed) * shieldStep, maximum),
+                    shields, removed, progress, if (active is BattleShield.Country && progress > 0) "PL" else null,
+                    letters.take(minOf(5, 2 + removed)).toList(), shieldValue = shieldStep))
+        }
         run {
             resizeModel = ViewModelProvider(this)[ResizeFixtureModel::class.java]
             if (intent.getBooleanExtra("recordFrames", false)) {
@@ -277,6 +326,16 @@ class GamePrototypeActivity : ComponentActivity() {
                 onDraft = { event(if (it.isEmpty()) "Clear" else "Draft:$it"); draft = it; cursorRequest = null },
                 onSubmit = {
                     event("Submit:$draft")
+                    if (shieldDestructionPreview) snapshot.battle?.takeIf { it.remaining > 0 }?.let { battle ->
+                        val removed = battle.removed + 1
+                        val letters = when (language) {
+                            GameLanguage.English -> "aneio"
+                            GameLanguage.Ukrainian -> "аноіс"
+                            else -> "аниое"
+                        }
+                        snapshot = snapshot.copy(battle = BattleState(battle.maximumHealth, battle.health, battle.shields, removed, 0,
+                                null, letters.take(minOf(5, 2 + removed)).toList(), shieldValue = battle.shieldValue))
+                    }
                     if (actionPreview) snapshot.actionStock?.let {
                         snapshot = snapshot.copy(actionStock = it.copy(textHint = (it.textHint + 1).coerceAtMost(5)))
                     }
@@ -293,7 +352,12 @@ class GamePrototypeActivity : ComponentActivity() {
                 motionOverride = motionOverride, scoreTarget = target.takeIf { bar },
                 onCityHint = if (bar) ({ event("CityHint") }) else null,
                 hintCostPoints = resources.getInteger(com.cosmicpickle.citychain.R.integer.city_hint_cost_points),
-                booster = if (bar) remember { ScoreBooster().reward(0L).penalize(0L) } else null,
+                booster = if (bar) remember {
+                    if (survivalPreview) ScoreBooster.restore(BoosterRules(),
+                        ScoreBooster.Remaining(if (fixture.endsWith("-multiplier")) 80_000L else sampleSeconds * 2000L, 0), true)
+                        .let { if (runningCountdown) it.active(true, System.nanoTime()) else it }
+                    else ScoreBooster().reward(0L).penalize(0L)
+                } else null,
                 onAction = { action ->
                     event("Action:$action")
                     if (actionPreview && action == GameAction.ChangeLetter) {

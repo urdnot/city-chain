@@ -83,31 +83,47 @@ private fun ScorePopupAnimation(
     val color = if (event.points < 0) colors.hintPenalty else colors.scoreGain
     val style = MaterialTheme.typography.headlineSmall.copy(
         fontSize = font, lineHeight = TextUnit.Unspecified, fontWeight = FontWeight.Bold)
-    // Measure the full signed amount before placement, including on its first frame.
+    // Both layers use the same pulse and width budget.
     Layout(content = {
-        Box(Modifier.sizeIn(minWidth = base, minHeight = base).padding(padding),
-            contentAlignment = Alignment.BottomCenter) {
-            Text(event.label, Modifier.clearAndSetSemantics { }, color = color,
-                style = style, maxLines = 1, softWrap = false)
+        val labels = if (event.battleDoubled) listOf(event.label to color, "x2" to colors.scoreDouble)
+            else listOf(event.label to color)
+        for ((label, tint) in labels) {
+            Box(Modifier.sizeIn(minWidth = base, minHeight = base).padding(padding),
+                contentAlignment = Alignment.BottomCenter) {
+                Text(label, Modifier.clearAndSetSemantics { }, color = tint,
+                    style = style, maxLines = 1, softWrap = false)
+            }
         }
     }) { children, constraints ->
-        val sprite = children.single().measure(Constraints())
-        val measured = IntSize(sprite.width, sprite.height)
+        val sprites = children.map { it.measure(Constraints()) }
+        val gap = if (event.battleDoubled) 4.dp.roundToPx() else 0
+        val groupWidth = sprites.sumOf { it.width } + gap
         val width = constraints.maxWidth
         layout(width, constraints.maxHeight) {
-            sprite.placeWithLayer(0, 0) {
-                // Read placement in the layer so a scroll need not recompose the game.
-                val top = inputTop() ?: run { alpha = 0f; return@placeWithLayer }
-                val p = progress.value
-                val origin = spritePosition(width, top, measured, travel, p)
-                transformOrigin = TransformOrigin(.5f, 1f)
-                scaleX = spriteScale(measured.width, width, p)
-                scaleY = scaleX
-                alpha = 1f - p
-                translationX = origin.x
-                translationY = origin.y
-                onFrame?.invoke(ScorePopupFrame(event.id, p, alpha, scaleX, translationY,
-                    color, translationX, top, measured, font))
+            sprites.forEachIndexed { index, sprite ->
+                val multiplier = index == 1
+                val measured = IntSize(sprite.width, sprite.height)
+                val centreOffset = when {
+                    !event.battleDoubled -> 0f
+                    multiplier -> (sprites[0].width + gap) / 2f
+                    else -> -(sprites[1].width + gap) / 2f
+                }
+                sprite.placeWithLayer(0, 0) {
+                    // Read placement in the layer so a scroll need not recompose the game.
+                    val top = inputTop() ?: run { alpha = 0f; return@placeWithLayer }
+                    val clock = progress.value
+                    val p = if (multiplier) (clock * 2f).coerceAtMost(1f) else clock
+                    val origin = spritePosition(width, top, measured, travel, p)
+                    transformOrigin = TransformOrigin(.5f, 1f)
+                    scaleX = spriteScale(groupWidth, width, clock)
+                    scaleY = scaleX
+                    alpha = 1f - p
+                    translationX = origin.x + centreOffset * scaleX
+                    translationY = origin.y
+                    val id = if (multiplier) "${event.id}:x2" else event.id
+                    onFrame?.invoke(ScorePopupFrame(id, p, alpha, scaleX, translationY,
+                        if (multiplier) colors.scoreDouble else color, translationX, top, measured, font))
+                }
             }
         }
     }

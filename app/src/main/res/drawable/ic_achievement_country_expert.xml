@@ -1,0 +1,56 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="100"
+    android:viewportHeight="100">
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FF000000"
+        android:strokeWidth="4"
+        android:pathData="M24 5 H76 Q95 5 95 24 V76 Q95 95 76 95 H24 Q5 95 5 76 V24 Q5 5 24 5 Z" />
+    <group
+        android:scaleX="0.390625" android:scaleY="0.390625">
+        <path
+            android:name="country"
+            android:strokeColor="#FF000000"
+            android:strokeWidth="7.4"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:pathData="M35 108 L63 89 L84 96 L102 73 L143 84 L154 112 L178 121 L212 113 L220 145
+                L197 164 L185 199 H146 L107 220 L87 198 L51 203 L55 171 L37 151 Z" />
+        <path
+            android:name="route"
+            android:strokeColor="#FF000000"
+            android:strokeWidth="6.5"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:pathData="M66 137 L103 166 L124 120 L153 164 L189 141" />
+        <path
+            android:name="cities"
+            android:fillColor="#FF000000"
+            android:pathData="M56.5 137 C56.5 131.7533 60.7533 127.5 66 127.5 C71.2467 127.5 75.5 131.7533 75.5 137 C75.5 142.2467 71.2467 146.5 66 146.5 C60.7533 146.5 56.5 142.2467 56.5 137 Z
+                M93.5 166 C93.5 160.7533 97.7533 156.5 103 156.5 C108.2467 156.5 112.5 160.7533 112.5 166 C112.5 171.2467 108.2467 175.5 103 175.5 C97.7533 175.5 93.5 171.2467 93.5 166 Z
+                M114.5 120 C114.5 114.7533 118.7533 110.5 124 110.5 C129.2467 110.5 133.5 114.7533 133.5 120 C133.5 125.2467 129.2467 129.5 124 129.5 C118.7533 129.5 114.5 125.2467 114.5 120 Z
+                M143.5 164 C143.5 158.7533 147.7533 154.5 153 154.5 C158.2467 154.5 162.5 158.7533 162.5 164 C162.5 169.2467 158.2467 173.5 153 173.5 C147.7533 173.5 143.5 169.2467 143.5 164 Z
+                M179.5 141 C179.5 135.7533 183.7533 131.5 189 131.5 C194.2467 131.5 198.5 135.7533 198.5 141 C198.5 146.2467 194.2467 150.5 189 150.5 C183.7533 150.5 179.5 146.2467 179.5 141 Z" />
+        <group android:name="flag"
+            android:scaleX="1.14" android:scaleY="1.14"
+            android:translateX="174" android:translateY="119">
+            <path
+                android:name="pole"
+                android:strokeColor="#FF000000"
+                android:strokeWidth="7"
+                android:strokeLineCap="round"
+                android:strokeLineJoin="round"
+                android:pathData="M0 0 V-54" />
+            <path
+                android:name="cloth"
+                android:strokeColor="#FF000000"
+                android:strokeWidth="2.8"
+                android:strokeLineCap="round"
+                android:strokeLineJoin="round"
+                android:fillColor="#FF000000"
+                android:pathData="M0 -54 C17 -66 29 -44 46 -55 V-28 C29 -17 17 -39 0 -27 Z" />
+        </group>
+    </group>
+</vector>

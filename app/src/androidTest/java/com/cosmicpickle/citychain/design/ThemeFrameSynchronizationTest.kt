@@ -10,7 +10,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.cosmicpickle.citychain.data.settings.AppThemeMode
 import com.cosmicpickle.citychain.ui.game.GameContent
 import com.cosmicpickle.citychain.ui.menu.MainMenuContent
-import com.cosmicpickle.citychain.ui.scores.HighScoresContent
+import com.cosmicpickle.citychain.ui.scores.AchievementsContent
 import com.cosmicpickle.citychain.ui.theme.CityGameTheme
 import org.json.JSONArray
 import org.json.JSONObject
@@ -42,7 +42,7 @@ class ThemeFrameSynchronizationTest {
                 CityGameTheme(mode.value) {
                     when (screen) {
                         "menu" -> MainMenuContent("Легкая", false, true, true, true, {}, {}, {}, {}, {})
-                        "scores" -> HighScoresContent(HighScoresFixtures.state("ready"), {}, {})
+                        "scores" -> AchievementsContent({})
                         else -> GameContent(GameFixtures.state("ready"), {}, {}, {}, {}, {})
                     }
                 }

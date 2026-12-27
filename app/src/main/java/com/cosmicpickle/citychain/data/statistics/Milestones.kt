@@ -26,18 +26,22 @@ data class Milestones(
 
 internal fun milestonesFor(moves: List<Move>, countryCount: Int, score: Long, fastestNanos: Long?): Milestones {
     val longest = moves.asSequence().filter { it.isIndependentAnswer }.map { move ->
-        val normalized = Normalizer.normalize(move.playedName, Normalizer.Form.NFC)
-        var letters = 0
-        var index = 0
-        while (index < normalized.length) {
-            val cp = Character.codePointAt(normalized, index)
-            if (Character.isLetter(cp)) letters++
-            index += Character.charCount(cp)
-        }
-        LongestName(move.cityId, move.language.code, move.playedName, letters)
+        LongestName(move.cityId, move.language.code, move.playedName, cityNameLetterCount(move.playedName))
     }.maxByOrNull { it.letters }
     return Milestones(moves.size, fastestNanos, countryCount.takeIf { it > 0 }, longest,
         score.takeIf { it > 0 }, routeLength(moves))
+}
+
+internal fun cityNameLetterCount(name: String): Int {
+    val normalized = Normalizer.normalize(name, Normalizer.Form.NFC)
+    var letters = 0
+    var index = 0
+    while (index < normalized.length) {
+        val cp = Character.codePointAt(normalized, index)
+        if (Character.isLetter(cp)) letters++
+        index += Character.charCount(cp)
+    }
+    return letters
 }
 
 private fun routeLength(moves: List<Move>): Double? {

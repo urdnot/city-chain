@@ -9,6 +9,29 @@ class ScoreBoosterTest {
     private val full = (1..36).fold(ScoreBooster(rules)) { b, _ -> b.reward(0) }
     private fun from(points: Int) = full.penalize(0, rules.cap - points).active(true, 0)
 
+    @Test fun survivalUsesFullFirstBandAndHintFloor() {
+        val full = ScoreBooster(rules, true).active(true, 0)
+        assertEquals(1, full.level(0))
+        assertEquals(25, full.seconds(0))
+        assertEquals(1f, full.fraction(full.visual(0)), 0f)
+        assertEquals(10, full.seconds(15_000 * ms))
+        assertEquals(9, full.seconds(16_000 * ms))
+        assertEquals(1, full.seconds(24_999 * ms))
+        assertEquals(0, full.seconds(25_000 * ms))
+        assertEquals(0L, full.remainingNanos(25_000 * ms))
+        assertSame(full, full.penalize(5000 * ms))
+        val above = ScoreBooster.restore(rules, ScoreBooster.Remaining(50_001, 0), true)
+        assertEquals(2, above.level(0))
+        assertEquals(120, full.reward(0).value(0))
+        assertEquals(3, full.reward(0).level(0))
+        val floor = full.reward(5000 * ms).penalize(5000 * ms, 100)
+        assertEquals(50, floor.value(5000 * ms))
+        assertEquals(1, floor.level(5000 * ms))
+        val frozen = full.active(false, 5000 * ms + 500_000L)
+        val restored = ScoreBooster.restore(rules, frozen.remaining(100_000 * ms), true).active(true, 100_000 * ms)
+        assertEquals(20_000 * ms - 500_000L, restored.remainingNanos(100_000 * ms))
+    }
+
     @Test fun exactBoundariesUseHigherAwardAndLowerDrainRate() {
         val limits = listOf(0, 50, 120, 218, 355, 547, 816, 1192, 1719, 2457)
         val rates = listOf(2, 3, 4, 5, 8, 11, 15, 21, 30)

@@ -1,0 +1,28 @@
+Standard API 24 | 1080 x 2340 | 450 dpi
+com.cosmicpickle.citychain.design.BattlePresentationTest#largerOrdinaryShieldsKeepTheirGatesAndClearTheHearts
+
+com.cosmicpickle.citychain.design.BattlePresentationTest:.
+
+Time: 3.433
+
+OK (1 test)
+
+
+com.cosmicpickle.citychain.design.StableImePresentationTest#samsungPortraitModesFitAndKeepTheirConfirmedBase
+
+com.cosmicpickle.citychain.design.StableImePresentationTest:.
+
+Time: 18.317
+
+OK (1 test)
+
+
+com.cosmicpickle.citychain.design.StableImePresentationTest#samsungPortraitModesStayStillWithRealIme
+
+com.cosmicpickle.citychain.design.StableImePresentationTest:.
+
+Time: 22.429
+
+OK (1 test)
+
+

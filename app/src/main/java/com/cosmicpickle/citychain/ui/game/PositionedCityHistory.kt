@@ -8,8 +8,13 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
@@ -57,7 +62,8 @@ internal fun historyPairHeight(measurer: TextMeasurer, cityStyle: TextStyle,
 }
 
 @Composable
-internal fun PositionedCityHistory(sessionId: String, history: List<HistoryEntry>, modifier: Modifier = Modifier, onFrame: ((HistoryFrame) -> Unit)?) = key(sessionId) {
+internal fun PositionedCityHistory(sessionId: String, history: List<HistoryEntry>, modifier: Modifier = Modifier,
+    fadeTop: Boolean = false, topCut: () -> Int = { 0 }, onFrame: ((HistoryFrame) -> Unit)?) = key(sessionId) {
     val list = rememberLazyListState()
     val presentation = remember { HistoryPresentation(history) }
     SideEffect { presentation.accept(history) }
@@ -139,7 +145,21 @@ internal fun PositionedCityHistory(sessionId: String, history: List<HistoryEntry
     LaunchedEffect(list, stride, onFrame != null) {
         if (observer.value != null) snapshotFlow { currentFrame.value() }.collect { observer.value?.invoke(it) }
     }
-    Box(modifier.fillMaxWidth().height(viewportHeight).clipToBounds().onGloballyPositioned { viewport[0] = it }) {
+    val edge = if (fadeTop) Modifier.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+        .drawWithContent {
+            drawContent()
+            val cut = topCut().coerceAtLeast(0)
+            val clipped = reveal?.frames?.values?.takeIf { it.isNotEmpty() }?.any { it.second < cut && it.second + it.third > cut }
+                ?: list.layoutInfo.visibleItemsInfo.any { it.offset < cut && it.offset + it.size > cut }
+            if (clipped) {
+                val fadeHeight = 8.dp.toPx().coerceAtMost(size.height - cut)
+                if (fadeHeight > 0f) drawRect(
+                    Brush.verticalGradient(listOf(Color.Transparent, Color.Black), startY = cut.toFloat(), endY = cut + fadeHeight),
+                    blendMode = BlendMode.DstIn,
+                )
+            }
+        } else Modifier
+    Box(modifier.fillMaxWidth().height(viewportHeight).clipToBounds().then(edge).onGloballyPositioned { viewport[0] = it }) {
         LazyColumn(Modifier.fillMaxSize().testTag("game-history").graphicsLayer { alpha = if (reveal == null) 1f else 0f }
             .then(if (reveal != null) Modifier.clearAndSetSemantics {} else Modifier), state = list,
             verticalArrangement = Arrangement.Bottom) {

@@ -1,0 +1,72 @@
+{
+  "controlled": true,
+  "api": 24,
+  "model": "Android SDK built for x86_64",
+  "frames": [
+    {
+      "timeNanos": 236302697500,
+      "phase": "Closed",
+      "scenario": "Baseline",
+      "available": 1954,
+      "offsets": [
+        199,
+        23,
+        582,
+        877
+      ],
+      "scroll": 0,
+      "generation": 1,
+      "originY": 251
+    },
+    {
+      "timeNanos": 236364268200,
+      "phase": "Closed",
+      "scenario": "Baseline",
+      "available": 1954,
+      "offsets": [
+        199,
+        23,
+        582,
+        877
+      ],
+      "scroll": 0,
+      "generation": 1,
+      "originY": 251
+    },
+    {
+      "timeNanos": 237631215000,
+      "phase": "Opened",
+      "scenario": "A",
+      "available": 1078,
+      "offsets": [
+        199,
+        23,
+        582,
+        877
+      ],
+      "scroll": 0,
+      "generation": 2,
+      "originY": 251
+    }
+  ],
+  "bounds": {
+    "game-history": [
+      56,
+      450,
+      1024,
+      810
+    ],
+    "city-input": [
+      204,
+      1148,
+      843,
+      1306
+    ],
+    "city-submit": [
+      866,
+      1148,
+      1024,
+      1306
+    ]
+  }
+}

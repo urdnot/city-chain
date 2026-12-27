@@ -13,6 +13,7 @@ internal data class CountryPalette(val neutral: Color, val low: Color, val high:
 @Immutable
 internal data class CitiesSemanticColors(
     val scoreGain: Color,
+    val scoreDouble: Color,
     val hintPenalty: Color,
     val historyLetter: Color,
     val historyLink: Color,
@@ -23,6 +24,7 @@ internal data class CitiesSemanticColors(
 
 internal fun citiesSemanticColors(mode: AppThemeMode) = CitiesSemanticColors(
     scoreGain = Color(0xFFFFD54F),
+    scoreDouble = Color(0xFFED5A00),
     hintPenalty = if (mode == AppThemeMode.Dark) Color(0xFFFF8A80) else CitiesRed,
     historyLetter = if (mode == AppThemeMode.Notebook) NotebookLetter else CitiesRed,
     historyLink = when (mode) {

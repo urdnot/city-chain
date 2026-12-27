@@ -126,17 +126,16 @@ class EnglishAcceptanceTest {
                 ui.openEditorIme("city-input", landscape = true); capture("english-game-landscape-ime")
                 ui.runOnIdle { model.coordinator.requestExit() }
                 ui.waitUntil(20000) { model.state.value.completion != null }
-                ui.waitUntil(20000) { ui.onAllNodesWithText("Exit without saving").fetchSemanticsNodes().isNotEmpty() }
-                ui.onNodeWithText("Exit without saving").assertExists()
-                ui.openEditorIme("record-name", landscape = true); ui.onNodeWithTag("record-name").performTextReplacement("EnglishTest")
-                ui.waitUntil(10000) { model.state.value.completion?.name == "EnglishTest" }
+                ui.waitUntil(20000) { ui.onAllNodesWithText("Exit").fetchSemanticsNodes().isNotEmpty() }
+                ui.onNodeWithText("Exit").assertExists()
                 capture("english-dialog-landscape-ime")
-                ui.onNodeWithText("Save and exit").performScrollTo().assertIsDisplayed()
+                ui.onNodeWithText("Exit").performScrollTo().assertIsDisplayed()
                 capture("english-dialog-landscape-ime-actions")
                 scenario.onActivity { it.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT }
                 ui.waitUntil(15000) { var portrait = false; scenario.onActivity { portrait = it.resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_PORTRAIT }; portrait }
-                ui.openEditorIme("record-name", landscape = false); capture("english-dialog-portrait-ime")
-                ui.onNodeWithText("Save and exit").performScrollTo().performClick()
+                ui.onNodeWithText("Exit").performScrollTo().performClick()
+                ui.waitUntil(30000) { model.state.value.route == SessionRoute.Results }
+                ui.onNodeWithTag("results-exit").performClick()
                 ui.waitUntil(30000) { model.state.value.route == SessionRoute.Menu && model.state.value.canStart }
                 ui.onNodeWithTag("menu-scores").performClick()
                 ui.waitUntil(10000) { model.state.value.route == SessionRoute.Scores }
@@ -159,6 +158,8 @@ class EnglishAcceptanceTest {
                 ui.runOnIdle { model.coordinator.requestExit() }
                 ui.waitUntil(20000) { model.state.value.completion != null }
                 ui.runOnIdle { model.coordinator.confirmCompletion(model.state.value.completion!!.id) }
+                ui.waitUntil(10000) { model.state.value.route == SessionRoute.Results }
+                ui.onNodeWithTag("results-exit").performClick()
                 ui.waitUntil(10000) { model.state.value.canStart }
                 selectLanguage(model, originalLanguage)
                 ui.waitUntil(10000) { model.state.value.settingsChange is SettingsChange.Idle }

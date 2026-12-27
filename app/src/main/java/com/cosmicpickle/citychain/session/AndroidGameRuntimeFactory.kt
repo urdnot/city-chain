@@ -15,10 +15,13 @@ import com.cosmicpickle.citychain.domain.engine.EngineResult
 import com.cosmicpickle.citychain.domain.catalog.CityGameplayData
 import com.cosmicpickle.citychain.domain.model.ActionReward
 import com.cosmicpickle.citychain.domain.model.ActionRewards
+import com.cosmicpickle.citychain.domain.model.SurvivalRules
+import com.cosmicpickle.citychain.domain.model.BattleRules
+import com.cosmicpickle.citychain.domain.model.Difficulty
 
 internal fun android.content.res.Resources.scoreTargets() = ScoreTargets(
     getInteger(R.integer.victory_easy_score).toLong(),
-    getInteger(R.integer.victory_medium_score).toLong(),
+    getInteger(R.integer.victory_survival_score).toLong(),
     getInteger(R.integer.victory_hard_score).toLong(),
 )
 
@@ -28,6 +31,8 @@ class AndroidGameRuntimeFactory internal constructor(
     private val hintCostPoints: Int = 0,
     private val rules: BoosterRules = BoosterRules(),
     private val actionRewards: ActionRewards? = null,
+    private val survival: SurvivalRules = SurvivalRules(),
+    private val battle: BattleRules = BattleRules(),
     private val random: () -> RandomSource = { KotlinRandomSource() },
 ) : GameRuntimeFactory {
     constructor(context: Context, random: () -> RandomSource = { KotlinRandomSource() }) : this(
@@ -46,9 +51,20 @@ class AndroidGameRuntimeFactory internal constructor(
                 changeLetter = ActionReward(getInteger(R.integer.action_change_letter_points), getInteger(R.integer.action_change_letter_limit)),
                 joker = ActionReward(getInteger(R.integer.action_joker_points), getInteger(R.integer.action_joker_limit)),
             )
+        }, with(context.resources) {
+            SurvivalRules(getInteger(R.integer.survival_initial_lives), getInteger(R.integer.survival_max_lives),
+                getInteger(R.integer.survival_urgent_seconds))
+        }, with(context.resources) {
+            BattleRules(getInteger(R.integer.battle_min_shields), getInteger(R.integer.battle_max_shields),
+                getInteger(R.integer.battle_shield_value), getInteger(R.integer.battle_initial_health),
+                getInteger(R.integer.battle_initial_endings), getInteger(R.integer.battle_extra_endings),
+                getInteger(R.integer.battle_ending_series), getInteger(R.integer.battle_short_length),
+                getInteger(R.integer.battle_short_series), getInteger(R.integer.battle_long_length),
+                getInteger(R.integer.battle_long_series), getInteger(R.integer.battle_country_series))
         }, random)
 
     override fun boosterRules() = rules
+    override fun survivalRules() = survival
 
     override fun open(settings: LastGameSettings, cancellation: OperationCancellation): GameRuntime {
         val signal = cancellation.signal()
@@ -56,8 +72,9 @@ class AndroidGameRuntimeFactory internal constructor(
         try {
             return bundle.read(signal) {
                 require(settings.language == bundle.playerLookup.language) { "Unsupported game language" }
-                val sessionConfig = StartupProfiling.measure("runtime.session_config") { bundle.sessionConfig(settings.difficulty).copy(hintCostPoints = hintCostPoints) }
-                val engine = StartupProfiling.measure("runtime.engine_create") { bundle.newEngine(targets, random(), actionRewards) }
+                val sessionConfig = StartupProfiling.measure("runtime.session_config") { bundle.sessionConfig(settings.difficulty).copy(
+                    hintCostPoints = hintCostPoints, battle = settings.difficulty == Difficulty.Hard) }
+                val engine = StartupProfiling.measure("runtime.engine_create") { bundle.newEngine(targets, random(), actionRewards, survival, battle) }
                 object : GameRuntime {
                     override val config = sessionConfig
                     override fun restore(saved: com.cosmicpickle.citychain.domain.engine.SessionCheckpoint, cancellation: OperationCancellation) =

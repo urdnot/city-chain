@@ -52,7 +52,7 @@ private fun PrototypeMenu(fixture: String, difficulty: Int, change: (Int) -> Uni
     }
     MenuDesignTheme {
         MainMenuContent(
-            difficulty = if (fixture == "long-values") "Очень длинное название уровня сложности" else if (initialUnavailable) "Недоступна" else listOf("Легкая", "Средняя", "Сложная")[difficulty],
+            difficulty = if (fixture == "long-values") "Очень длинное название уровня сложности" else if (initialUnavailable) "Недоступна" else listOf("Легкая", "Средняя", "Сражение")[difficulty],
             canPrevious = !initialUnavailable && !starting && difficulty > 0,
             canNext = !initialUnavailable && !starting && difficulty < 2,
             canStart = !initialUnavailable && !starting, canOpenScores = !starting,

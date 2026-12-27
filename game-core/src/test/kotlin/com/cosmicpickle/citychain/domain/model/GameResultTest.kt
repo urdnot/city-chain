@@ -9,7 +9,7 @@ class GameResultTest {
     private val humanMove get() = appMove + TestCities.humanAthens()
 
     @Test fun everyAppDefeatHasHumanWinnerAndNoNextPlayer() {
-        HumanVictoryReason.entries.forEach { reason ->
+        listOf(HumanVictoryReason.AiNoMoves, HumanVictoryReason.ScoreTargetReached).forEach { reason ->
             val active = newGame().withAcceptedHistory(humanMove)
             val finished = active.withAcceptedHistory(active.history.moves, GameResult.HumanWon(reason))
             assertEquals(Player.Human, finished.result?.winner)

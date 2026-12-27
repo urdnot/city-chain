@@ -1,0 +1,59 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="100"
+    android:viewportHeight="100">
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FF000000"
+        android:strokeWidth="4"
+        android:pathData="M24 5 H76 Q95 5 95 24 V76 Q95 95 76 95 H24 Q5 95 5 76 V24 Q5 5 24 5 Z" />
+    <group android:scaleX="0.390625" android:scaleY="0.390625">
+        <group
+            android:name="crown"
+            android:scaleX="0.78"
+            android:scaleY="0.78"
+            android:translateX="28.66"
+            android:translateY="18.5">
+            <path
+                android:fillColor="#FF000000"
+                android:pathData="M97 43 C103 46 107 47 111 44 C117 38 122 22 128 11 C134 22 139 38 145 44 C149 47 153 46 159 43 L165 36 L155 69 H101 L91 36 Z M101 74 H155 V81 H101 Z" />
+            <path
+                android:fillColor="#FF000000"
+                android:pathData="M88.8 36 a3.2 3.2 0 1 1 6.4 0 a3.2 3.2 0 1 1 -6.4 0 Z M160.8 36 a3.2 3.2 0 1 1 6.4 0 a3.2 3.2 0 1 1 -6.4 0 Z" />
+        </group>
+        <path
+            android:name="books"
+            android:strokeColor="#FF000000"
+            android:strokeWidth="7.4"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:pathData="M150 101 H76 C49 101 49 139 76 139 H113
+                M63 139 Q75 158 63 177
+                M113 177 H56 C29 177 29 215 56 215 H150" />
+        <path
+            android:name="page_lines"
+            android:strokeColor="#FF000000"
+            android:strokeWidth="6.7"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:pathData="M84 120 H121
+                M90 159 H110
+                M64 196 H121" />
+        <path
+            android:name="badge"
+            android:strokeColor="#FF000000"
+            android:strokeWidth="7.6"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:pathData="M124 158 a46 46 0 1 1 92 0 a46 46 0 1 1 -92 0 Z" />
+        <path
+            android:name="cities"
+            android:strokeColor="#FF000000"
+            android:strokeWidth="7.3"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:pathData="M144.89 141.8 C155.42 134.51 167.57 141.8 163.52 151.52 Q161.9 156.38 152.18 157.19 C170.81 156.38 167.57 183.92 144.89 174.2
+                M183.77 138.56 C191.06 138.56 193.49 145.04 193.49 158 C193.49 170.96 191.06 177.44 183.77 177.44 C176.48 177.44 174.05 170.96 174.05 158 C174.05 145.04 176.48 138.56 183.77 138.56 Z" />
+    </group>
+</vector>

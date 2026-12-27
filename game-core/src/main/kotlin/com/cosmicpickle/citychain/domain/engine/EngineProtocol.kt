@@ -25,6 +25,7 @@ sealed interface EngineCommand {
     data class OfferLetters(override val header: CommandHeader) : EngineCommand
     data class ChangeLetter(override val header: CommandHeader, val letter: Char) : EngineCommand
     data class UseJoker(override val header: CommandHeader) : EngineCommand
+    data class LoseLife(override val header: CommandHeader) : EngineCommand
     data class MakeAiMove(override val header: CommandHeader) : EngineCommand
     data class Continue(override val header: CommandHeader) : EngineCommand
     data class Finish(override val header: CommandHeader) : EngineCommand

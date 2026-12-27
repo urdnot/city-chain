@@ -1,0 +1,99 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="100"
+    android:viewportHeight="100">
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FF000000"
+        android:strokeWidth="4"
+        android:pathData="M24 5 H76 Q95 5 95 24 V76 Q95 95 76 95 H24 Q5 95 5 76 V24 Q5 5 24 5 Z" />
+    <group android:scaleX="0.390625" android:scaleY="0.390625">
+        <group
+            android:name="clock"
+            android:scaleX="0.84"
+            android:scaleY="0.84"
+            android:translateX="20.48"
+            android:translateY="16.18">
+            <path
+                android:name="bezel"
+                android:strokeColor="#FF000000"
+                android:strokeWidth="4.5"
+                android:strokeLineCap="round"
+                android:strokeLineJoin="round"
+                android:pathData="M94 48 a34 34 0 1 1 68 0 a34 34 0 1 1 -68 0 Z" />
+            <path
+                android:name="hour_marks"
+                android:strokeColor="#FF000000"
+                android:strokeWidth="3"
+                android:strokeLineCap="butt"
+                android:strokeLineJoin="round"
+                android:pathData="M128 25 L128 19
+                    M151 48 L157 48
+                    M128 71 L128 77
+                    M105 48 L99 48" />
+            <path
+                android:name="minute_marks"
+                android:strokeColor="#FF000000"
+                android:strokeWidth="2.4"
+                android:strokeLineCap="butt"
+                android:strokeLineJoin="round"
+                android:pathData="M140.5 26.349 L142.5 22.885
+                    M149.651 35.5 L153.115 33.5
+                    M149.651 60.5 L153.115 62.5
+                    M140.5 69.651 L142.5 73.115
+                    M115.5 69.651 L113.5 73.115
+                    M106.349 60.5 L102.885 62.5
+                    M106.349 35.5 L102.885 33.5
+                    M115.5 26.349 L113.5 22.885" />
+            <path
+                android:name="hands"
+                android:strokeColor="#FF000000"
+                android:strokeWidth="4"
+                android:strokeLineCap="round"
+                android:strokeLineJoin="round"
+                android:pathData="M128 32 V48 L143 37" />
+            <path
+                android:name="hub"
+                android:fillColor="#FF000000"
+                android:pathData="M123.7 48 a4.3 4.3 0 1 1 8.6 0 a4.3 4.3 0 1 1 -8.6 0 Z" />
+        </group>
+        <path
+            android:name="stems"
+            android:strokeColor="#FF000000"
+            android:strokeWidth="5.8"
+            android:strokeLineCap="round"
+            android:pathData="M150 215 C135 205 119 201 104 194 C67 178 49 151 49 116 Q49 88 68 67
+                M106 215 C121 205 137 201 152 194 C189 178 207 151 207 116 Q207 88 188 67" />
+        <path
+            android:name="leaves"
+            android:fillColor="#FF000000"
+            android:pathData="M57 85 Q58 58 85 48 Q83 72 57 85 Z
+                M50 112 Q30 101 37 74 Q54 88 50 112 Z
+                M50 111 Q51 90 72 83 Q70 102 50 111 Z
+                M54 144 Q33 139 31 115 Q51 120 54 144 Z
+                M53 144 Q46 122 61 111 Q67 130 53 144 Z
+                M79 178 Q52 179 40 155 Q62 156 79 178 Z
+                M79 178 Q58 171 62 147 Q79 155 79 178 Z
+                M109 196 Q84 207 65 190 Q85 182 109 196 Z
+                M107 195 Q85 191 88 166 Q107 174 107 195 Z
+                M199 85 Q198 58 171 48 Q173 72 199 85 Z
+                M206 112 Q226 101 219 74 Q202 88 206 112 Z
+                M206 111 Q205 90 184 83 Q186 102 206 111 Z
+                M202 144 Q223 139 225 115 Q205 120 202 144 Z
+                M203 144 Q210 122 195 111 Q189 130 203 144 Z
+                M177 178 Q204 179 216 155 Q194 156 177 178 Z
+                M177 178 Q198 171 194 147 Q177 155 177 178 Z
+                M147 196 Q172 207 191 190 Q171 182 147 196 Z
+                M149 195 Q171 191 168 166 Q149 174 149 195 Z" />
+        <path
+            android:name="wins"
+            android:strokeColor="#FF000000"
+            android:strokeWidth="9.2"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:pathData="M98.04 119.16 L109.81 106.32 V157.68
+                M102.32 157.68 H118.37
+                M145.12 106.32 C154.75 106.32 157.96 114.88 157.96 132 C157.96 149.12 154.75 157.68 145.12 157.68 C135.49 157.68 132.28 149.12 132.28 132 C132.28 114.88 135.49 106.32 145.12 106.32 Z" />
+    </group>
+</vector>

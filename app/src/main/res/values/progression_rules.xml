@@ -1,0 +1,9 @@
+<resources>
+    <integer name="progression_base_xp">1000</integer>
+    <integer name="progression_initial_level">1</integer>
+    <integer name="progression_max_level">100</integer>
+    <string name="progression_growth_early" translatable="false">1.03</string>
+    <string name="progression_growth_late" translatable="false">1.02</string>
+    <integer name="progression_growth_transition_level">50</integer>
+    <integer name="progression_rounding_step">100</integer>
+</resources>

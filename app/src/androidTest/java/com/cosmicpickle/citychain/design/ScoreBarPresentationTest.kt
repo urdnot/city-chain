@@ -28,10 +28,10 @@ class ScoreBarPresentationTest {
                     measure.barLabels(width, Density(1f, scale), style, "Points", amount)
                 val short = "2 290 / 3 000"
                 val wide = labels(600, short)
-                assertEquals(18f, wide.title.layoutInput.style.fontSize.value, 0f)
+                assertEquals(16f, wide.title.layoutInput.style.fontSize.value, 0f)
                 assertTrue(wide.saved > 0)
                 val narrow = labels(wide.title.size.width + wide.amount.size.width + 31, short)
-                assertTrue(narrow.title.layoutInput.style.fontSize.value < 18f)
+                assertTrue(narrow.title.layoutInput.style.fontSize.value < 16f)
                 assertEquals(narrow.left.y, narrow.right.y, 1f)
                 val long = "9 223 372 036 854 775 807 / 3 000"
                 val wrapped = labels(240, long, 1.5f)

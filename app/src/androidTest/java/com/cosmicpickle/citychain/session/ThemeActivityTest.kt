@@ -32,7 +32,7 @@ class ThemeActivityTest {
         val cache = MemoryImeLayoutCache()
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
             @Suppress("UNCHECKED_CAST")
-            return GameViewModel(cache, appearance) { GameCoordinator(it, TestSettings, TestScores, runtime) } as T
+            return GameViewModel(cache, appearance) { GameCoordinator(it, TestSettings, runtime) } as T
         }
     }
     private fun host(factory: Factory = Factory(), action: (ActivityScenario<MenuTestHost>, GameViewModel) -> Unit) {

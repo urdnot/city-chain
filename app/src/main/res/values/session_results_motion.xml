@@ -1,0 +1,7 @@
+<resources>
+    <integer name="results_card_ms">240</integer>
+    <integer name="results_track_delay_ms">500</integer>
+    <integer name="results_track_ms">500</integer>
+    <integer name="results_level_ms">600</integer>
+    <integer name="results_rank_ms">1000</integer>
+</resources>

@@ -1,0 +1,16 @@
+
+com.cosmicpickle.citychain.design.BattlePresentationTest:.
+
+Time: 3.727
+
+OK (1 test)
+
+
+
+com.cosmicpickle.citychain.design.LandscapeOverviewTest:.
+
+Time: 8.488
+
+OK (1 test)
+
+

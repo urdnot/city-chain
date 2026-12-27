@@ -1,0 +1,11 @@
+Standard API 24
+Physical size: 786x1704
+Override size: 1080x2340
+Physical density: 320
+Override density: 450
+portrait-before 62 × 56 px
+portrait-before-ime 62 × 56 px
+portrait-after 87 × 79 px
+portrait-after-ime 87 × 79 px
+landscape-before 87 × 79 px
+landscape-after 121 × 110 px

@@ -10,7 +10,7 @@ title: Privacy Policy
 
 **Effective Date:** December 1, 2026
 
-**Last updated:** December 9, 2026
+**Last updated:** December 23, 2026
 
 ## Playing offline
 
@@ -20,20 +20,20 @@ The game does not request access to your contacts, device location, camera or mi
 
 ## What the game saves
 
-- **High scores.** You can choose a nickname to save a qualifying score. Please use a made-up nickname and leave out your real name, contact details and other personal information. The overall and personal leaderboards are local to the app. Each holds up to ten entries. A nickname and score can appear on either or both boards until displaced or cleared.
-- **Game statistics.** Finishing a game can update your statistics even if you leave without saving a score under a nickname. Statistics are shared across nicknames, languages and difficulty levels on this installation.
+- **Game statistics.** Confirming the end of a game can update your statistics. Statistics are shared across languages and difficulty levels on this installation.
 - **Results history.** The game keeps the lengths of the most recent 500 recorded chains. A chain includes your moves, suggested cities you play and the app’s moves. Older lengths drop out as new games are recorded.
 - **Country totals.** The map counts accepted cities you named without a hint. Naming the same city in another game can add to its country’s total again.
 - **Personal bests.** The game keeps your longest chain, fastest answer, most countries in one game, highest score, longest city name and greatest route distance. For the longest name it keeps the spelling played, language, letter count and catalog identifier. Distances use city coordinates from the catalog. The game does not track your movements.
+- **Player progress.** The app has local storage for experience, completed-game counts by difficulty and achievement progress. In the current version the Progress page shows the initial values; gameplay does not yet update them.
 - **Settings and layout.** The app remembers your language, difficulty, theme and any saved choice to skip the GeoNames question described below. It saves screen and keyboard measurements to fit the game to your display. A local game identifier helps prevent counting a finished game twice.
 
-Anyone who can open Achievements on your device can see the saved nicknames, scores and statistics.
+Anyone who can open Achievements on your device can see your local progress, statistics and personal bests.
 
 ## Optional links
 
 You can play without opening any links. The About screen has links to GeoNames, the Creative Commons license and this policy.
 
-A long press on a city name in the move history lets you visit its GeoNames page. By default, the game shows the address and asks before opening it. You can cancel without visiting the site. The address contains the public identifier of the city you chose. It does not contain your nickname, score or full move history.
+A long press on a city name in the move history lets you visit its GeoNames page. By default, the game shows the address and asks before opening it. You can cancel without visiting the site. The address contains the public identifier of the city you chose. It does not contain your score or full move history.
 
 If you check **Don’t ask again** and tap **Open**, the app saves that choice on your device. Future city links from the move history open without asking, including for other people who play on the same installation. Cancelling does not save the choice.
 
@@ -43,7 +43,9 @@ Your browser or another external app handles these links. When you visit a page,
 
 Android restricts access to the app’s private storage. The developer does not keep a server copy of your game records. Country totals and personal bests can remain after a game drops out of the results history. Totals accumulate and better results replace earlier personal bests.
 
-**To clear achievements**, open Achievements, tap the brush and confirm. This removes saved player scores and nicknames from both boards. The overall board returns to its ten built-in entries. The personal board, results history, country totals and personal bests are cleared for everyone using this installation. Your settings, including the GeoNames choice, stay in place.
+**To clear achievements**, open Achievements, tap the brush and confirm. The results history, country totals, personal bests and player progress are cleared for everyone using this installation. Your settings, including the GeoNames choice, stay in place.
+
+When upgrading from a version that stored named leaderboard entries, the app removes the old leaderboard database, including nicknames and associated scores. Existing game statistics and personal bests are retained.
 
 **To remove all local game data**, clear City Chain’s app storage in Android settings or uninstall the app. This also removes preferences and layout measurements. Clearing app storage makes the game ask again before opening city links. There is no separate switch in the game to turn that question back on.
 

@@ -1,10 +1,8 @@
 package com.cosmicpickle.citychain.session
 
-import com.cosmicpickle.citychain.data.scores.configuredStarters
 import androidx.compose.runtime.*
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
-import com.cosmicpickle.citychain.data.scores.*
 import com.cosmicpickle.citychain.data.settings.LastGameSettings
 import com.cosmicpickle.citychain.domain.model.Difficulty
 import com.cosmicpickle.citychain.ui.*
@@ -33,8 +31,8 @@ class MenuScreensTest {
             ui.runOnIdle { state = AppSessionState(settings = SourceState.Ready(LastGameSettings(mode))) }
             val expected = when (mode) {
                 Difficulty.Easy -> "Легкая"
-                Difficulty.Medium -> "Средняя"
-                Difficulty.Hard -> "Сложная"
+                Difficulty.Medium -> "Выживание"
+                Difficulty.Hard -> "Сражение"
             }
             ui.onNodeWithText(expected).assertExists()
             if (mode == Difficulty.Easy) ui.onNodeWithContentDescription("Предыдущая сложность").assertIsNotEnabled()
@@ -59,7 +57,7 @@ class MenuScreensTest {
         ui.onNodeWithText("Не удалось сохранить", substring = true).assertDoesNotExist()
         ui.onNodeWithText("Новая игра").assertIsEnabled()
         assertEquals(startBounds, ui.onNodeWithText("Новая игра").fetchSemanticsNode().boundsInRoot)
-        ui.onNodeWithText("Сложная").assertExists()
+        ui.onNodeWithText("Сражение").assertExists()
         ui.runOnIdle { state = AppSessionState(settings = SourceState.Error(IOException())) }
         ui.onNodeWithText("Повторить чтение настроек").performScrollTo().performClick()
         ui.runOnIdle { state = AppSessionState(operation = OperationPhase.Failed, operationId = 2) }
@@ -70,28 +68,4 @@ class MenuScreensTest {
         ui.runOnIdle { assertEquals(2, retries) }
     }
 
-    @Test fun boardRendersSourceOrderDuplicatesLongAndIndependentErrors() {
-        var state by mutableStateOf(AppSessionState(route = SessionRoute.Scores))
-        var back = 0; var retry = 0
-        ui.setContent { CityGameTheme { HighScoresScreen(state, { back++ }, { retry++ }) } }
-        ui.onNodeWithTag("scores-page-2").performClick()
-        ui.onNodeWithText("Загрузка рекордов…").assertExists()
-        ui.runOnIdle { state = state.copy(highScores = SourceState.Error(IOException())) }
-        ui.onNodeWithText("Повторить чтение рекордов").performClick()
-        ui.onNodeWithContentDescription("В главное меню").performClick()
-        ui.runOnIdle { assertEquals(1, retry); assertEquals(1, back)
-            state = state.copy(highScores = SourceState.Ready(configuredStarters)) }
-        configuredStarters.forEachIndexed { index, row ->
-            ui.onNodeWithTag("scores-list").performScrollToIndex(index)
-            ui.onNodeWithTag("score-$index").assert(hasText("${index + 1}.")).assert(hasText(row.playerName))
-            ui.onNodeWithText(row.score.toString()).assertExists()
-        }
-        val rows = listOf(HighScore("SAME", 5), HighScore("SAME", 5), HighScore("LONG", Long.MAX_VALUE)) + configuredStarters.take(7)
-        ui.runOnIdle { state = state.copy(highScores = SourceState.Ready(rows)) }
-        rows.forEachIndexed { index, row ->
-            ui.onNodeWithTag("scores-list").performScrollToIndex(index)
-            ui.onNodeWithTag("score-$index").assert(hasText("${index + 1}.")).assert(hasText(row.playerName))
-            ui.onNodeWithTag("score-$index").assert(hasText(row.score.toString()))
-        }
-    }
 }

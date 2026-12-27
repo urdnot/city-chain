@@ -1,0 +1,69 @@
+Standard API 24 | 1080 × 2340 | 450 dpi
+com.cosmicpickle.citychain.session.AndroidGameRuntimeTest
+
+com.cosmicpickle.citychain.session.AndroidGameRuntimeTest:........
+
+Time: 5.457
+
+OK (8 tests)
+
+
+com.cosmicpickle.citychain.session.CompletionActivityTest#survivalLifeLossPauseAndAutomaticResults,com.cosmicpickle.citychain.session.CompletionActivityTest#battleFinalDamageShowsFullVictoryWithoutAiReply,com.cosmicpickle.citychain.session.CompletionActivityTest#battleLifeLossAndPauseUseTheExistingTimedMode
+
+com.cosmicpickle.citychain.session.CompletionActivityTest:...
+
+Time: 12.512
+
+OK (3 tests)
+
+
+com.cosmicpickle.citychain.design.LandscapeOverviewTest#battleToolbarKeepsHealthShieldsAndInputAvailableWithIme
+
+com.cosmicpickle.citychain.design.LandscapeOverviewTest:.
+
+Time: 8.179
+
+OK (1 test)
+
+
+com.cosmicpickle.citychain.design.StableImePresentationTest#samsungPortraitModesFitAndKeepTheirConfirmedBase,com.cosmicpickle.citychain.design.StableImePresentationTest#samsungPortraitModesStayStillWithRealIme
+
+com.cosmicpickle.citychain.design.StableImePresentationTest:
+Error in samsungPortraitModesFitAndKeepTheirConfirmedBase(com.cosmicpickle.citychain.design.StableImePresentationTest):
+java.util.NoSuchElementException: List is empty.
+	at kotlin.collections.CollectionsKt___CollectionsKt.last(_Collections.kt:431)
+	at com.cosmicpickle.citychain.design.StableImePresentationTest.samsungPortraitModesFitAndKeepTheirConfirmedBase$lambda$0(StableImePresentationTest.kt:348)
+	at com.cosmicpickle.citychain.design.StableImePresentationTest$$ExternalSyntheticLambda2.invoke(D8$$SyntheticClass:0)
+	at com.cosmicpickle.citychain.design.StableImePresentationTest.host(StableImePresentationTest.kt:40)
+	at com.cosmicpickle.citychain.design.StableImePresentationTest.samsungPortraitModesFitAndKeepTheirConfirmedBase(StableImePresentationTest.kt:345)
+
+Error in samsungPortraitModesStayStillWithRealIme(com.cosmicpickle.citychain.design.StableImePresentationTest):
+java.util.NoSuchElementException: List is empty.
+	at kotlin.collections.CollectionsKt___CollectionsKt.last(_Collections.kt:431)
+	at com.cosmicpickle.citychain.design.StableImePresentationTest.samsungPortraitModesStayStillWithRealIme$lambda$0(StableImePresentationTest.kt:400)
+	at com.cosmicpickle.citychain.design.StableImePresentationTest$$ExternalSyntheticLambda44.invoke(D8$$SyntheticClass:0)
+	at com.cosmicpickle.citychain.design.StableImePresentationTest.host(StableImePresentationTest.kt:40)
+	at com.cosmicpickle.citychain.design.StableImePresentationTest.samsungPortraitModesStayStillWithRealIme(StableImePresentationTest.kt:397)
+
+
+Time: 9.483
+There were 2 failures:
+1) samsungPortraitModesFitAndKeepTheirConfirmedBase(com.cosmicpickle.citychain.design.StableImePresentationTest)
+java.util.NoSuchElementException: List is empty.
+	at kotlin.collections.CollectionsKt___CollectionsKt.last(_Collections.kt:431)
+	at com.cosmicpickle.citychain.design.StableImePresentationTest.samsungPortraitModesFitAndKeepTheirConfirmedBase$lambda$0(StableImePresentationTest.kt:348)
+	at com.cosmicpickle.citychain.design.StableImePresentationTest$$ExternalSyntheticLambda2.invoke(D8$$SyntheticClass:0)
+	at com.cosmicpickle.citychain.design.StableImePresentationTest.host(StableImePresentationTest.kt:40)
+	at com.cosmicpickle.citychain.design.StableImePresentationTest.samsungPortraitModesFitAndKeepTheirConfirmedBase(StableImePresentationTest.kt:345)
+2) samsungPortraitModesStayStillWithRealIme(com.cosmicpickle.citychain.design.StableImePresentationTest)
+java.util.NoSuchElementException: List is empty.
+	at kotlin.collections.CollectionsKt___CollectionsKt.last(_Collections.kt:431)
+	at com.cosmicpickle.citychain.design.StableImePresentationTest.samsungPortraitModesStayStillWithRealIme$lambda$0(StableImePresentationTest.kt:400)
+	at com.cosmicpickle.citychain.design.StableImePresentationTest$$ExternalSyntheticLambda44.invoke(D8$$SyntheticClass:0)
+	at com.cosmicpickle.citychain.design.StableImePresentationTest.host(StableImePresentationTest.kt:40)
+	at com.cosmicpickle.citychain.design.StableImePresentationTest.samsungPortraitModesStayStillWithRealIme(StableImePresentationTest.kt:397)
+
+FAILURES!!!
+Tests run: 2,  Failures: 2
+
+

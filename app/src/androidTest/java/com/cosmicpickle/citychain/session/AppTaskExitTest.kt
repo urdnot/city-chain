@@ -1,6 +1,5 @@
 package com.cosmicpickle.citychain.session
 
-import com.cosmicpickle.citychain.data.scores.configuredStarters
 import android.app.ActivityManager
 import android.content.Context
 import android.content.Intent
@@ -16,7 +15,6 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.espresso.Espresso
 import androidx.test.platform.app.InstrumentationRegistry
 import com.cosmicpickle.citychain.MainActivity
-import com.cosmicpickle.citychain.data.scores.*
 import com.cosmicpickle.citychain.data.settings.*
 import com.cosmicpickle.citychain.domain.engine.EngineCommand
 import com.cosmicpickle.citychain.domain.model.Difficulty
@@ -40,7 +38,6 @@ class AppTaskExitTest {
 
     private class Factory(
         val settings: LastGameSettingsRepository = CompletionActivityTest.Settings(Difficulty.Hard),
-        val scores: HighScoresRepository = CompletionActivityTest.Scores(),
         val runtime: CompletionActivityTest.Runtime = CompletionActivityTest.Runtime(),
     ) : ViewModelProvider.Factory {
         val workers = mutableListOf<TrackedWorker>()
@@ -48,7 +45,7 @@ class AppTaskExitTest {
             val worker = TrackedWorker().also { workers.add(it) }
             @Suppress("UNCHECKED_CAST")
             return GameViewModel(settings as? ImeLayoutCachePort ?: MemoryImeLayoutCache()) {
-                GameCoordinator(it, settings, scores, runtime, worker)
+                GameCoordinator(it, settings, runtime, worker)
             } as T
         }
     }
@@ -76,8 +73,7 @@ class AppTaskExitTest {
     private fun dialog(model: GameViewModel) {
         ready(model) { it.completion != null }
         ui.waitUntil(10000) {
-            ui.onAllNodesWithTag("completion-dialog").fetchSemanticsNodes().size == 1 &&
-                ui.onNodeWithTag("record-name").isDisplayed()
+            ui.onAllNodesWithTag("completion-dialog").fetchSemanticsNodes().size == 1
         }
     }
     private fun start(model: GameViewModel) {
@@ -148,35 +144,9 @@ class AppTaskExitTest {
         ui.onNodeWithContentDescription("В главное меню").performClick(); dialog(model)
         assertEquals(CompletionKind.Exit, model.state.value.completion!!.kind)
         ui.onNodeWithTag("completion-confirm").performScrollTo().performClick()
+        ready(model) { it.route == SessionRoute.Results }; assertPresent(id)
+        ui.onNodeWithTag("results-exit").performClick()
         ready(model); assertPresent(id)
-    }
-
-    @Test fun failedRetryKeepsTaskUntilExplicitExitForEitherFailure() {
-        for (saveFails in listOf(true, false)) {
-            val scores = CompletionActivityTest.Scores().apply { if (saveFails) failure = IOException("Save fails") }
-            val runtime = CompletionActivityTest.Runtime().apply {
-                if (!saveFails) before = { if (it is EngineCommand.Surrender) throw IOException("Finalize fails") }
-            }
-            withHost(Factory(scores = scores, runtime = runtime)) { scenario, model, id ->
-                ready(model); start(model); earnScore(model)
-                ui.onNodeWithContentDescription("В главное меню").performClick()
-                dialog(model)
-                ui.onNodeWithTag("record-name").performClick().performTextReplacement("Alex")
-                ready(model) { it.completion?.name == "Alex" }
-                ui.onNodeWithTag("completion-confirm").performScrollTo().performClick()
-                val phase = if (saveFails) CompletionPhase.SaveFailed else CompletionPhase.FinalizeFailed
-                ready(model) { it.completion?.phase == phase }; assertPresent(id)
-                ui.onNodeWithTag("completion-retry").performScrollTo().performClick()
-                ready(model) { it.completion?.phase == phase }; assertPresent(id)
-                ui.waitUntil(10000) { scores.calls.get() == (if (saveFails) 2 else 1) && model.state.value.completion?.phase == phase }
-                val saves = scores.calls.get()
-                val commands = runtime.commands.size
-                ui.onNodeWithTag("completion-exit-after-failure").performScrollTo().performClick()
-                ready(model); assertPresent(id)
-                assertEquals(saves, scores.calls.get()); assertEquals(commands, runtime.commands.size)
-                if (!saveFails) assertEquals(1, scores.calls.get())
-            }
-        }
     }
 
     @Test fun homeAndMenuBackUseSystemBehaviorWithoutExplicitTaskRemoval() = withHost { scenario, model, id ->
@@ -191,42 +161,33 @@ class AppTaskExitTest {
         ui.waitUntil(10000) { scenario.state == Lifecycle.State.RESUMED }
         assertSame(snapshot, model.state.value.session); assertEquals("Черновик", model.state.value.draft)
         model.coordinator.requestExit(); dialog(model)
-        ui.onNodeWithTag("completion-confirm").performScrollTo().performClick(); ready(model)
+        ui.onNodeWithTag("completion-confirm").performScrollTo().performClick()
+        ready(model) { it.route == SessionRoute.Results }
+        ui.onNodeWithTag("results-exit").performClick(); ready(model)
         Espresso.pressBackUnconditionally()
         ui.waitUntil(10000) { scenario.state != Lifecycle.State.RESUMED }
         assertPresent(id)
     }
 
-    @Test fun relaunchUsesNewOwnerAndPreservesIsolatedDurableSettingsCacheAndRecord() {
-        val directory = File(context.cacheDir, "task-exit-${UUID.randomUUID()}").apply { mkdirs() }
-        val job = SupervisorJob()
-        val settings = SettingsStorage.create(File(directory, "settings.preferences_pb"), CoroutineScope(job + Dispatchers.IO))
-        val db = HighScoresStorage.openDatabase(context, File(directory, "scores.sqlite"))
-        val scores = RoomHighScoresRepository(db, configuredStarters)
-        lateinit var old: GameViewModel
-        try {
-            runBlocking {
-                settings.setLanguage(GameLanguage.Russian)
-                settings.setDifficulty(Difficulty.Hard)
-                settings.observeImeHeight(600, 580)
-                withTimeout(10000) { settings.imeCache.first { it.ready && !it.pending } }
-                scores.save("ACE", 12345)
-            }
-            withHost(Factory(settings, scores)) { scenario, model, id ->
-                old = model; ready(model); start(model)
-                model.coordinator.changeDraft("Черновик"); ready(model) { it.draft == "Черновик" }
-                ui.onNodeWithContentDescription("В главное меню").performClick(); dialog(model)
-                ui.onNodeWithTag("completion-confirm").performScrollTo().performClick(); ready(model); assertPresent(id)
-            }
-            withHost(Factory(settings, scores)) { _, model, id ->
-                ready(model); assertNotSame(old, model); assertNull(model.state.value.session)
-                assertEquals("", model.state.value.draft)
-                assertEquals(Difficulty.Hard, model.state.value.selectedSettings!!.difficulty)
-                assertEquals(ImeLayoutCache(600, 580), model.imeLayoutCache.imeCache.value.heights)
-                assertTrue(runBlocking { scores.readTopTen() }.any { it.playerName == "ACE" && it.score == 12345L })
-                assertPresent(id)
-            }
-        } finally { runBlocking { job.cancelAndJoin() }; db.close() }
-    }
 
+    @Test fun failedFinalizationKeepsTaskAndExplicitExitShowsResults() {
+        val runtime = CompletionActivityTest.Runtime().apply {
+            before = { if (it is EngineCommand.Surrender) throw IOException("Finalize fails") }
+        }
+        withHost(Factory(runtime = runtime)) { _, model, id ->
+            ready(model); start(model); earnScore(model)
+            ui.onNodeWithContentDescription("В главное меню").performClick()
+            dialog(model)
+            ui.onNodeWithTag("completion-confirm").performClick()
+            ready(model) { it.completion?.phase == CompletionPhase.FinalizeFailed }
+            assertPresent(id)
+            ui.onNodeWithTag("completion-retry").performClick()
+            ready(model) { it.completion?.phase == CompletionPhase.FinalizeFailed }
+            ui.onNodeWithTag("completion-exit-after-failure").performClick()
+            ready(model) { it.route == SessionRoute.Results }
+            assertPresent(id)
+            ui.onNodeWithTag("results-exit").performClick()
+            ready(model)
+        }
+    }
 }

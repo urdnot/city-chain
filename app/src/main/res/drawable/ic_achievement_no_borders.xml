@@ -1,0 +1,51 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="100"
+    android:viewportHeight="100">
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FF000000"
+        android:strokeWidth="4"
+        android:pathData="M24 5 H76 Q95 5 95 24 V76 Q95 95 76 95 H24 Q5 95 5 76 V24 Q5 5 24 5 Z" />
+    <group
+        android:scaleX="0.390625" android:scaleY="0.390625">
+        <group android:name="stamp" android:rotation="-9"
+            android:translateX="128" android:translateY="128">
+            <path
+                android:name="perforations"
+                android:strokeColor="#FF000000"
+                android:strokeWidth="6.6"
+                android:strokeLineCap="round"
+                android:strokeLineJoin="round"
+                android:pathData="M-72 -84
+                    H-55 C-55 -73 -41 -73 -41 -84 H-31 C-31 -73 -17 -73 -17 -84 H-7 C-7 -73 7 -73 7 -84 H17 C17 -73 31 -73 31 -84 H41 C41 -73 55 -73 55 -84 H72
+                    V-67 C61 -67 61 -53 72 -53 V-43 C61 -43 61 -29 72 -29 V-19 C61 -19 61 -5 72 -5 V5 C61 5 61 19 72 19 V29 C61 29 61 43 72 43 V53 C61 53 61 67 72 67 V84
+                    H55 C55 73 41 73 41 84 H31 C31 73 17 73 17 84 H7 C7 73 -7 73 -7 84 H-17 C-17 73 -31 73 -31 84 H-41 C-41 73 -55 73 -55 84 H-72
+                    V67 C-61 67 -61 53 -72 53 V43 C-61 43 -61 29 -72 29 V19 C-61 19 -61 5 -72 5 V-5 C-61 -5 -61 -19 -72 -19 V-29 C-61 -29 -61 -43 -72 -43 V-53 C-61 -53 -61 -67 -72 -67 Z" />
+            <group android:name="plane" android:rotation="59"
+                android:scaleX="0.73" android:scaleY="0.73"
+                android:translateX="0" android:translateY="-34">
+                <path
+                    android:strokeColor="#FF000000"
+                    android:strokeWidth="2.2"
+                    android:strokeLineCap="round"
+                    android:strokeLineJoin="round"
+                    android:fillColor="#FF000000"
+                    android:pathData="M0 -46 Q7 -45 7 -32 L8 -16 L40 4 Q42 5 42 9 V15 L8 6 L6 29 L18 38 V44 L0 40
+                        L-18 44 V38 L-6 29 L-8 6 L-42 15 V9 Q-42 5 -40 4 L-8 -16 L-7 -32 Q-7 -45 0 -46 Z" />
+            </group>
+            <group android:name="countries"
+                android:scaleX="0.9" android:scaleY="0.9"
+                android:translateX="0" android:translateY="35">
+                <path
+                    android:strokeColor="#FF000000"
+                    android:strokeWidth="8.6"
+                    android:strokeLineCap="round"
+                    android:strokeLineJoin="round"
+                    android:pathData="M-34 -13 C-33 -30 -5 -29 -7 -12 C-8 -2 -22 8 -35 24 H-6
+                        M34 -24 H11 L9 -3 C22 -10 37 -4 35 10 C34 24 19 29 7 20" />
+            </group>
+        </group>
+    </group>
+</vector>

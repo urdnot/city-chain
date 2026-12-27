@@ -1,12 +1,9 @@
 package com.cosmicpickle.citychain.ui.completion
 
+import android.content.res.Configuration
 import com.cosmicpickle.citychain.ui.theme.LocalCitiesAppearance
 
-import com.cosmicpickle.citychain.data.scores.ScoreInputIssue
-import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.unit.Constraints
 import com.cosmicpickle.citychain.R
-import com.cosmicpickle.citychain.ui.localization.GameStrings
 import com.cosmicpickle.citychain.ui.localization.gameStrings
 
 import androidx.activity.compose.BackHandler
@@ -15,7 +12,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -27,14 +23,13 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.*
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -42,7 +37,6 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.cosmicpickle.citychain.domain.model.Difficulty
 import com.cosmicpickle.citychain.session.*
-import com.cosmicpickle.citychain.ui.label
 import com.cosmicpickle.citychain.ui.menu.MenuDesignTheme
 
 /** Presentation only. The caller owns validation, operations and dialog-specific dismissal. */
@@ -50,7 +44,6 @@ import com.cosmicpickle.citychain.ui.menu.MenuDesignTheme
 internal fun CompletionDialogPresentation(
     modal: CompletionState,
     difficulty: Difficulty?,
-    onName: (String) -> Unit,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
     onRetry: () -> Unit,
@@ -79,38 +72,76 @@ internal fun CompletionDialogPresentation(
                 GameDialogPanel("completion", modifier, Modifier.onGloballyPositioned {
                     CompletionHandoffTrace.emit("dialog-layout id=${modal.id} bounds=${it.boundsInWindow()}")
                 }) {
+                    if (modal.kind == CompletionKind.LevelWin || modal.kind == CompletionKind.FullWin) {
+                        val availableHeight = LocalConfiguration.current.screenHeightDp.dp
+                        val crownSize = if (availableHeight < 400.dp) availableHeight * .18f else availableHeight * .28f
+                        Icon(
+                            painterResource(if (modal.battleVictory) R.drawable.ic_win_trophy else R.drawable.ic_win_crown),
+                            contentDescription = null,
+                            modifier = Modifier.align(Alignment.CenterHorizontally)
+                                .size(crownSize.coerceIn(56.dp, 144.dp))
+                                .testTag(if (modal.battleVictory) "completion-battle-trophy" else "completion-crown"),
+                            tint = MaterialTheme.colorScheme.onSurface,
+                        )
+                    }
                     GameDialogTitle(when (modal.kind) {
                         CompletionKind.Exit -> strings.text(R.string.finish_question)
-                        CompletionKind.LevelWin -> strings.text(R.string.level_win, difficulty?.let(strings::difficulty).orEmpty())
+                        CompletionKind.LevelWin -> if (modal.battleVictory) strings.text(R.string.battle_level_win)
+                            else strings.text(R.string.level_win, difficulty?.let(strings::difficulty).orEmpty())
                         CompletionKind.FullWin -> strings.text(R.string.full_win)
+                        CompletionKind.Defeat -> strings.text(R.string.game_finished)
                     })
-                    val issueMessage = modal.nameIssue?.let { strings.text(it.messageId()) }
-                    NameAndScore(modal, onName, issueMessage)
-                    NameFeedback(issueMessage, strings)
-                    if (modal.recordSaved) Feedback(strings.text(R.string.record_saved))
+                    CompletionScore(modal.score)
                     modal.error?.let { Feedback(strings.text(when (it) {
                         CompletionError.Finalize -> R.string.finalize_failed
-                        CompletionError.Save -> R.string.save_failed
+                        CompletionError.Intent -> R.string.finalize_failed
                         CompletionError.Dispose -> R.string.dispose_failed
                         CompletionError.Statistics -> R.string.statistics_save_failed
-                        CompletionError.SaveRetry -> R.string.save_failed_retry
                         CompletionError.FinalizeRetry -> R.string.finalize_failed_retry
                     }), error = true) }
                     when (modal.phase) {
-                        CompletionPhase.Saving -> Feedback(strings.text(R.string.saving_record))
                         CompletionPhase.Finalizing -> Feedback(strings.text(R.string.finalizing_game))
                         else -> Unit
                     }
-                    val failed = modal.phase == CompletionPhase.SaveFailed || modal.phase == CompletionPhase.FinalizeFailed
-                    if (failed) {
-                        DialogAction(strings.text(R.string.retry), true, onRetry, "completion-retry")
-                        DialogAction(strings.text(R.string.exit), true, onExitAfterFailure, "completion-exit-after-failure", secondary = true)
-                    } else DialogAction(strings.text(if (modal.name.isEmpty()) R.string.exit_without_saving else R.string.save_exit), modal.canDecide, onConfirm, "completion-confirm")
-                    if (modal.kind != CompletionKind.FullWin)
-                        DialogAction(if (modal.kind == CompletionKind.LevelWin) strings.text(R.string.continue_game) else strings.text(R.string.cancel),
-                            modal.canDecide, onDismiss, "completion-dismiss", secondary = true)
+                    CompletionActions(modal, onConfirm, onDismiss, onRetry, onExitAfterFailure,
+                        Modifier.align(Alignment.CenterHorizontally))
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun CompletionActions(modal: CompletionState, onConfirm: () -> Unit, onDismiss: () -> Unit,
+    onRetry: () -> Unit, onExitAfterFailure: () -> Unit, modifier: Modifier) {
+    val strings = gameStrings()
+    val failed = modal.phase == CompletionPhase.IntentFailed || modal.phase == CompletionPhase.FinalizeFailed
+    val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+    val hasDismiss = modal.kind == CompletionKind.Exit || modal.kind == CompletionKind.LevelWin
+    val dismissText = strings.text(if (modal.kind == CompletionKind.LevelWin) R.string.continue_after_victory else R.string.cancel)
+    val primaryText = strings.text(if (failed) R.string.retry else R.string.exit)
+    val primaryTag = if (failed) "completion-retry" else "completion-confirm"
+    val primaryAction = if (failed) onRetry else onConfirm
+    val secondaryText = if (failed) strings.text(R.string.exit) else dismissText
+    val secondaryTag = if (failed) "completion-exit-after-failure" else "completion-dismiss"
+    val secondaryAction = if (failed) onExitAfterFailure else onDismiss
+    val paired = failed || hasDismiss
+    val enabled = failed || modal.canDecide
+    Column(modifier.widthIn(max = if (landscape && paired) 440.dp else 260.dp).fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (landscape && paired) {
+            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                DialogAction(primaryText, enabled, primaryAction, primaryTag,
+                    modifier = Modifier.weight(1f).fillMaxHeight(), compact = true)
+                DialogAction(secondaryText, enabled, secondaryAction, secondaryTag, secondary = true,
+                    modifier = Modifier.weight(1f).fillMaxHeight(), compact = true)
+            }
+        } else {
+            DialogAction(primaryText, enabled, primaryAction, primaryTag, compact = true)
+            if (paired) DialogAction(secondaryText, enabled, secondaryAction, secondaryTag, secondary = true, compact = true)
+        }
+        if (failed && hasDismiss && modal.canDecide) {
+            DialogAction(dismissText, true, onDismiss, "completion-dismiss", secondary = true, compact = true)
         }
     }
 }
@@ -166,75 +197,12 @@ internal fun GameDialogTitle(text: AnnotatedString) {
 }
 
 @Composable
-private fun NameAndScore(modal: CompletionState, onName: (String) -> Unit, issueMessage: String?) {
+private fun CompletionScore(score: Long) {
     val strings = gameStrings()
-    val density = LocalDensity.current
-    val measurer = rememberTextMeasurer()
-    val scoreStyle = MaterialTheme.typography.headlineSmall.copy(fontSize = 28.sp, lineHeight = 36.sp)
-    val scoreWidth = with(density) { measurer.measure(modal.score.toString(), scoreStyle).size.width.toDp() }
-    BoxWithConstraints(Modifier.fillMaxWidth().testTag("completion-name-score")) {
-        val widths = nameScoreWidths(with(density) { maxWidth.roundToPx() },
-            with(density) { (scoreWidth + 2.dp).roundToPx() }, with(density) { 16.dp.roundToPx() },
-            with(density) { (144.dp * fontScale).roundToPx() })
-        val stacked = widths.stacked
-        val name: @Composable (Modifier) -> Unit = { fieldModifier ->
-            OutlinedTextField(modal.name, onName, fieldModifier.clipToBounds().heightIn(min = 56.dp).testTag("record-name")
-                .semantics {
-                    contentDescription = strings.text(R.string.record_name)
-                    if (issueMessage != null) error(issueMessage)
-                }, enabled = modal.canDecide, isError = issueMessage != null,
-                singleLine = true, shape = LocalCitiesAppearance.current.inputShape,
-                textStyle = MaterialTheme.typography.titleMedium,
-                placeholder = { Text(strings.text(R.string.enter_name), style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant) },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, autoCorrectEnabled = false),
-                trailingIcon = if (modal.name.isNotEmpty()) ({
-                    IconButton(onClick = { onName("") }, enabled = modal.canDecide,
-                        modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp).testTag("record-name-clear")
-                            .semantics { contentDescription = strings.text(R.string.clear_name) }) {
-                        Text("×", style = MaterialTheme.typography.titleLarge)
-                    }
-                }) else null,
-                colors = OutlinedTextFieldDefaults.colors(unfocusedBorderColor = MaterialTheme.colorScheme.outline))
-        }
-        val score: @Composable (Modifier) -> Unit = { scoreModifier ->
-            Text(modal.score.toString(), scoreModifier.testTag("completion-score")
-                .clearAndSetSemantics { contentDescription = strings.text(R.string.score_description, modal.score.toString()) },
-                style = scoreStyle, textAlign = TextAlign.Center)
-        }
-        if (stacked) Column(Modifier.semantics { stateDescription = "stacked" }, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            name(Modifier.fillMaxWidth()); score(Modifier.fillMaxWidth())
-        } else Row(Modifier.fillMaxWidth().semantics { stateDescription = "row" },
-            verticalAlignment = Alignment.CenterVertically) {
-            name(Modifier.width(with(density) { widths.field.toDp() }))
-            Spacer(Modifier.weight(1f).widthIn(min = 16.dp))
-            score(Modifier.width(scoreWidth + 2.dp))
-        }
-    }
-}
-
-private fun ScoreInputIssue.messageId() = when (this) {
-    ScoreInputIssue.EmptyName -> R.string.record_name_empty
-    ScoreInputIssue.NameTooLong -> R.string.record_name_long
-    ScoreInputIssue.ExcessDiacritics -> R.string.record_name_marks
-    ScoreInputIssue.InvalidName, ScoreInputIssue.NegativeScore -> R.string.invalid_record_name
-}
-
-@Composable
-private fun NameFeedback(message: String?, strings: GameStrings) {
-    val measurer = rememberTextMeasurer()
-    val style = MaterialTheme.typography.bodyMedium
-    BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val width = constraints.maxWidth
-        val height = remember(measurer, style, strings, width) {
-            ScoreInputIssue.entries.maxOf { issue ->
-                measurer.measure(strings.text(issue.messageId()), style, constraints = Constraints(maxWidth = width)).size.height
-            }
-        }
-        Box(Modifier.heightIn(min = with(LocalDensity.current) { height.toDp() })) {
-            if (message != null) Feedback(message, error = true)
-        }
-    }
+    Text(score.toString(), Modifier.fillMaxWidth().testTag("completion-score")
+        .clearAndSetSemantics { contentDescription = strings.text(R.string.score_description, score.toString()) },
+        style = MaterialTheme.typography.headlineSmall.copy(fontSize = 28.sp, lineHeight = 36.sp),
+        textAlign = TextAlign.Center)
 }
 
 @Composable
@@ -245,14 +213,18 @@ private fun Feedback(text: String, error: Boolean = false) {
 }
 
 @Composable
-internal fun DialogAction(text: String, enabled: Boolean, onClick: () -> Unit, tag: String, secondary: Boolean = false) {
-    val style = MaterialTheme.typography.titleMedium
-    val modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).testTag(tag)
-    if (secondary) OutlinedButton(onClick, modifier, enabled, shape = LocalCitiesAppearance.current.actionShape,
+internal fun DialogAction(text: String, enabled: Boolean, onClick: () -> Unit, tag: String, secondary: Boolean = false,
+    modifier: Modifier = Modifier, compact: Boolean = false) {
+    val style = if (compact) MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp, lineHeight = 24.sp)
+        else MaterialTheme.typography.titleMedium
+    val padding = if (compact) PaddingValues(horizontal = 12.dp, vertical = 6.dp) else ButtonDefaults.ContentPadding
+    val buttonModifier = modifier.fillMaxWidth().heightIn(min = if (compact) 48.dp else 56.dp).testTag(tag)
+    if (secondary) OutlinedButton(onClick, buttonModifier, enabled, shape = LocalCitiesAppearance.current.actionShape,
+        contentPadding = padding,
         colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurface),
         border = BorderStroke(1.5.dp, if (enabled) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.onSurface.copy(alpha = .38f))) {
         Text(text, style = style, textAlign = TextAlign.Center)
-    } else Button(onClick, modifier, enabled, shape = LocalCitiesAppearance.current.actionShape) {
+    } else Button(onClick, buttonModifier, enabled, shape = LocalCitiesAppearance.current.actionShape, contentPadding = padding) {
         Text(text, style = style, textAlign = TextAlign.Center)
     }
 }

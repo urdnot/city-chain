@@ -2,6 +2,7 @@ package com.cosmicpickle.citychain.ui.scores
 
 import com.cosmicpickle.citychain.data.statistics.ChainStatistics
 import com.cosmicpickle.citychain.data.statistics.Milestones
+import com.cosmicpickle.citychain.data.statistics.PlayerProgress
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -48,6 +49,7 @@ internal class StatisticsReads(
 ) {
     val history = StatisticsRead(scope) { repository?.history() ?: flowOf(emptyList()) }
     val milestones = StatisticsRead(scope) { repository?.milestones ?: flowOf(Milestones()) }
+    val progress = StatisticsRead(scope) { repository?.progress ?: flowOf(PlayerProgress()) }
     val countries = StatisticsRead<CountryMapData>(scope) {
         flow {
             val shapes = loadShapes()
@@ -63,6 +65,7 @@ internal class StatisticsReads(
         history.retry()
         countries.retry()
         milestones.retry()
+        progress.retry()
     }
 
     fun cleared() {
@@ -70,5 +73,6 @@ internal class StatisticsReads(
         history.observe(emptyList())
         countries.observe(countries.state.value.value?.copy(counts = emptyMap()))
         milestones.observe(Milestones())
+        progress.observe(PlayerProgress())
     }
 }

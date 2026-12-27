@@ -1,0 +1,8 @@
+
+com.cosmicpickle.citychain.design.ShieldDestructionTest:..
+
+Time: 3.567
+
+OK (2 tests)
+
+

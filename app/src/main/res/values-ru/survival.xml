@@ -1,0 +1,5 @@
+<resources>
+    <string name="survival_lives">Жизни: %1$d</string>
+    <string name="survival_seconds">Осталось секунд: %1$d</string>
+    <string name="survival_lost_history">Потеря жизни. После %1$s доступна любая начальная буква.</string>
+</resources>

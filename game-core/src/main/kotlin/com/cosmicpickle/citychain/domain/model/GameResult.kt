@@ -1,7 +1,7 @@
 package com.cosmicpickle.citychain.domain.model
 
-enum class HumanVictoryReason { AiNoMoves, ScoreTargetReached }
-enum class HumanDefeatReason { HumanSurrendered }
+enum class HumanVictoryReason { AiNoMoves, ScoreTargetReached, OpponentHealthDepleted, BattleScoreTargetReached }
+enum class HumanDefeatReason { HumanSurrendered, LivesExhausted }
 
 sealed class GameResult(val winner: Player?) {
     data class HumanWon(val reason: HumanVictoryReason) : GameResult(Player.Human)

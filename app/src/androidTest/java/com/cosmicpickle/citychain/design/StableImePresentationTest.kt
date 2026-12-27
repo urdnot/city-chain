@@ -2,7 +2,6 @@ package com.cosmicpickle.citychain.design
 
 import android.content.Intent
 import android.content.pm.ActivityInfo
-import android.graphics.Bitmap
 import android.os.Build
 import android.os.ParcelFileDescriptor
 import android.os.SystemClock
@@ -38,6 +37,14 @@ class StableImePresentationTest {
         ActivityScenario.launch<GamePrototypeActivity>(Intent(ins.targetContext, GamePrototypeActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION)
             .putExtra("stableResize", true).putExtra("recordFrames", true).putExtra("baseHeight", base)
+            .apply {
+                putExtra("previewOrientation", ActivityInfo.SCREEN_ORIENTATION_PORTRAIT)
+                if (fixture == "battle") {
+                    putExtra("shields", 4)
+                    putExtra("slots", 5)
+                    putExtra("longLength", true)
+                }
+            }
             .putExtra("fixture", fixture)).use(block)
     }
     private fun frames(s: ActivityScenario<GamePrototypeActivity>): List<ImeFrame> {
@@ -62,7 +69,9 @@ class StableImePresentationTest {
         }
         data.put("bounds", bounds)
         File(root, "$name.json").writeText(data.toString(2))
-        File(root, "$name.png").outputStream().use { ins.uiAutomation.takeScreenshot().compress(Bitmap.CompressFormat.PNG, 100, it) }
+        ParcelFileDescriptor.AutoCloseInputStream(ins.uiAutomation.executeShellCommand("screencap -p")).use { png ->
+            File(root, "$name.png").outputStream().use { assertTrue(png.copyTo(it) > 0) }
+        }
         shell("mkdir -p /data/local/tmp/$evidence")
         shell("cp ${root.absolutePath}/$name.json /data/local/tmp/$evidence/$name.json")
         shell("cp ${root.absolutePath}/$name.png /data/local/tmp/$evidence/$name.png")
@@ -319,5 +328,139 @@ class StableImePresentationTest {
         node("game-score").performScrollTo().assertIsDisplayed()
         node("game-history").performScrollTo().assertIsDisplayed()
         capture(s, "controlled-large-font-c", true)
+    }
+
+    private val portraitTags = listOf("game-score", "game-history", "game-actions-grid", "game-feedback",
+        "score-booster", "city-input", "city-submit")
+
+    private fun portraitBounds() = portraitTags.associateWith { node(it).fetchSemanticsNode().boundsInRoot }
+
+    private fun assertSamePortraitBounds(expected: Map<String, androidx.compose.ui.geometry.Rect>) {
+        portraitBounds().forEach { (tag, actual) ->
+            val before = expected.getValue(tag)
+            assertEquals("$tag left", before.left, actual.left, 1f)
+            assertEquals("$tag top", before.top, actual.top, 1f)
+            assertEquals("$tag right", before.right, actual.right, 1f)
+            assertEquals("$tag bottom", before.bottom, actual.bottom, 1f)
+        }
+    }
+
+    @Test fun samsungPortraitModesFitAndKeepTheirConfirmedBase() {
+        val display = ins.targetContext.resources.displayMetrics
+        org.junit.Assume.assumeTrue(display.widthPixels == 1080 && display.densityDpi == 450)
+        val base = 1078
+        for (fixture in listOf("landscape-layout", "survival", "battle")) {
+            host(base, fixture) { s ->
+                node("city-input").assertExists()
+                ui.waitUntil(10000) { frames(s).isNotEmpty() }
+                ui.waitForIdle()
+                val closed = frames(s).last()
+                assertEquals("$fixture initial base", base, closed.targetHeight)
+                val expected = portraitBounds()
+                val inset = closed.available - base
+                assertTrue(inset > 0)
+                if (fixture == "battle") capture(s, "battle-1078-closed", true)
+                repeat(2) { cycle ->
+                    step(s, base, ImeMotion(inset, inset, inset))
+                    ui.observeFor(650)
+                    val opened = frames(s).last()
+                    assertEquals("$fixture cycle $cycle", ImeScenario.A, opened.scenario)
+                    assertEquals(0, opened.scroll)
+                    assertEquals(base, opened.targetHeight)
+                    assertEquals(closed.scale, opened.scale, .001f)
+                    assertSamePortraitBounds(expected)
+                    s.onActivity { activity ->
+                        val model = activity.resizeModel!!
+                        assertEquals(base, model.cache.imeCache.value.baseFor(model.controller.policy.window))
+                    }
+                    if (fixture == "battle" && cycle == 0) capture(s, "battle-1078-open", true)
+                    step(s, null, ImeMotion(0, 0, 0))
+                    ui.mainClock.advanceTimeBy(250)
+                    ui.waitForIdle()
+                    assertSamePortraitBounds(expected)
+                    assertEquals(closed.scale, frames(s).last().scale, .001f)
+                }
+                val smaller = 700
+                val highInset = closed.available - smaller
+                step(s, smaller, ImeMotion(highInset, highInset, highInset))
+                ui.observeFor(650)
+                assertEquals(ImeScenario.C, frames(s).last().scenario)
+                node("city-submit").performScrollTo().assertIsDisplayed()
+                s.onActivity { activity ->
+                    val model = activity.resizeModel!!
+                    assertEquals(base, model.cache.imeCache.value.baseFor(model.controller.policy.window))
+                }
+                step(s, null, ImeMotion(0, 0, 0))
+                ui.mainClock.advanceTimeBy(250)
+                ui.waitForIdle()
+                assertSamePortraitBounds(expected)
+            }
+        }
+    }
+
+    @NativeMotion
+    @Test fun samsungPortraitModesStayStillWithRealIme() {
+        val display = ins.targetContext.resources.displayMetrics
+        org.junit.Assume.assumeTrue(display.widthPixels == 1080 && display.densityDpi == 450)
+        for (fixture in listOf("landscape-layout", "survival", "battle")) {
+            host(1078, fixture) { s ->
+                node("city-input").assertExists()
+                ui.waitUntil(10000) { frames(s).isNotEmpty() }
+                if (fixture == "battle") {
+                    // Confirm the real keyboard height before checking repeat opens.
+                    node("city-input").performClick().assertIsFocused()
+                    ui.waitUntil(10000) { frames(s).lastOrNull()?.phase == ImePhase.Opened }
+                    ui.awaitMeasurement(s, frames(s).last().available)
+                    assertEquals(ImeScenario.A, frames(s).last().scenario)
+                    Espresso.pressBack()
+                    ui.waitUntil(10000) { frames(s).lastOrNull()?.phase == ImePhase.Closed }
+                    ui.observeFor(600)
+                }
+                ui.waitForIdle()
+                val initial = frames(s).last()
+                val expected = portraitBounds()
+                repeat(2) { cycle ->
+                    node("city-input").performClick().assertIsFocused()
+                    ui.waitUntil(10000) { frames(s).lastOrNull()?.phase == ImePhase.Opened }
+                    ui.awaitMeasurement(s, frames(s).last().available)
+                    val open = frames(s).last()
+                    assertEquals("$fixture cycle $cycle", ImeScenario.A, open.scenario)
+                    assertEquals(0, open.scroll)
+                    assertEquals(initial.scale, open.scale, .001f)
+                    assertSamePortraitBounds(expected)
+                    if (fixture == "battle" && cycle == 0) capture(s, "battle-native-open", false)
+                    Espresso.pressBack()
+                    ui.waitUntil(10000) { frames(s).lastOrNull()?.phase == ImePhase.Closed }
+                    ui.mainClock.advanceTimeBy(250)
+                    ui.waitForIdle()
+                    assertSamePortraitBounds(expected)
+                    assertEquals(initial.scale, frames(s).last().scale, .001f)
+                    if (fixture == "battle" && cycle == 0) capture(s, "battle-native-hidden", false)
+                }
+                if (fixture == "battle") {
+                    s.onActivity { it.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE }
+                    ui.waitUntil(10000) { node("landscape-game-body").isDisplayed() }
+                    node("city-input").performScrollTo().performClick().assertIsFocused()
+                    ui.waitUntil(10000) {
+                        var visible = false
+                        s.onActivity {
+                            visible = ViewCompat.getRootWindowInsets(it.window.decorView)
+                                ?.isVisible(WindowInsetsCompat.Type.ime()) == true
+                        }
+                        visible
+                    }
+                    s.onActivity { it.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT }
+                    ui.waitUntil(10000) { node("game-body").isDisplayed() && frames(s).lastOrNull()?.phase == ImePhase.Closed }
+                    ui.observeFor(600)
+                    assertSamePortraitBounds(expected)
+                    assertEquals(initial.scale, frames(s).last().scale, .001f)
+                    s.recreate()
+                    ui.waitUntil(10000) { node("city-input").isDisplayed() }
+                    ui.observeFor(600)
+                    assertSamePortraitBounds(expected)
+                    assertEquals(initial.scale, frames(s).last().scale, .001f)
+                }
+            }
+        }
     }
 }

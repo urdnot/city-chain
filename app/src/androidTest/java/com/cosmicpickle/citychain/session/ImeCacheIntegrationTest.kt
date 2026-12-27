@@ -54,7 +54,7 @@ class ImeCacheIntegrationTest {
             override fun <T : ViewModel> create(modelClass: Class<T>): T {
                 val worker = TrackedWorker().also(workers::add)
                 @Suppress("UNCHECKED_CAST")
-                return GameViewModel(settings) { GameCoordinator(it, settings, TestScores, InputRuntimeFactory(), worker) } as T
+                return GameViewModel(settings) { GameCoordinator(it, settings, InputRuntimeFactory(), worker) } as T
             }
         }
         val previous = shell("settings get secure show_ime_with_hard_keyboard")
@@ -108,8 +108,7 @@ class ImeCacheIntegrationTest {
                 ui.onNodeWithContentDescription("В главное меню").performClick()
                 ui.waitUntil(10000) { model.state.value.completion != null }
                 val before = first.imeCache.value.heights
-                ui.onNodeWithTag("record-name").performClick()
-                awaitKeyboard(true)
+                ui.onNodeWithTag("record-name").assertDoesNotExist()
                 assertEquals(before, first.imeCache.value.heights)
                 ui.onNodeWithText("Отмена").performClick()
                 ui.waitUntil(10000) { model.state.value.completion == null }

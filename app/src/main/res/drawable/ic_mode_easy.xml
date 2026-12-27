@@ -1,0 +1,5 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="48dp" android:height="48dp" android:viewportWidth="88" android:viewportHeight="88">
+    <group android:translateX="-84" android:translateY="-2">
+        <group android:name="crown" xmlns:android="http://schemas.android.com/apk/res/android"><path android:fillColor="#FF000000" android:pathData="M97 43 C103 46 107 47 111 44 C117 38 122 22 128 11 C134 22 139 38 145 44 C149 47 153 46 159 43 L165 36 L155 69 H101 L91 36 Z" /><path android:fillColor="#FF000000" android:pathData="M88.8 36 a3.2 3.2 0 1 1 6.4 0 a3.2 3.2 0 1 1 -6.4 0 Z" /><path android:fillColor="#FF000000" android:pathData="M160.8 36 a3.2 3.2 0 1 1 6.4 0 a3.2 3.2 0 1 1 -6.4 0 Z" /><path android:fillColor="#FF000000" android:pathData="M101 74 H155 V81 H101 Z" /></group>
+    </group>
+</vector>

@@ -10,13 +10,19 @@ import android.view.ViewTreeObserver
 import androidx.compose.ui.test.*
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.core.byteArrayPreferencesKey
+import androidx.datastore.preferences.core.emptyPreferences
 import androidx.lifecycle.*
-import androidx.room.Room
 import androidx.test.core.app.ActivityScenario
 import androidx.test.espresso.Espresso
 import androidx.test.platform.app.InstrumentationRegistry
-import com.cosmicpickle.citychain.data.scores.*
 import com.cosmicpickle.citychain.data.settings.*
+import com.cosmicpickle.citychain.data.statistics.SessionOutcome
+import com.cosmicpickle.citychain.data.statistics.SessionXpRules
+import com.cosmicpickle.citychain.data.statistics.StoredChains
 import com.cosmicpickle.citychain.domain.ai.RandomSource
 import com.cosmicpickle.citychain.domain.catalog.*
 import com.cosmicpickle.citychain.domain.engine.*
@@ -28,15 +34,18 @@ import kotlinx.coroutines.flow.*
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
 import java.util.UUID
 import java.io.File
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicBoolean
 
 class CompletionActivityTest {
     @get:Rule val ui = createEmptyComposeRule()
+    @get:Rule val folder = TemporaryFolder()
     private val instrumentation get() = InstrumentationRegistry.getInstrumentation()
     internal class Settings(mode: Difficulty) : LastGameSettingsRepository {
         override val settings = MutableStateFlow(LastGameSettings(mode, GameLanguage.Russian))
@@ -44,20 +53,10 @@ class CompletionActivityTest {
         override suspend fun setDifficulty(difficulty: Difficulty): Unit = error("Continuation must not write settings")
         override suspend fun setLanguage(language: GameLanguage): Unit = error("No language change")
     }
-    internal class Scores : HighScoresRepository {
-        override val personalTopTen = flowOf(emptyList<HighScore>())
-        override val topTen = MutableStateFlow(emptyList<HighScore>())
-        val calls = AtomicInteger()
-        var gate: CompletableDeferred<Unit>? = null
-        var failure: Exception? = null
-        override suspend fun readTopTen() = topTen.value
-        override suspend fun qualifies(score: Long): Boolean = error("No preview")
-        override suspend fun save(playerName: String, score: Long): SaveScoreResult {
-            calls.incrementAndGet(); gate?.await(); failure?.let { throw it }; topTen.value = listOf(HighScore(playerName, score)); return SaveScoreResult.Saved
-        }
-    }
     internal class Runtime(private val hintCost: Int = 0, private val emptyHints: Boolean = false,
         private val answerRanks: Map<String, Double> = emptyMap(),
+        private val battleRules: BattleRules? = null,
+        private val extendedBattle: Boolean = false,
         // Freeze active time unless a test explicitly advances it.
         val clock: () -> Long = { 0L }) : GameRuntimeFactory {
         val commands = CopyOnWriteArrayList<EngineCommand>()
@@ -68,10 +67,12 @@ class CompletionActivityTest {
         override fun open(settings: LastGameSettings, cancellation: OperationCancellation): GameRuntime {
             fun candidate(id: String, name: String, difficulty: Int) = AICandidate(
                 City(id, mapOf(GameLanguage.Russian to CityNames(name))), CityGameplayData(id, settings.language, difficulty, answerRanks[name] ?: 0.0))
-            val replies = listOf("Ава", "Ага", "Ада") + if (answerRanks.isEmpty()) emptyList() else listOf("Ажа", "Аза")
+            val replies = listOf("Ава", "Ага", "Ада") + (if (answerRanks.isEmpty()) emptyList() else listOf("Ажа", "Аза")) +
+                (if (extendedBattle) listOf("Вава") else emptyList())
+            val human = listOf("Аба", "Ана", "Аса", "Ата") + (if (extendedBattle) listOf("Арков") else emptyList())
             val entries = listOf(candidate("start", "Москва", 1)) +
                 replies.mapIndexed { i, name -> candidate("app-$i", name, 3) } +
-                listOf("Аба", "Ана", "Аса", "Ата").mapIndexed { i, name -> candidate("human-$i", name, 3) }
+                human.mapIndexed { i, name -> candidate("human-$i", name, 3) }
             val memory = InMemoryAICitiesStore(entries, "completion")
             var searchingHint = false
             val ai = object : AICitiesStore by memory {
@@ -82,9 +83,14 @@ class CompletionActivityTest {
                     }
                 }
             }
-            val engine = GameEngine(ScoreTargets(100, 5000, 16500), InMemoryPlayerCitiesLookup(entries.map { City(it.cityId, mapOf(settings.language to CityNames(it.canonicalName))) }, "completion"), memory, ai, RandomSource { .99 }, "rules", com.cosmicpickle.citychain.domain.language.GameLanguageProfiles.russian.copy(rulesVersion = "rules"))
+            val engine = GameEngine(ScoreTargets(100, 5000, 16500), InMemoryPlayerCitiesLookup(entries.map { City(it.cityId, mapOf(settings.language to CityNames(it.canonicalName))) }, "completion"), memory, ai, RandomSource { if (battleRules == null) .99 else 0.0 }, "rules", com.cosmicpickle.citychain.domain.language.GameLanguageProfiles.russian.copy(rulesVersion = "rules"), battleRules = battleRules ?: BattleRules())
             return object : GameRuntime {
-                override val config = SessionConfig(settings.language, settings.difficulty, "rules", "completion", hintCostPoints = hintCost)
+                override val config = SessionConfig(settings.language, settings.difficulty, "rules", "completion", hintCostPoints = hintCost,
+                    battle = battleRules != null && settings.difficulty == Difficulty.Hard)
+                override fun restore(saved: SessionCheckpoint, cancellation: OperationCancellation): GameSession {
+                    cancellation.throwIfCancelled()
+                    return engine.restore(saved)
+                }
                 override fun execute(command: EngineCommand, cancellation: OperationCancellation): EngineResult {
                     commands.add(command); before(command); cancellation.throwIfCancelled()
                     searchingHint = command is EngineCommand.RequestCityHint
@@ -95,13 +101,15 @@ class CompletionActivityTest {
             }
         }
     }
-    private class Factory(val settings: LastGameSettingsRepository, val scores: HighScoresRepository, val runtime: Runtime) : ViewModelProvider.Factory {
+    private class Factory(val settings: LastGameSettingsRepository, val runtime: Runtime,
+        private val savedGames: SavedPartyStore?, private val statistics: StoredChains? = null) : ViewModelProvider.Factory {
         val workers = mutableListOf<TrackedWorker>()
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
             val worker = TrackedWorker().also { workers.add(it) }
             @Suppress("UNCHECKED_CAST")
-            return GameViewModel { GameCoordinator(it, settings, scores, runtime, worker,
-                nanoTime = runtime.clock, aiReplyDelay = runtime.replyDelay) } as T
+            return GameViewModel { GameCoordinator(it, settings, runtime, worker,
+                nanoTime = runtime.clock, aiReplyDelay = runtime.replyDelay, statistics = statistics)
+                .also { coordinator -> savedGames?.let(coordinator::attachSavedGames) } } as T
         }
     }
     private fun waitState(model: GameViewModel, predicate: (AppSessionState) -> Boolean) {
@@ -111,10 +119,11 @@ class CompletionActivityTest {
             ui.waitForIdle()
         }
     }
-    private fun withGame(mode: Difficulty = Difficulty.Hard, scores: HighScoresRepository = Scores(),
-        runtime: Runtime = Runtime(), settings: LastGameSettingsRepository = Settings(mode),
+    private fun withGame(mode: Difficulty = Difficulty.Hard, runtime: Runtime = Runtime(), settings: LastGameSettingsRepository = Settings(mode),
+        savedGames: SavedPartyStore? = null,
+        statistics: StoredChains? = null,
         action: (ActivityScenario<MenuTestHost>, GameViewModel, Factory) -> Unit) {
-        val factory = Factory(settings, scores, runtime); MenuTestHost.factory = factory
+        val factory = Factory(settings, runtime, savedGames, statistics); MenuTestHost.factory = factory
         try {
             ActivityScenario.launch(MenuTestHost::class.java).use { scenario ->
                 lateinit var model: GameViewModel
@@ -123,6 +132,258 @@ class CompletionActivityTest {
                 waitState(model) { it.canSubmit }; action(scenario, model, factory)
             }
         } finally { MenuTestHost.factory = null; factory.workers.forEach { it.awaitClosed() } }
+    }
+
+    @Test fun classicResultsKeepTheirRewardThroughRotationAndBackground() =
+        withExperienceStores { stats, party ->
+            withGame(Difficulty.Easy, savedGames = SavedPartyStore(party), statistics = stats) { scenario, model, _ ->
+                submit(model, "Аба")
+                waitState(model) { it.completion?.kind == CompletionKind.LevelWin }
+                ui.mainClock.autoAdvance = false
+                try {
+                    ui.onNodeWithTag("completion-confirm").performScrollTo().performClick()
+                    waitState(model) { it.route == SessionRoute.Results }
+                    ui.mainClock.advanceTimeBy(120)
+                    ui.onNodeWithTag("results-exit").assertIsDisplayed()
+                    ui.onNodeWithText("Награда за победу", useUnmergedTree = true).assertDoesNotExist()
+                    scenario.moveToState(Lifecycle.State.CREATED)
+                    scenario.moveToState(Lifecycle.State.RESUMED)
+                    ui.mainClock.advanceTimeBy(60)
+                    ui.onNodeWithText("Награда за победу", useUnmergedTree = true).assertExists()
+                } finally { ui.mainClock.autoAdvance = true }
+                rotateAndAwaitDraw(scenario, true)
+                assertRewards(model, stats, 120, 100, SessionOutcome.Victory)
+                ui.onNodeWithText("Награда за победу", useUnmergedTree = true).performScrollTo().assertIsDisplayed()
+                ui.onNodeWithTag("results-exit").assertIsDisplayed().performClick()
+                waitState(model) { it.canStart }
+                assertProgressPage(model, 1_070, 2, 930)
+            }
+        }
+
+    @Test fun modeStatisticsReflectACompletedGameAndResetAfterRecreation() =
+        withExperienceStores { stats, party ->
+            withGame(Difficulty.Easy, savedGames = SavedPartyStore(party), statistics = stats) { scenario, model, _ ->
+                val count = hasTestTag("progress-mode-count") and hasAnyAncestor(hasTestTag("progress-mode-0"))
+                assertEquals(1L, runBlocking { stats.progress.first().statisticsFor(Difficulty.Easy).starts })
+                assertEquals(0L, runBlocking { stats.progress.first().statisticsFor(Difficulty.Easy).wins })
+                submit(model, "Аба")
+                waitState(model) { it.completion?.kind == CompletionKind.LevelWin }
+                ui.onNodeWithTag("completion-confirm").performScrollTo().performClick()
+                waitState(model) { it.route == SessionRoute.Results }
+                ui.onNodeWithTag("results-exit").performClick()
+                waitState(model) { it.canStart }
+                ui.onNodeWithTag("menu-scores").performClick()
+                waitState(model) { it.route == SessionRoute.Scores }
+                ui.onNode(count, useUnmergedTree = true).assertTextEquals("1/1")
+                ui.onNodeWithTag("progress-mode-0").performClick()
+                ui.onNodeWithText("Города игрока", useUnmergedTree = true).assertIsDisplayed()
+                assertEquals(1L, runBlocking { stats.progress.first().statisticsFor(Difficulty.Easy).cities })
+                ui.onNodeWithTag("progress-mode-0").performClick()
+                scenario.recreate()
+                ui.onNode(count, useUnmergedTree = true).assertTextEquals("1/1")
+                ui.onNodeWithTag("clear-achievements").performClick()
+                ui.onNodeWithTag("achievement-reset-yes").performClick()
+                ui.waitUntil(10_000) {
+                    runBlocking { stats.progress.first().statisticsFor(Difficulty.Easy).starts } == 0L
+                }
+                ui.onNode(count, useUnmergedTree = true).assertTextEquals("0/0")
+                ui.onNodeWithTag("progress-mode-0").performClick()
+                ui.onNodeWithText("Нет сыгранных игр").assertIsDisplayed()
+            }
+        }
+
+    @Test fun survivalDefeatShowsAndSavesTheEarnedBaseExperience() =
+        withExperienceStores { stats, party ->
+            val time = java.util.concurrent.atomic.AtomicLong()
+            val runtime = Runtime(clock = time::get)
+            withGame(Difficulty.Medium, runtime, savedGames = SavedPartyStore(party), statistics = stats) { _, model, _ ->
+                submit(model, "Аба")
+                waitState(model) { it.canSubmit && it.session?.humanScore == 100L }
+                repeat(3) { loss ->
+                    time.addAndGet(model.state.value.booster!!.remainingNanos(time.get()))
+                    model.coordinator.setForeground(true)
+                    if (loss < 2) waitState(model) { it.session?.survival?.lives == 2 - loss && it.canSubmit }
+                }
+                waitState(model) { it.route == SessionRoute.Results }
+                assertRewards(model, stats, 20, null, SessionOutcome.Defeat)
+                ui.onNodeWithText("Поражение", useUnmergedTree = true).performScrollTo().assertIsDisplayed()
+                Espresso.pressBack()
+                waitState(model) { it.canStart }
+                assertProgressPage(model, 970, 1, 30)
+            }
+        }
+
+    @Test fun battleVictoryAppliesTheModeMultiplierOnTheResultsAndProgressScreens() =
+        withExperienceStores { stats, party ->
+            val runtime = Runtime(battleRules = BattleRules(minShields = 1, maxShields = 1, shieldValue = 10,
+                initialHealth = 20, endingSeries = 1))
+            withGame(Difficulty.Hard, runtime, savedGames = SavedPartyStore(party), statistics = stats) { _, model, _ ->
+                submit(model, "Аба")
+                waitState(model) { it.completion?.battleVictory == true }
+                ui.onNodeWithTag("completion-battle-trophy").assertIsDisplayed()
+                ui.onNodeWithTag("completion-confirm").performClick()
+                waitState(model) { it.route == SessionRoute.Results }
+                assertRewards(model, stats, 150, 130, SessionOutcome.Victory)
+                ui.onNodeWithTag("results-exit").performClick()
+                waitState(model) { it.canStart }
+                assertProgressPage(model, 1_100, 2, 900)
+            }
+        }
+
+    @Test fun continuedBattleAwardsOrdinaryAndDoublePointsAndShowsFinalExperience() =
+        withExperienceStores { stats, party ->
+            val runtime = Runtime(battleRules = BattleRules(minShields = 1, maxShields = 1, shieldValue = 10,
+                initialHealth = 20, endingSeries = 1), extendedBattle = true).apply { replyDelay = AiReplyDelay {} }
+            withGame(Difficulty.Hard, runtime, savedGames = SavedPartyStore(party), statistics = stats) { scenario, model, _ ->
+                submit(model, "Аба")
+                waitState(model) { it.completion?.battleVictory == true }
+                ui.onNodeWithTag("completion-battle-trophy").assertIsDisplayed()
+                ui.onNodeWithText("Победа в Сражении! Можно продолжить игру и набрать больше очков.").assertIsDisplayed()
+                rotateAndAwaitDraw(scenario, true)
+                val exit = ui.onNodeWithTag("completion-confirm").performScrollTo().fetchSemanticsNode().boundsInRoot
+                val next = ui.onNodeWithTag("completion-dismiss").performScrollTo().fetchSemanticsNode().boundsInRoot
+                assertEquals(exit.top, next.top, 1f)
+                assertTrue(exit.right <= next.left)
+                // Outside dismissal is the same decision as Continue.
+                outside()
+                waitState(model) { it.canSubmit && it.session?.continuedAfterVictory == true }
+                rotateAndAwaitDraw(scenario, false)
+                assertEquals(1, runtime.commands.count { it is EngineCommand.Continue })
+                assertEquals(0, model.state.value.session!!.battle!!.health)
+                val ordinary = model.state.value.booster!!.level(runtime.clock()) * 100L
+                submit(model, "Арков")
+                waitState(model) { it.canSubmit && it.session?.humanCorrectMoves == 2 }
+                assertEquals(ordinary, model.state.value.session!!.history.moves.first { it.playedName == "Арков" }.points)
+                val doubledBase = model.state.value.booster!!.level(runtime.clock()) * 100L
+                submit(model, "Ана")
+                waitState(model) { it.canSubmit && it.session?.humanCorrectMoves == 3 }
+                val finalSession = requireNotNull(model.state.value.session)
+                assertEquals(doubledBase * 2, finalSession.history.moves.first { it.playedName == "Ана" }.points)
+                assertTrue(finalSession.history.moves.first { it.playedName == "Ана" }.battleDoubled)
+                rotateAndAwaitDraw(scenario, true)
+                assertEquals(finalSession.humanScore, model.state.value.session?.humanScore)
+                assertTrue(model.state.value.scoreGains.isEmpty())
+                val base = (100 + ordinary + doubledBase * 2) / 50 * 10
+                val total = (base + 100) * 13 / 100 * 10
+                model.coordinator.requestExit()
+                waitState(model) { it.completion?.kind == CompletionKind.Exit }
+                ui.onNodeWithTag("completion-confirm").performScrollTo().performClick()
+                waitState(model) { it.route == SessionRoute.Results }
+                assertEquals(100 + ordinary + doubledBase * 2, model.state.value.results?.score)
+                assertEquals(base, model.state.value.results?.reward?.baseXp)
+                assertEquals(total, model.state.value.results?.reward?.totalXp)
+                ui.waitUntil(10_000) { ui.onAllNodesWithTag("results-xp").fetchSemanticsNodes().isNotEmpty() }
+                ui.onNodeWithText("+$base XP", useUnmergedTree = true).performScrollTo().assertIsDisplayed()
+                ui.onNodeWithText("+${total - base} XP", useUnmergedTree = true).performScrollTo().assertIsDisplayed()
+                ui.onNodeWithTag("results-exit").performClick()
+                waitState(model) { it.canStart }
+                assertProgressPage(model, 950 + total, 2, (1050 - total).toInt())
+            }
+        }
+
+    @Test fun battleVictoryWaitsForImeAndUsesLocalizedTitle() = softIme {
+        val runtime = Runtime(battleRules = BattleRules(minShields = 1, maxShields = 1, shieldValue = 10,
+            initialHealth = 20, endingSeries = 1))
+        withGame(Difficulty.Hard, runtime) { scenario, model, _ ->
+            lateinit var root: android.view.View
+            scenario.onActivity { root = it.window.decorView }
+            fun imeVisible() = androidx.core.view.ViewCompat.getRootWindowInsets(root)
+                ?.isVisible(androidx.core.view.WindowInsetsCompat.Type.ime())
+            ui.onNodeWithTag("city-input").performClick()
+            ui.waitUntil(10_000) { imeVisible() == true }
+            submit(model, "Аба")
+            waitState(model) { it.completion?.battleVictory == true }
+            assertEquals(false, imeVisible())
+            ui.onNodeWithTag("completion-battle-trophy").assertIsDisplayed()
+            val titles = mapOf(
+                GameLanguage.Russian to "Победа в Сражении! Можно продолжить игру и набрать больше очков.",
+                GameLanguage.English to "You won the battle! Keep playing to earn more points.",
+                GameLanguage.Ukrainian to "Перемога в Битві! Можна продовжити гру й набрати більше очок.",
+            )
+            for ((language, title) in titles) {
+                assertEquals(title, com.cosmicpickle.citychain.ui.localization.GameStrings(instrumentation.targetContext, language)
+                    .text(com.cosmicpickle.citychain.R.string.battle_level_win))
+            }
+        }
+    }
+
+    @Test fun freshActivityOwnerRecoversCommittedRewardWithoutAddingExperienceAgain() =
+        withExperienceStores { stats, persistedParty ->
+            val failClear = AtomicBoolean()
+            val content = byteArrayPreferencesKey("party")
+            val party = SavedPartyStore(object : DataStore<Preferences> by persistedParty {
+                override suspend fun updateData(transform: suspend (Preferences) -> Preferences): Preferences =
+                    persistedParty.updateData { previous ->
+                        val next = transform(previous)
+                        if (content in previous && content !in next && failClear.compareAndSet(true, false)) {
+                            throw java.io.IOException("Test interruption after experience was committed")
+                        }
+                        next
+                    }
+            })
+            withGame(Difficulty.Easy, savedGames = party, statistics = stats) { _, model, _ ->
+                submit(model, "Аба")
+                waitState(model) { it.completion?.kind == CompletionKind.LevelWin }
+                failClear.set(true)
+                ui.onNodeWithTag("completion-confirm").performClick()
+                waitState(model) { it.completion?.phase == CompletionPhase.FinalizeFailed }
+                assertTrue(runBlocking { party.read().party!!.finishConfirmed })
+                assertEquals(1_070L, runBlocking { stats.progress.first().totalXp })
+            }
+            val factory = Factory(Settings(Difficulty.Easy), Runtime(), party, stats)
+            MenuTestHost.factory = factory
+            try {
+                ActivityScenario.launch(MenuTestHost::class.java).use { scenario ->
+                    lateinit var model: GameViewModel
+                    scenario.onActivity { model = it.model }
+                    waitState(model) { it.route == SessionRoute.Menu && it.canStart }
+                    assertNull(runBlocking { party.read().party })
+                    assertEquals(1, runBlocking { stats.history().first().size })
+                    assertProgressPage(model, 1_070, 2, 930)
+                }
+            } finally { MenuTestHost.factory = null; factory.workers.forEach { it.awaitClosed() } }
+        }
+
+    private fun withExperienceStores(action: (StoredChains, DataStore<Preferences>) -> Unit) {
+        val job = SupervisorJob()
+        val scope = CoroutineScope(job + Dispatchers.IO)
+        try {
+            val statsFile = folder.newFolder().resolve("stats.preferences_pb")
+            val partyFile = folder.newFolder().resolve("party.preferences_pb")
+            val stats = StoredChains(PreferenceDataStoreFactory.create(scope = scope, produceFile = { statsFile }), 500,
+                SessionXpRules.from(instrumentation.targetContext.resources))
+            runBlocking { stats.writeProgress(com.cosmicpickle.citychain.data.statistics.PlayerProgress(totalXp = 950)) }
+            action(stats, PreferenceDataStoreFactory.create(scope = scope, produceFile = { partyFile }))
+        } finally { runBlocking { job.cancelAndJoin() } }
+    }
+
+    private fun assertRewards(model: GameViewModel, stats: StoredChains, xp: Long, victory: Long?, outcome: SessionOutcome) {
+        val result = requireNotNull(model.state.value.results)
+        val reward = requireNotNull(result.reward)
+        assertEquals(outcome, result.outcome)
+        assertEquals(20L, reward.baseXp)
+        assertEquals(victory, reward.victoryXp)
+        assertEquals(xp, reward.totalXp)
+        assertEquals(950L + xp, runBlocking { stats.progress.first().totalXp })
+        ui.onNodeWithTag("results-score").assertTextEquals("100")
+        ui.waitUntil(10_000) {
+            ui.onAllNodesWithTag("results-xp", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+        }
+        ui.onNodeWithText("+20 XP", useUnmergedTree = true).performScrollTo().assertIsDisplayed()
+        if (victory != null) {
+            ui.onNodeWithText("+$victory XP", useUnmergedTree = true).performScrollTo().assertIsDisplayed()
+        }
+        ui.onNodeWithTag("results-xp", useUnmergedTree = true).performScrollTo()
+            .assertContentDescriptionEquals("Полученный опыт $xp XP")
+    }
+
+    private fun assertProgressPage(model: GameViewModel, xp: Long, level: Int, remaining: Int) {
+        ui.onNodeWithTag("menu-scores").performScrollTo().performClick()
+        waitState(model) { it.route == SessionRoute.Scores }
+        assertEquals(xp, runBlocking { requireNotNull(model.coordinator.statistics).progress.first().totalXp })
+        ui.waitUntil(10000) { ui.onAllNodesWithText("Уровень $level", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
+        ui.onNodeWithTag("progress-level", useUnmergedTree = true).assertTextEquals("Уровень $level")
+        ui.onNodeWithTag("progress-xp", useUnmergedTree = true).assertTextEquals("${1000 - remaining} / 1 000 XP")
     }
     private fun submit(model: GameViewModel, name: String) {
         // The previous operation can be idle before the AI hands input back to the player.
@@ -163,6 +424,160 @@ class CompletionActivityTest {
         }
     }
 
+    @Test fun survivalLifeLossPauseAndAutomaticResults() {
+        val time = java.util.concurrent.atomic.AtomicLong()
+        val second = 1_000_000_000L
+        val runtime = Runtime(clock = time::get, hintCost = 200)
+        withGame(Difficulty.Medium, runtime) { _, model, _ ->
+            ui.onNodeWithTag("game-score").assertContentDescriptionEquals("Очки: 0 из 4\u00a0000")
+            ui.onNodeWithTag("survival-lives").assertContentDescriptionEquals("Жизни: 3")
+            ui.onNodeWithTag("score-booster").assertContentDescriptionEquals("Осталось секунд: 25")
+            time.set(5 * second)
+            model.coordinator.pauseGame()
+            waitState(model) { it.paused }
+            time.addAndGet(60 * second)
+            assertEquals(20, model.state.value.booster!!.seconds(time.get()))
+            model.coordinator.resumeGame()
+            waitState(model) { it.canSubmit }
+            repeat(3) { loss ->
+                time.addAndGet(model.state.value.booster!!.remainingNanos(time.get()))
+                model.coordinator.changeDraft("old")
+                if (loss < 2) {
+                    waitState(model) { it.session?.survival?.lives == 2 - loss && it.canSubmit }
+                    ui.onNodeWithTag("survival-lives").assertContentDescriptionEquals("Жизни: ${2 - loss}")
+                    assertEquals(25, model.state.value.booster!!.seconds(time.get()))
+                    assertNull(model.state.value.session!!.playerRequiredLetter)
+                    assertEquals("", model.state.value.draft)
+                }
+            }
+            ui.waitUntil(20000) { model.state.value.route == SessionRoute.Results }
+            ui.onNodeWithTag("results-exit").assertIsDisplayed().performClick()
+            waitState(model) { it.route == SessionRoute.Menu }
+            assertEquals(3, runtime.commands.count { it is EngineCommand.LoseLife })
+        }
+    }
+
+    @Test fun battleFinalDamageOffersContinuationWithoutAiReply() {
+        val rules = BattleRules(minShields = 1, maxShields = 1, shieldValue = 10,
+            initialHealth = 20, endingSeries = 1)
+        val runtime = Runtime(battleRules = rules)
+        withGame(Difficulty.Hard, runtime) { _, model, _ ->
+            ui.onNodeWithTag("game-score").assertContentDescriptionEquals("Здоровье противника: 20 из 20")
+            ui.onNodeWithTag("battle-attack").assertContentDescriptionEquals("Атакующие окончания: а, н")
+            try {
+                submitForShieldPulse(model)
+                assertEquals(CompletionKind.LevelWin, model.state.value.completion?.kind)
+                ui.waitUntil(10000) { ui.onNodeWithTag("completion-dialog").isDisplayed() }
+                ui.onNodeWithTag("completion-dialog").assertIsDisplayed()
+                assertEquals(HumanVictoryReason.OpponentHealthDepleted, model.state.value.session!!.humanVictory)
+                assertNull(model.state.value.session!!.result)
+                assertEquals(0, model.state.value.session!!.battle!!.health)
+                assertEquals(0, runtime.commands.count { it is EngineCommand.MakeAiMove })
+                assertEquals(100L, model.state.value.session!!.humanScore)
+                Espresso.pressBack()
+            } finally { ui.mainClock.autoAdvance = true }
+            waitState(model) { it.canSubmit && it.session?.continuedAfterVictory == true }
+            assertEquals(1, runtime.commands.count { it is EngineCommand.Continue })
+            assertEquals(0, model.state.value.session!!.battle!!.health)
+        }
+    }
+
+    @Test fun battleShieldPulseKeepsInputAvailableAndDoesNotReplayAfterRotation() {
+        val rules = BattleRules(minShields = 2, maxShields = 2, endingSeries = 1)
+        val runtime = Runtime(battleRules = rules).apply { replyDelay = AiReplyDelay {} }
+        val savedGames = SavedPartyStore(object : DataStore<Preferences> {
+            override val data = MutableStateFlow(emptyPreferences())
+            override suspend fun updateData(transform: suspend (Preferences) -> Preferences): Preferences =
+                transform(data.value).also { data.value = it }
+        })
+        withGame(Difficulty.Hard, runtime, savedGames = savedGames) { scenario, model, _ ->
+            scenario.onActivity { it.requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT }
+            ui.waitUntil(10000) { ui.onNodeWithTag("game-body").isDisplayed() }
+            try {
+                submitForShieldPulse(model)
+                ui.waitUntil(10000) { model.state.value.canSubmit }
+                ui.mainClock.advanceTimeBy(48)
+                ui.onNodeWithTag("shield-destruction", useUnmergedTree = true).assertExists()
+                ui.onNodeWithTag("battle-shield-0").assertDoesNotExist()
+                ui.onNodeWithTag("battle-shield-1").assertIsDisplayed()
+                ui.onNodeWithTag("city-input").assertIsEnabled().performTextReplacement("Ана")
+                ui.waitUntil(10000) { model.state.value.draft == "Ана" }
+                scenario.onActivity { activity ->
+                    activity.requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+                }
+                ui.waitUntil(10000) {
+                    var landscape = false
+                    scenario.onActivity {
+                        landscape = it.resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+                    }
+                    landscape
+                }
+                ui.mainClock.advanceTimeBy(96)
+                ui.onNodeWithTag("landscape-game-body").assertIsDisplayed()
+                ui.onNodeWithTag("shield-destruction", useUnmergedTree = true).assertDoesNotExist()
+                ui.onNodeWithTag("battle-shield-1").assertIsDisplayed()
+                assertEquals(1, model.state.value.session!!.battle!!.removed)
+            } finally { ui.mainClock.autoAdvance = true }
+            val savedBattle = requireNotNull(model.state.value.session?.battle)
+            model.coordinator.pauseGame()
+            waitState(model) { it.paused }
+            model.coordinator.requestExit()
+            waitState(model) { it.route == SessionRoute.Menu && it.savedGameSummary != null }
+            ui.onNodeWithText("Продолжить").performClick()
+            waitState(model) { it.canSubmit }
+            assertEquals(savedBattle, model.state.value.session!!.battle)
+            ui.onNodeWithTag("battle-shield-0").assertDoesNotExist()
+            ui.onNodeWithTag("shield-destruction", useUnmergedTree = true).assertDoesNotExist()
+        }
+    }
+
+    private fun submitForShieldPulse(model: GameViewModel) {
+        ui.onNodeWithTag("battle-shield-0").assertIsDisplayed()
+        model.coordinator.changeDraft("Аба")
+        waitState(model) { it.draft == "Аба" }
+        ui.mainClock.autoAdvance = false
+        ui.onNodeWithContentDescription("Подтвердить город").performClick()
+        ui.waitUntil(10000) { model.state.value.session?.battle?.removed == 1 }
+        repeat(12) {
+            ui.mainClock.advanceTimeByFrame()
+            if (ui.onAllNodesWithTag("shield-destruction", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()) return
+        }
+        ui.onNodeWithTag("shield-destruction", useUnmergedTree = true).assertExists()
+    }
+
+    @Test fun battleLifeLossAndPauseUseTheExistingTimedMode() {
+        val time = java.util.concurrent.atomic.AtomicLong()
+        val runtime = Runtime(battleRules = BattleRules(minShields = 4, maxShields = 4), clock = time::get)
+        withGame(Difficulty.Hard, runtime) { _, model, _ ->
+            val initial = model.state.value.session!!.battle!!
+            assertEquals(4, initial.shields.size)
+            assertEquals(5000, initial.health)
+            assertEquals(5000, initial.maximumHealth)
+            assertEquals(4000, initial.floor)
+            for (index in 0..3) ui.onNodeWithTag("battle-shield-$index").assertIsDisplayed()
+            ui.onNode(hasText("Очки 0") and hasAnyAncestor(hasTestTag("battle-score")),
+                useUnmergedTree = true).assertIsDisplayed()
+            ui.onNodeWithTag("survival-lives").assertContentDescriptionEquals("Жизни: 3")
+            time.set(4_000_000_000L)
+            model.coordinator.pauseGame(); waitState(model) { it.paused }
+            time.addAndGet(25_000_000_000L)
+            assertEquals(21, model.state.value.booster!!.seconds(time.get()))
+            model.coordinator.resumeGame(); waitState(model) { it.canSubmit }
+            assertEquals(initial, model.state.value.session!!.battle)
+            repeat(3) { loss ->
+                time.addAndGet(model.state.value.booster!!.remainingNanos(time.get()))
+                model.coordinator.changeDraft("old")
+                if (loss < 2) {
+                    waitState(model) { it.session?.survival?.lives == 2 - loss && it.canSubmit }
+                    assertEquals(initial.health, model.state.value.session!!.battle!!.health)
+                    assertEquals(initial.attackEndings, model.state.value.session!!.battle!!.attackEndings)
+                }
+            }
+            waitState(model) { it.route == SessionRoute.Results }
+            assertEquals(3, runtime.commands.count { it is EngineCommand.LoseLife })
+        }
+    }
+
     @Test fun boosterTracksActiveTimeAcrossBackgroundRotationAndKeyboard() = softIme {
         val time = java.util.concurrent.atomic.AtomicLong()
         val second = 1_000_000_000L
@@ -182,6 +597,9 @@ class CompletionActivityTest {
             ui.waitUntil(10000) { !model.state.value.booster!!.running }
             time.addAndGet(60 * second)
             scenario.moveToState(Lifecycle.State.RESUMED)
+            waitState(model) { it.paused }
+            assertEquals(61, reserve())
+            ui.onNodeWithTag("pause-toggle").performClick()
             waitState(model) { it.booster?.running == true }
             assertEquals(61, reserve())
             for (landscape in listOf(true, false)) {
@@ -320,8 +738,7 @@ class CompletionActivityTest {
     }
 
     @Test fun paidHintRestoresFieldAndChargesActualPriceBeforeManualConfirmation() = softIme {
-        val scores = Scores()
-        withGame(scores = scores, runtime = Runtime(hintCost = 35)) { _, model, _ ->
+        withGame(runtime = Runtime(hintCost = 35)) { _, model, _ ->
             val bulb = ui.onNodeWithTag("city-hint").assertContentDescriptionEquals("Подсказка за 35 очков")
             ui.onNodeWithText("−35", useUnmergedTree = true).assertDoesNotExist()
             val input = ui.onNodeWithTag("city-input")
@@ -345,7 +762,7 @@ class CompletionActivityTest {
             ui.onNodeWithTag("city-submit").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
             waitState(model) { it.canSubmit && it.session!!.humanScore == 100L }
         }
-        withGame(scores = scores, runtime = Runtime(hintCost = 35)) { scenario, model, _ ->
+        withGame(runtime = Runtime(hintCost = 35)) { scenario, model, _ ->
             submit(model, "Аба")
             waitState(model) { it.canSubmit && it.session!!.humanScore == 100L }
             val bulb = ui.onNodeWithTag("city-hint")
@@ -364,10 +781,11 @@ class CompletionActivityTest {
             waitState(model) { it.canSubmit && it.session!!.humanScore == 165L }
             ui.onNodeWithContentDescription("В главное меню").performClick()
             waitState(model) { it.completion?.score == 165L }
-            ui.onNodeWithTag("record-name").performClick().performTextReplacement("ACE")
+            ui.onNodeWithTag("record-name").assertDoesNotExist()
             ui.onNodeWithTag("completion-confirm").performScrollTo().performClick()
+            waitState(model) { it.route == SessionRoute.Results }
+            ui.onNodeWithTag("results-exit").performClick()
             waitState(model) { it.canStart }
-            assertEquals(165L, scores.topTen.value.single().score)
         }
     }
 
@@ -521,393 +939,6 @@ class CompletionActivityTest {
         frame.recycle()
     }
 
-    @Test fun correctNameWithKeyboardOpenAndEditEndOfWideDraft() = softIme {
-        val scores = Scores()
-        withGame(scores = scores) { scenario, model, _ ->
-            ui.runOnIdle { model.coordinator.requestExit() }
-            waitState(model) { it.completion?.canDecide == true }
-            val field = ui.onNodeWithTag("record-name")
-            val confirm = ui.onNodeWithTag("completion-confirm")
-            field.performScrollTo().performClick()
-            ui.waitUntil(10000) { shell("dumpsys input_method").contains("mInputShown=true") }
-            field.performTextReplacement(" ")
-            confirm.performScrollTo().performClick()
-            waitState(model) { it.completion?.nameIssue == ScoreInputIssue.EmptyName }
-            assertEquals(0, scores.calls.get())
-            val wide = "界".repeat(19)
-            field.performScrollTo().performTextReplacement(wide)
-            field.performTextInputSelection(androidx.compose.ui.text.TextRange(wide.length))
-            field.performTextInput("🌻")
-            waitState(model) { it.completion?.name == wide + "🌻" }
-            scenario.recreate()
-            field.assertTextContains(wide + "🌻")
-            confirm.performScrollTo().performClick()
-            waitState(model) { it.canStart }
-            assertEquals(wide + "🌻", scores.topTen.value.single().playerName)
-            assertEquals(1, scores.calls.get())
-        }
-    }
-
-    @Test fun exitPlaceholderFilterCancelAndKeyboardBackPriority() = softIme {
-        withGame { scenario, model, _ ->
-            ui.onNodeWithContentDescription("В главное меню").performClick()
-            waitState(model) { it.completion != null }
-            val snapshot = model.state.value.session
-            ui.onNodeWithText("Придумай ник").assertExists()
-            ui.onNodeWithText("Выйти без сохранения").assertIsEnabled()
-            ui.onNodeWithTag("record-name").performTextReplacement("ABCDEFGHIJKL")
-            waitState(model) { it.completion?.name == "ABCDEFGHIJKL" }
-            for (draft in listOf("ABCDEFGHIJKLM", "Москва", "A B", "A1")) {
-                ui.onNodeWithTag("record-name").performTextReplacement(draft); waitState(model) { it.completion?.name == draft }
-                assertEquals(draft, model.state.value.completion!!.name)
-            }
-            ui.onNodeWithTag("record-name").performClick()
-            ui.waitUntil(10000) { shell("dumpsys input_method").contains("mInputShown=true") }
-            Espresso.pressBack(); ui.waitForIdle()
-            assertNotNull(model.state.value.completion)
-            ui.waitUntil(10000) { !shell("dumpsys input_method").contains("mInputShown=true") }
-            Espresso.pressBack(); waitState(model) { it.completion == null }
-            assertSame(snapshot, model.state.value.session)
-            Espresso.pressBack(); waitState(model) { it.completion?.kind == CompletionKind.Exit }
-            scenario.recreate(); scenario.onActivity { assertSame(model, it.model) }
-            ui.onNodeWithText("Придумай ник").assertExists()
-            ui.onNodeWithText("Отмена").performClick(); waitState(model) { it.completion == null }
-        }
-    }
-
-    @Test fun levelOutsideContinuesHardDuringRecreationWithoutSaving() = softIme {
-        val scores = Scores(); val runtime = Runtime()
-        val entered = CountDownLatch(1); val release = CountDownLatch(1)
-        try {
-            withGame(Difficulty.Easy, scores, runtime) { scenario, model, _ ->
-                submit(model, "Аба"); waitState(model) { it.completion?.kind == CompletionKind.LevelWin }
-                ui.onNodeWithText("Продолжить").assertExists()
-                ui.onNodeWithTag("record-name").performTextReplacement("ACE")
-                waitState(model) { it.completion?.name == "ACE" }
-                ui.onNodeWithTag("record-name").performClick()
-                ui.waitUntil(10000) { shell("dumpsys input_method").contains("mInputShown=true") }
-                runtime.before = { if (it is EngineCommand.Continue) { entered.countDown(); check(release.await(20, TimeUnit.SECONDS)) } }
-                outside(); assertTrue(entered.await(10, TimeUnit.SECONDS))
-                scenario.recreate(); scenario.onActivity { assertSame(model, it.model) }
-                release.countDown(); waitState(model) { it.canSubmit }
-                assertEquals(Difficulty.Hard, model.state.value.session!!.effectiveAiDifficulty)
-                assertEquals(3, model.state.value.session!!.history.moves.size)
-                assertEquals(Difficulty.Easy, model.state.value.selectedSettings!!.difficulty)
-                assertEquals(4, runtime.commands.size)
-                assertEquals(0, scores.calls.get())
-                assertEquals(3, model.state.value.session!!.history.moves.size)
-            }
-        } finally { release.countDown() }
-    }
-
-    @Test fun mediumUsesHardRepliesUntilFullVictoryAndSavesActualScore() {
-        val scores = Scores()
-        withGame(Difficulty.Medium, scores) { _, model, _ ->
-            for (name in listOf("Аба", "Ана", "Аса")) {
-                submit(model, name)
-                waitState(model) { it.canSubmit }
-                assertNull(model.state.value.completion)
-                assertEquals(Difficulty.Medium, model.state.value.session!!.effectiveAiDifficulty)
-            }
-            submit(model, "Ата")
-            waitState(model) { it.completion?.kind == CompletionKind.FullWin }
-            val score = model.state.value.session!!.humanScore
-            assertTrue(score in 1L until 5000L)
-            assertEquals(0, scores.calls.get())
-            ui.onNodeWithTag("record-name").performTextReplacement("ACE")
-            ui.onNodeWithText("Сохранить и выйти").performClick()
-            waitState(model) { it.canStart }
-            assertEquals(listOf(HighScore("ACE", score)), scores.topTen.value)
-            assertEquals(1, scores.calls.get())
-        }
-    }
-
-    @Test fun lowScoreFromGameAppearsOnlyOnPersonalPage() {
-        val context = instrumentation.targetContext
-        val name = "personal-${UUID.randomUUID()}.db"
-        val db = Room.databaseBuilder(context, HighScoresDatabase::class.java, name).build()
-        try {
-            withGame(scores = RoomHighScoresRepository(db, configuredStarters)) { _, model, _ ->
-                submit(model, "Аба")
-                waitState(model) { it.canSubmit && it.session!!.humanScore in 1L..1799L }
-                val score = model.state.value.session!!.humanScore
-                model.coordinator.requestExit()
-                waitState(model) { it.completion?.canDecide == true }
-                ui.onNodeWithTag("record-name").performTextReplacement("  Тест  ")
-                ui.onNodeWithText("Сохранить и выйти").performClick()
-                waitState(model) { it.canStart && (it.personalScores as? SourceState.Ready)?.value == listOf(HighScore("Тест", score)) }
-                ui.onNodeWithText("Достижения").performClick()
-                waitState(model) { it.route == SessionRoute.Scores && it.highScores is SourceState.Ready }
-                ui.onNodeWithTag("scores-page-2").performClick()
-                ui.waitUntil(10000) { ui.onAllNodesWithTag("score-0").fetchSemanticsNodes().size == 1 }
-                ui.onNodeWithTag("score-name-0", true).assertTextEquals("ACE")
-                ui.onNodeWithTag("score-value-0", true).assertTextEquals("21000")
-                ui.onNodeWithTag("scores-page-1").performClick()
-                ui.waitUntil(10000) { ui.onAllNodesWithTag("personal-score-0").fetchSemanticsNodes().size == 1 }
-                ui.onNodeWithTag("personal-score-0").assert(hasText("Тест")).assert(hasText(score.toString()))
-            }
-        } finally { db.close(); context.deleteDatabase(name) }
-    }
-
-    @Test fun fullWinOutsideSavesRealRoomAndFreshOwnerReadsTopTen() = softIme {
-        val context = instrumentation.targetContext
-        val name = "completion-${UUID.randomUUID()}.db"
-        val database = Room.databaseBuilder(context, HighScoresDatabase::class.java, name)
-            .addCallback(HighScoresDatabase.constraints).build()
-        try {
-            val scores = RoomHighScoresRepository(database, configuredStarters)
-            runBlocking { assertEquals(SaveScoreResult.Saved, scores.save("OLD", 1800)) }
-            val before = runBlocking { scores.readTopTen() }
-            assertTrue(before.contains(HighScore("OLD", 1800)))
-            assertFalse(before.contains(HighScore("ROO", 1800)))
-            withGame(scores = scores) { _, model, _ ->
-                ui.onNodeWithContentDescription("В главное меню").performClick()
-                waitState(model) { it.completion != null }
-                ui.onNodeWithTag("record-name").performTextReplacement("ZERO")
-                waitState(model) { it.completion?.name == "ZERO" }
-                ui.onNodeWithText("Сохранить и выйти").performClick()
-                waitState(model) { it.canStart }
-                assertEquals(before, runBlocking { scores.readTopTen() })
-                assertEquals(listOf(HighScore("OLD", 1800)), runBlocking { scores.readPersonalTopTen() })
-            }
-            withGame(scores = scores) { _, model, _ ->
-                fullWin(model)
-                ui.onNodeWithText("Продолжить").assertDoesNotExist()
-                ui.onNodeWithTag("record-name").performTextReplacement("WIN")
-                waitState(model) { it.completion?.name == "WIN" }
-                ui.onNodeWithTag("record-name").performClick()
-                ui.waitUntil(10000) { shell("dumpsys input_method").contains("mInputShown=true") }
-                outside(); waitState(model) { it.canStart }
-                assertNull(model.state.value.session)
-            }
-            database.close()
-            val reopened = Room.databaseBuilder(context, HighScoresDatabase::class.java, name).build()
-            try {
-                val fresh = RoomHighScoresRepository(reopened, configuredStarters)
-                val board = runBlocking { fresh.readTopTen() }
-                assertTrue(board.contains(HighScore("OLD", 1800)))
-                assertFalse(board.contains(HighScore("WIN", 900)))
-                assertEquals(listOf(HighScore("OLD", 1800), HighScore("WIN", 900)), runBlocking { fresh.readPersonalTopTen() })
-                repeat(2) { assertEquals(SaveScoreResult.Saved, runBlocking { fresh.save("WIN", 24000) }) }
-                assertEquals(2, runBlocking { fresh.readTopTen() }.count { it == HighScore("WIN", 24000) })
-            } finally { reopened.close() }
-        } finally { database.close(); context.deleteDatabase(name) }
-    }
-
-    @Test fun fullWinBackUsesNameAndKeyboardHasPriority() = softIme {
-        val scores = Scores()
-        withGame(scores = scores) { _, model, _ ->
-            fullWin(model)
-            ui.onNodeWithTag("record-name").performTextReplacement("ACE")
-            waitState(model) { it.completion?.name == "ACE" }
-            ui.onNodeWithTag("record-name").performClick()
-            ui.waitUntil(10000) { shell("dumpsys input_method").contains("mInputShown=true") }
-            Espresso.pressBack(); ui.waitForIdle(); assertNotNull(model.state.value.completion)
-            ui.waitUntil(10000) { !shell("dumpsys input_method").contains("mInputShown=true") }
-            Espresso.pressBack(); waitState(model) { it.canStart }
-            assertEquals(listOf(HighScore("ACE", 900)), scores.topTen.value)
-        }
-    }
-
-    @Test fun levelWinBackHidesImeThenContinuesHard() = softIme {
-        val scores = Scores()
-        withGame(Difficulty.Easy, scores) { _, model, _ ->
-            submit(model, "Аба"); waitState(model) { it.completion?.kind == CompletionKind.LevelWin }
-            ui.onNodeWithTag("record-name").performTextReplacement("ACE")
-            waitState(model) { it.completion?.name == "ACE" }
-            ui.onNodeWithTag("record-name").performClick()
-            ui.waitUntil(10000) { shell("dumpsys input_method").contains("mInputShown=true") }
-            Espresso.pressBack(); ui.waitForIdle(); assertNotNull(model.state.value.completion)
-            ui.waitUntil(10000) { !shell("dumpsys input_method").contains("mInputShown=true") }
-            Espresso.pressBack(); waitState(model) { it.canSubmit }
-            assertEquals(Difficulty.Hard, model.state.value.session!!.effectiveAiDifficulty)
-            assertEquals(0, scores.calls.get())
-        }
-    }
-
-    @Test fun delayedSaveAndFinalizationSurviveRecreationAndCloseOnce() {
-        val scores = Scores(); val runtime = Runtime()
-        val save = CompletableDeferred<Unit>(); scores.gate = save
-        val entered = CountDownLatch(1); val release = CountDownLatch(1)
-        try {
-            withGame(scores = scores, runtime = runtime) { scenario, model, _ ->
-                runtime.before = { if (it is EngineCommand.Surrender) { entered.countDown(); check(release.await(20, TimeUnit.SECONDS)) } }
-                ui.onNodeWithContentDescription("В главное меню").performClick()
-                waitState(model) { it.completion != null }
-                ui.onNodeWithTag("record-name").performTextReplacement("ACE")
-                waitState(model) { it.completion?.name == "ACE" }
-                // Finish editing before scrolling. The landscape IME can cover the action.
-                Espresso.closeSoftKeyboard()
-                val saveButton = ui.onNodeWithTag("completion-confirm")
-                ui.waitUntil(10000) { saveButton.performScrollTo().isDisplayed() }
-                saveButton.performClick()
-                waitState(model) { it.completion?.phase == CompletionPhase.Saving }
-                scenario.recreate(); scenario.onActivity { assertSame(model, it.model) }
-                ui.onNodeWithText("Сохранить и выйти").assertIsNotEnabled()
-                save.complete(Unit); assertTrue(entered.await(10, TimeUnit.SECONDS))
-                waitState(model) { it.completion?.recordSaved == true }
-                scenario.recreate(); scenario.onActivity { assertSame(model, it.model) }
-                assertEquals(1, scores.calls.get()); release.countDown()
-                waitState(model) { it.canStart }
-                assertEquals(1, runtime.closes.get())
-            }
-        } finally { save.complete(Unit); release.countDown() }
-    }
-
-    @Test fun explicitFailureExitInActualDialogSkipsFurtherSaveAndEngineRetries() = softIme {
-        for (saveFails in listOf(true, false)) {
-            val scores = Scores().apply { if (saveFails) failure = java.io.IOException("persistent save failure") }
-            val runtime = Runtime().apply {
-                if (!saveFails) before = { if (it is EngineCommand.Surrender) throw java.io.IOException("persistent finish failure") }
-            }
-            withGame(scores = scores, runtime = runtime) { _, model, _ ->
-                ui.onNodeWithContentDescription("В главное меню").performClick()
-                waitState(model) { it.completion?.canDecide == true }
-                ui.onNodeWithTag("record-name").performTextReplacement("Alex")
-                ui.onNodeWithText("Сохранить и выйти").performClick()
-                waitState(model) { it.completion?.phase == if (saveFails) CompletionPhase.SaveFailed else CompletionPhase.FinalizeFailed }
-                if (shell("dumpsys input_method").contains("mInputShown=true")) {
-                    Espresso.pressBack(); ui.waitUntil(10000) { !shell("dumpsys input_method").contains("mInputShown=true") }
-                }
-                ui.onAllNodesWithText("Сохранить и выйти").assertCountEquals(0)
-                ui.onAllNodesWithText("Повторить").assertCountEquals(1)
-                ui.onNodeWithTag("completion-retry").assertIsEnabled()
-                val commandsBeforeRetry = runtime.commands.size
-                val expectedSaveCalls = if (saveFails) 2 else 1
-                ui.onNodeWithTag("completion-retry").performClick()
-                ui.waitUntil(10000) { scores.calls.get() == expectedSaveCalls &&
-                    (saveFails || runtime.commands.size == commandsBeforeRetry + 1) }
-                waitState(model) { it.completion?.phase == if (saveFails) CompletionPhase.SaveFailed else CompletionPhase.FinalizeFailed }
-                val commandsBefore = runtime.commands.size
-                ui.onNodeWithTag("completion-exit-after-failure").assertIsEnabled().performClick()
-                waitState(model) { it.route == SessionRoute.Menu && it.session == null }
-                assertEquals(expectedSaveCalls, scores.calls.get())
-                assertEquals(commandsBefore, runtime.commands.size)
-                if (!saveFails) assertEquals(1, scores.topTen.value.size)
-            }
-        }
-    }
-    @Test fun exitKeepsGameGeometryUntilMenu() = softIme {
-        val capture = InstrumentationRegistry.getArguments().getString("captureExit") == "true"
-        for (landscape in listOf(false, true)) for (save in listOf(false, true)) {
-            val release = CountDownLatch(1)
-            val runtime = Runtime().apply { beforeClose = { check(release.await(40, TimeUnit.SECONDS)) } }
-            val scores = Scores()
-            val saving = CompletableDeferred<Unit>()
-            withGame(scores = scores, runtime = runtime) { scenario, model, _ ->
-                try {
-                    scenario.onActivity { it.requestedOrientation = if (landscape)
-                        android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
-                    else android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT }
-                    ui.waitUntil(10000) {
-                        var ready = false
-                        scenario.onActivity { ready = it.window.decorView.run {
-                            hasWindowFocus() && width > 0 && height > 0 && (width > height) == landscape
-                        } }
-                        ready
-                    }
-                    submit(model, "Аба")
-                    waitState(model) { it.canSubmit && it.session!!.humanScore == 100L }
-                    ui.onNodeWithContentDescription("В главное меню").performClick()
-                    waitState(model) { it.completion != null }
-                    val tags = listOf("game-score", "game-history", "game-action-Skip", "score-booster", "city-submit")
-                    fun geometry() = tags.associateWith { ui.onNodeWithTag(it, true).fetchSemanticsNode().boundsInRoot }
-                    fun captureFrame(stage: String) {
-                        if (!capture) return
-                        val dir = File(instrumentation.targetContext.getExternalFilesDir(null), "exit-frames").apply { mkdirs() }
-                        val name = "landscape-$landscape-save-$save-$stage"
-                        File(dir, "$name.txt").writeText(geometry().toString())
-                        ParcelFileDescriptor.AutoCloseInputStream(instrumentation.uiAutomation.executeShellCommand("screencap -p")).use { input ->
-                            File(dir, "$name.png").outputStream().use { input.copyTo(it) }
-                        }
-                    }
-                    ui.waitForIdle()
-                    val before = geometry()
-                    fun checkFrame(stage: String) {
-                        captureFrame(stage)
-                        geometry().forEach { (tag, actual) ->
-                            val expected = before.getValue(tag)
-                            val label = "$stage $tag (landscape=$landscape, save=$save)"
-                            assertEquals(label, expected.left, actual.left, 1f)
-                            assertEquals(label, expected.top, actual.top, 1f)
-                            assertEquals(label, expected.width, actual.width, 1f)
-                            assertEquals(label, expected.height, actual.height, 1f)
-                        }
-                    }
-                    captureFrame("ready")
-                    if (save) {
-                        scores.gate = saving
-                        scores.failure = java.io.IOException("retry")
-                        ui.onNodeWithTag("record-name").performClick().performTextReplacement("Alex")
-                        ui.waitUntil(10000) { shell("dumpsys input_method").contains("mInputShown=true") }
-                        checkFrame("keyboard")
-                        ui.withImeEvidence("save-$landscape") {
-                            waitState(model) { it.completion?.let { modal -> modal.name == "Alex" && modal.canDecide } == true }
-                            val confirm = ui.onNodeWithTag("completion-confirm")
-                            confirm.performScrollTo().assertIsDisplayed().assertIsEnabled()
-                            ui.onNodeWithText("Сохранить и выйти").assertIsDisplayed()
-                            ui.traceWindow("completion-confirm", "before save landscape=$landscape")
-                            assertTrue(shell("dumpsys input_method").contains("mInputShown=true"))
-                            confirm.performTouchInput { click() }
-                            waitState(model) { it.completion?.phase == CompletionPhase.Saving && scores.calls.get() == 1 }
-                            android.util.Log.i("ImeCheck", "Saving landscape=$landscape calls=${scores.calls.get()}")
-                        }
-                        checkFrame("saving")
-                        saving.complete(Unit)
-                        waitState(model) { it.completion?.phase == CompletionPhase.SaveFailed }
-                        checkFrame("failure")
-                        scores.failure = null
-                        ui.onNodeWithTag("completion-retry").performScrollTo().assertIsDisplayed().performClick()
-                    } else ui.onNodeWithText("Выйти без сохранения").performClick()
-                    waitState(model) { it.session?.status is GameStatus.Finished && it.operation == OperationPhase.Disposing }
-                    checkFrame("finished")
-                    release.countDown()
-                    waitState(model) { it.canStart }
-                    assertEquals(if (save) 2 else 0, scores.calls.get())
-                    assertEquals(1, runtime.closes.get())
-                } finally { saving.complete(Unit); release.countDown() }
-            }
-        }
-    }
-
-    @Test fun integratedDialogReturnsSameGameWithoutPollutingImeCacheInBothOrientations() = softIme {
-        for (landscape in listOf(false, true)) withGame { scenario, model, _ ->
-            scenario.onActivity { it.requestedOrientation = if (landscape)
-                android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE else android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT }
-            ui.waitUntil(10000) {
-                var matches = false
-                scenario.onActivity { matches = it.resources.configuration.orientation == if (landscape)
-                    android.content.res.Configuration.ORIENTATION_LANDSCAPE else android.content.res.Configuration.ORIENTATION_PORTRAIT }
-                matches
-            }
-            ui.waitForIdle(); SystemClock.sleep(500)
-            ui.onNodeWithTag("city-input").performTextReplacement("Абракадабра")
-            waitState(model) { it.draft == "Абракадабра" }
-            val snapshot = model.state.value.session
-            ui.onNodeWithContentDescription("В главное меню").performClick()
-            waitState(model) { it.completion != null }
-            ui.waitForIdle(); SystemClock.sleep(400)
-            val cacheBefore = model.imeLayoutCache.imeCache.value.heights
-            ui.onNodeWithTag("record-name").performClick()
-            ui.waitUntil(10000) { shell("dumpsys input_method").contains("mInputShown=true") }
-            ui.onNodeWithTag("record-name").performTextReplacement("Alex")
-            waitState(model) { it.completion?.name == "Alex" }
-            assertEquals(cacheBefore, model.imeLayoutCache.imeCache.value.heights)
-            val directory = File(instrumentation.targetContext.getExternalFilesDir(null), "stage18-integrated").apply { mkdirs() }
-            File(directory, if (landscape) "exit-landscape-ime.png" else "exit-portrait-ime.png").outputStream().use {
-                instrumentation.uiAutomation.takeScreenshot().compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)
-            }
-            Espresso.pressBack()
-            ui.waitUntil(10000) { !shell("dumpsys input_method").contains("mInputShown=true") }
-            assertNotNull(model.state.value.completion)
-            Espresso.pressBack(); waitState(model) { it.completion == null }
-            assertSame(snapshot, model.state.value.session)
-            assertEquals("Абракадабра", model.state.value.draft)
-            if (landscape) assertEquals(cacheBefore, model.imeLayoutCache.imeCache.value.heights)
-            ui.onNodeWithTag("city-input").performTextReplacement("Другой")
-            waitState(model) { it.draft == "Другой" }
-        }
-    }
     private fun rotateAndAwaitDraw(scenario: ActivityScenario<MenuTestHost>, landscape: Boolean) {
         scenario.onActivity { it.requestedOrientation = if (landscape)
             android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE else android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT }
@@ -988,7 +1019,7 @@ class CompletionActivityTest {
             }
         }
         try {
-            for (landscape in listOf(false, true)) for (kind in CompletionKind.entries) {
+            for (landscape in listOf(false, true)) for (kind in CompletionKind.entries.filter { it != CompletionKind.Defeat }) {
                 withGame(if (kind == CompletionKind.LevelWin) Difficulty.Easy else Difficulty.Hard) { scenario, model, _ ->
                     rotateAndAwaitDraw(scenario, landscape)
                     if (kind == CompletionKind.FullWin) for (name in listOf("Аба", "Ана", "Аса")) submit(model, name)
@@ -1004,11 +1035,11 @@ class CompletionActivityTest {
                         }
                         CompletionKind.LevelWin -> submit(model, "Аба")
                         CompletionKind.FullWin -> submit(model, "Ата")
+                        CompletionKind.Defeat -> error("Automatic defeat has no decision dialog")
                     }
                     ui.waitUntil(10000) { ui.onAllNodesWithTag("completion-dialog").fetchSemanticsNodes().size == 1 }
                     ui.waitForIdle()
                     assertEquals(kind, model.state.value.completion!!.kind)
-                    ui.onNodeWithTag("record-name").assertIsNotFocused()
                     assertFalse(shell("dumpsys input_method").contains("mInputShown=true"))
                     val events = trace.toList()
                     val visible = events.indexOfFirst { " visible id=" in it }
@@ -1019,10 +1050,7 @@ class CompletionActivityTest {
                     assertTrue(events.indexOfFirst { "dialog-layout" in it } > visible)
                     capture("$label-after")
                     File(directory, "$label-trace.txt").writeText(events.joinToString("\n"))
-                    ui.onNodeWithTag("record-name").performClick()
-                    ui.waitUntil(10000) { shell("dumpsys input_method").contains("mInputShown=true") }
-                    Espresso.pressBack()
-                    ui.waitUntil(10000) { !shell("dumpsys input_method").contains("mInputShown=true") }
+                    ui.onNodeWithTag("record-name").assertDoesNotExist()
                     assertNotNull(model.state.value.completion)
                 }
             }
@@ -1031,52 +1059,87 @@ class CompletionActivityTest {
             com.cosmicpickle.citychain.ui.completion.CompletionHandoffTrace.sink = null
         }
     }
-    @Test fun emptyNameReturnsToMenuWithoutSaving() {
-        val scores = Scores()
-        withGame(scores = scores) { scenario, model, _ ->
-            ui.onNodeWithContentDescription("В главное меню").performClick()
+
+    @Test fun cancelExitAndConfirmShowsResultsThenMenu() = softIme {
+        withGame { scenario, model, _ ->
+            ui.onNodeWithTag("city-input").performTextReplacement("Аба")
+            waitState(model) { it.draft == "Аба" }
+            val snapshot = model.state.value.session
+            ui.runOnIdle { model.coordinator.requestExit() }
+            waitState(model) { it.completion?.kind == CompletionKind.Exit }
+            ui.onNodeWithTag("record-name").assertDoesNotExist()
+            ui.onNodeWithTag("completion-crown").assertDoesNotExist()
+            ui.onNodeWithTag("completion-dismiss").performClick()
+            waitState(model) { it.completion == null && it.canSubmit }
+            assertSame(snapshot, model.state.value.session)
+            assertEquals("Аба", model.state.value.draft)
+            ui.runOnIdle { model.coordinator.requestExit() }
             waitState(model) { it.completion != null }
-            ui.onNodeWithText("Выйти без сохранения").performClick()
+            ui.onNodeWithTag("completion-confirm").performClick()
+            waitState(model) { it.route == SessionRoute.Results }
+            scenario.recreate()
+            ui.onNodeWithTag("results-exit").assertIsDisplayed()
+            assertNull(model.state.value.session)
+            Espresso.pressBack()
             waitState(model) { it.canStart }
-            assertEquals(0, scores.calls.get())
         }
     }
 
-    @Test fun hardContinuationLeavesDurableSettingsAndFreshGameOnOriginalDifficulty() {
-        val context = instrumentation.targetContext
-        val directory = File(context.cacheDir, "completion-${UUID.randomUUID()}").also { it.mkdirs() }
-        val file = File(directory, "settings.preferences_pb")
-        val scoresFile = File(directory, "scores.sqlite")
-        val firstJob = SupervisorJob()
-        val secondJob = SupervisorJob()
-        val database = HighScoresStorage.openDatabase(context, scoresFile)
-        try {
-            val settings = SettingsStorage.create(file, CoroutineScope(firstJob + Dispatchers.IO))
-            runBlocking {
-                settings.setLanguage(GameLanguage.Russian)
-                settings.setDifficulty(Difficulty.Easy)
+    @Test fun victoryButtonsShareOneRowInLandscapeAndContinueOnHard() = withGame(Difficulty.Easy) { scenario, model, _ ->
+        submit(model, "Аба")
+        waitState(model) { it.completion?.kind == CompletionKind.LevelWin }
+        rotateAndAwaitDraw(scenario, true)
+        val exit = ui.onNodeWithTag("completion-confirm").performScrollTo().fetchSemanticsNode().boundsInRoot
+        val next = ui.onNodeWithTag("completion-dismiss").performScrollTo().fetchSemanticsNode().boundsInRoot
+        assertEquals(exit.top, next.top, 1f)
+        assertEquals(exit.width, next.width, 1f)
+        assertEquals(exit.height, next.height, 1f)
+        assertTrue(exit.right <= next.left)
+        ui.onNodeWithTag("completion-crown").assertExists()
+        ui.onNodeWithTag("completion-dismiss").performClick()
+        waitState(model) { it.canSubmit }
+        assertEquals(Difficulty.Hard, model.state.value.session!!.effectiveAiDifficulty)
+        assertEquals(Difficulty.Easy, model.state.value.displayedSettings!!.difficulty)
+    }
+
+    @Test fun fullVictoryBackLeadsToResults() = withGame { _, model, _ ->
+        fullWin(model)
+        ui.onNodeWithTag("completion-crown").assertExists()
+        ui.onNodeWithTag("completion-dismiss").assertDoesNotExist()
+        Espresso.pressBack()
+        waitState(model) { it.route == SessionRoute.Results }
+        ui.onNodeWithTag("results-exit").performClick()
+        waitState(model) { it.canStart }
+    }
+
+    @Test fun exitKeepsGameGeometryUntilResults() = softIme {
+        for (landscape in listOf(false, true)) {
+            val release = CountDownLatch(1)
+            val runtime = Runtime().apply { beforeClose = { check(release.await(40, TimeUnit.SECONDS)) } }
+            withGame(runtime = runtime) { scenario, model, _ ->
+                try {
+                    rotateAndAwaitDraw(scenario, landscape)
+                    submit(model, "Аба")
+                    waitState(model) { it.canSubmit && it.session!!.humanScore == 100L }
+                    ui.onNodeWithContentDescription("В главное меню").performClick()
+                    waitState(model) { it.completion != null }
+                    val tags = listOf("game-score", "game-history", "game-action-Skip", "score-booster", "city-submit")
+                    fun geometry() = tags.associateWith { ui.onNodeWithTag(it, true).fetchSemanticsNode().boundsInRoot }
+                    val before = geometry()
+                    ui.onNodeWithTag("completion-confirm").performScrollTo().performClick()
+                    waitState(model) { it.session?.status is GameStatus.Finished && it.operation == OperationPhase.Disposing }
+                    geometry().forEach { (tag, actual) ->
+                        val expected = before.getValue(tag)
+                        assertEquals(tag, expected.left, actual.left, 1f)
+                        assertEquals(tag, expected.top, actual.top, 1f)
+                        assertEquals(tag, expected.width, actual.width, 1f)
+                        assertEquals(tag, expected.height, actual.height, 1f)
+                    }
+                    release.countDown()
+                    waitState(model) { it.route == SessionRoute.Results }
+                    assertEquals(1, runtime.closes.get())
+                } finally { release.countDown() }
             }
-            withGame(scores = RoomHighScoresRepository(database, configuredStarters), settings = settings) { _, model, _ ->
-                submit(model, "Аба"); waitState(model) { it.completion?.kind == CompletionKind.LevelWin }
-                ui.onNodeWithText("Продолжить").performClick(); waitState(model) { it.canSubmit }
-                assertEquals(Difficulty.Hard, model.state.value.session!!.effectiveAiDifficulty)
-                assertEquals(Difficulty.Easy, runBlocking { settings.read() }.difficulty)
-                ui.onNodeWithContentDescription("В главное меню").performClick()
-                waitState(model) { it.completion != null }
-                ui.onNodeWithText("Выйти без сохранения").performClick(); waitState(model) { it.canStart }
-            }
-            runBlocking { firstJob.cancelAndJoin() }
-            val fresh = SettingsStorage.create(file, CoroutineScope(secondJob + Dispatchers.IO))
-            assertEquals(Difficulty.Easy, runBlocking { fresh.read() }.difficulty)
-            withGame(scores = RoomHighScoresRepository(database, configuredStarters), settings = fresh) { _, model, _ ->
-                assertEquals(Difficulty.Easy, model.state.value.session!!.effectiveAiDifficulty)
-                assertFalse(model.state.value.session!!.continuedAfterVictory)
-            }
-        } finally {
-            runBlocking { firstJob.cancelAndJoin(); secondJob.cancelAndJoin() }
-            database.close()
-            check(directory.canonicalPath.startsWith(context.cacheDir.canonicalPath + File.separator))
-            directory.deleteRecursively()
         }
     }
 }

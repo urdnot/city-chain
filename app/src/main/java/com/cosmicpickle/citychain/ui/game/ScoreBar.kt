@@ -40,7 +40,7 @@ internal fun groupedScore(value: Long) =
     value.toString().reversed().chunked(3).joinToString("\u00a0").reversed()
 
 @Composable
-internal fun scoreBarStyle() = MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp, lineHeight = 22.sp)
+internal fun scoreBarStyle() = MaterialTheme.typography.titleMedium.copy(fontSize = 16.sp, lineHeight = 20.sp)
 
 internal data class BarLabels(
     val title: TextLayoutResult, val amount: TextLayoutResult,
@@ -50,7 +50,7 @@ internal data class BarLabels(
 internal fun TextMeasurer.barLabels(width: Int, at: Density, base: TextStyle,
     title: String, amount: String): BarLabels = with(at) {
     val pad = 12.dp.roundToPx()
-    val vertical = 4.dp.roundToPx()
+    val vertical = 2.dp.roundToPx()
     val gap = 8.dp.roundToPx()
     val inner = (width - 2 * pad).coerceAtLeast(1)
     fun layout(text: String, style: TextStyle, limit: Int = Constraints.Infinity) =
@@ -64,7 +64,7 @@ internal fun TextMeasurer.barLabels(width: Int, at: Density, base: TextStyle,
     val old = gap + 18.dp.roundToPx() + if (oldTitle.width + oldAmount.width + 58.dp.roundToPx() > width)
         h1 + vertical + h2 else maxOf(h1, h2)
 
-    for (spSize in 18 downTo 14) {
+    for (spSize in 16 downTo 14) {
         val style = base.copy(fontSize = spSize.sp, lineHeight = (spSize + 4).sp)
         val a = layout(title, style)
         val b = layout(amount, style)

@@ -1,0 +1,39 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="100"
+    android:viewportHeight="100">
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FF000000"
+        android:strokeWidth="4"
+        android:pathData="M24 5 H76 Q95 5 95 24 V76 Q95 95 76 95 H24 Q5 95 5 76 V24 Q5 5 24 5 Z" />
+    <group
+        android:scaleX="0.390625" android:scaleY="0.390625">
+        <path
+            android:name="outerRing"
+            android:fillColor="#FF000000"
+            android:pathData="M166.5 70.085 A84.85 84.85 0 1 0 185.915 89.5
+                L176.1766 89.5 A77.15 77.15 0 1 1 166.5 79.8234 Z" />
+        <path
+            android:name="innerRing"
+            android:fillColor="#FF000000"
+            android:pathData="M140 81.9627 A61.5 61.5 0 1 0 174.0373 116
+                L166.409 116 A54.5 54.5 0 1 1 140 89.591 Z" />
+        <path
+            android:name="letterA"
+            android:strokeColor="#FF000000"
+            android:strokeWidth="8.8"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:pathData="M95.16 163.96 L114.92 116.12 Q117 111.96 119.08 116.12 L138.84 163.96 M102.44 147.32 H131.56" />
+        <path
+            android:name="arrow"
+            android:strokeColor="#FF000000"
+            android:strokeWidth="7.1"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:pathData="M149 107 L199 57 M176 80 V56 L199 33 V57 H223 L200 80 Z
+                M149 87 V107 H169" />
+    </group>
+</vector>

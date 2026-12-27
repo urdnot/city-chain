@@ -23,10 +23,3 @@ internal class DialogOpeningGate(val id: String, alreadyVisible: Boolean = false
     }
     fun cancel() { phase = DialogOpeningPhase.Hidden }
 }
-
-internal data class NameScoreWidths(val field: Int, val stacked: Boolean)
-internal fun nameScoreWidths(width: Int, score: Int, gap: Int, minimumField: Int): NameScoreWidths {
-    val field = minOf((width * .70f).toInt(), (width - gap - score).coerceAtLeast(0))
-    val stacked = field < minimumField || score > width
-    return NameScoreWidths(if (stacked) width.coerceAtLeast(0) else field, stacked)
-}

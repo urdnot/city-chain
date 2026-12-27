@@ -16,12 +16,15 @@ data class SessionConfig(
     val catalogVersion: String,
     val scoringVersion: Int = 1,
     val hintCostPoints: Int = 0,
+    val battle: Boolean = false,
 ) {
+    val timed: Boolean get() = difficulty == Difficulty.Medium || battle
     init {
         require(rulesVersion.isNotBlank()) { "rulesVersion must not be blank" }
         require(catalogVersion.isNotBlank()) { "catalogVersion must not be blank" }
         require(hintCostPoints >= 0)
         require(scoringVersion > 0) { "scoringVersion must be positive" }
+        require(!battle || difficulty == Difficulty.Hard)
     }
 }
 

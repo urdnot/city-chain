@@ -1,0 +1,55 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="100"
+    android:viewportHeight="100">
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FF000000"
+        android:strokeWidth="4"
+        android:pathData="M24 5 H76 Q95 5 95 24 V76 Q95 95 76 95 H24 Q5 95 5 76 V24 Q5 5 24 5 Z" />
+    <group
+        android:scaleX="0.390625" android:scaleY="0.390625">
+        <path
+            android:name="skyline"
+            android:strokeColor="#FF000000"
+            android:strokeWidth="7.5"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:pathData="M45 204 V101 L80 78 V205 M80 132 H113
+                M113 205 V67 L143 37 L168 58 M168 99 L203 86" />
+        <path
+            android:name="facadesAndBase"
+            android:fillColor="#FF000000"
+            android:pathData="M37 201.25 H124.0772 Q126.2953 205 129.4289 208.75 H37 C32 208.75 32 201.25 37 201.25 Z
+                M139.25 39 H146.75 V121.4042 Q143 123.332 139.25 126.0659 Z
+                M164.25 58 H171.75 V115.0137 Q168 115.0948 164.25 115.6756 Z
+                M199.25 86 H206.75 V126.0659 Q203 123.332 199.25 121.4042 Z" />
+        <path
+            android:name="windows"
+            android:strokeColor="#FF000000"
+            android:strokeWidth="6.8"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:pathData="M62.5 115 V137 M62.5 156 V182 M128 79 V126" />
+        <path
+            android:name="medallion"
+            android:strokeColor="#FF000000"
+            android:strokeWidth="7.5"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:pathData="M127 172 C127 146.5949 147.5949 126 173 126 C198.4051 126 219 146.5949 219 172 C219 197.4051 198.4051 218 173 218 C147.5949 218 127 197.4051 127 172 Z" />
+        <group android:name="count"
+            android:scaleX="0.96" android:scaleY="0.96"
+            android:translateX="173" android:translateY="172">
+            <path
+                android:name="digits"
+                android:strokeColor="#FF000000"
+                android:strokeWidth="8.4"
+                android:strokeLineCap="round"
+                android:strokeLineJoin="round"
+                android:pathData="M-28 -12 L-17 -23 V23 M-25 23 H-9
+                    M17 -23 C26 -23 29 -15 29 0 C29 15 26 23 17 23 C8 23 5 15 5 0 C5 -15 8 -23 17 -23 Z" />
+        </group>
+    </group>
+</vector>

@@ -18,6 +18,7 @@ data class Move(
         "city must have a canonical name for $language"
     }.canonicalName,
     val usedCityHint: Boolean = false,
+    val battleDoubled: Boolean = false,
 ) {
     val isIndependentAnswer: Boolean get() = player == Player.Human && !usedCityHint
     val cityId: String get() = city.id
@@ -32,5 +33,6 @@ data class Move(
         require(letterRange.endExclusive <= playedName.length) { "letter range must be within playedName" }
         require(points >= 0) { "points must not be negative" }
         require(player != Player.App || points == 0L) { "app points must be zero" }
+        require(!battleDoubled || player == Player.Human && !usedCityHint && points > 0 && points % 2 == 0L)
     }
 }

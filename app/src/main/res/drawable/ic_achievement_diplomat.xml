@@ -1,0 +1,51 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="100"
+    android:viewportHeight="100">
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FF000000"
+        android:strokeWidth="4"
+        android:pathData="M24 5 H76 Q95 5 95 24 V76 Q95 95 76 95 H24 Q5 95 5 76 V24 Q5 5 24 5 Z" />
+    <group
+        android:scaleX="0.390625" android:scaleY="0.390625">
+        <path
+            android:name="passport"
+            android:strokeColor="#FF000000"
+            android:strokeWidth="8"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:pathData="M57 62 Q57 43 74 43 H178 Q199 43 199 64 V194 Q199 213 180 213 H73 Q57 213 57 196 Z M78 43 V213" />
+        <path
+            android:name="binding"
+            android:strokeColor="#FF000000"
+            android:strokeWidth="6.7"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:pathData="M57 80 H78 M57 178 H78" />
+        <group android:name="capital"
+            android:scaleX="2.95" android:scaleY="2.95"
+            android:translateX="102.6" android:translateY="57.3375">
+            <path
+                android:name="crown"
+                android:strokeColor="#FF000000"
+                android:strokeWidth="2"
+                android:strokeLineCap="round"
+                android:strokeLineJoin="round"
+                android:pathData="M2,5 L8,9.5 L12,2.5 L16,9.5 L22,5 L19,17 H5 Z M5,21 H19" />
+        </group>
+        <group android:name="count"
+            android:scaleX="1.02" android:scaleY="1.02"
+            android:translateX="138" android:translateY="166">
+            <path
+                android:name="digits"
+                android:strokeColor="#FF000000"
+                android:strokeWidth="8.4"
+                android:strokeLineCap="round"
+                android:strokeLineJoin="round"
+                android:pathData="M-31 -19 C-18 -29 -3 -20 -8 -8 Q-10 -2 -22 -1 C1 -2 -3 32 -31 20
+                    M17 -23 C26 -23 29 -15 29 0 C29 15 26 23 17 23 C8 23 5 15 5 0 C5 -15 8 -23 17 -23 Z" />
+        </group>
+    </group>
+</vector>

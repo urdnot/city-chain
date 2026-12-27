@@ -8,6 +8,9 @@ import com.cosmicpickle.citychain.data.settings.AppThemeMode
 
 internal val CitiesRed = Color(0xFFB3261E)
 
+internal fun survivalRed(mode: AppThemeMode): Color =
+    if (mode == AppThemeMode.Dark) Color(0xFFFF7774) else Color(0xFFB3261E)
+
 internal fun ColorScheme.scoreTrackColor(mode: AppThemeMode): Color =
     when (mode) {
         AppThemeMode.Light -> Color(0xFFCECECE)

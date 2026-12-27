@@ -1,0 +1,61 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="100"
+    android:viewportHeight="100">
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FF000000"
+        android:strokeWidth="4"
+        android:pathData="M24 5 H76 Q95 5 95 24 V76 Q95 95 76 95 H24 Q5 95 5 76 V24 Q5 5 24 5 Z" />
+    <group
+        android:scaleX="0.390625" android:scaleY="0.390625">
+        <path
+            android:name="country"
+            android:strokeColor="#FF000000"
+            android:strokeWidth="7.3"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:pathData="M36 109 L64 79 L94 93 L121 81 L152 94 L184 86 L216 110 L207 131 L220 157
+                L195 181 L184 209 L154 201 L119 219 L93 198 L60 202 L55 183 L34 162 L47 143 Z" />
+        <group android:name="flag"
+            android:scaleX="0.88" android:scaleY="0.88"
+            android:translateX="121" android:translateY="81">
+            <path
+                android:name="pole"
+                android:strokeColor="#FF000000"
+                android:strokeWidth="7"
+                android:strokeLineCap="round"
+                android:strokeLineJoin="round"
+                android:pathData="M0 0 V-54" />
+            <path
+                android:name="cloth"
+                android:strokeColor="#FF000000"
+                android:strokeWidth="2.8"
+                android:strokeLineCap="round"
+                android:strokeLineJoin="round"
+                android:fillColor="#FF000000"
+                android:pathData="M0 -54 C17 -66 29 -44 46 -55 V-28 C29 -17 17 -39 0 -27 Z" />
+        </group>
+        <group android:name="count"
+            android:scaleX="1.15" android:scaleY="1.15"
+            android:translateX="128" android:translateY="147">
+            <path
+                android:name="digits"
+                android:strokeColor="#FF000000"
+                android:strokeWidth="8.15"
+                android:strokeLineCap="round"
+                android:strokeLineJoin="round"
+                android:pathData="M-46 -12 L-35 -23 V23 M-43 23 H-27
+                    M0 -23 C9.5 -23 12 -15 12 0 C12 15 9.5 23 0 23 C-9.5 23 -12 15 -12 0 C-12 -15 -9.5 -23 0 -23 Z
+                    M36 -23 C45.5 -23 48 -15 48 0 C48 15 45.5 23 36 23 C26.5 23 24 15 24 0 C24 -15 26.5 -23 36 -23 Z" />
+        </group>
+        <path
+            android:name="sparkles"
+            android:fillColor="#FF000000"
+            android:pathData="M62 32 C64.21 43.73 66.76 46.45 76.96 49 C66.76 51.55 64.21 54.27 62 66
+                C59.79 54.27 57.24 51.55 47.04 49 C57.24 46.45 59.79 43.73 62 32 Z
+                M194 34 C196.21 45.73 198.76 48.45 208.96 51 C198.76 53.55 196.21 56.27 194 68
+                C191.79 56.27 189.24 53.55 179.04 51 C189.24 48.45 191.79 45.73 194 34 Z" />
+    </group>
+</vector>

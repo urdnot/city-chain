@@ -46,6 +46,9 @@ import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.currentStateAsState
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.*
@@ -114,6 +117,8 @@ internal data class GameContentState(
     val availableActions: Set<GameAction> = emptySet(),
     val letterOptions: List<Char> = emptyList(),
     val temporarilyBlockedActions: Set<GameAction> = emptySet(),
+    val survival: com.cosmicpickle.citychain.domain.model.SurvivalState? = null,
+    val battle: com.cosmicpickle.citychain.domain.model.BattleState? = null,
 )
 
 internal fun playedText(city: PlayedCity, highlight: Color) = AnnotatedString.Builder(city.playedName).apply {
@@ -155,6 +160,7 @@ internal fun GameContent(
     onDismissLetters: () -> Unit = {},
     revisedLandscapeLayout: Boolean = false,
     revisedLandscapeToolbar: Boolean = false,
+    urgentSeconds: Int = 10,
 ) {
     val strings = gameStrings()
     if (com.cosmicpickle.citychain.diagnostics.StartupProfiling.enabled) LaunchedEffect(state.sessionId) {
@@ -171,6 +177,7 @@ internal fun GameContent(
     }
     MenuDesignTheme {
         val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+        val battleStatusMetrics = if (landscape) BattleStatusMetrics.Ordinary else BattleStatusMetrics.Portrait
         val density = LocalDensity.current
         var viewportBounds by remember { mutableStateOf(Rect.Zero) }
         var inputTop by remember { mutableStateOf<Float?>(null) }
@@ -178,6 +185,7 @@ internal fun GameContent(
         val goal = scoreTarget ?: androidx.compose.ui.res.integerResource(R.integer.victory_easy_score).toLong()
         val latest = pendingGain ?: scoreGains.lastOrNull()
         val scoreProgress = scoreBarProgress(state.score, goal, latest)
+        val healthProgress = battleHealthProgress(state.battle)
         val barStyle = scoreBarStyle()
         val title = strings.text(R.string.score_bar_title)
         val scoreStyle = scoreTextStyle(MaterialTheme.typography.headlineSmall)
@@ -245,7 +253,14 @@ internal fun GameContent(
         }
         val amountText = groupedScore(state.score) + " / " + groupedScore(goal)
         fun labels(width: Int, at: Density) = labelMeasurer.barLabels(width, at, barStyle, title, amountText)
-        fun saved(width: Int, at: Density) = labels(width, at).saved
+        fun heartsHeight(at: Density) = with(at) {
+            if (state.survival == null) 0 else SurvivalHeartSize.roundToPx() + SurvivalHeartsGap.roundToPx()
+        }
+        fun statusHeight(width: Int, at: Density) = if (state.battle != null) with(at) {
+            ordinaryBattleBand(state.battle, width.toDp(), battleStatusMetrics).height.roundToPx()
+        }
+            else labels(width, at).height + heartsHeight(at)
+        fun saved(width: Int, at: Density) = if (state.battle != null) 0 else (labels(width, at).saved - heartsHeight(at)).coerceAtLeast(0)
         fun feedbackRowHeight(width: Int, at: Density, grid: Boolean, landscape: Boolean): Int = with(at) {
             val ring = feedbackRingSize(width, scoreStyle.lineHeight.roundToPx())
             val panel = if (state.actionStock != null) actionPanelGeometry(width, grid, this, revisedLandscapeLayout) else null
@@ -266,7 +281,7 @@ internal fun GameContent(
         }
         fun portraitSectionHeights(width: Int, at: Density, grid: Boolean) = listOf(
             2 * historyPairHeight(labelMeasurer, cityStyle, captionStyle, at),
-            labels(width, at).height,
+            statusHeight(width, at),
             feedbackRowHeight(width, at, grid, landscape = false),
             labelClearance(at).roundToInt() + fieldHeight(at),
         )
@@ -344,24 +359,44 @@ internal fun GameContent(
             onHint()
             if (compactFeedback) editorScrollRequest++
         }
-        Column(modifier.fillMaxSize().citiesScreenBackground()
+        val expandedToolbarHeight = if (compactFeedback && state.battle != null) BattleToolbarHeight else if (compactFeedback) LandscapeFeedbackToolbarHeight +
+            if (state.survival != null) SurvivalToolbarExtraHeight else 0.dp else CitiesTopAppBarHeight
+        val destruction = if (state.battle != null) {
+            val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
+            val configuration = LocalConfiguration.current
+            val keyboardVisible = WindowInsets.ime.getBottom(density) > 0
+            remember(state.sessionId, configuration, compact, keyboardVisible, lifecycle) {
+                ShieldDestruction(state.battle.removed)
+            }.takeIf { lifecycle.isAtLeast(Lifecycle.State.STARTED) }?.also { effect ->
+                SideEffect { effect.applyRemoval(state.battle.removed) }
+            }
+        } else null
+        ShieldDestructionHost(destruction, modifier.fillMaxSize().citiesScreenBackground()
             .windowInsetsPadding(WindowInsets.systemBars.union(WindowInsets.displayCutout))) {
             CitiesTopAppBar(strings.text(R.string.game_title), onBack = onBack, paused = paused, onPauseToggle = onPauseToggle,
-                titleContent = if (compact) {
+                titleContent = if (compact && state.battle != null && state.survival != null) {
+                    {
+                        CompactBattleSummary(lastCity, state.history.lastOrNull() as? PlayedHistoryAction, state.battle,
+                            state.survival, state.score, { healthProgress.value }, combinedFeedback,
+                            if (state.hint != null && state.canEdit) ::applyHint else null, announceFeedback,
+                            booster, boosterClock, urgentSeconds, { toolbarMessageOverflows = it })
+                    }
+                } else if (compact) {
                     {
                         LandscapeSummary(lastCity, state.score, goal, scoreProgress,
                             action = if (compactFeedback) state.history.lastOrNull() as? PlayedHistoryAction else null,
                             feedback = combinedFeedback.takeIf { compactFeedback },
                             announceFeedback = announceFeedback,
+                            survival = state.survival, booster = booster, clock = boosterClock, urgentSeconds = urgentSeconds,
                             applyHint = if (compactFeedback && state.hint != null && state.canEdit) ::applyHint else null,
                             onFeedbackOverflow = { toolbarMessageOverflows = it })
                     }
-                } else null,
-                expandedHeight = if (compactFeedback) LandscapeFeedbackToolbarHeight else CitiesTopAppBarHeight)
+                } else state.battle?.let { battle -> { BattleAttackTitle(battle, Modifier.fillMaxWidth()) } },
+                expandedHeight = expandedToolbarHeight)
             GameViewport(Modifier.weight(1f).then(pausedBody), dialogVisible, { viewportBounds = it }) { shortSide, fullHeight ->
                 val viewport = resizeViewportPx?.coerceIn(1, constraints.maxHeight) ?: constraints.maxHeight
                 val ordinaryViewport = viewport + if (compactFeedback) with(density) {
-                    LandscapeFeedbackToolbarHeight.roundToPx() - CitiesTopAppBarHeight.roundToPx()
+                    expandedToolbarHeight.roundToPx() - CitiesTopAppBarHeight.roundToPx()
                 } else 0
                 val controller = resize ?: remember { StableImeController(com.cosmicpickle.citychain.data.settings.MemoryImeLayoutCache()) }
                 val bodyPadding = if (state.actionStock != null && maxWidth < 400.dp) 20.dp else 28.dp
@@ -395,12 +430,23 @@ internal fun GameContent(
                         val inputFrameHeight = with(sectionDensity) { fieldHeight(this).toDp() }
                         if (revisedLandscape) {
                             CompositionLocalProvider(LocalDensity provides historyDensity) {
-                                PositionedCityHistory(state.sessionId, state.history, dimmed, onHistoryFrame)
+                                PositionedCityHistory(state.sessionId, state.history, dimmed, onFrame = onHistoryFrame)
                             }
                         } else {
-                            PositionedCityHistory(state.sessionId, state.history, dimmed, onHistoryFrame)
+                            PositionedCityHistory(state.sessionId, state.history, dimmed,
+                                fadeTop = state.survival != null && !landscape,
+                                topCut = { controller.historyFadeCut }, onFrame = onHistoryFrame)
                         }
-                        if (compact) Spacer(Modifier) else ScoreBar(state.score, goal, scoreProgress, dimmed, ::labels)
+                        if (compact) Spacer(Modifier) else if (state.battle != null && state.survival != null) {
+                            BattleStatus(state.battle, state.survival, state.score, { healthProgress.value }, dimmed,
+                                portrait = !landscape, metrics = battleStatusMetrics)
+                        } else Column(Modifier.fillMaxWidth()) {
+                            ScoreBar(state.score, goal, scoreProgress, dimmed, ::labels)
+                            state.survival?.let {
+                                Spacer(Modifier.height(SurvivalHeartsGap))
+                                SurvivalHearts(it, dimmed)
+                            }
+                        }
                         val feedback: @Composable () -> Unit = {
                             Column(Modifier.fillMaxWidth().testTag("game-feedback"), horizontalAlignment = Alignment.CenterHorizontally) {
                                 if (compactFeedback) {
@@ -443,9 +489,10 @@ internal fun GameContent(
                                 if (state.showRetry || state.canRetry) TextButton(onClick = onRetry, enabled = state.canRetry, modifier = Modifier.heightIn(min = 48.dp)) { Text(retryText) }
                             }
                         }
-                        ChainFeedbackRow(state.history.count { it is PlayedCity }, scoreStyle, booster, boosterClock, dimmed,
+                        ChainFeedbackRow(state.history.count { it is PlayedCity }, scoreStyle,
+                            booster.takeUnless { compact && state.survival != null }, boosterClock, dimmed,
                             state.actionStock, state.availableActions, preferActionGrid, state.sessionId, onAction,
-                            actionDimming, fixedActionGrid = revisedLandscapeLayout, feedback = feedback)
+                            actionDimming, fixedActionGrid = revisedLandscapeLayout, urgentSeconds = urgentSeconds, feedback = feedback)
                         Row(Modifier.fillMaxWidth().testTag("game-input-row"),
                             verticalAlignment = Alignment.Top) {
                           if (onCityHint != null) {
@@ -546,8 +593,9 @@ internal fun GameContent(
                     LandscapeGameLayout(viewport, ime, inputFocused, bodyModifier, ::saved,
                         revised = revisedLandscape, imePhase = landscapeIme, compact = compact,
                         editorScrollRequest = editorScrollRequest,
-                        ordinaryScoreHeight = { labels(it, density).height },
+                        ordinaryScoreHeight = { statusHeight(it, density) },
                         ordinaryViewport = ordinaryViewport,
+                        requiresFullStatus = state.battle != null,
                         ordinaryFeedbackHeight = if (compactFeedback) {
                             { feedbackRowHeight(it, density, preferActionGrid, landscape = true) }
                         } else null,
@@ -576,7 +624,8 @@ internal fun GameContent(
                             editorFits(at, width) &&
                                 labelMeasurer.portraitReferenceWidth(language, cityStyle, captionStyle, at) <= width
                         },
-                        saved = ::saved, content = sections)
+                        saved = ::saved, fadeHistoryUnderHeader = state.survival != null,
+                        content = sections)
                 }
                 ScoreGainOverlay(scoreGains, { inputTop?.minus(viewportBounds.top) },
                     onScoreGainFinished, Modifier.matchParentSize().then(dimmed), shortSide, onScorePopupFrame)

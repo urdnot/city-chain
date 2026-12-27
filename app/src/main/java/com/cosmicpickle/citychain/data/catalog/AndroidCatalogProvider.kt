@@ -112,9 +112,11 @@ class AndroidCatalogBundle internal constructor(
         cursors.query(installed().database, sql, args, signals.get())
     }
 
-    fun newEngine(targets: ScoreTargets, random: RandomSource = KotlinRandomSource(), actionRewards: ActionRewards? = null): GameEngine = read {
+    fun newEngine(targets: ScoreTargets, random: RandomSource = KotlinRandomSource(), actionRewards: ActionRewards? = null,
+        survivalRules: com.cosmicpickle.citychain.domain.model.SurvivalRules = com.cosmicpickle.citychain.domain.model.SurvivalRules(),
+        battleRules: com.cosmicpickle.citychain.domain.model.BattleRules = com.cosmicpickle.citychain.domain.model.BattleRules()): GameEngine = read {
         GameEngine(targets, playerLookup, gameplayLookup, aiStore, random, rulesVersion, languageProfile = profile,
-            actionRewards = actionRewards)
+            actionRewards = actionRewards, survivalRules = survivalRules, battleRules = battleRules)
     }
     fun sessionConfig(difficulty: Difficulty): SessionConfig = read {
         SessionConfig(language, difficulty, rulesVersion, catalogVersion, PlayerScoreCalculator.VERSION)

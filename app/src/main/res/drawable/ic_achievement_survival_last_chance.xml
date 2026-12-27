@@ -1,0 +1,78 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="100"
+    android:viewportHeight="100">
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FF000000"
+        android:strokeWidth="4"
+        android:pathData="M24 5 H76 Q95 5 95 24 V76 Q95 95 76 95 H24 Q5 95 5 76 V24 Q5 5 24 5 Z" />
+    <group android:scaleX="0.390625" android:scaleY="0.390625">
+        <group
+            android:name="clock"
+            android:scaleX="0.84"
+            android:scaleY="0.84"
+            android:translateX="20.48"
+            android:translateY="16.18">
+            <path
+                android:name="bezel"
+                android:strokeColor="#FF000000"
+                android:strokeWidth="4.5"
+                android:strokeLineCap="round"
+                android:strokeLineJoin="round"
+                android:pathData="M94 48 a34 34 0 1 1 68 0 a34 34 0 1 1 -68 0 Z" />
+            <path
+                android:name="hour_marks"
+                android:strokeColor="#FF000000"
+                android:strokeWidth="3"
+                android:strokeLineCap="butt"
+                android:strokeLineJoin="round"
+                android:pathData="M128 25 L128 19
+                    M151 48 L157 48
+                    M128 71 L128 77
+                    M105 48 L99 48" />
+            <path
+                android:name="minute_marks"
+                android:strokeColor="#FF000000"
+                android:strokeWidth="2.4"
+                android:strokeLineCap="butt"
+                android:strokeLineJoin="round"
+                android:pathData="M140.5 26.349 L142.5 22.885
+                    M149.651 35.5 L153.115 33.5
+                    M149.651 60.5 L153.115 62.5
+                    M140.5 69.651 L142.5 73.115
+                    M115.5 69.651 L113.5 73.115
+                    M106.349 60.5 L102.885 62.5
+                    M106.349 35.5 L102.885 33.5
+                    M115.5 26.349 L113.5 22.885" />
+            <path
+                android:name="hands"
+                android:strokeColor="#FF000000"
+                android:strokeWidth="4"
+                android:strokeLineCap="round"
+                android:strokeLineJoin="round"
+                android:pathData="M128 32 V48 L143 37" />
+            <path
+                android:name="hub"
+                android:fillColor="#FF000000"
+                android:pathData="M123.7 48 a4.3 4.3 0 1 1 8.6 0 a4.3 4.3 0 1 1 -8.6 0 Z" />
+        </group>
+        <path
+            android:name="last_life"
+            android:fillType="evenOdd"
+            android:fillColor="#FF000000"
+            android:pathData="M128 173 C121.6 167 88 144.2 88 120.2 C88 98.6 114.4 93 128 110.2 C141.6 93 168 98.6 168 120.2 C168 144.2 134.4 167 128 173 Z
+                M117 124.896 A3.35 3.35 0 0 0 121.36 129.984 L124.65 127.164 V146.77 H119.18 a3.35 3.35 0 0 0 0 6.7 H136.82 a3.35 3.35 0 0 0 0 -6.7 H131.35 V119.88 A3.35 3.35 0 0 0 125.82 117.336 Z" />
+        <path
+            android:name="palms"
+            android:strokeColor="#FF000000"
+            android:strokeWidth="7.1"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:pathData="M102 219 V209 L65 193 Q54 189 51 176 L36 118 C32 102 50 98 55 113 L68 152
+                M88 173 L71 155 C61 144 73 133 84 143 L112 171 Q122 182 122 198 V219 H102
+                M154 219 V209 L191 193 Q202 189 205 176 L220 118 C224 102 206 98 201 113 L188 152
+                M168 173 L185 155 C195 144 183 133 172 143 L144 171 Q134 182 134 198 V219 H154" />
+    </group>
+</vector>

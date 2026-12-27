@@ -16,6 +16,8 @@ class GameSession internal constructor(
     val paidHint: PaidCityHint? = null,
     val hintSpend: Long = 0,
     val actions: GameActions = GameActions(),
+    val survival: SurvivalState? = if (config.timed) SurvivalRules().start() else null,
+    val battle: BattleState? = null,
 ) {
     val humanScore: Long get() = history.humanScore - hintSpend
     val humanCorrectMoves: Int get() = history.humanCorrectMoves
@@ -40,7 +42,8 @@ class GameSession internal constructor(
     val result: GameResult? get() = (status as? GameStatus.Finished)?.result
     val effectiveAiDifficulty: Difficulty get() = if (continuedAfterVictory) Difficulty.Hard else config.difficulty
 
-    private val continuableVictory: Boolean get() = humanVictory == HumanVictoryReason.ScoreTargetReached
+    private val continuableVictory: Boolean get() =
+        humanVictory == HumanVictoryReason.ScoreTargetReached || humanVictory == HumanVictoryReason.OpponentHealthDepleted
 
     init {
         requireSessionId(sessionId)
@@ -49,6 +52,22 @@ class GameSession internal constructor(
         require(history.language == config.language) { "history must use session language" }
         require(actions.history.zipWithNext().all { (first, next) -> first.afterCities <= next.afterCities })
         require(actions.history.all { it.afterCities <= history.moves.size })
+        require((survival != null) == config.timed)
+        require(if (config.battle) battle != null || history.moves.isEmpty() && revision == 0L else battle == null)
+        battle?.validateLanguage(config.language)
+        require((battle?.health == 0) == (humanVictory == HumanVictoryReason.OpponentHealthDepleted))
+        if (completionReason == CompletionReason.OpponentHealthDepleted) {
+            require(humanVictory == HumanVictoryReason.OpponentHealthDepleted && !continuedAfterVictory)
+        }
+        require((humanVictory == HumanVictoryReason.BattleScoreTargetReached) ==
+            (completionReason == CompletionReason.BattleScoreTargetReached))
+        if (completionReason == CompletionReason.BattleScoreTargetReached) {
+            require(battle != null && battle.health > 0 && battle.remaining == 0 && humanScore > 0)
+            require(activeStatus(history) == GameStatus.AppTurn)
+        }
+        require(!config.battle || humanVictory != HumanVictoryReason.ScoreTargetReached)
+        require((survival?.lives == 0) == (completionReason == CompletionReason.LivesExhausted))
+        require(survival != null || actions.history.none { it.origin == HistoryActionOrigin.LifeLost })
         require(actions.earned <= history.humanScore && actions.answers <= history.humanCorrectMoves)
         require(!actions.jokerActive || status == GameStatus.HumanTurn || status == GameStatus.AwaitingChoice)
         require(!continuedAfterVictory || continuableVictory)
@@ -71,7 +90,7 @@ class GameSession internal constructor(
             is GameStatus.Finished -> when (val final = status.result) {
                 is GameResult.HumanWon -> {
                     require(history.moves.isNotEmpty() && humanVictory == final.reason)
-                    require(completionReason != CompletionReason.HumanSurrendered)
+                    require(completionReason != CompletionReason.HumanSurrendered && completionReason != CompletionReason.LivesExhausted)
                     if (completionReason == CompletionReason.AiNoMoves) {
                         require(activeStatus(history) == GameStatus.AppTurn)
                         require(humanVictory == HumanVictoryReason.AiNoMoves || continuedAfterVictory)
@@ -79,8 +98,13 @@ class GameSession internal constructor(
                     if (humanVictory == HumanVictoryReason.AiNoMoves) require(completionReason == CompletionReason.AiNoMoves && !continuedAfterVictory)
                 }
                 is GameResult.AppWon -> {
-                    require(humanVictory == null && activeStatus(history) == GameStatus.HumanTurn)
-                    require(completionReason == CompletionReason.HumanSurrendered)
+                    require(activeStatus(history) == GameStatus.HumanTurn)
+                    if (final.reason == HumanDefeatReason.LivesExhausted) {
+                        require(completionReason == CompletionReason.LivesExhausted && survival?.lives == 0)
+                        require(humanVictory == null || continuedAfterVictory && continuableVictory)
+                    } else {
+                        require(humanVictory == null && completionReason == CompletionReason.HumanSurrendered)
+                    }
                 }
                 GameResult.Abandoned -> require(humanVictory == null && completionReason == CompletionReason.Abandoned)
             }
@@ -94,7 +118,7 @@ class GameSession internal constructor(
     internal fun sameAcceptedContext(other: GameSession): Boolean =
         sessionId == other.sessionId && config == other.config && history.moves == other.history.moves &&
             hintSpend == other.hintSpend && paidHint == other.paidHint && actions == other.actions &&
-            humanVictory == other.humanVictory && continuedAfterVictory == other.continuedAfterVictory
+            humanVictory == other.humanVictory && continuedAfterVictory == other.continuedAfterVictory && survival == other.survival && battle == other.battle
 
     private fun checkedHistory(moves: List<Move>, nextActions: GameActions = actions): CitiesHistory {
         require(moves.size >= history.moves.size && moves.take(history.moves.size) == history.moves) {
@@ -124,7 +148,8 @@ class GameSession internal constructor(
         return GameSession(sessionId, config, nextHistory, final?.let(GameStatus::Finished) ?: active,
             revision, victory, continuedAfterVictory, completionReason = reason, hintSpend = hintSpend,
             paidHint = paidHint.takeIf { final == null && nextHistory.moves.size == history.moves.size },
-            actions = if (final != null || nextHistory.moves.size != history.moves.size) actions.nextTurn() else actions)
+            actions = if (final != null || nextHistory.moves.size != history.moves.size) actions.nextTurn() else actions,
+            survival = survival, battle = battle)
     }
 
     /** Engine-only snapshot transition; never adopts mutable input or reopens Finished. */
@@ -139,6 +164,8 @@ class GameSession internal constructor(
         paidHint: PaidCityHint? = this.paidHint.takeIf { status == GameStatus.HumanTurn || status == GameStatus.AwaitingChoice },
         actions: GameActions = this.actions.takeIf { status == GameStatus.HumanTurn || status == GameStatus.AwaitingChoice }
             ?: this.actions.nextTurn(),
+        survival: SurvivalState? = this.survival,
+        battle: BattleState? = this.battle,
     ): GameSession {
         require(this.status !is GameStatus.Finished) { "finished session cannot continue" }
         require(revision < Long.MAX_VALUE) { "revision overflows Long" }
@@ -149,19 +176,26 @@ class GameSession internal constructor(
             require(this.humanVictory != null) { "human-turn completion requires a previously achieved victory" }
         }
         return GameSession(sessionId, config, nextHistory, status, revision + 1, humanVictory,
-            continuedAfterVictory, pendingChoice, completionReason, paidHint, hintSpend, actions)
+            continuedAfterVictory, pendingChoice, completionReason, paidHint, hintSpend, actions, survival, battle)
     }
 
     companion object {
-        fun newGame(sessionId: String, config: SessionConfig): GameSession =
-            GameSession(sessionId, config, CitiesHistory.of(config.language, emptyList()), GameStatus.AppTurn)
+        fun newGame(sessionId: String, config: SessionConfig, survivalRules: SurvivalRules = SurvivalRules(),
+            battle: BattleState? = null): GameSession =
+            GameSession(sessionId, config, CitiesHistory.of(config.language, emptyList()), GameStatus.AppTurn,
+                survival = if (config.timed) survivalRules.start() else null, battle = battle)
 
         private fun activeStatus(history: CitiesHistory): GameStatus =
             if (history.nextPlayer == Player.App) GameStatus.AppTurn else GameStatus.HumanTurn
 
         private fun reasonFor(result: GameResult): CompletionReason = when (result) {
-            is GameResult.HumanWon -> if (result.reason == HumanVictoryReason.AiNoMoves) CompletionReason.AiNoMoves else CompletionReason.ExplicitFinish
-            is GameResult.AppWon -> CompletionReason.HumanSurrendered
+            is GameResult.HumanWon -> when (result.reason) {
+                HumanVictoryReason.AiNoMoves -> CompletionReason.AiNoMoves
+                HumanVictoryReason.ScoreTargetReached -> CompletionReason.ExplicitFinish
+                HumanVictoryReason.OpponentHealthDepleted -> CompletionReason.OpponentHealthDepleted
+                HumanVictoryReason.BattleScoreTargetReached -> CompletionReason.BattleScoreTargetReached
+            }
+            is GameResult.AppWon -> if (result.reason == HumanDefeatReason.LivesExhausted) CompletionReason.LivesExhausted else CompletionReason.HumanSurrendered
             GameResult.Abandoned -> CompletionReason.Abandoned
         }
     }

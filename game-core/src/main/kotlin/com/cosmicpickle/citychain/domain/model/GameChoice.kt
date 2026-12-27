@@ -14,4 +14,4 @@ class GameChoice internal constructor(val token: ChoiceToken, internal val selec
     val matchKind get() = selection.matchKind
 }
 
-enum class CompletionReason { AiNoMoves, HumanSurrendered, ExplicitFinish, Abandoned }
+enum class CompletionReason { AiNoMoves, HumanSurrendered, ExplicitFinish, Abandoned, LivesExhausted, OpponentHealthDepleted, BattleScoreTargetReached }

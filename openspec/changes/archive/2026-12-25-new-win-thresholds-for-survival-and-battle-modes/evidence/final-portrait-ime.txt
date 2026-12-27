@@ -1,0 +1,19 @@
+Portrait IME retry on Standard API 24
+samsungPortraitModesFitAndKeepTheirConfirmedBase
+
+com.cosmicpickle.citychain.design.StableImePresentationTest:.
+
+Time: 17.276
+
+OK (1 test)
+
+
+samsungPortraitModesStayStillWithRealIme
+
+com.cosmicpickle.citychain.design.StableImePresentationTest:.
+
+Time: 20.473
+
+OK (1 test)
+
+

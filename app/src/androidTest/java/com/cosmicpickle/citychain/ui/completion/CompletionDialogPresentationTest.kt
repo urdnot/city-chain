@@ -41,8 +41,8 @@ class CompletionDialogPresentationTest {
 
     @Test fun eachKindKeepsItsActionsAndEmitsOneEvent() {
         for (kind in listOf("exit", "level", "full")) host(kind) { s ->
-            node("record-name").assertIsEnabled()
-            ui.onNodeWithText("Придумай ник").assertExists()
+            node("record-name").assertDoesNotExist()
+            if (kind == "exit") node("completion-crown").assertDoesNotExist() else node("completion-crown").assertExists()
             node("completion-confirm").assertIsEnabled()
             if (kind == "full") node("completion-dismiss").assertDoesNotExist()
             else node("completion-dismiss").assertIsEnabled()
@@ -52,175 +52,6 @@ class CompletionDialogPresentationTest {
         }
     }
 
-    @Test fun nicknameHintFollowsGameLanguageAndOnlyAppearsWhenEmpty() {
-        val language = mutableStateOf(GameLanguage.English)
-        val kind = mutableStateOf(CompletionKind.Exit)
-        val name = mutableStateOf("")
-        val intent = Intent(ins.targetContext, CompletionPrototypeActivity::class.java)
-            .putExtra("deferDialog", true)
-        ActivityScenario.launch<CompletionPrototypeActivity>(intent).use { scenario ->
-            scenario.onActivity { activity ->
-                activity.setContent {
-                    CompositionLocalProvider(LocalGameLanguage provides language.value) {
-                        CompletionDialogPresentation(
-                            activity.snapshot.copy(kind = kind.value, name = name.value), Difficulty.Easy,
-                            onName = { name.value = it }, onConfirm = {}, onDismiss = {},
-                            onRetry = {}, onExitAfterFailure = {},
-                        )
-                    }
-                }
-            }
-            for ((locale, hint, victoryTitle) in listOf(
-                Triple(GameLanguage.English, "Nickname", "Complete victory! No cities left!"),
-                Triple(GameLanguage.Russian, "Придумай ник", "Полная победа! Города закончились!"),
-                Triple(GameLanguage.Ukrainian, "Придумай нік", "Повна перемога! Міст більше немає!"),
-            )) {
-                for (dialog in CompletionKind.entries) {
-                    ui.runOnIdle {
-                        language.value = locale
-                        kind.value = dialog
-                    }
-                    if (dialog == CompletionKind.FullWin) {
-                        ui.onNodeWithText(victoryTitle).performScrollTo().assertIsDisplayed()
-                    }
-                    val field = node("record-name")
-                    val placeholder = ui.onNodeWithText(hint, useUnmergedTree = true)
-                    field.performScrollTo()
-                    placeholder.assertIsDisplayed()
-                    assertEquals("", field.fetchSemanticsNode().config[SemanticsProperties.EditableText].text)
-                    field.performTextReplacement("Fox")
-                    placeholder.assertDoesNotExist()
-                    Espresso.closeSoftKeyboard()
-                    node("record-name-clear").performScrollTo().performClick()
-                    placeholder.assertIsDisplayed()
-                    assertEquals("", field.fetchSemanticsNode().config[SemanticsProperties.EditableText].text)
-                    node("completion-confirm").assertIsEnabled()
-                }
-            }
-        }
-    }
-
-    @Test fun nameValidationClearAndRecreationRetainCallerState() = host("exit") { s ->
-        node("record-name").performTextReplacement("AlexanderMax")
-        node("record-name").assertTextContains("AlexanderMax")
-        node("record-name").performTextReplacement("AlexanderMaxY")
-        node("record-name").assertTextContains("AlexanderMaxY")
-        node("record-name").performTextReplacement("Москва")
-        node("record-name").assertTextContains("Москва")
-        s.recreate(); ui.waitForIdle()
-        node("record-name").assertTextContains("Москва")
-        node("record-name-clear").performClick()
-        node("record-name").assertTextContains("")
-        node("completion-confirm").assertIsEnabled()
-    }
-
-    @Test fun phasesExposeStatusAndOnlyAllowedActions() {
-        for (phase in listOf("saving", "finalizing", "finalize-failed", "save-failed")) host("exit:$phase") { s ->
-            node("completion-score").assertExists()
-            if (phase == "save-failed") node("record-name").assertIsEnabled()
-            else node("record-name").assertIsNotEnabled()
-            if (phase.endsWith("failed")) {
-                node("completion-confirm").assertDoesNotExist()
-                ui.onAllNodesWithText("Повторить").assertCountEquals(1)
-                node("completion-retry").performScrollTo().performClick()
-                s.onActivity { assertEquals("retry", it.lastEvent); assertEquals(1, it.eventCount) }
-            } else {
-                node("completion-retry").assertDoesNotExist(); node("completion-confirm").assertIsNotEnabled()
-            }
-            if (phase.startsWith("finaliz")) ui.onNodeWithText("Рекорд сохранён").assertExists()
-        }
-    }
-
-    @Test fun largeScoreStacksInsteadOfSqueezingName() = host("exit:long") {
-        ui.onNode(hasStateDescription("stacked"), useUnmergedTree = true).assertExists()
-        node("record-name").assertTextContains("AlexanderMax")
-        node("completion-score").assertContentDescriptionEquals("Очки: ${Long.MAX_VALUE}")
-        node("completion-confirm").performScrollTo().assertIsDisplayed()
-    }
-
-    @Test fun realKeyboardBackHidesOnlyImeBeforeDismissing() {
-        val previous = shell("settings get secure show_ime_with_hard_keyboard")
-        shell("settings put secure show_ime_with_hard_keyboard 1")
-
-        try {
-            for (kind in listOf("exit", "level", "full")) host(kind) { s ->
-                node("record-name").performClick()
-                ui.waitUntil(10000) { shell("dumpsys input_method").contains("mInputShown=true") }
-                Espresso.pressBack(); SystemClock.sleep(400); ui.waitForIdle()
-                node("completion-dialog").assertExists()
-                s.onActivity { assertEquals(0, it.eventCount) }
-                ui.waitUntil(10000) { !shell("dumpsys input_method").contains("mInputShown=true") }
-                Espresso.pressBack(); ui.waitForIdle()
-                s.onActivity { assertEquals("dismiss", it.lastEvent); assertEquals(1, it.eventCount) }
-            }
-        } finally { shell(if (previous == "null") "settings delete secure show_ime_with_hard_keyboard" else "settings put secure show_ime_with_hard_keyboard $previous") }
-    }
-
-    @Test fun landscapeImeScrollKeepsControlsReachableAndInsideDoesNotDismissFullWin() {
-        val previous = shell("settings get secure show_ime_with_hard_keyboard")
-        shell("settings put secure show_ime_with_hard_keyboard 1")
-        try { host("full:save-failed") { s ->
-            s.onActivity { it.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE }
-            ui.waitForIdle(); SystemClock.sleep(600)
-            node("record-name").performScrollTo().performClick()
-            ui.waitUntil(10000) { shell("dumpsys input_method").contains("mInputShown=true") }
-            node("completion-scroll").performTouchInput { swipeUp() }
-            s.onActivity { assertNull(it.lastEvent) }
-            node("completion-score").performScrollTo().assertIsDisplayed()
-            node("completion-confirm").assertDoesNotExist()
-            node("completion-retry").performScrollTo().assertIsDisplayed()
-            s.onActivity { assertTrue(it.dialogVisible) }
-        }} finally { shell(if (previous == "null") "settings delete secure show_ime_with_hard_keyboard" else "settings put secure show_ime_with_hard_keyboard $previous") }
-    }
-
-    @Test fun recordFinalizeFailureWithRealKeyboard() {
-        host("full:named") { s ->
-            node("record-name").performClick()
-            ui.waitUntil(10000) { shell("dumpsys input_method").contains("mInputShown=true") }
-            s.onActivity { it.snapshot = it.snapshot.copy(phase = CompletionPhase.FinalizeFailed,
-                recordSaved = true, error = com.cosmicpickle.citychain.session.CompletionError.FinalizeRetry) }
-            ui.waitForIdle(); SystemClock.sleep(500)
-            val dir = java.io.File(ins.targetContext.getExternalFilesDir(null), "stage18-controls").apply { mkdirs() }
-            val orientation = ins.targetContext.resources.configuration.orientation
-            java.io.File(dir, "finalize-failed-$orientation.png").outputStream().use {
-                ins.uiAutomation.takeScreenshot().compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)
-            }
-            java.io.File(dir, "finalize-failed-$orientation-ime.txt").writeText(shell("dumpsys input_method"))
-            node("completion-retry").performScrollTo().assertIsDisplayed()
-            java.io.File(dir, "finalize-failed-$orientation-actions.png").outputStream().use {
-                ins.uiAutomation.takeScreenshot().compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)
-            }
-            node("completion-confirm").assertDoesNotExist()
-        }
-    }
-    @Test fun failureExitExistsOnlyInErrorsAndEmitsItsOwnEvent() {
-        for (kind in listOf("exit", "level", "full")) for (phase in listOf("save-failed", "finalize-failed"))
-            host("$kind:$phase") { s ->
-                node("completion-confirm").assertDoesNotExist()
-                ui.onAllNodesWithText("Сохранить и выйти").assertCountEquals(0)
-                ui.onAllNodesWithText("Повторить").assertCountEquals(1)
-                node("completion-exit-after-failure").performScrollTo().assertIsEnabled().performClick()
-                s.onActivity { assertEquals("exit-after-failure", it.lastEvent); assertEquals(1, it.eventCount) }
-                node("completion-dialog").assertDoesNotExist()
-            }
-        for (phase in listOf("ready", "saving", "finalizing")) host("exit:$phase") {
-            node("completion-exit-after-failure").assertDoesNotExist()
-        }
-    }
-    @Test fun initialFocusAndNameWidthsRespectSeventyPercentAndFullScore() {
-        var shortField = 0f
-        for (fixture in listOf("exit", "exit:wide-score")) host(fixture) {
-            node("record-name").assertIsNotFocused()
-            assertFalse(shell("dumpsys input_method").contains("mInputShown=true"))
-            val row = node("completion-name-score").fetchSemanticsNode().boundsInRoot
-            val field = node("record-name").fetchSemanticsNode().boundsInRoot
-            val score = node("completion-score").fetchSemanticsNode().boundsInRoot
-            assertTrue(field.width <= row.width * .7f + 1f)
-            assertTrue(score.right <= row.right + 1f)
-            assertTrue(score.left > field.right)
-            if (fixture == "exit") shortField = field.width else assertTrue(field.width < shortField)
-        }
-    }
     @Test fun hiddenImeWithDisabledAnimationsDoesNotWaitForAnEndCallback() {
         val keys = listOf("window_animation_scale", "transition_animation_scale", "animator_duration_scale")
         val previous = keys.associateWith { shell("settings get global $it") }
@@ -229,7 +60,7 @@ class CompletionDialogPresentationTest {
         try {
             keys.forEach { shell("settings put global $it 0") }
             host("exit") {
-                node("record-name").assertIsNotFocused()
+                node("record-name").assertDoesNotExist()
                 node("completion-confirm").assertIsEnabled()
                 assertFalse(shell("dumpsys input_method").contains("mInputShown=true"))
             }
@@ -316,11 +147,22 @@ class CompletionDialogPresentationTest {
             shell(if (old == "null") "settings delete secure show_ime_with_hard_keyboard" else "settings put secure show_ime_with_hard_keyboard $old")
         }
     }
-    @Test fun accessibleNamesTargetsAndHeadingArePresent() = host("exit:named") {
-        ui.onNode(hasText("Закончить игру?") and SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading)).assertExists()
-        node("record-name").assertContentDescriptionEquals("Имя для рекорда")
-        node("record-name-clear").assertContentDescriptionEquals("Очистить имя").assertWidthIsAtLeast(48.dp)
+
+    @Test fun failedAndBusyCompletionActions() {
+        for (fixture in listOf("exit:save-failed", "full:finalize-failed")) host(fixture) { s ->
+            node("completion-retry").assertIsEnabled()
+            node("completion-exit-after-failure").assertIsEnabled().performClick()
+            s.onActivity { assertEquals("exit-after-failure", it.lastEvent) }
+        }
+        host("level:finalizing") {
+            node("completion-confirm").assertIsNotEnabled()
+            node("completion-dismiss").assertIsNotEnabled()
+        }
+    }
+
+    @Test fun compactButtonsRetainTouchTargets() = host("level") {
         node("completion-confirm").assertHeightIsAtLeast(48.dp)
-        node("completion-score").assertContentDescriptionEquals("Очки: 2500")
+        node("completion-dismiss").assertHeightIsAtLeast(48.dp)
+        node("completion-crown").assertIsDisplayed()
     }
 }

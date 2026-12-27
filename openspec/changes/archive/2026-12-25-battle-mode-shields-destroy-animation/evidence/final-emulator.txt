@@ -1,0 +1,37 @@
+Standard API 24
+com.cosmicpickle.citychain.design.ShieldDestructionTest
+
+com.cosmicpickle.citychain.design.ShieldDestructionTest:..
+
+Time: 3.051
+
+OK (2 tests)
+
+
+com.cosmicpickle.citychain.session.CompletionActivityTest#battleFinalDamageShowsFullVictoryWithoutAiReply
+
+com.cosmicpickle.citychain.session.CompletionActivityTest:.
+
+Time: 5.755
+
+OK (1 test)
+
+
+com.cosmicpickle.citychain.session.CompletionActivityTest#battleShieldPulseKeepsInputAvailableAndDoesNotReplayAfterRotation
+
+com.cosmicpickle.citychain.session.CompletionActivityTest:.
+
+Time: 7.471
+
+OK (1 test)
+
+
+com.cosmicpickle.citychain.design.LandscapeOverviewTest#battleToolbarKeepsHealthShieldsAndInputAvailableWithIme
+
+com.cosmicpickle.citychain.design.LandscapeOverviewTest:.
+
+Time: 5.807
+
+OK (1 test)
+
+

@@ -1,0 +1,56 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="100"
+    android:viewportHeight="100">
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FF000000"
+        android:strokeWidth="4"
+        android:pathData="M24 5 H76 Q95 5 95 24 V76 Q95 95 76 95 H24 Q5 95 5 76 V24 Q5 5 24 5 Z" />
+    <group android:scaleX="0.390625" android:scaleY="0.390625">
+        <group
+            android:name="crown"
+            android:scaleX="0.78"
+            android:scaleY="0.78"
+            android:translateX="28.66"
+            android:translateY="18.5">
+            <path
+                android:fillColor="#FF000000"
+                android:pathData="M97 43 C103 46 107 47 111 44 C117 38 122 22 128 11 C134 22 139 38 145 44 C149 47 153 46 159 43 L165 36 L155 69 H101 L91 36 Z M101 74 H155 V81 H101 Z" />
+            <path
+                android:fillColor="#FF000000"
+                android:pathData="M88.8 36 a3.2 3.2 0 1 1 6.4 0 a3.2 3.2 0 1 1 -6.4 0 Z M160.8 36 a3.2 3.2 0 1 1 6.4 0 a3.2 3.2 0 1 1 -6.4 0 Z" />
+        </group>
+        <path
+            android:name="flag"
+            android:strokeColor="#FF000000"
+            android:strokeWidth="7.6"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:pathData="M60 214 V91
+                M61 103 C98 82 163 129 204 101 V177 C160 203 109 157 60 179
+                M38 216 H171" />
+        <path
+            android:name="finial"
+            android:fillColor="#FF000000"
+            android:pathData="M53 89 a7 7 0 1 1 14 0 a7 7 0 1 1 -14 0 Z" />
+        <path
+            android:name="first"
+            android:strokeColor="#FF000000"
+            android:strokeWidth="8.7"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:pathData="M119.54 129.32 L132 118.64 V161.36
+                M119.54 161.36 H144.46" />
+        <path
+            android:name="sprout_and_ground"
+            android:strokeColor="#FF000000"
+            android:strokeWidth="6.5"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:pathData="M100 216 Q99 203 86 197
+                M100 216 Q108 202 117 203
+                M195 216 H209" />
+    </group>
+</vector>

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mode_stats_card_percent">(%1$s%%)</string>
+    <string name="mode_stats_percent">%1$s%%</string>
+    <string name="mode_stats_empty">No games played</string>
+    <string name="mode_stats_starts">Games started</string>
+    <string name="mode_stats_wins">Wins</string>
+    <string name="mode_stats_points">Total points</string>
+    <string name="mode_stats_time">Time played</string>
+    <string name="mode_stats_cities">Cities named</string>
+    <string name="mode_stats_no_life_loss">Wins without losing a life</string>
+    <string name="mode_stats_damage">Damage dealt</string>
+    <string name="mode_stats_accuracy">Attack accuracy</string>
+    <string name="mode_stats_ending_shields">Ending-letter shields removed</string>
+    <string name="mode_stats_length_shields">Name-length shields removed</string>
+    <string name="mode_stats_country_shields">Country shields removed</string>
+    <string name="mode_stats_average_shield_time">Average shield removal time</string>
+    <string name="mode_stats_hours">%1$s h</string>
+    <string name="mode_stats_minutes">%1$s min</string>
+    <string name="mode_stats_seconds">%1$s s</string>
+</resources>

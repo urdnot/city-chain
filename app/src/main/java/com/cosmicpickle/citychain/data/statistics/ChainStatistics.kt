@@ -6,12 +6,14 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.*
 import androidx.datastore.preferences.preferencesDataStore
 import com.cosmicpickle.citychain.R
+import com.cosmicpickle.citychain.domain.model.Difficulty
 import kotlinx.coroutines.flow.*
 
 interface ChainStatistics {
     fun history(): Flow<List<Int>>
     val countries: Flow<Map<String, Long>>
     val milestones: Flow<Milestones>
+    val progress: Flow<PlayerProgress> get() = flowOf(PlayerProgress())
     suspend fun append(sessionId: String, length: Int, countries: Map<String, Int>, records: Milestones = Milestones(chain = length))
 }
 
@@ -37,25 +39,36 @@ private val Context.chainStore by preferencesDataStore(
 )
 
 internal fun chainStatistics(context: Context): ChainStatistics = StoredChains(
-    context.applicationContext.chainStore, context.resources.getInteger(R.integer.statistics_capacity)
+    context.applicationContext.chainStore, context.resources.getInteger(R.integer.statistics_capacity),
+    SessionXpRules.from(context.resources),
 )
 
-internal class StoredChains(private val store: DataStore<Preferences>, private val capacity: Int) : ChainStatistics {
+internal class StoredChains(
+    private val store: DataStore<Preferences>,
+    private val capacity: Int,
+    val xpRules: SessionXpRules? = null,
+) : ChainStatistics {
     init { require(capacity > 0) }
 
     private val key = stringPreferencesKey("results_history_v2")
     private val last = stringPreferencesKey("processed_session_v2")
     private val pending = booleanPreferencesKey("achievements_reset_pending")
+    private val resetVersion = longPreferencesKey("achievements_reset_generation")
+    private val lastReward = stringPreferencesKey("session_reward_v1")
 
-    // Caller serializes this with session writes. Keep the marker until both stores are clean.
-    suspend fun reset(requested: Boolean, clearBoards: suspend () -> Unit) {
-        if (requested) store.edit { it[pending] = true }
-        else if (store.data.first()[pending] != true) return
-        clearBoards()
+    suspend fun rewardBaseline(): Pair<Long, Milestones> {
+        val prefs = store.data.first()
+        return (prefs[resetVersion] ?: 0L) to MilestoneKeys.read(prefs)
+    }
+
+    // Caller serializes this with session writes. Consume any pending reset from older versions.
+    suspend fun reset(requested: Boolean) {
         store.edit { prefs ->
-            val keys = prefs.asMap().keys.filter { it == key || it == last || it == pending ||
-                it in MilestoneKeys.all || it.name.startsWith(countryPrefix) }
+            if (!requested && prefs[pending] != true) return@edit
+            val keys = prefs.asMap().keys.filter { it == key || it == last || it == pending || it == lastReward ||
+                it in MilestoneKeys.all || it.name.startsWith(countryPrefix) || ProgressKeys.owns(it) || ModeKeys.owns(it) }
             keys.forEach { prefs.remove(it) }
+            prefs[resetVersion] = Math.incrementExact(prefs[resetVersion] ?: 0L)
             RemoveLanguageQueues.removeFrom(prefs)
         }
     }
@@ -79,19 +92,159 @@ internal class StoredChains(private val store: DataStore<Preferences>, private v
 
     override val milestones = store.data.map { MilestoneKeys.read(it) }.distinctUntilChanged()
 
+    override val progress = store.data.map(ProgressKeys::read).distinctUntilChanged()
+
+    suspend fun writeProgress(value: PlayerProgress) {
+        store.edit { prefs ->
+            ProgressKeys.write(prefs, value)
+            value.modeStatistics.forEach { (mode, statistics) -> ModeKeys.write(prefs, mode, statistics) }
+        }
+    }
+
+    suspend fun registerModeStart(sessionId: String, mode: Difficulty, generation: Long) {
+        store.edit { prefs ->
+            if ((prefs[resetVersion] ?: 0L) != generation || prefs[ModeKeys.started] == sessionId ||
+                prefs[last] == sessionId) return@edit
+            val current = ModeKeys.read(prefs, mode) ?: ModeStatistics()
+            ModeKeys.write(prefs, mode, current.copy(starts = Math.incrementExact(current.starts)))
+            prefs[ModeKeys.started] = sessionId
+        }
+    }
+
     override suspend fun append(sessionId: String, length: Int, countries: Map<String, Int>, records: Milestones) {
         require(length >= 0)
         store.edit { prefs ->
             if (prefs[last] == sessionId) return@edit
-            prefs[key] = (decode(prefs[key]) + length).takeLast(capacity).joinToString(",", "[", "]")
-            for ((code, count) in countries) {
-                require(code.length == 2 && code.all { it in 'A'..'Z' } && count > 0)
-                val total = longPreferencesKey(countryPrefix + code)
-                prefs[total] = Math.addExact(prefs[total] ?: 0L, count.toLong())
-            }
-            MilestoneKeys.update(prefs, records)
+            appendStatistics(prefs, length, countries, records)
+            prefs.remove(lastReward)
             prefs[last] = sessionId
         }
+    }
+
+    suspend fun complete(
+        sessionId: String,
+        generation: Long,
+        reward: SessionReward,
+        length: Int?,
+        countries: Map<String, Int>,
+        records: Milestones,
+        modeResult: ModeSessionResult? = null,
+    ): SessionResults {
+        val saved = store.edit { prefs ->
+            if ((prefs[resetVersion] ?: 0L) != generation || prefs[last] == sessionId) return@edit
+            val previousXp = ProgressKeys.xp(prefs)
+            val currentXp = Math.addExact(previousXp, reward.totalXp)
+            if (length != null) appendStatistics(prefs, length, countries, records)
+            ProgressKeys.writeXp(prefs, currentXp)
+            if (modeResult != null && modeResult.generation == generation && prefs[ModeKeys.started] == sessionId) {
+                val mode = modeResult.mode
+                val current = requireNotNull(ModeKeys.read(prefs, mode))
+                ModeKeys.write(prefs, mode, current.addFinalized(modeResult, reward))
+            }
+            prefs[lastReward] = encodeReward(reward, previousXp)
+            prefs[last] = sessionId
+        }
+        return saved[lastReward]?.takeIf { saved[last] == sessionId }?.let { decodeReward(sessionId, it) }
+            ?: SessionResults(sessionId, reward.score, reward.outcome)
+    }
+
+    suspend fun completedReward(sessionId: String): SessionResults? {
+        val prefs = store.data.first()
+        return prefs[lastReward]?.takeIf { prefs[last] == sessionId }?.let { decodeReward(sessionId, it) }
+    }
+
+    private fun appendStatistics(prefs: MutablePreferences, length: Int, countries: Map<String, Int>, records: Milestones) {
+        prefs[key] = (decode(prefs[key]) + length).takeLast(capacity).joinToString(",", "[", "]")
+        for ((code, count) in countries) {
+            require(code.length == 2 && code.all { it in 'A'..'Z' } && count > 0)
+            val total = longPreferencesKey(countryPrefix + code)
+            prefs[total] = Math.addExact(prefs[total] ?: 0L, count.toLong())
+        }
+        MilestoneKeys.update(prefs, records)
+    }
+}
+
+private fun encodeReward(reward: SessionReward, previousXp: Long): String = buildString {
+    append(previousXp).append(',').append(reward.score).append(',').append(reward.outcome.name)
+    append(',').append(reward.baseXp).append(',').append(reward.victoryXp ?: -1).append(',').append(reward.totalXp)
+    for (bonus in reward.bonuses) {
+        append(',').append(bonus.type.name).append(':').append(bonus.count).append(':').append(bonus.xp)
+    }
+}
+
+private fun decodeReward(sessionId: String, raw: String): SessionResults {
+    val fields = raw.split(',')
+    val previousXp = fields[0].toLong()
+    val score = fields[1].toLong()
+    val outcome = SessionOutcome.valueOf(fields[2])
+    val bonuses = fields.drop(6).map { row ->
+        val (type, count, xp) = row.split(':')
+        XpBonusAward(XpBonus.valueOf(type), count.toInt(), xp.toLong())
+    }
+    val total = fields[5].toLong()
+    val reward = SessionReward(score, outcome, fields[3].toLong(), bonuses, fields[4].toLong().takeIf { it >= 0 }, total)
+    return SessionResults(sessionId, score, outcome, reward, previousXp, Math.addExact(previousXp, total))
+}
+
+private object ProgressKeys {
+    private const val prefix = "progress_v1_"
+    private val xp = longPreferencesKey(prefix + "xp")
+    private val ids = stringSetPreferencesKey(prefix + "achievement_ids")
+    private fun sessions(difficulty: Difficulty) = longPreferencesKey(prefix + "sessions_" + difficulty.name)
+    private fun amount(id: String) = longPreferencesKey(prefix + "amount_" + id)
+    private fun earned(id: String) = booleanPreferencesKey(prefix + "earned_" + id)
+
+    fun owns(key: Preferences.Key<*>) = key.name.startsWith(prefix)
+    fun xp(prefs: Preferences) = prefs[xp] ?: 0L
+    fun writeXp(prefs: MutablePreferences, value: Long) { prefs[xp] = value }
+
+    fun read(prefs: Preferences) = PlayerProgress(
+        totalXp = prefs[xp] ?: 0L,
+        sessions = Difficulty.entries.mapNotNull { difficulty ->
+            prefs[sessions(difficulty)]?.let { difficulty to it }
+        }.toMap(),
+        achievements = prefs[ids].orEmpty().associateWith { id ->
+            AchievementProgress(prefs[amount(id)] ?: 0L, prefs[earned(id)] ?: false)
+        },
+        modeStatistics = Difficulty.entries.mapNotNull { mode -> ModeKeys.read(prefs, mode)?.let { mode to it } }.toMap(),
+    )
+
+    fun write(prefs: MutablePreferences, progress: PlayerProgress) {
+        prefs.asMap().keys.filter(::owns).forEach { prefs.remove(it) }
+        prefs[xp] = progress.totalXp
+        progress.sessions.forEach { (difficulty, count) -> prefs[sessions(difficulty)] = count }
+        prefs[ids] = progress.achievements.keys
+        progress.achievements.forEach { (id, value) ->
+            prefs[amount(id)] = value.amount
+            prefs[earned(id)] = value.earned
+        }
+    }
+}
+
+private object ModeKeys {
+    private const val prefix = "mode_statistics_v1_"
+    val started = stringPreferencesKey(prefix + "started")
+    fun owns(key: Preferences.Key<*>) = key.name.startsWith(prefix)
+    private fun key(mode: Difficulty) = stringPreferencesKey(prefix + mode.name)
+
+    fun read(prefs: Preferences, mode: Difficulty): ModeStatistics? {
+        val values = prefs[key(mode)]?.split(',')?.map(String::toLong) ?: return null
+        require(values.size == 14 || values.size == 15)
+        // The previous format stored three minima, which cannot recover totals.
+        val hasRemovalTotals = values.size == 14
+        return ModeStatistics(
+            starts = values[0], wins = values[1], points = values[2], activeNanos = values[3],
+            cities = values[4], noLifeLossWins = values[5], damage = values[6], attacks = values[7],
+            matches = values[8], endingShields = values[9], lengthShields = values[10], countryShields = values[11],
+            shieldRemovalNanos = if (hasRemovalTotals) values[12] else 0,
+            timedShieldCount = if (hasRemovalTotals) values[13] else 0,
+        )
+    }
+
+    fun write(prefs: MutablePreferences, mode: Difficulty, stats: ModeStatistics) {
+        prefs[key(mode)] = listOf(stats.starts, stats.wins, stats.points, stats.activeNanos, stats.cities,
+            stats.noLifeLossWins, stats.damage, stats.attacks, stats.matches, stats.endingShields, stats.lengthShields,
+            stats.countryShields, stats.shieldRemovalNanos, stats.timedShieldCount).joinToString(",")
     }
 }
 

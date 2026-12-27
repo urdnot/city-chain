@@ -6,7 +6,7 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
 import com.cosmicpickle.citychain.MainActivity
 import com.cosmicpickle.citychain.data.settings.*
-import com.cosmicpickle.citychain.data.scores.*
+import com.cosmicpickle.citychain.data.statistics.*
 import com.cosmicpickle.citychain.domain.model.*
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.flow.first
@@ -29,7 +29,15 @@ class ReleasePersistenceTest {
         while(appearance.theme.value!=AppThemeMode.Notebook) appearance.toggleTheme()
         // Allow queued writes; the separate post-install process verifies durable values.
         Thread.sleep(500)
-        runBlocking { assertEquals(SaveScoreResult.Saved,HighScoresStorage.get(context).save("QAOLD",9999)) }
+        runBlocking {
+            chainStatistics(context).append("qa-upgrade", 17, mapOf("PL" to 4), Milestones(chain = 17, score = 9999))
+        }
+        val path = context.getDatabasePath("high_scores.sqlite")
+        path.parentFile?.mkdirs()
+        android.database.sqlite.SQLiteDatabase.openOrCreateDatabase(path, null).use { db ->
+            db.execSQL("CREATE TABLE IF NOT EXISTS high_scores (id INTEGER PRIMARY KEY, playerName TEXT, score INTEGER, board TEXT)")
+            db.execSQL("INSERT INTO high_scores (playerName, score, board) VALUES ('QAOLD', 9999, 'general'), ('QAOLD', 9999, 'personal')")
+        }
     }
     @Test fun verifyUpdateAndNoSessionResume() {
         isolated()
@@ -39,12 +47,15 @@ class ReleasePersistenceTest {
         assertEquals(GameLanguage.Ukrainian,value.language);assertEquals(Difficulty.Hard,value.difficulty)
         val appearance=settings as AppearanceSettingsPort
         assertEquals(AppThemeMode.Notebook,runBlocking { withTimeout(5000) { appearance.theme.first { it!=null } } })
-        assertTrue(runBlocking { HighScoresStorage.get(context).readTopTen() }.any { it.playerName=="QAOLD" && it.score==9999L })
-        assertTrue(runBlocking { HighScoresStorage.get(context).readPersonalTopTen() }.any { it.playerName=="QAOLD" && it.score==9999L })
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             lateinit var model:GameViewModel;scenario.onActivity { model=it.model }
             ui.waitUntil(15000) { model.state.value.canStart }
             assertEquals(SessionRoute.Menu,model.state.value.route);assertNull(model.state.value.session)
+            assertFalse(context.getDatabasePath("high_scores.sqlite").exists())
+            val stats = chainStatistics(context)
+            assertTrue(runBlocking { stats.history().first() }.contains(17))
+            assertTrue((runBlocking { stats.countries.first() }["PL"] ?: 0L) >= 4L)
+            assertTrue((runBlocking { stats.milestones.first() }.score ?: 0L) >= 9999L)
         }
     }
 }

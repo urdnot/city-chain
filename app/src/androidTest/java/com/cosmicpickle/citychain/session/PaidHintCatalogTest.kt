@@ -100,7 +100,7 @@ class PaidHintCatalogTest {
                 override val settings = flowOf(selection)
                 override suspend fun read() = selection
             }
-            MenuTestHost.factory = GameViewModelFactory(settings, TestScores, { AndroidGameRuntimeFactory(context) {
+            MenuTestHost.factory = GameViewModelFactory(settings, { AndroidGameRuntimeFactory(context) {
                 com.cosmicpickle.citychain.domain.ai.KotlinRandomSource(kotlin.random.Random(42))
             } })
             try {

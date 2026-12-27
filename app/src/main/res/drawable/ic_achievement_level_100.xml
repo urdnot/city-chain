@@ -1,0 +1,68 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="100"
+    android:viewportHeight="100">
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FF000000"
+        android:strokeWidth="4"
+        android:pathData="M24 5 H76 Q95 5 95 24 V76 Q95 95 76 95 H24 Q5 95 5 76 V24 Q5 5 24 5 Z" />
+    <group
+        android:scaleX="0.390625" android:scaleY="0.390625">
+        <path
+            android:name="book"
+            android:strokeColor="#FF000000"
+            android:strokeWidth="7.5"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:pathData="M128 134 Q100 114 58 120 V185 Q97 178 128 199 Q159 178 198 185 V120 Q156 114 128 134 Z
+                M58 140 L41 143 V205 Q88 196 128 216 Q168 196 215 205 V143 L198 140 M128 134 V199" />
+        <path
+            android:name="lines"
+            android:strokeColor="#FF000000"
+            android:strokeWidth="6.4"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:pathData="M77 141 Q92 139 108 146 M77 160 Q92 158 108 165
+                M179 141 Q164 139 148 146 M179 160 Q164 158 148 165" />
+        <group android:name="level"
+            android:scaleX="1.01" android:scaleY="1.01"
+            android:translateX="107.8" android:translateY="75">
+            <path
+                android:strokeColor="#FF000000"
+                android:strokeWidth="8.8"
+                android:strokeLineCap="round"
+                android:strokeLineJoin="round"
+                android:pathData="M-28 -12 L-17 -23 V23 M-24 23 H-9
+                    M16 -23 C25 -23 28 -15 28 0 C28 15 25 23 16 23 C7 23 4 15 4 0 C4 -15 7 -23 16 -23 Z
+                    M56 -23 C65 -23 68 -15 68 0 C68 15 65 23 56 23 C47 23 44 15 44 0 C44 -15 47 -23 56 -23 Z" />
+        </group>
+        <group android:name="left_candle"
+            android:scaleX="0.89" android:scaleY="0.89"
+            android:translateX="49" android:translateY="104">
+            <path
+                android:fillColor="#FF000000"
+                android:pathData="M-1 -47 C-7 -47 -12 -52 -10 -60 C-9 -67 -3 -68 -3 -78 C10 -68 15 -54 6 -49 Q3 -47 -1 -47 Z" />
+            <path
+                android:strokeColor="#FF000000"
+                android:strokeWidth="6.4"
+                android:strokeLineCap="round"
+                android:strokeLineJoin="round"
+                android:pathData="M-10 0 V-38 H10 V0 M-15 0 H15" />
+        </group>
+        <group android:name="right_candle"
+            android:scaleX="0.89" android:scaleY="0.89"
+            android:translateX="207" android:translateY="104">
+            <path
+                android:fillColor="#FF000000"
+                android:pathData="M-1 -47 C-7 -47 -12 -52 -10 -60 C-9 -67 -3 -68 -3 -78 C10 -68 15 -54 6 -49 Q3 -47 -1 -47 Z" />
+            <path
+                android:strokeColor="#FF000000"
+                android:strokeWidth="6.4"
+                android:strokeLineCap="round"
+                android:strokeLineJoin="round"
+                android:pathData="M-10 0 V-38 H10 V0 M-15 0 H15" />
+        </group>
+    </group>
+</vector>

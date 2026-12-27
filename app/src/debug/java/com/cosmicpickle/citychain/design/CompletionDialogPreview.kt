@@ -10,5 +10,5 @@ import com.cosmicpickle.citychain.ui.completion.CompletionDialogPresentation
 @Composable
 private fun CompletionDialogPreview() {
     CompletionDialogPresentation(CompletionState("preview", CompletionKind.Exit, 2500),
-        Difficulty.Easy, {}, {}, {}, {}, {})
+        Difficulty.Easy, {}, {}, {}, {})
 }

@@ -113,7 +113,8 @@ class ConsoleGame(
                 else line("Город принят. Очки: ${result.snapshot.humanScore}")
             is EngineEvent.HumanVictoryAchieved -> line(when (event.reason) {
                 HumanVictoryReason.AiNoMoves -> "У компьютера нет ходов."
-                HumanVictoryReason.ScoreTargetReached -> "Достигнута цель по очкам."
+                HumanVictoryReason.ScoreTargetReached, HumanVictoryReason.BattleScoreTargetReached -> "Достигнута цель по очкам."
+                HumanVictoryReason.OpponentHealthDepleted -> "Здоровье противника исчерпано."
             })
             else -> Unit
         }

@@ -4,6 +4,7 @@
         <activity android:name=".design.GamePrototypeActivity" android:exported="true" android:windowSoftInputMode="stateAlwaysHidden|adjustResize" />
         <activity android:name=".design.HighScoresPrototypeActivity" android:exported="true" />
         <activity android:name=".design.MainMenuPrototypeActivity" android:exported="true" />
+        <activity android:name=".design.SessionRewardPrototypeActivity" android:exported="true" />
         <activity android:name=".session.SessionLifecycleHost" android:exported="false" />
         <activity android:name=".session.MenuTestHost" android:exported="false" android:windowSoftInputMode="adjustResize" />
     </application>

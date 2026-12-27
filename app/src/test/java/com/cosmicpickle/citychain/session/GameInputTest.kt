@@ -4,7 +4,10 @@ import com.cosmicpickle.citychain.R
 import com.cosmicpickle.citychain.domain.language.NameIssue
 import com.cosmicpickle.citychain.domain.validation.RejectionReason
 import com.cosmicpickle.citychain.data.settings.*
-import com.cosmicpickle.citychain.data.scores.*
+import com.cosmicpickle.citychain.data.statistics.ChainStatistics
+import com.cosmicpickle.citychain.data.statistics.StoredChains
+import com.cosmicpickle.citychain.data.statistics.XpBonus
+import com.cosmicpickle.citychain.data.statistics.sessionXpTestRules
 import com.cosmicpickle.citychain.domain.ai.RandomSource
 import com.cosmicpickle.citychain.domain.catalog.*
 import com.cosmicpickle.citychain.domain.engine.*
@@ -110,7 +113,10 @@ class GameInputTest {
             }
         }
     }
-    private class Fixture(val test: TestScope, val factory: Factory = Factory(), choose: (Int) -> Int = { 0 }, deliver: ((() -> Unit) -> Unit) = { it() }) {
+    private class Fixture(val test: TestScope, val factory: Factory = Factory(), choose: (Int) -> Int = { 0 },
+        deliver: ((() -> Unit) -> Unit) = { it() },
+        statistics: ChainStatistics? = null,
+    ) {
         val worker = Worker()
         val parent = SupervisorJob(test.coroutineContext[Job])
         val settings = object : LastGameSettingsRepository {
@@ -119,16 +125,10 @@ class GameInputTest {
             override suspend fun setDifficulty(difficulty: Difficulty): Unit = error("No settings writes")
             override suspend fun setLanguage(language: GameLanguage): Unit = error("No language writes")
         }
-        val scores = object : HighScoresRepository {
-            override val personalTopTen = flowOf(emptyList<HighScore>())
-            override val topTen = flowOf(emptyList<HighScore>())
-            override suspend fun readTopTen() = emptyList<HighScore>()
-            override suspend fun qualifies(score: Long): Boolean = error("No qualifies")
-            override suspend fun save(playerName: String, score: Long): SaveScoreResult = error("No save")
-        }
         var id = 0
-        val coordinator = GameCoordinator(CoroutineScope(test.coroutineContext + parent), settings, scores, factory, worker, { "i-${++id}" }, deliver,
-            aiReplyDelay = AiReplyDelay {}, chooseMessage = choose)
+        val coordinator = GameCoordinator(CoroutineScope(test.coroutineContext + parent), settings, factory, worker, { "i-${++id}" }, deliver,
+            saveDispatcher = StandardTestDispatcher(test.testScheduler), aiReplyDelay = AiReplyDelay {},
+            chooseMessage = choose, statistics = statistics)
         val state get() = coordinator.state.value
         fun tick() = test.testScheduler.runCurrent()
         fun pump() { repeat(100) { tick(); if (worker.queue.isEmpty()) return; worker.next() }; error("Work loop") }
@@ -320,8 +320,11 @@ class GameInputTest {
 
     @Test fun hintedAliasClearsRejectionWithoutDrawingPraiseEvenAtZeroScore() = runTest {
         var draws = 0
-        val f = Fixture(this, Factory(hintCost = 50), choose = { draws++; 0 })
+        val disk = SavedPartyStore(GameCoordinatorTest.Checkpoints())
+        val stats = rewardStatistics()
+        val f = Fixture(this, Factory(hintCost = 50), choose = { draws++; 0 }, statistics = stats)
         try {
+            f.coordinator.attachSavedGames(disk)
             f.start()
             f.factory.onlyCandidate = "alias"
             f.coordinator.requestCityHint(f.state.inputContext!!); f.pump()
@@ -338,6 +341,7 @@ class GameInputTest {
             assertEquals(0L, move.points)
             assertNull(f.state.game.message)
             assertEquals(before, draws)
+            assertNull(disk.read().party!!.rewards!!.bonuses.counts[XpBonus.Independence])
             f.submit("Казань")
             assertTrue(f.state.game.message is GameMessage.Praise)
             assertEquals(before + 1, draws)
@@ -345,8 +349,11 @@ class GameInputTest {
     }
 
     @Test fun exactSubmitAndTextActionKeepTheirDraftAndCostsSeparate() = runTest {
-        val f = Fixture(this, Factory(actionRewards = ActionRewards(textHint = ActionReward(1, 5))))
+        val disk = SavedPartyStore(GameCoordinatorTest.Checkpoints())
+        val f = Fixture(this, Factory(actionRewards = ActionRewards(textHint = ActionReward(1, 5))),
+            statistics = rewardStatistics())
         try {
+            f.coordinator.attachSavedGames(disk)
             f.start()
             f.factory.onlyCandidate = "n"
             f.submit("Афины")
@@ -373,7 +380,15 @@ class GameInputTest {
             assertEquals(before, f.state.session!!.humanScore)
             f.coordinator.submit(f.state.inputContext!!, exactOnly = true); f.pump()
             assertTrue(f.state.session!!.humanScore > before)
+            assertEquals(1, disk.read().party!!.rewards!!.bonuses.counts[XpBonus.Independence])
         } finally { f.close() }
+    }
+
+    private fun rewardStatistics(): StoredChains {
+        val rules = sessionXpTestRules
+        val independent = XpBonus.Independence
+        return StoredChains(GameCoordinatorTest.Checkpoints(), 500,
+            rules.copy(bonuses = rules.bonuses + (independent to rules.bonuses.getValue(independent).copy(count = 1))))
     }
 
     @Test fun anotherCityAfterBulbStillEarnsPointsAndOnePraise() = runTest {
@@ -418,7 +433,7 @@ class GameInputTest {
     @Test fun releaseDropsDelayedHintDeliveryFromPreviousSession() = runTest {
         var hold = false
         var pending: (() -> Unit)? = null
-        val f = Fixture(this, Factory(hintCost = 10)) { if (hold) pending = it else it() }
+        val f = Fixture(this, Factory(hintCost = 10), deliver = { if (hold) pending = it else it() })
         try {
             f.start(); f.submit("Афины")
             hold = true

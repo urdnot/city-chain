@@ -140,10 +140,10 @@ class ConsoleCatalogTest {
         val file = Path.of(DEFAULT_DATABASE)
         val before = sha(file)
         val catalog = ConsoleCatalogLoader.load(file)
-        assertEquals("ru-en-uk-three-levels-v1", catalog.version)
-        assertEquals(34831, catalog.cities.size)
-        assertEquals(1006, catalog.cities.sumOf { it.names.getValue(GameLanguage.Russian).aliases.size })
-        assertEquals(listOf(375,2645,31811), (1..3).map { level -> catalog.indicators.values.count { it.difficulty == level } })
+        assertEquals("ru-en-uk-no-districts-v1", catalog.version)
+        assertEquals(34609, catalog.cities.size)
+        assertEquals(1002, catalog.cities.sumOf { it.names.getValue(GameLanguage.Russian).aliases.size })
+        assertEquals(listOf(375,2641,31593), (1..3).map { level -> catalog.indicators.values.count { it.difficulty == level } })
         for ((key, id) in mapOf("ереван" to "616052", "астана" to "1526273", "мурманск" to "524305", "питер" to "498817")) {
             assertEquals(setOf(id), catalog.playerLookup.findExact(key).map { it.name.cityId }.toSet())
         }
@@ -151,6 +151,8 @@ class ConsoleCatalogTest {
         assertTrue(catalog.playerLookup.findExact("нур-султан").isEmpty())
         val engine = catalog.newEngine(RandomSource { 0.999999 })
         val start = engine.startSession(CommandHeader("start", "s", 0), catalog.config(Difficulty.Hard)) as EngineResult.Applied
+        assertFalse(start.snapshot.config.battle)
+        assertNull(start.snapshot.battle)
         val candidate = catalog.cities.first { city ->
             val name = catalog.playerLookup.findName(city.id, city.names.getValue(GameLanguage.Russian).canonicalName)!!
             city.id !in start.snapshot.usedCityIds && name.firstSymbol.letter == start.snapshot.requiredFirstLetter &&

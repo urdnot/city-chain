@@ -1,0 +1,73 @@
+Standard API 24 | 1080 x 2340 | 450 dpi
+com.cosmicpickle.citychain.design.BattlePresentationTest#largerOrdinaryShieldsKeepTheirGatesAndClearTheHearts
+
+com.cosmicpickle.citychain.design.BattlePresentationTest:.
+
+Time: 3.359
+
+OK (1 test)
+
+
+com.cosmicpickle.citychain.design.BattlePresentationTest#compactPortraitKeepsEveryShieldCenteredAndUsesSharedBandHeight
+
+com.cosmicpickle.citychain.design.BattlePresentationTest:.
+
+Time: 4.252
+
+OK (1 test)
+
+
+com.cosmicpickle.citychain.design.BattlePresentationTest#shieldAnchorsAreStableAndHealthIsIndependentOfScore
+
+com.cosmicpickle.citychain.design.BattlePresentationTest:.
+
+Time: 2.844
+
+OK (1 test)
+
+
+com.cosmicpickle.citychain.design.StableImePresentationTest#samsungPortraitModesFitAndKeepTheirConfirmedBase
+
+com.cosmicpickle.citychain.design.StableImePresentationTest:.
+
+Time: 17.771
+
+OK (1 test)
+
+
+com.cosmicpickle.citychain.design.StableImePresentationTest#samsungPortraitModesStayStillWithRealIme
+
+com.cosmicpickle.citychain.design.StableImePresentationTest:.
+
+Time: 22.268
+
+OK (1 test)
+
+
+com.cosmicpickle.citychain.design.LandscapeOverviewTest#battleToolbarKeepsHealthShieldsAndInputAvailableWithIme
+
+com.cosmicpickle.citychain.design.LandscapeOverviewTest:.
+
+Time: 5.966
+
+OK (1 test)
+
+
+com.cosmicpickle.citychain.session.CompletionActivityTest#battleShieldPulseKeepsInputAvailableAndDoesNotReplayAfterRotation
+
+com.cosmicpickle.citychain.session.CompletionActivityTest:.
+
+Time: 6.914
+
+OK (1 test)
+
+
+com.cosmicpickle.citychain.session.CompletionActivityTest#battleFinalDamageShowsFullVictoryWithoutAiReply
+
+com.cosmicpickle.citychain.session.CompletionActivityTest:.
+
+Time: 6.348
+
+OK (1 test)
+
+

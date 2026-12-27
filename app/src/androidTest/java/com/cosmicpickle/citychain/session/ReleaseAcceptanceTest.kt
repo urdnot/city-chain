@@ -116,9 +116,10 @@ class ReleaseAcceptanceTest {
                     }
                     ui.onNodeWithContentDescription(strings.text(R.string.back_menu)).performClick()
                     ui.waitUntil(10000) { model.state.value.completion!=null }
-                    ui.waitUntil(10000) { ui.onAllNodesWithTag("record-name").fetchSemanticsNodes().isNotEmpty() }
-                    ui.onNodeWithTag("record-name").performTextClearance()
-                    ui.onNodeWithText(strings.text(R.string.exit_without_saving)).performScrollTo().performClick()
+                    ui.waitUntil(10000) { ui.onAllNodesWithTag("completion-dialog").fetchSemanticsNodes().isNotEmpty() }
+                    ui.onNodeWithText(strings.text(R.string.exit)).performScrollTo().performClick()
+                    ui.waitUntil(20000) { model.state.value.route == SessionRoute.Results }
+                    ui.onNodeWithTag("results-exit").performClick()
                     ready();capture("$prefix-menu")
                 }
             }

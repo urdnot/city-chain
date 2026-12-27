@@ -17,7 +17,7 @@ class GameViewModelLifecycleTest {
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
             val worker = TrackedWorker().also { workers.add(it) }
             @Suppress("UNCHECKED_CAST")
-            return GameViewModel { GameCoordinator(it, TestSettings, TestScores, runtime, worker) } as T
+            return GameViewModel { GameCoordinator(it, TestSettings, runtime, worker) } as T
         }
     }
     private fun ready(model: GameViewModel) = runBlocking {
@@ -54,7 +54,6 @@ class GameViewModelLifecycleTest {
                 assertNotSame(original, fresh); assertEquals(SessionRoute.Menu, state.route)
                 assertNull(state.session); assertEquals("", state.draft)
                 assertTrue(state.settings is SourceState.Ready)
-                runBlocking { withTimeout(20000) { fresh.state.first { it.highScores is SourceState.Ready } } }
                 assertEquals(1, runtime.opens.get())
             }
             factory.workers[1].awaitClosed()

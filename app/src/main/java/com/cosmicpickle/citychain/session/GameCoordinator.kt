@@ -1,8 +1,10 @@
 package com.cosmicpickle.citychain.session
 
 import android.content.res.AssetManager
-import com.cosmicpickle.citychain.data.scores.*
 import com.cosmicpickle.citychain.data.statistics.Milestones
+import com.cosmicpickle.citychain.data.statistics.SessionOutcome
+import com.cosmicpickle.citychain.data.statistics.SessionResults
+import com.cosmicpickle.citychain.data.statistics.reward
 import com.cosmicpickle.citychain.data.statistics.milestonesFor
 import com.cosmicpickle.citychain.data.settings.LastGameSettings
 import com.cosmicpickle.citychain.data.settings.HistoryLinkSettings
@@ -32,7 +34,6 @@ private val achievementWrites = Mutex()
 class GameCoordinator(
     scope: CoroutineScope,
     private val settingsRepository: LastGameSettingsRepository,
-    private val scoresRepository: HighScoresRepository,
     private val runtimeFactory: GameRuntimeFactory,
     private val worker: GameWorker = SerialGameWorker(),
     private val newId: () -> String = { UUID.randomUUID().toString() },
@@ -44,10 +45,7 @@ class GameCoordinator(
     internal val nanoTime: () -> Long = System::nanoTime,
     chooseMessage: (Int) -> Int = java.util.Random()::nextInt,
     val statistics: com.cosmicpickle.citychain.data.statistics.ChainStatistics? = null,
-    private val prepareNickname: (String, Long) -> Pair<String, ScoreInputIssue?> = { draft, score ->
-        val name = HighScoreValidation.normalized(draft)
-        name to HighScoreValidation.validateNormalized(name, score)
-    },
+    private val removeLegacyRecords: () -> Unit = {},
 ) : AutoCloseable {
     private val feedback = GameMessages(chooseMessage)
     private val lifetime = Any()
@@ -75,9 +73,8 @@ class GameCoordinator(
     private data class SettingsWrite(val version: Long, val target: LastGameSettings, val language: Boolean)
     private var latestWriteLanguage = false
     private val settingsWrites = Channel<SettingsWrite>(Channel.UNLIMITED)
-    private val boards = scoresRepository as? RoomHighScoresRepository
     private val chains = statistics as? StoredChains
-    internal val canResetAchievements = boards != null && chains != null
+    internal val canResetAchievements = chains != null
     private val mutableState = MutableStateFlow(AppSessionState(
         achievementReset = if (canResetAchievements) AchievementReset.Checking else AchievementReset.Ready,
         availableLanguages =
@@ -95,11 +92,11 @@ class GameCoordinator(
     private var sequence = 0L
     private var settingsAttempt = 0L
     private var settingsJob: Job? = null
-    private val generalScores = ScoreObserver { copy(highScores = it) }
-    private val personalScores = ScoreObserver { copy(personalScores = it) }
     private var active: Work? = null
     private var retry: Work? = null
     private var aiWait: Job? = null
+    private var survivalWait: Job? = null
+    private var survivalDeadline: Long? = null
     private val scheduledAi = mutableSetOf<Pair<Long, Long>>()
     // Accessed only by the FIFO worker, never through engine.snapshot() on Main.
     private var runtime: GameRuntime? = null
@@ -147,6 +144,10 @@ class GameCoordinator(
     private data class Outcome(val result: EngineResult? = null, val error: Exception? = null, val chosen: ValidatedCandidate? = null)
 
     private val answers = AnswerTimer()
+    private var partyRewards: PartyRewards? = null
+    private var modeParty: ModePartyStatistics? = null
+    private val modeClock = ModeActiveClock()
+    private var completionResults: SessionResults? = null
     private var finalRecords: Lazy<Milestones>? = null
     private var foreground = true
     private var eventTime = Long.MIN_VALUE
@@ -174,17 +175,55 @@ class GameCoordinator(
         controlJob.invokeOnCompletion { close() }
         post {
             observeSettings()
-            if (canResetAchievements) runReset(false) else observeBoards()
+            if (canResetAchievements) runReset(false)
         }
     }
 
     private val boosterRules = runtimeFactory.boosterRules()
+    private val survivalRules = runtimeFactory.survivalRules()
     // Capture the input instant before waiting in the actor queue. Chained work stays paused.
     private fun post(action: suspend () -> Unit) {
         val at = nanoTime()
         if (!closed.get()) messages.trySend {
             eventTime = maxOf(eventTime, at)
+            expireSurvivalIfDue()
             action()
+        }
+    }
+
+    private fun scheduleSurvivalDeadline(value: AppSessionState) {
+        val booster = value.booster
+        val deadline = if (booster?.survival == true && booster.running)
+            eventTime + booster.remainingNanos(eventTime) else null
+        if (deadline == survivalDeadline && survivalWait?.isActive == true) return
+        survivalWait?.cancel()
+        survivalDeadline = deadline
+        survivalWait = deadline?.let { due ->
+            control.launch {
+                val remaining = (due - nanoTime()).coerceAtLeast(0L)
+                delay((remaining + 999_999L) / 1_000_000L)
+                post {
+                    if (survivalDeadline == due) {
+                        survivalWait = null
+                        scheduleSurvivalDeadline(state.value)
+                    }
+                }
+            }
+        }
+    }
+
+    private suspend fun expireSurvivalIfDue() {
+        val before = state.value
+        val booster = before.booster ?: return
+        if (!booster.survival || !booster.running || booster.remainingNanos(eventTime) > 0L ||
+            !before.canSubmit || active != null || retrySave != null) return
+        val session = before.session ?: return
+        val header = CommandHeader(newId(), session.sessionId, session.revision)
+        val work = Work(epoch.get(), ++sequence, header, command = EngineCommand.LoseLife(header))
+        publish(before.copy(operation = OperationPhase.Executing, operationId = work.attempt))
+        persistOrRetry {
+            if (storage != null) replaceSaved(checkpoint(state.value))
+            launch(work)
         }
     }
 
@@ -195,16 +234,19 @@ class GameCoordinator(
 
     internal fun attachSavedGames(store: SavedPartyStore) = post {
         storage = store
-        readSavedGame()
+        // Complete the legacy cleanup and any previously confirmed reset before restoring a party.
+        if (state.value.achievementReset == AchievementReset.Ready) readSavedGame()
+        else publish(state.value.copy(readingSavedGame = true), false)
     }
 
     private suspend fun readSavedGame() {
         publish(state.value.copy(readingSavedGame = true), false)
         persistOrRetry {
             val entry = withContext(saveDispatcher) { requireNotNull(storage).read() }
-            saved = entry.party
             storeVersion = entry.version
-            entry.party?.takeIf { it.confirmedName != null }?.let { completeInterruptedExit(it) }
+            saved = entry.party
+            if (entry.party?.obsoleteTimedParty == true) replaceSaved(null)
+            saved?.takeIf { it.finishConfirmed }?.let { completeInterruptedExit(it) }
             publish(state.value.copy(readingSavedGame = false, savedGameSummary = saved?.menuSummary, unreadableSavedGame = entry.unreadable,
                 operation = OperationPhase.Idle, problem = null, operationId = null))
         }
@@ -230,21 +272,35 @@ class GameCoordinator(
     }
 
     private suspend fun completeInterruptedExit(party: SavedParty) {
-        val name = requireNotNull(party.confirmedName)
+        check(party.finishConfirmed)
+        if (chains?.completedReward(party.engine.sessionId) != null) {
+            replaceSaved(null)
+            return
+        }
         val session = withContext(saveDispatcher) {
             val config = party.engine.config
             val signal = OperationCancellation()
             val opened = runtimeFactory.open(LastGameSettings(config.difficulty, config.language), signal)
             try { opened.restore(party.engine, signal) } finally { opened.close() }
         }
-        achievementWrites.withLock {
-            if (name.isNotEmpty()) requireNotNull(boards).saveOnce(session.sessionId, name, session.humanScore)
-            session.completedChainLength?.let { length ->
-                statistics?.append(session.sessionId, length, session.countryCounts,
-                    milestonesFor(session.history.moves, session.countryCounts.size, session.humanScore, party.fastestNanos))
-            }
-        }
+        val records = milestonesFor(session.history.moves, session.countryCounts.size, session.humanScore, party.fastestNanos)
+        achievementWrites.withLock { storeCompletion(session, records, party.rewards, party.modeStatistics) }
         replaceSaved(null)
+    }
+
+    private suspend fun storeCompletion(session: GameSession, records: Milestones, progress: PartyRewards?,
+        mode: ModePartyStatistics?): SessionResults? {
+        val length = session.completedChainLength
+        val rules = chains?.xpRules
+        val outcome = progress?.finishOutcome
+        if (progress != null && outcome != null && rules != null) {
+            val reward = rules.reward(session.humanScore, session.config.difficulty, outcome,
+                progress.bonuses, progress.baseline, records)
+            return chains.complete(session.sessionId, progress.resetVersion, reward, length, session.countryCounts, records,
+                mode?.result(session))
+        }
+        if (length != null) statistics?.append(session.sessionId, length, session.countryCounts, records)
+        return null
     }
 
     private fun checkpoint(value: AppSessionState): SavedParty {
@@ -257,8 +313,10 @@ class GameCoordinator(
         return SavedParty(engineState, value.draft, cursorStart.coerceIn(0, value.draft.length),
             cursorEnd.coerceIn(0, value.draft.length), imeOpen, remaining.units, remaining.carryNanos,
             duration, answers.best, value.game.hint?.cityId, value.game.silentAiReply,
-            message = SavedMessage.from(value.game.message))
+            message = SavedMessage.from(value.game.message), rewards = partyRewards, modeStatistics = currentModeStatistics())
     }
+
+    private fun currentModeStatistics() = modeParty?.copy(activeNanos = modeClock.duration(eventTime))
 
     fun editorPosition(start: Int, end: Int, keyboard: Boolean) = post {
         if (!state.value.paused && state.value.route == SessionRoute.Game) {
@@ -355,13 +413,33 @@ class GameCoordinator(
                 return
             }
         }
+        val rewardStore = chains?.takeIf { it.xpRules != null }
+        if (rewardStore != null) {
+            try {
+                val (version, baseline) = rewardStore.rewardBaseline()
+                partyRewards = party.rewards?.let {
+                    if (it.resetVersion == version) it else it.copy(resetVersion = version, baseline = baseline)
+                } ?: PartyRewards.recoverLegacy(session, version, requireNotNull(rewardStore.xpRules))
+                party.modeStatistics?.let { rewardStore.registerModeStart(session.sessionId, session.config.difficulty, it.generation) }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
+                retrySave = { resumeNow() }
+                publish(before.copy(operation = OperationPhase.Failed, operationId = ++sequence,
+                    problem = SessionProblem.SourceFailure(failure)))
+                return
+            }
+        }
+        modeParty = party.modeStatistics
+        modeClock.restore(modeParty?.activeNanos ?: 0)
         cancellation.set(null)
         val candidate = session.pendingChoice?.candidates?.find { it.cityId == party.correctedId }
         val hint = candidate?.let { GameHint(generation, requireNotNull(session.pendingChoice).token, 0,
             it.cityId, it.playedName) } ?: session.actions.textHint
             ?.takeIf { it.cityId == party.correctedId && it.input == party.draft }
             ?.let { GameHint(generation, null, 0, it.cityId, it.name) }
-        val booster = ScoreBooster.restore(boosterRules, ScoreBooster.Remaining(party.boosterUnits, party.boosterCarry))
+        val booster = ScoreBooster.restore(boosterRules, ScoreBooster.Remaining(party.boosterUnits, party.boosterCarry),
+            session.survival != null)
         cursorStart = party.selectionStart
         cursorEnd = party.selectionEnd
         imeOpen = party.keyboardOpen
@@ -398,20 +476,32 @@ class GameCoordinator(
         }
         if (next.paused || next.route != SessionRoute.Game || next.completion != null || next.exitRequest != null ||
             next.session?.sessionId != state.value.session?.sessionId) historyLinks.clear()
-        val playerTime = next.route == SessionRoute.Game && next.canSubmit && !historyQuestion
+        val playerTime = next.route == SessionRoute.Game && next.canSubmit && !historyQuestion &&
+            (next.session?.survival == null || !next.game.letterDialog)
         answers.update(next.session?.sessionId, next.session?.history?.moves?.size ?: 0,
             playerTime, foreground && !next.paused, eventTime)
+        val status = next.session?.status
+        modeClock.update(modeParty != null && foreground && next.route == SessionRoute.Game && !next.paused &&
+            next.exitRequest == null && next.completion == null && !historyQuestion && !next.game.letterDialog &&
+            status != null && status !is GameStatus.Finished && status != GameStatus.AwaitingFinishOrContinue, eventTime)
         val booster = next.session?.let { session ->
             boosterAfter(next, session).active(foreground && playerTime, eventTime)
         }
-        if (!closed.get()) mutableState.value = next.copy(booster = booster,
-            actionToken = if (invalidateActions) ++sequence else next.actionToken)
+        if (!closed.get()) {
+            val updated = next.copy(booster = booster, actionToken = if (invalidateActions) ++sequence else next.actionToken)
+            mutableState.value = updated
+            scheduleSurvivalDeadline(updated)
+        }
     }
 
     private fun boosterAfter(next: AppSessionState, session: GameSession): ScoreBooster {
         val previous = state.value.session
-        var clock = next.booster ?: ScoreBooster(boosterRules)
+        var clock = next.booster ?: ScoreBooster(boosterRules, session.survival != null)
         if (previous?.sessionId == session.sessionId && previous !== session) {
+            val beforeLives = previous.survival?.lives
+            val afterLives = session.survival?.lives
+            if (beforeLives != null && afterLives != null && afterLives in 1 until beforeLives)
+                return ScoreBooster(boosterRules, true)
             if (previous.paidHint == null && session.paidHint != null) clock = clock.penalize(eventTime)
             if (session.history.moves.size > previous.history.moves.size &&
                 session.history.moves.last().let { it.player == Player.Human && it.points > 0 }) {
@@ -423,11 +513,6 @@ class GameCoordinator(
     private fun matches(context: InputContext) = state.value.inputContext == context
 
     fun retrySettings() = post { observeSettings() }
-
-    private fun observeBoards() {
-        generalScores.observe { scoresRepository.topTen }
-        personalScores.observe { scoresRepository.personalTopTen }
-    }
 
     internal fun clearAchievements() = post {
         if (canResetAchievements && state.value.route == SessionRoute.Scores &&
@@ -448,12 +533,13 @@ class GameCoordinator(
         control.launch(saveDispatcher) {
             try {
                 achievementWrites.withLock {
-                    checkNotNull(chains).reset(requested, checkNotNull(boards)::clearBoards)
+                    if (!requested) removeLegacyRecords()
+                    checkNotNull(chains).reset(requested)
                 }
                 post {
                     if (requested) statisticsReads?.cleared()
-                    observeBoards()
                     publish(state.value.copy(achievementReset = AchievementReset.Ready), false)
+                    if (state.value.readingSavedGame) readSavedGame()
                 }
             } catch (cancelled: CancellationException) {
                 throw cancelled
@@ -463,8 +549,6 @@ class GameCoordinator(
             }
         }
     }
-    fun retryScores() = post { generalScores.observe { scoresRepository.topTen } }
-    fun retryPersonalScores() = post { personalScores.observe { scoresRepository.personalTopTen } }
 
     fun openScores(menuContext: Long) = post {
         if (state.value.canOpenScores && state.value.menuContext == menuContext) publish(state.value.copy(route = SessionRoute.Scores, menuContext = menuContext + 1))
@@ -473,7 +557,9 @@ class GameCoordinator(
         if (state.value.canOpenAbout && state.value.menuContext == menuContext) publish(state.value.copy(route = SessionRoute.About, menuContext = menuContext + 1))
     }
     fun backToMenu(menuContext: Long) = post {
-        if (state.value.canReturnToMenu && state.value.menuContext == menuContext) publish(state.value.copy(route = SessionRoute.Menu, menuContext = menuContext + 1))
+        if (state.value.canReturnToMenu && state.value.menuContext == menuContext)
+            publish(state.value.copy(route = SessionRoute.Menu, resultsLanguage = null, results = null,
+                menuContext = menuContext + 1))
     }
 
     fun changeDifficulty(direction: Int, menuContext: Long) = post {
@@ -520,35 +606,6 @@ class GameCoordinator(
             catch (failure: Exception) { post { if (attempt == settingsAttempt) publish(state.value.copy(settings = SourceState.Error(failure)), false) } }
         }
     }
-    private inner class ScoreObserver(
-        private val update: AppSessionState.(SourceState<List<HighScore>>) -> AppSessionState,
-    ) {
-        private var attempt = 0L
-        private var job: Job? = null
-
-        fun observe(source: () -> Flow<List<HighScore>>) {
-            job?.cancel()
-            val current = ++attempt
-            publish(state.value.update(SourceState.Loading), false)
-            job = control.launch {
-                try {
-                    source().collect { rows ->
-                        val snapshot = java.util.Collections.unmodifiableList(ArrayList(rows))
-                        post {
-                            if (current == attempt) publish(state.value.update(SourceState.Ready(snapshot)), false)
-                        }
-                    }
-                } catch (cancelled: CancellationException) {
-                    throw cancelled
-                } catch (failure: Exception) {
-                    post {
-                        if (current == attempt) publish(state.value.update(SourceState.Error(failure)), false)
-                    }
-                }
-            }
-        }
-    }
-
     fun cancelReplacement() = post { publish(state.value.copy(confirmingReplacement = false), false) }
 
     fun start(menuContext: Long, replace: Boolean = false) = post {
@@ -565,7 +622,13 @@ class GameCoordinator(
         val generation = epoch.incrementAndGet()
         publish(before.copy(generation = generation, confirmingReplacement = false, menuContext = menuContext + 1, draft = "", draftVersion = 0, problem = null, game = GamePresentation()))
         val work = Work(generation, ++sequence, CommandHeader(newId(), newId(), 0), selection)
-        if (storage == null || saved != null || before.unreadableSavedGame) launch(work) else prepareOpening(work)
+        persistOrRetry {
+            partyRewards = chains?.takeIf { it.xpRules != null }?.rewardBaseline()
+                ?.let { (version, baseline) -> PartyRewards(version, baseline) }
+            modeParty = partyRewards?.let { ModePartyStatistics(it.resetVersion) }
+            modeClock.restore(0)
+            if (storage == null || saved != null || before.unreadableSavedGame) launch(work) else prepareOpening(work)
+        }
     }
 
     private suspend fun prepareOpening(work: Work) {
@@ -586,7 +649,10 @@ class GameCoordinator(
             return
         }
         persistOrRetry {
-            replaceSaved(SavedParty(SessionCheckpoint.from(GameSession.newGame(requireNotNull(work.header).sessionId, config))))
+            val initial = GameSession.newGame(requireNotNull(work.header).sessionId, config, survivalRules)
+            val reserve = ScoreBooster(boosterRules, initial.survival != null).remaining(eventTime)
+            replaceSaved(SavedParty(SessionCheckpoint.from(initial), boosterUnits = reserve.units,
+                boosterCarry = reserve.carryNanos, rewards = partyRewards, modeStatistics = modeParty))
             launch(work)
         }
     }
@@ -612,6 +678,7 @@ class GameCoordinator(
         val current = state.value
         if (current.canEdit && current.game.hint == hint && hint.generation == epoch.get() &&
             current.session?.pendingChoice?.token == hint.token && current.draftVersion == hint.draftVersion) {
+            partyRewards = partyRewards?.copy(textHintCityId = hint.cityId)
             editDraft(hint.playedName)
             val edited = state.value
             publish(edited.copy(game = edited.game.copy(cursorRequest = DraftCursorRequest(
@@ -812,6 +879,16 @@ class GameCoordinator(
             ?.firstOrNull { it.player == Player.Human }
         if (humanMove?.isIndependentAnswer == true) answers.accept(work.answerNanos)
         val acceptedHuman = humanMove != null
+        if (humanMove != null) {
+            modeParty = modeParty?.accept(previous, snapshot, humanMove, modeClock.duration(eventTime))
+        }
+        val lifeLost = work.command is EngineCommand.LoseLife && snapshot?.survival != previous?.survival
+        val skipApplied = work.command is EngineCommand.SkipTurn && snapshot?.revision != previous?.revision
+        val xpRules = chains?.xpRules
+        if (snapshot != null && xpRules != null) {
+            partyRewards = partyRewards?.advance(xpRules, previous, snapshot, humanMove, work.answerNanos,
+                streakInterrupted = lifeLost || skipApplied)
+        }
         // The engine clears the paid hint when it appends the move.
         val usedHint = humanMove != null && humanMove.cityId == previous?.paidHint?.cityId
         val hintResult = work.command is EngineCommand.RequestCityHint &&
@@ -824,8 +901,12 @@ class GameCoordinator(
         val offeredLetters = work.command is EngineCommand.OfferLetters && snapshot?.actions?.letters?.isNotEmpty() == true &&
             (result is EngineResult.Applied || result is EngineResult.AlreadyApplied) && !state.value.paused
         val suggestedName = if (hintResult) snapshot?.paidHint?.name else null
-        val draft = suggestedName ?: if (acceptedHuman) "" else state.value.draft
-        val draftVersion = state.value.draftVersion + if (suggestedName != null || acceptedHuman) 1 else 0
+        val draft = suggestedName ?: if (acceptedHuman || lifeLost) "" else state.value.draft
+        val draftVersion = state.value.draftVersion + if (suggestedName != null || acceptedHuman || lifeLost) 1 else 0
+        if (lifeLost) {
+            cursorStart = 0
+            cursorEnd = 0
+        }
         // Publish the next work and its snapshot together so chained validation never exposes editable input.
         val resolved = state.value.copy(checkingCity = false, session = snapshot, unreadableSavedGame = false,
             route = if (snapshot != null) SessionRoute.Game else SessionRoute.Menu,
@@ -835,7 +916,7 @@ class GameCoordinator(
             problem = if (result is EngineResult.Rejected) SessionProblem.Rejected(result.reason) else null,
             draft = draft, draftVersion = draftVersion,
             game = state.value.game.copy(step = GameStep.Idle, hint = textHint, letterDialog = offeredLetters,
-                cursorRequest = if (suggestedName != null) DraftCursorRequest(++sequence, requireNotNull(snapshot).sessionId, draftVersion, draft)
+                cursorRequest = if (suggestedName != null || lifeLost) DraftCursorRequest(++sequence, requireNotNull(snapshot).sessionId, draftVersion, draft)
                     else state.value.game.cursorRequest,
                 lastPlayerLetter = if (acceptedHuman || work.command is EngineCommand.SkipTurn) previous?.requiredFirstLetter
                     else state.value.game.lastPlayerLetter,
@@ -849,6 +930,7 @@ class GameCoordinator(
                     textHintResult -> if (textHint == null) feedback.rejected(EngineRejection.InvalidMove(RejectionReason.NoMatch)) else null
                     usedHint -> null
                     acceptedHuman -> feedback.accepted()
+                    lifeLost -> null
                     else -> state.value.game.message
                 }))
         if (work.finishing) {
@@ -862,7 +944,19 @@ class GameCoordinator(
     }
 
     private suspend fun commitTransition(work: Work, resolved: AppSessionState, snapshot: GameSession?, result: EngineResult) {
+        if (snapshot?.completionReason == CompletionReason.LivesExhausted) {
+            val terminal = resolved.copy(paused = false, exitRequest = null,
+                completion = CompletionState(newId(), CompletionKind.Defeat, snapshot.humanScore, CompletionPhase.Finalizing))
+            partyRewards = partyRewards?.copy(finishOutcome = SessionOutcome.Defeat)
+            if (storage != null) replaceSaved(checkpoint(terminal).copy(finishConfirmed = true))
+            publish(terminal)
+            cleanupCompletion()
+            return
+        }
         if (snapshot != null && (storage != null || resolved.paused)) replaceSaved(checkpoint(resolved))
+        if (work.selection != null && snapshot != null && snapshot.history.moves.isNotEmpty()) {
+            modeParty?.let { chains?.registerModeStart(snapshot.sessionId, snapshot.config.difficulty, it.generation) }
+        }
         if (state.value.paused || resolved.paused || (work.selection != null && pauseOpening)) {
             pauseOpening = false
             publish(resolved.copy(paused = true, generation = epoch.get(), checkingCity = false))
@@ -916,13 +1010,15 @@ class GameCoordinator(
         val session = current.session ?: return
         if (current.completion != null || current.operation != OperationPhase.Idle || session.status == GameStatus.AppTurn) return
         val kind = when {
+            session.config.battle && session.result is GameResult.HumanWon -> CompletionKind.FullWin
             current.exitRequest != null -> CompletionKind.Exit
             session.status == GameStatus.AwaitingFinishOrContinue -> CompletionKind.LevelWin
             session.status is GameStatus.Finished -> CompletionKind.FullWin
             else -> return
         }
         publish(current.copy(exitRequest = current.exitRequest?.copy(ready = true), completion = CompletionState(
-            newId(), kind, session.humanScore)))
+            newId(), kind, session.humanScore, battleVictory = kind == CompletionKind.LevelWin &&
+                session.humanVictory == HumanVictoryReason.OpponentHealthDepleted)))
     }
     fun cancelExit() = post {
         val modal = state.value.completion
@@ -930,21 +1026,16 @@ class GameCoordinator(
         else if (state.value.exitRequest != null) publish(state.value.copy(exitRequest = null))
     }
 
-    fun changeRecordName(id: String, text: String) = post {
-        val modal = state.value.completion ?: return@post
-        if (modal.id == id && modal.canDecide)
-            publish(state.value.copy(completion = modal.copy(name = text, nameIssue = null, error = null)), false)
-    }
     fun dismissCompletion(id: String) = post { dismissCompletionNow(id) }
     private suspend fun dismissCompletionNow(id: String) {
         val modal = state.value.completion ?: return
         if (modal.id != id || !modal.canDecide) return
-        if (modal.kind == CompletionKind.FullWin) { confirmCompletionNow(id); return }
-        if (saved?.confirmedName != null) {
+        if (modal.kind == CompletionKind.FullWin || modal.kind == CompletionKind.Defeat) { confirmCompletionNow(id); return }
+        if (saved?.finishConfirmed == true) {
             try { replaceSaved(checkpoint(state.value)) }
             catch (cancelled: CancellationException) { throw cancelled }
             catch (_: Exception) {
-                publish(state.value.copy(completion = modal.copy(phase = CompletionPhase.SaveFailed, error = CompletionError.Save)))
+                publish(state.value.copy(completion = modal.copy(phase = CompletionPhase.IntentFailed, error = CompletionError.Intent)))
                 return
             }
         }
@@ -959,40 +1050,9 @@ class GameCoordinator(
     private suspend fun confirmCompletionNow(id: String) {
         val modal = state.value.completion ?: return
         if (modal.id != id || !modal.canDecide) return
-        if (modal.name.isEmpty()) {
-            if (!recordFinishIntent("")) return
-            publish(state.value.copy(completion = modal.copy(phase = CompletionPhase.Finalizing, error = null)))
-            finalizeCompletion(); return
-        }
-        val (name, issue) = prepareNickname(modal.name, modal.score)
-        if (issue != null) {
-            publish(state.value.copy(completion = modal.copy(phase = CompletionPhase.Ready, nameIssue = issue, error = null)))
-            return
-        }
-        val generation = epoch.get()
-        if (!recordFinishIntent(name)) return
-        publish(state.value.copy(completion = modal.copy(phase = CompletionPhase.Saving, error = null)))
-        val sessionId = requireNotNull(state.value.session).sessionId
-        control.launch(saveDispatcher) {
-            val outcome = try { Result.success(achievementWrites.withLock {
-                boards?.saveOnce(sessionId, name, modal.score) ?: scoresRepository.save(name, modal.score)
-            }) }
-                catch (failure: Exception) { Result.failure(failure) }
-            // No cancellation check after commit: the owned actor must receive the receipt.
-            post {
-                val current = state.value.completion
-                if (epoch.get() != generation || current?.id != id || current.phase != CompletionPhase.Saving) return@post
-                val result = outcome.getOrNull()
-                if (result == SaveScoreResult.Saved || result == SaveScoreResult.NotQualified) {
-                    publish(state.value.copy(completion = current.copy(phase = CompletionPhase.Finalizing,
-                        recordSaved = result == SaveScoreResult.Saved)))
-                    finalizeCompletion()
-                } else if (result is SaveScoreResult.InvalidInput) {
-                    publish(state.value.copy(completion = current.copy(phase = CompletionPhase.Ready, nameIssue = result.issue)))
-                } else publish(state.value.copy(completion = current.copy(phase = CompletionPhase.SaveFailed,
-                    error = com.cosmicpickle.citychain.session.CompletionError.Save)))
-            }
-        }
+        publish(state.value.copy(completion = modal.copy(phase = CompletionPhase.Finalizing, error = null)))
+        if (!recordFinishIntent()) return
+        finalizeCompletion()
     }
     private fun finalizeCompletion() {
         val snapshot = state.value.session ?: return
@@ -1004,7 +1064,7 @@ class GameCoordinator(
     fun retryCompletion(id: String) = post {
         val modal = state.value.completion ?: return@post
         if (modal.id != id) return@post
-        if (modal.phase == CompletionPhase.SaveFailed) { confirmCompletionNow(id); return@post }
+        if (modal.phase == CompletionPhase.IntentFailed) { confirmCompletionNow(id); return@post }
         if (modal.phase != CompletionPhase.FinalizeFailed) return@post
         publish(state.value.copy(completion = modal.copy(phase = CompletionPhase.Finalizing, error = null)))
         if (modal.error == CompletionError.Statistics) { leaveCompletion(); return@post }
@@ -1014,8 +1074,8 @@ class GameCoordinator(
     /** Explicitly abandon a failed completion; never repeat a committed save or engine command. */
     fun exitAfterCompletionFailure(id: String) = post {
         val modal = state.value.completion ?: return@post
-        if (modal.id != id || modal.phase !in setOf(CompletionPhase.SaveFailed, CompletionPhase.FinalizeFailed)) return@post
-        if (modal.phase == CompletionPhase.SaveFailed && !recordFinishIntent("")) return@post
+        if (modal.id != id || modal.phase !in setOf(CompletionPhase.IntentFailed, CompletionPhase.FinalizeFailed)) return@post
+        if (modal.phase == CompletionPhase.IntentFailed && !recordFinishIntent()) return@post
         if (modal.error == CompletionError.Statistics) { clearFinishedGame(); return@post }
         val generation = epoch.get()
         publish(state.value.copy(operation = OperationPhase.Disposing,
@@ -1031,23 +1091,41 @@ class GameCoordinator(
         }
     }
 
-    private suspend fun recordFinishIntent(name: String): Boolean {
+    private suspend fun recordFinishIntent(): Boolean {
+        partyRewards = partyRewards?.copy(finishOutcome = completionOutcome())
         if (storage == null) return true
         return try {
-            replaceSaved(checkpoint(state.value).copy(confirmedName = name))
+            replaceSaved(checkpoint(state.value).copy(finishConfirmed = true))
             true
         } catch (cancelled: CancellationException) { throw cancelled }
         catch (failure: Exception) {
-            publish(state.value.copy(completion = state.value.completion?.copy(phase = CompletionPhase.SaveFailed,
-                error = CompletionError.Save)))
+            publish(state.value.copy(completion = state.value.completion?.copy(phase = CompletionPhase.IntentFailed,
+                error = CompletionError.Intent)))
             false
         }
     }
 
+    private fun completionOutcome(): SessionOutcome = when {
+        state.value.completion?.kind == CompletionKind.Defeat -> SessionOutcome.Defeat
+        state.value.session?.humanVictory != null -> SessionOutcome.Victory
+        else -> SessionOutcome.Completed
+    }
+
     private suspend fun clearFinishedGame() {
         try {
+            val session = state.value.session
+            if (session != null && completionResults == null) {
+                completionResults = try {
+                    chains?.completedReward(session.sessionId)
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    null
+                } ?: SessionResults(session.sessionId, session.humanScore,
+                    partyRewards?.finishOutcome ?: completionOutcome())
+            }
             replaceSaved(null)
-            returnToMenu()
+            leaveGame(SessionRoute.Results)
         } catch (cancelled: CancellationException) { throw cancelled }
         catch (failure: Exception) {
             publish(state.value.copy(operation = OperationPhase.Failed, completion = state.value.completion?.copy(
@@ -1057,29 +1135,29 @@ class GameCoordinator(
 
     private suspend fun leaveCompletion() {
         val session = state.value.session ?: return clearFinishedGame()
-        val length = session.completedChainLength ?: return clearFinishedGame()
-        val repository = statistics ?: return clearFinishedGame()
+        if (statistics == null) return clearFinishedGame()
         val modal = state.value.completion ?: return
         val generation = epoch.get()
         val fastest = answers.best
         val records = finalRecords ?: lazy {
             milestonesFor(session.history.moves, session.countryCounts.size, session.humanScore, fastest)
         }.also { finalRecords = it }
+        val rewards = partyRewards
+        val mode = currentModeStatistics()
         control.launch(saveDispatcher) {
             val saved = try {
-                achievementWrites.withLock {
-                    repository.append(session.sessionId, length, session.countryCounts, records.value)
-                }
-                true
+                Result.success(achievementWrites.withLock { storeCompletion(session, records.value, rewards, mode) })
             } catch (cancelled: CancellationException) {
                 throw cancelled
-            } catch (_: Exception) {
-                false
+            } catch (failure: Exception) {
+                Result.failure(failure)
             }
             post {
                 if (epoch.get() != generation || state.value.completion?.id != modal.id) return@post
-                if (saved) clearFinishedGame()
-                else publish(state.value.copy(operation = OperationPhase.Failed, completion = modal.copy(
+                if (saved.isSuccess) {
+                    completionResults = saved.getOrNull()
+                    clearFinishedGame()
+                } else publish(state.value.copy(operation = OperationPhase.Failed, completion = modal.copy(
                     phase = CompletionPhase.FinalizeFailed, error = CompletionError.Statistics)))
             }
         }
@@ -1092,15 +1170,22 @@ class GameCoordinator(
         }
     }
 
-    private fun returnToMenu() {
+    private fun returnToMenu() = leaveGame(SessionRoute.Menu)
+
+    private fun leaveGame(route: SessionRoute) {
         cancelAiWait()
         suspendedDialog = null
         active = null; retry = null; scheduledAi.clear()
-        publish(state.value.copy(route = SessionRoute.Menu, menuContext = state.value.menuContext + 1,
+        partyRewards = null
+        modeParty = null
+        publish(state.value.copy(route = route, menuContext = state.value.menuContext + 1,
+            resultsLanguage = state.value.session?.config?.language.takeIf { route == SessionRoute.Results },
+            results = completionResults.takeIf { route == SessionRoute.Results },
             session = null, draft = "", draftVersion = 0, generation = epoch.incrementAndGet(),
             paused = false, savedGameSummary = saved?.menuSummary, checkingCity = false, booster = null, resumeEditor = null,
             operation = OperationPhase.Idle, operationId = null, problem = null, exitRequest = null,
             completion = null, game = GamePresentation()))
+        completionResults = null
     }
 
     private fun cleanupCompletion() {

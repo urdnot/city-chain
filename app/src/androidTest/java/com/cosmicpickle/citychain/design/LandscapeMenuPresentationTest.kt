@@ -126,7 +126,7 @@ class LandscapeMenuPresentationTest {
         assertEquals(14 * density, landscapeAbout.left - landscapeScores.right, 1f)
         // Portrait loses one selector row (62+14) and one action row (56+14).
         assertEquals(146 * density, portraitHeight - (landscapeScores.bottom - landscapeStart.top), 2f)
-        assertEquals("Сложная", layout("menu-value-Сложность").layoutInput.text.text)
+        assertEquals("Сражение", layout("menu-value-Сложность").layoutInput.text.text)
         node("menu-value-Язык").assertTextEquals("Русский")
         for (description in listOf("Предыдущая сложность", "Следующая сложность", "Предыдущий язык", "Следующий язык")) {
             ui.onNodeWithContentDescription(description).assertWidthIsAtLeast(48.dp).assertHeightIsAtLeast(48.dp)
@@ -135,7 +135,7 @@ class LandscapeMenuPresentationTest {
         ui.onNodeWithContentDescription("Предыдущий язык").assertIsNotEnabled()
         capture("landscape-ready")
         rotate(s, false)
-        ui.onNodeWithText("Сложная").assertExists()
+        ui.onNodeWithText("Сражение").assertExists()
         assertTrue(node("menu-difficulty").fetchSemanticsNode().boundsInRoot.bottom < node("menu-language").fetchSemanticsNode().boundsInRoot.top)
         ui.onNodeWithText("Новая игра").performClick(); s.onActivity { assertEquals("Start:2", it.lastEvent) }
     }
@@ -175,7 +175,7 @@ class LandscapeMenuPresentationTest {
         s.onActivity { a -> a.setContent {
             val d = LocalDensity.current
             CompositionLocalProvider(LocalDensity provides Density(d.density, 2f)) {
-                MenuDesignTheme { MainMenuContent("Сложная", true, false, true, true, {}, {}, {}, {}, { retries++ },
+                MenuDesignTheme { MainMenuContent("Сражение", true, false, true, true, {}, {}, {}, {}, { retries++ },
                     notices = listOf(MenuNotice("Не удалось сохранить настройки", MenuRetry.WriteSettings, "Повторить сохранение настроек")),
                     ) }
             }

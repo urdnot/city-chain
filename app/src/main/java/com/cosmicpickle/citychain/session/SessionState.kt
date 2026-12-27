@@ -1,28 +1,25 @@
 package com.cosmicpickle.citychain.session
 
-import com.cosmicpickle.citychain.data.scores.ScoreInputIssue
-import com.cosmicpickle.citychain.data.scores.HighScore
 import com.cosmicpickle.citychain.data.settings.LastGameSettings
+import com.cosmicpickle.citychain.data.statistics.SessionResults
 import com.cosmicpickle.citychain.domain.engine.EngineFailure
 import com.cosmicpickle.citychain.domain.engine.EngineRejection
 import com.cosmicpickle.citychain.domain.model.*
 
-enum class SessionRoute { Menu, Game, Scores, About }
+enum class SessionRoute { Menu, Game, Scores, About, Results }
 data class ExitRequest(val ready: Boolean = false)
-enum class CompletionKind { Exit, LevelWin, FullWin }
-enum class CompletionPhase { Ready, Saving, SaveFailed, Finalizing, FinalizeFailed }
-enum class CompletionError { Finalize, Save, Dispose, SaveRetry, FinalizeRetry, Statistics }
+enum class CompletionKind { Exit, LevelWin, FullWin, Defeat }
+enum class CompletionPhase { Ready, IntentFailed, Finalizing, FinalizeFailed }
+enum class CompletionError { Finalize, Intent, Dispose, FinalizeRetry, Statistics }
 data class CompletionState(
     val id: String,
     val kind: CompletionKind,
     val score: Long,
-    val name: String = "",
     val phase: CompletionPhase = CompletionPhase.Ready,
-    val recordSaved: Boolean = false,
     val error: CompletionError? = null,
-    val nameIssue: ScoreInputIssue? = null,
+    val battleVictory: Boolean = false,
 ) {
-    val canDecide get() = phase == CompletionPhase.Ready || phase == CompletionPhase.SaveFailed
+    val canDecide get() = phase == CompletionPhase.Ready || phase == CompletionPhase.IntentFailed
 }
 sealed interface SourceState<out T> {
     data object Loading : SourceState<Nothing>
@@ -58,12 +55,12 @@ data class AppSessionState(
     val resumeEditor: DraftCursorRequest? = null,
     val availableLanguages: List<GameLanguage> = com.cosmicpickle.citychain.ui.localization.GamePresentationProfiles.production.languages,
     val route: SessionRoute = SessionRoute.Menu,
+    val resultsLanguage: GameLanguage? = null,
+    val results: SessionResults? = null,
     val settings: SourceState<LastGameSettings> = SourceState.Loading,
     val selectedSettings: LastGameSettings? = (settings as? SourceState.Ready)?.value,
     val selectionVersion: Long = 0,
     val menuContext: Long = 0,
-    val highScores: SourceState<List<HighScore>> = SourceState.Loading,
-    val personalScores: SourceState<List<HighScore>> = SourceState.Loading,
     val settingsChange: SettingsChange = SettingsChange.Idle,
     val session: GameSession? = null,
     val draft: String = "",
@@ -87,7 +84,7 @@ data class AppSessionState(
         operation != OperationPhase.Starting && operation != OperationPhase.Executing && operation != OperationPhase.Disposing
     val canOpenScores get() = route == SessionRoute.Menu && canNavigateMenu
     val canOpenAbout get() = route == SessionRoute.Menu && canNavigateMenu
-    val canReturnToMenu get() = route in setOf(SessionRoute.Scores, SessionRoute.About) && canNavigateMenu
+    val canReturnToMenu get() = route in setOf(SessionRoute.Scores, SessionRoute.About, SessionRoute.Results) && canNavigateMenu
     val canStart get() = achievementReset == AchievementReset.Ready && route == SessionRoute.Menu &&
         (operation == OperationPhase.Idle || hasSavedGame && operation in setOf(OperationPhase.Failed, OperationPhase.Cancelled)) &&
         session == null && selectedSettings != null && !readingSavedGame

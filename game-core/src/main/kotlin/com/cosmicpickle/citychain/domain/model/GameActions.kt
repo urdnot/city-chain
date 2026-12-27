@@ -49,11 +49,15 @@ data class ActionRewards(
     }
 }
 
+enum class HistoryActionOrigin { Resource, LifeLost }
+
 /** [afterCities] is the number of accepted cities when this action was committed. */
-data class PlayedAction(val action: GameAction, val afterCities: Int, val letter: Char, val replacement: Char? = null) {
+data class PlayedAction(val action: GameAction, val afterCities: Int, val letter: Char, val replacement: Char? = null,
+    val origin: HistoryActionOrigin = HistoryActionOrigin.Resource) {
     init {
         require(afterCities > 0 && letter.isLetter())
         require(action != GameAction.TextHint)
+        require(origin != HistoryActionOrigin.LifeLost || action == GameAction.Joker)
         require((action == GameAction.ChangeLetter) == (replacement != null))
         require(replacement == null || replacement != letter && replacement.isLetter())
     }

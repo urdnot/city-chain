@@ -16,6 +16,8 @@ class BoosterRules(
     private val rates = decayRates.copyOf()
     private val thresholds = IntArray(maximum + 1)
     val cap get() = thresholds.last()
+    val survivalReserve get() = thresholds[1]
+    val survivalDecay get() = rates[0]
 
     init {
         require(bonus >= 0 && hintPenalty >= 0 && transitionMs >= 0)
@@ -55,6 +57,19 @@ class BoosterRules(
         }
         return units.coerceAtLeast(0L)
     }
+
+    internal fun millisecondsToEmpty(initial: Long): Long {
+        var units = initial
+        var elapsed = 0L
+        for (i in rates.indices.reversed()) {
+            val distance = units - thresholds[i] * UNITS
+            if (distance <= 0L) continue
+            val step = (distance + rates[i] - 1) / rates[i]
+            elapsed += step
+            units -= step * rates[i]
+        }
+        return elapsed
+    }
 }
 
 /** Immutable session snapshot. Reading it never consumes time or depends on frame delivery. */
@@ -66,8 +81,10 @@ class ScoreBooster private constructor(
     val running: Boolean,
     private val offset: Double,
     private val changed: Long,
+    val survival: Boolean,
 ) {
-    constructor(rules: BoosterRules = BoosterRules()) : this(rules, 0, 0, 0, false, 0.0, 0)
+    constructor(rules: BoosterRules = BoosterRules(), survival: Boolean = false) :
+        this(rules, if (survival) rules.survivalReserve * UNITS else 0, 0, 0, false, 0.0, 0, survival)
 
     private fun elapsed(now: Long) = if (running) (now - since).coerceAtLeast(0L) else 0L
     private fun partial(now: Long) = elapsed(now) % NANOS_PER_MS + carryNanos
@@ -80,7 +97,22 @@ class ScoreBooster private constructor(
     // A partial loss affects the arc immediately, but the award changes only
     // after a whole point has been lost.
     fun value(now: Long): Int = ((unitsAt(now) + UNITS - 1) / UNITS).toInt()
-    fun level(now: Long) = rules.level(value(now))
+    fun level(now: Long) = if (survival && unitsAt(now) <= rules.survivalReserve * UNITS) 1 else rules.level(value(now))
+
+    fun remainingNanos(now: Long): Long {
+        val remaining = unitsAt(now)
+        if (remaining == 0L) return 0
+        val carry = partial(now) % NANOS_PER_MS
+        return rules.millisecondsToEmpty(remaining) * NANOS_PER_MS - carry
+    }
+
+    fun seconds(now: Long): Int? =
+        if (survival && level(now) == 1) ((remainingNanos(now) + 999_999_999L) / 1_000_000_000L).toInt() else null
+
+    fun visualLevel(value: Double) = if (survival && value <= rules.survivalReserve) 1 else rules.visualLevel(value)
+    fun fraction(value: Double): Float =
+        if (survival && value <= rules.survivalReserve) (value / rules.survivalReserve).coerceIn(0.0, 1.0).toFloat()
+        else rules.fraction(value)
 
     data class Remaining(val units: Long, val carryNanos: Long)
 
@@ -93,7 +125,7 @@ class ScoreBooster private constructor(
         if (enabled == running) return this
         val current = unitsAt(now)
         val carry = if (current == 0L) 0L else partial(now) % NANOS_PER_MS
-        return ScoreBooster(rules, current, now, carry, enabled, offset, changed)
+        return ScoreBooster(rules, current, now, carry, enabled, offset, changed, survival)
     }
 
     fun reward(now: Long) = adjust(rules.bonus, now)
@@ -105,15 +137,17 @@ class ScoreBooster private constructor(
     private fun adjust(delta: Int, now: Long): ScoreBooster {
         val current = unitsAt(now)
         val limit = rules.cap * UNITS
+        if (survival && delta < 0 && current <= rules.survivalReserve * UNITS) return this
         val raw = current + delta * UNITS
         val target = when {
+            survival && delta < 0 -> raw.coerceAtLeast(rules.survivalReserve * UNITS)
             raw <= 0L -> 0L
             delta > 0 && raw > limit - UNITS -> limit
             else -> raw
         }
         if (target == current) return this
         val carry = if (current == 0L || target == 0L || target == limit) 0L else partial(now) % NANOS_PER_MS
-        return ScoreBooster(rules, target, now, carry, running, visual(now) - target / 1000.0, now)
+        return ScoreBooster(rules, target, now, carry, running, visual(now) - target / 1000.0, now, survival)
     }
 
     private fun transitioning(now: Long) =
@@ -134,9 +168,9 @@ class ScoreBooster private constructor(
     companion object {
         private val END = exp(-5.0)
 
-        fun restore(rules: BoosterRules, remaining: Remaining): ScoreBooster {
+        fun restore(rules: BoosterRules, remaining: Remaining, survival: Boolean = false): ScoreBooster {
             require(remaining.units in 0..rules.cap * UNITS && remaining.carryNanos in 0 until NANOS_PER_MS)
-            return ScoreBooster(rules, remaining.units, 0, remaining.carryNanos, false, 0.0, 0)
+            return ScoreBooster(rules, remaining.units, 0, remaining.carryNanos, false, 0.0, 0, survival)
         }
     }
 }

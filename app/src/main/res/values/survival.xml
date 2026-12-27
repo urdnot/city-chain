@@ -1,0 +1,5 @@
+<resources>
+    <string name="survival_lives">Lives: %1$d</string>
+    <string name="survival_seconds">Time remaining: %1$d sec</string>
+    <string name="survival_lost_history">Life lost. Any starting letter after %1$s.</string>
+</resources>

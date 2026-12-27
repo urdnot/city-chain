@@ -1,8 +1,11 @@
 package com.cosmicpickle.citychain.session
 
 import com.cosmicpickle.citychain.data.statistics.Milestones
+import com.cosmicpickle.citychain.data.statistics.SessionOutcome
+import com.cosmicpickle.citychain.data.statistics.StoredChains
+import com.cosmicpickle.citychain.data.statistics.XpBonus
+import com.cosmicpickle.citychain.data.statistics.sessionXpTestRules
 
-import com.cosmicpickle.citychain.data.scores.*
 import com.cosmicpickle.citychain.data.settings.*
 import com.cosmicpickle.citychain.domain.ai.RandomSource
 import com.cosmicpickle.citychain.domain.catalog.*
@@ -26,20 +29,6 @@ class GameCoordinatorTest {
         override suspend fun setDifficulty(difficulty: Difficulty): Unit = error("Read-only boundary")
         override suspend fun setLanguage(language: GameLanguage): Unit = error("Read-only boundary")
     }
-    private class Scores : HighScoresRepository {
-        val saves = mutableListOf<HighScore>()
-        var result: SaveScoreResult = SaveScoreResult.Saved
-        var failure: Exception? = null
-        var pause: CompletableDeferred<Unit>? = null
-        val values = MutableStateFlow(Result.success(emptyList<HighScore>()))
-        override val personalTopTen = flowOf(emptyList<HighScore>())
-        override val topTen = values.map { it.getOrThrow() }
-        override suspend fun readTopTen() = topTen.first()
-        override suspend fun qualifies(score: Long): Boolean = error("No eligibility in stage 10")
-        override suspend fun save(playerName: String, score: Long): SaveScoreResult {
-            saves.add(HighScore(playerName, score)); pause?.await(); failure?.let { throw it }; return result
-        }
-    }
     private class ManualWorker : GameWorker {
         val tasks = ArrayDeque<() -> Unit>()
         var closes = 0
@@ -52,6 +41,7 @@ class GameCoordinatorTest {
         var closes = 0
         var failOpen = false
         var hintCostPoints = 0
+        var battleRules: BattleRules? = null
         var replaySubmit = false
         var closeFailure: Exception? = null
         var closeAttempts = 0
@@ -87,11 +77,11 @@ class GameCoordinatorTest {
             }
             // Two ordinary moves reach the Easy target in the short completion fixture.
             val targets = if (threshold) testScoreTargets else com.cosmicpickle.citychain.domain.scoring.ScoreTargets(60, 5000, 16500)
-            val engine = GameEngine(targets, InMemoryPlayerCitiesLookup(cities, "fixture"), memory, ai, RandomSource { 0.99999 }, "rules", com.cosmicpickle.citychain.domain.language.GameLanguageProfiles.russian.copy(rulesVersion = "rules"))
+            val engine = GameEngine(targets, InMemoryPlayerCitiesLookup(cities, "fixture"), memory, ai, RandomSource { if (battleRules == null) .99999 else 0.0 }, "rules", com.cosmicpickle.citychain.domain.language.GameLanguageProfiles.russian.copy(rulesVersion = "rules"), battleRules = battleRules ?: BattleRules())
             return object : GameRuntime {
                 override fun restore(saved: SessionCheckpoint, cancellation: OperationCancellation) = engine.restore(saved)
                 override val config = SessionConfig(settings.language, settings.difficulty, "rules", "fixture",
-                    hintCostPoints = hintCostPoints)
+                    hintCostPoints = hintCostPoints, battle = settings.difficulty == Difficulty.Hard && battleRules != null)
                 override fun readGameplay(cityIds: List<String>, cancellation: OperationCancellation) = cityIds.map { id ->
                     cancellation.throwIfCancelled(); candidates.single { it.cityId == id }.data
                 }
@@ -111,9 +101,9 @@ class GameCoordinatorTest {
     }
     private class Fixture(val test: TestScope, mode: Difficulty = Difficulty.Hard, threshold: Boolean = false,
         deliver: ((() -> Unit) -> Unit) = { it() }, languages: List<GameLanguage> = listOf(GameLanguage.Russian),
-        aiDelay: AiReplyDelay = AiReplyDelay {}) {
+        aiDelay: AiReplyDelay = AiReplyDelay {},
+        statisticsOverride: com.cosmicpickle.citychain.data.statistics.ChainStatistics? = null) {
         val settings = Settings(mode)
-        val scores = Scores()
         val worker = ManualWorker()
         val factory = RuntimeFactory(threshold)
         var id = 0
@@ -134,13 +124,8 @@ class GameCoordinatorTest {
                 lengths.add(length)
             }
         }
-        val coordinator = GameCoordinator(CoroutineScope(test.coroutineContext + parent), settings, scores, factory,
-            worker, { "id-${++id}" }, deliver, StandardTestDispatcher(test.testScheduler), languages, aiDelay, nanoTime = { now }, statistics = statistics,
-            // Android ICU is exercised by HighScoresStorageTest. Supply the session fixtures here.
-            prepareNickname = { draft, _ ->
-                val name = java.text.Normalizer.normalize(draft.trim(), java.text.Normalizer.Form.NFC)
-                name to if (name.isEmpty()) ScoreInputIssue.EmptyName else null
-            })
+        val coordinator = GameCoordinator(CoroutineScope(test.coroutineContext + parent), settings, factory,
+            worker, { "id-${++id}" }, deliver, StandardTestDispatcher(test.testScheduler), languages, aiDelay, nanoTime = { now }, statistics = statisticsOverride ?: statistics)
         val state get() = coordinator.state.value
         fun control() = test.testScheduler.runCurrent()
         fun pump() {
@@ -156,7 +141,7 @@ class GameCoordinatorTest {
         fun close() { coordinator.close(); pump(); parent.cancel() }
     }
 
-    private class Checkpoints : androidx.datastore.core.DataStore<androidx.datastore.preferences.core.Preferences> {
+    internal class Checkpoints : androidx.datastore.core.DataStore<androidx.datastore.preferences.core.Preferences> {
         override val data = MutableStateFlow(androidx.datastore.preferences.core.emptyPreferences())
         var writesBeforeFailure = -1
         override suspend fun updateData(transform: suspend (androidx.datastore.preferences.core.Preferences) ->
@@ -164,6 +149,529 @@ class GameCoordinatorTest {
             if (writesBeforeFailure >= 0 && writesBeforeFailure-- == 0) throw IOException("checkpoint unavailable")
             return transform(data.value).also { data.value = it }
         }
+    }
+
+    @Test fun modeStartsAreRegisteredOnlyOnSuccessAndReplacementKeepsTheOriginalStart() = runTest {
+        val stats = StoredChains(Checkpoints(), 500, sessionXpTestRules)
+        val parties = SavedPartyStore(Checkpoints())
+        val f = Fixture(this, Difficulty.Easy, statisticsOverride = stats)
+        try {
+            f.coordinator.attachSavedGames(parties); f.pump()
+            f.factory.failOpen = true
+            f.start()
+            assertEquals(0L, stats.progress.first().statisticsFor(Difficulty.Easy).starts)
+            f.factory.failOpen = false
+            f.coordinator.retryOperation(f.state.operationId!!); f.pump()
+            assertEquals(1L, stats.progress.first().statisticsFor(Difficulty.Easy).starts)
+            f.coordinator.pauseGame(); f.pump()
+            f.coordinator.resumeGame(); f.pump()
+            assertEquals(1L, stats.progress.first().statisticsFor(Difficulty.Easy).starts)
+            f.submit("Афины")
+            f.coordinator.pauseGame(); f.pump()
+            f.coordinator.requestExit(); f.pump()
+            assertEquals(SessionRoute.Menu, f.state.route)
+            f.start()
+            assertTrue(f.state.confirmingReplacement)
+            f.coordinator.start(f.state.menuContext, replace = true); f.pump()
+            val totals = stats.progress.first().statisticsFor(Difficulty.Easy)
+            assertEquals(2L, totals.starts)
+            assertEquals(0L, totals.points)
+            assertEquals(0L, totals.cities)
+        } finally { f.close() }
+    }
+
+    @Test fun modeTimeExcludesExitDialogPauseAndBackgroundAcrossCheckpoint() = runTest {
+        val stats = StoredChains(Checkpoints(), 500, sessionXpTestRules)
+        val parties = SavedPartyStore(Checkpoints())
+        val f = Fixture(this, Difficulty.Hard, statisticsOverride = stats)
+        try {
+            f.coordinator.attachSavedGames(parties); f.pump()
+            f.start()
+            f.now = 10
+            f.coordinator.requestExit(); f.pump()
+            f.now = 30
+            f.coordinator.dismissCompletion(f.state.completion!!.id); f.pump()
+            f.now = 40
+            f.coordinator.pauseGame(); f.pump()
+            assertEquals(20L, parties.read().party!!.modeStatistics!!.activeNanos)
+            f.now = 50
+            f.coordinator.background(); f.pump()
+            f.now = 60
+            f.coordinator.setForeground(true)
+            f.coordinator.resumeGame(); f.pump()
+            f.now = 70
+            f.submit("Афины")
+            val score = f.state.session!!.humanScore
+            f.now = 90
+            f.coordinator.requestExit(); f.pump()
+            f.now = 110
+            f.coordinator.confirmCompletion(f.state.completion!!.id); f.pump()
+            val totals = stats.progress.first().statisticsFor(Difficulty.Hard)
+            assertEquals(1L, totals.starts)
+            assertEquals(0L, totals.wins)
+            assertEquals(score, totals.points)
+            assertEquals(1L, totals.cities)
+            assertEquals(50L, totals.activeNanos)
+        } finally { f.close() }
+    }
+
+    @Test fun battleStatisticsCountBlockedAttackAndExcludeTurnsAfterVictory() = runTest {
+        val stats = StoredChains(Checkpoints(), 500, sessionXpTestRules)
+        val parties = SavedPartyStore(Checkpoints())
+        val f = Fixture(this, Difficulty.Hard, threshold = true, statisticsOverride = stats)
+        f.factory.battleRules = BattleRules(minShields = 2, maxShields = 2, shieldValue = 60,
+            initialHealth = 121, endingSeries = 3)
+        try {
+            f.coordinator.attachSavedGames(parties); f.pump()
+            f.start()
+            repeat(6) { index ->
+                f.now = (index + 1) * 1_000_000_000L
+                f.submit(f.factory.humanNames[index])
+                if (index in 0..1) assertEquals(120, f.state.session!!.battle!!.health)
+            }
+            assertEquals(0, f.state.session!!.battle!!.health)
+            assertEquals(0L, stats.progress.first().statisticsFor(Difficulty.Hard).wins)
+            f.coordinator.dismissCompletion(f.state.completion!!.id); f.pump()
+            f.now += 1_000_000_000L
+            f.submit(f.factory.humanNames[6])
+            assertTrue(f.state.session!!.history.moves.any { it.battleDoubled })
+            repeat(3) {
+                f.now += f.state.booster!!.remainingNanos(f.now)
+                f.coordinator.changeDraft("old"); f.pump()
+            }
+            assertEquals(SessionOutcome.Defeat, f.state.results!!.outcome)
+            val totals = stats.progress.first().statisticsFor(Difficulty.Hard)
+            assertEquals(0L, totals.wins)
+            assertEquals(121L, totals.damage)
+            assertEquals(7L, totals.cities)
+            assertEquals(6L, totals.attacks)
+            assertEquals(6L, totals.matches)
+            assertEquals(2L, totals.endingShields)
+            assertEquals(2L, totals.timedShieldCount)
+            assertEquals(3_000_000_000L, totals.averageShieldRemovalNanos)
+        } finally { f.close() }
+    }
+
+    @Test fun shieldTimingIncludesPartialBattleAndSurvivesPause() = runTest {
+        val stats = StoredChains(Checkpoints(), 500, sessionXpTestRules)
+        val f = Fixture(this, Difficulty.Hard, threshold = true, statisticsOverride = stats)
+        f.factory.battleRules = BattleRules(minShields = 2, maxShields = 2, shieldValue = 60,
+            initialHealth = 200, endingSeries = 1)
+        try {
+            f.coordinator.attachSavedGames(SavedPartyStore(Checkpoints())); f.pump()
+            f.start()
+            f.now = 2_000_000_000L
+            f.coordinator.pauseGame(); f.pump()
+            f.now = 12_000_000_000L
+            f.coordinator.resumeGame(); f.pump()
+            f.now = 13_000_000_000L
+            f.submit(f.factory.humanNames.first())
+            assertEquals(1, f.state.session!!.battle!!.remaining)
+            f.now = 20_000_000_000L
+            f.coordinator.requestExit(); f.pump()
+            f.coordinator.confirmCompletion(f.state.completion!!.id); f.pump()
+            val totals = stats.progress.first().statisticsFor(Difficulty.Hard)
+            assertEquals(1L, totals.timedShieldCount)
+            assertEquals(3_000_000_000L, totals.averageShieldRemovalNanos)
+            assertEquals(10_000_000_000L, totals.activeNanos)
+        } finally { f.close() }
+    }
+
+    @Test fun modeCitiesExcludePaidHintsAndIncludeTextCorrections() = runTest {
+        for (paid in listOf(false, true)) {
+            val stats = StoredChains(Checkpoints(), 500, sessionXpTestRules)
+            val f = Fixture(this, Difficulty.Hard, statisticsOverride = stats)
+            try {
+                f.start()
+                if (paid) {
+                    f.coordinator.requestCityHint(f.state.inputContext!!); f.pump()
+                    f.submit(requireNotNull(f.state.session!!.paidHint).name)
+                } else {
+                    f.submit("Афини")
+                    val correction = requireNotNull(f.state.game.hint)
+                    f.coordinator.tapHint(correction); f.pump()
+                    f.submit(correction.playedName)
+                }
+                f.coordinator.requestExit(); f.pump()
+                f.coordinator.confirmCompletion(f.state.completion!!.id); f.pump()
+                assertEquals(if (paid) 0L else 1L, stats.progress.first().statisticsFor(Difficulty.Hard).cities)
+            } finally { f.close() }
+        }
+    }
+
+    @Test fun obsoleteUnfinishedTimedGameIsRemovedBeforeMenuBecomesReady() = runTest {
+        for (difficulty in listOf(Difficulty.Medium, Difficulty.Hard)) {
+            val disk = Checkpoints()
+            val config = SessionConfig(GameLanguage.Russian, difficulty, "rules", "fixture")
+            val party = SavedParty(SessionCheckpoint.from(GameSession.newGame("obsolete", config)))
+            val encoded = PartyCodec.encode(party)
+            val flag = java.io.DataInputStream(encoded.inputStream()).use { input ->
+                input.readInt(); repeat(5) { input.readUTF() }; input.readInt(); input.readInt()
+                encoded.size - input.available()
+            }
+            val old = (encoded.copyOfRange(0, flag) + encoded.copyOfRange(flag + 1, encoded.size - 2)).apply { this[3] = 4 }
+            val key = androidx.datastore.preferences.core.byteArrayPreferencesKey("party")
+            val other = androidx.datastore.preferences.core.stringPreferencesKey("unrelated")
+            disk.data.value = androidx.datastore.preferences.core.mutablePreferencesOf(key to old, other to "preserved")
+            val store = SavedPartyStore(disk)
+            val f = Fixture(this, difficulty)
+            try {
+                f.coordinator.attachSavedGames(store); f.pump()
+                assertNull(f.state.savedGameSummary)
+                assertNull(store.read().party)
+                assertEquals("preserved", disk.data.value[other])
+                assertTrue(f.lengths.isEmpty())
+                assertTrue(f.state.canStart)
+            } finally { f.close() }
+        }
+    }
+
+    @Test fun continuedWinPersistsBonusProgressAndAwardsOnceOnExit() = runTest {
+        val sessions = SavedPartyStore(Checkpoints())
+        val rules = sessionXpTestRules
+        val country = rules.bonuses.getValue(XpBonus.Country).copy(count = 2)
+        val stats = StoredChains(Checkpoints(), 500, rules.copy(bonuses = rules.bonuses + (XpBonus.Country to country)))
+        val f = Fixture(this, Difficulty.Easy, statisticsOverride = stats)
+        try {
+            f.coordinator.attachSavedGames(sessions)
+            f.reach(CompletionKind.LevelWin)
+            f.coordinator.dismissCompletion(f.state.completion!!.id)
+            f.pump()
+            assertTrue(f.state.session!!.continuedAfterVictory)
+            assertEquals(1, sessions.read().party!!.rewards!!.bonuses.counts[XpBonus.Country])
+            assertEquals(0L, stats.progress.first().totalXp)
+            f.coordinator.pauseGame(); f.pump()
+            f.coordinator.resumeGame(); f.pump()
+            f.coordinator.requestExit(); f.pump()
+            val id = f.state.completion!!.id
+            f.coordinator.confirmCompletion(id)
+            f.coordinator.confirmCompletion(id)
+            f.pump()
+            assertEquals(SessionRoute.Results, f.state.route)
+            val results = f.state.results!!
+            assertEquals(SessionOutcome.Victory, results.outcome)
+            assertEquals(100L, results.reward!!.victoryXp)
+            assertEquals(70L, results.reward.bonuses.single { it.type == XpBonus.Country }.xp)
+            assertEquals(results.currentXp, stats.progress.first().totalXp)
+            assertEquals(1, stats.history().first().size)
+            assertNull(sessions.read().party)
+        } finally { f.close() }
+    }
+
+    @Test fun explicitEarlyExitDoesNotTurnEngineSurrenderIntoDefeat() = runTest {
+        val stats = StoredChains(Checkpoints(), 500, sessionXpTestRules)
+        val f = Fixture(this, Difficulty.Hard, statisticsOverride = stats)
+        try {
+            f.start()
+            f.submit("Афины")
+            f.coordinator.requestExit(); f.pump()
+            f.coordinator.confirmCompletion(f.state.completion!!.id); f.pump()
+            assertEquals(SessionOutcome.Completed, f.state.results!!.outcome)
+            assertNotNull(f.state.results!!.reward)
+            assertNull(f.state.results!!.reward!!.victoryXp)
+        } finally { f.close() }
+    }
+
+    @Test fun restartAfterRewardCommitOnlyClearsThePendingCheckpoint() = runTest {
+        val disk = Checkpoints()
+        val sessions = SavedPartyStore(disk)
+        val stats = StoredChains(Checkpoints(), 500, sessionXpTestRules)
+        val first = Fixture(this, Difficulty.Easy, statisticsOverride = stats)
+        var earnedXp: Long
+        try {
+            first.coordinator.attachSavedGames(sessions)
+            first.reach(CompletionKind.LevelWin)
+            disk.writesBeforeFailure = 1
+            first.coordinator.confirmCompletion(first.state.completion!!.id); first.pump()
+            earnedXp = stats.progress.first().totalXp
+            assertTrue(earnedXp > 0)
+            assertTrue(sessions.read().party!!.finishConfirmed)
+            assertEquals(CompletionPhase.FinalizeFailed, first.state.completion!!.phase)
+        } finally { first.close() }
+        val recovered = Fixture(this, Difficulty.Easy, statisticsOverride = stats)
+        try {
+            recovered.coordinator.attachSavedGames(sessions); recovered.pump()
+            assertEquals(SessionRoute.Menu, recovered.state.route)
+            assertNull(sessions.read().party)
+            assertEquals(earnedXp, stats.progress.first().totalXp)
+            assertEquals(1, stats.history().first().size)
+        } finally { recovered.close() }
+    }
+
+    @Test fun survivalDeadlineExpiresWithoutFramesAndFinalizesOnce() = runTest {
+        val disk = SavedPartyStore(Checkpoints())
+        val stats = StoredChains(Checkpoints(), 500, sessionXpTestRules)
+        val f = Fixture(this, Difficulty.Medium, statisticsOverride = stats)
+        try {
+            f.coordinator.attachSavedGames(disk)
+            f.start()
+            assertEquals(25, f.state.booster!!.seconds(f.now))
+            f.coordinator.changeDraft("old"); f.pump()
+            repeat(3) { index ->
+                f.now += 25_000_000_000L
+                testScheduler.advanceTimeBy(25000)
+                f.pump()
+                if (index < 2) {
+                    assertEquals(2 - index, f.state.session!!.survival!!.lives)
+                    assertEquals("", f.state.draft)
+                    assertEquals(25, f.state.booster!!.seconds(f.now))
+                    assertNull(f.state.session!!.playerRequiredLetter)
+                    assertEquals(2 - index, disk.read().party!!.engine.survival!!.lives)
+                }
+            }
+            assertEquals(SessionRoute.Results, f.state.route)
+            assertEquals(SessionOutcome.Defeat, f.state.results!!.outcome)
+            assertEquals(0L, f.state.results!!.reward!!.totalXp)
+            assertNull(disk.read().party)
+            assertEquals(3, f.factory.commands.count { it is EngineCommand.LoseLife })
+            assertTrue(stats.history().first().isEmpty())
+        } finally { f.close() }
+    }
+
+    @Test fun battleVictoryDecisionSurvivesPauseAndFinalizesWithoutAiWork() = runTest {
+        val disk = SavedPartyStore(Checkpoints())
+        val f = Fixture(this, Difficulty.Hard, threshold = true)
+        f.factory.battleRules = BattleRules(minShields = 1, maxShields = 1, shieldValue = 10,
+            initialHealth = 20, endingSeries = 1)
+        try {
+            f.coordinator.attachSavedGames(disk); f.start()
+            assertEquals(20, f.state.session!!.battle!!.health)
+            f.submit(f.factory.humanNames.first())
+            assertEquals(CompletionKind.LevelWin, f.state.completion!!.kind)
+            assertTrue(f.state.completion!!.battleVictory)
+            assertEquals(0, f.state.session!!.battle!!.health)
+            assertEquals(0, f.factory.commands.count { it is EngineCommand.MakeAiMove })
+            val saved = disk.read().party!!
+            assertEquals(GameStatus.AwaitingFinishOrContinue, saved.engine.status)
+            assertNull(saved.engine.completion)
+            assertEquals(2, saved.engine.moves.size)
+            assertEquals(0, saved.engine.battle!!.health)
+            f.coordinator.pauseGame(); f.pump()
+            f.coordinator.resumeGame(); f.pump()
+            assertTrue(f.state.completion!!.battleVictory)
+            f.coordinator.confirmCompletion(f.state.completion!!.id); f.pump()
+            assertEquals(SessionRoute.Results, f.state.route)
+            assertEquals(0, f.factory.commands.count { it is EngineCommand.MakeAiMove })
+            assertEquals(listOf(2), f.lengths)
+            assertNull(disk.read().party)
+        } finally { f.close() }
+    }
+
+    @Test fun historicalBattleScoreVictoryFinalizesOnce() = runTest {
+        val disk = SavedPartyStore(Checkpoints())
+        val f = Fixture(this, Difficulty.Hard, threshold = true)
+        f.factory.battleRules = BattleRules()
+        val config = SessionConfig(GameLanguage.Russian, Difficulty.Hard, "rules", "fixture", battle = true)
+        val battle = BattleState(16500, 12000, listOf(BattleShield.Ending('а')), 1, 0, null, "ани".toList())
+        val victory = HumanVictoryReason.BattleScoreTargetReached
+        val historical = SessionCheckpoint.from(GameSession.newGame("historic", config, battle = battle)).copy(
+            revision = 2,
+            status = GameStatus.Finished(GameResult.HumanWon(victory)),
+            victory = victory,
+            completion = CompletionReason.BattleScoreTargetReached,
+            moves = listOf(SessionCheckpoint.AcceptedMove(Player.App, "app-start", "Аба", 0, false),
+                SessionCheckpoint.AcceptedMove(Player.Human, "human-0", f.factory.humanNames.first(), 5200, false)),
+        )
+        disk.replace(0, SavedParty(historical, finishConfirmed = true))
+        try {
+            f.coordinator.attachSavedGames(disk)
+            f.pump()
+            assertEquals(listOf(2), f.lengths)
+            assertNull(disk.read().party)
+            f.coordinator.attachSavedGames(disk)
+            f.pump()
+            assertEquals(listOf(2), f.lengths)
+            assertTrue(f.factory.commands.isEmpty())
+        } finally { f.close() }
+    }
+
+    @Test fun battleTimeoutUsesPausedTimeAndDurableState() = runTest {
+        val disk = SavedPartyStore(Checkpoints())
+        val f = Fixture(this, Difficulty.Hard)
+        f.factory.battleRules = BattleRules()
+        try {
+            f.coordinator.attachSavedGames(disk); f.start()
+            val battle = f.state.session!!.battle!!
+            f.now = 5_000_000_000L
+            f.coordinator.pauseGame(); f.pump()
+            f.now += 60_000_000_000L
+            f.coordinator.resumeGame(); f.pump()
+            assertEquals(20, f.state.booster!!.seconds(f.now))
+            assertEquals(battle, f.state.session!!.battle)
+            repeat(3) { loss ->
+                f.now += f.state.booster!!.remainingNanos(f.now)
+                f.coordinator.changeDraft("old"); f.pump()
+                if (loss < 2) {
+                    assertEquals(2 - loss, f.state.session!!.survival!!.lives)
+                    assertEquals(battle, disk.read().party!!.engine.battle)
+                    assertEquals(25, f.state.booster!!.seconds(f.now))
+                }
+            }
+            assertEquals(SessionRoute.Results, f.state.route)
+            assertNull(disk.read().party)
+            assertEquals(3, f.factory.commands.count { it is EngineCommand.LoseLife })
+        } finally { f.close() }
+    }
+
+    @Test fun survivalClockPausesAndTimeoutWinsAgainstLateSubmit() = runTest {
+        val f = Fixture(this, Difficulty.Medium)
+        try {
+            f.start()
+            f.now = 5_000_000_000L
+            f.coordinator.pauseGame(); f.pump()
+            assertEquals(20, f.state.booster!!.seconds(f.now))
+            f.now += 100_000_000_000L
+            f.coordinator.resumeGame(); f.pump()
+            assertEquals(20, f.state.booster!!.seconds(f.now))
+            f.coordinator.changeDraft("Афины"); f.pump()
+            val input = f.state.inputContext!!
+            f.now += 20_000_000_000L
+            f.coordinator.submit(input); f.pump()
+            assertEquals(2, f.state.session!!.survival!!.lives)
+            assertEquals(0, f.factory.commands.count { it is EngineCommand.Submit })
+            assertEquals(25, f.state.booster!!.seconds(f.now))
+        } finally { f.close() }
+    }
+
+    @Test fun survivalRecordsAcceptedCitiesDespiteLifeLossAndRetriesStatistics() = runTest {
+        val store = SavedPartyStore(Checkpoints())
+        val f = Fixture(this, Difficulty.Medium)
+        try {
+            f.coordinator.attachSavedGames(store)
+            f.start()
+            f.submit("Афины")
+            val acceptedLength = f.state.session!!.history.moves.size
+            assertTrue(acceptedLength > 1)
+            f.failStatistics = true
+            repeat(3) {
+                f.now += f.state.booster!!.remainingNanos(f.now)
+                f.coordinator.setForeground(true)
+                f.pump()
+            }
+            assertEquals(CompletionKind.Defeat, f.state.completion!!.kind)
+            assertEquals(CompletionError.Statistics, f.state.completion!!.error)
+            assertTrue(store.read().party!!.finishConfirmed)
+            assertEquals(0, store.read().party!!.engine.survival!!.lives)
+            f.failStatistics = false
+            f.coordinator.retryCompletion(f.state.completion!!.id); f.pump()
+            assertEquals(SessionRoute.Results, f.state.route)
+            assertEquals(listOf(acceptedLength), f.lengths)
+            assertNull(store.read().party)
+        } finally { f.close() }
+    }
+
+    @Test fun survivalRestoresPartialCountdownAndConfirmedDefeatAcrossOwners() = runTest {
+        val parties = SavedPartyStore(Checkpoints())
+        val stats = com.cosmicpickle.citychain.data.statistics.StoredChains(Checkpoints(), 500)
+        val original = Fixture(this, Difficulty.Medium, statisticsOverride = stats)
+        try {
+            original.coordinator.attachSavedGames(parties); original.start()
+            original.submit("Афины")
+            original.now += original.state.booster!!.remainingNanos(original.now)
+            original.coordinator.setForeground(true); original.pump()
+            original.now += 4_500_000_000L
+            original.coordinator.background(); original.pump()
+            assertEquals(2, parties.read().party!!.engine.survival!!.lives)
+        } finally { original.close() }
+
+        val resumed = Fixture(this, Difficulty.Medium, statisticsOverride = stats)
+        var chainLength = 0
+        try {
+            resumed.now = 900_000_000_000L
+            resumed.coordinator.attachSavedGames(parties); resumed.pump()
+            assertTrue(resumed.state.hasSavedGame)
+            resumed.coordinator.resumeGame(); resumed.pump()
+            assertEquals(21, resumed.state.booster!!.seconds(resumed.now))
+            assertEquals(2, resumed.state.session!!.survival!!.lives)
+            assertNull(resumed.state.session!!.playerRequiredLetter)
+            chainLength = resumed.state.session!!.history.moves.size
+            resumed.now += resumed.state.booster!!.remainingNanos(resumed.now)
+            resumed.coordinator.setForeground(true); resumed.pump()
+            resumed.now += resumed.state.booster!!.remainingNanos(resumed.now)
+            resumed.coordinator.setForeground(true)
+            resumed.control(); resumed.worker.next(); resumed.control()
+            // The confirmed terminal checkpoint can survive interruption independently of UI.
+            assertTrue(parties.read().party?.finishConfirmed == true || stats.history().first() == listOf(chainLength))
+        } finally { resumed.close() }
+
+        val fresh = Fixture(this, Difficulty.Medium, statisticsOverride = stats)
+        try {
+            fresh.coordinator.attachSavedGames(parties); fresh.pump()
+            assertEquals(listOf(chainLength), stats.history().first())
+            assertEquals(mapOf("RU" to 1L), stats.countries.first())
+            assertFalse(fresh.state.hasSavedGame)
+            assertNull(parties.read().party)
+        } finally { fresh.close() }
+    }
+
+    @Test fun survivalHintFloorAndValidationAndDialogFreeze() = runTest {
+        val f = Fixture(this, Difficulty.Medium, threshold = true, aiDelay = AiReplyDelay { delay(1000) })
+        val second = 1_000_000_000L
+        try {
+            f.start()
+            f.now = 8 * second
+            f.coordinator.requestCityHint(f.state.inputContext!!); f.control()
+            f.now += 60 * second
+            f.pump()
+            assertEquals(17, f.state.booster!!.seconds(f.now))
+            f.coordinator.changeDraft(f.factory.humanNames[0]); f.control()
+            f.coordinator.submit(f.state.inputContext!!); f.control()
+            f.now += 60 * second
+            f.pump()
+            assertEquals(GameStep.WaitingForAi, f.state.game.step)
+            val before = f.state.booster!!.value(f.now)
+            f.now += 60 * second
+            assertEquals(before, f.state.booster!!.value(f.now))
+            testScheduler.advanceTimeBy(1000); f.pump()
+            assertTrue(f.state.canSubmit)
+            assertTrue(f.state.booster!!.level(f.now) > 1)
+            f.coordinator.requestCityHint(f.state.inputContext!!); f.pump()
+            assertTrue(f.state.booster!!.value(f.now) >= 50)
+            f.coordinator.requestExit(); f.control()
+            val frozen = f.state.booster!!.remaining(f.now)
+            f.now += 100 * second
+            assertEquals(frozen, f.state.booster!!.remaining(f.now))
+            f.coordinator.cancelExit(); f.pump()
+            assertEquals(3, f.state.session!!.survival!!.lives)
+        } finally { f.close() }
+    }
+
+    @Test fun interruptedConfirmedExitRecordsStatisticsOnceAndClearsCheckpoint() = runTest {
+        val disk = Checkpoints()
+        val parties = SavedPartyStore(disk)
+        val stats = com.cosmicpickle.citychain.data.statistics.StoredChains(Checkpoints(), 500)
+        val original = Fixture(this, statisticsOverride = stats)
+        var length = 0
+        try {
+            original.coordinator.attachSavedGames(parties)
+            original.start()
+            original.submit("Афины")
+            length = original.state.session!!.history.moves.size
+            original.coordinator.requestExit(); original.pump()
+            original.coordinator.confirmCompletion(original.state.completion!!.id)
+            original.control() // Confirmation is durable; the worker has not finished yet.
+            assertTrue(parties.read().party!!.finishConfirmed)
+            assertTrue(stats.history().first().isEmpty())
+        } finally { original.close() }
+
+        val interrupted = Fixture(this, statisticsOverride = stats)
+        try {
+            disk.writesBeforeFailure = 0 // Simulate process interruption after statistics commit.
+            interrupted.coordinator.attachSavedGames(parties); interrupted.pump()
+            assertEquals(listOf(length), stats.history().first())
+            assertTrue(parties.read().party!!.finishConfirmed)
+        } finally { interrupted.close() }
+
+        val fresh = Fixture(this, statisticsOverride = stats)
+        try {
+            fresh.coordinator.attachSavedGames(parties); fresh.pump()
+            assertEquals(SessionRoute.Menu, fresh.state.route)
+            assertTrue(fresh.state.canStart)
+            assertFalse(fresh.state.hasSavedGame)
+            assertNull(parties.read().party)
+            assertEquals(listOf(length), stats.history().first())
+            assertEquals(mapOf("RU" to 1L), stats.countries.first())
+        } finally { fresh.close() }
     }
 
     @Test fun savedBeforeAiAndRetriedWithoutResubmittingOrLosingWinDecision() = runTest {
@@ -822,18 +1330,16 @@ class GameCoordinatorTest {
             f.pump()
             assertEquals(listOf(length), f.lengths)
             assertEquals(listOf(mapOf("RU" to 1)), f.contributions)
-            assertTrue(f.scores.saves.isEmpty())
         } finally { f.close() }
     }
 
-    @Test fun retryStatisticsDoesNotRepeatScoreOrClose() = runTest {
+    @Test fun retryStatisticsDoesNotRepeatWriteOrClose() = runTest {
         val f = Fixture(this, Difficulty.Easy)
         try {
             f.reach(CompletionKind.LevelWin)
             val id = f.state.completion!!.id
             val length = f.state.session!!.history.moves.size
             f.failStatistics = true
-            f.coordinator.changeRecordName(id, "ACE")
             f.coordinator.confirmCompletion(id)
             f.pump()
             assertEquals(CompletionError.Statistics, f.state.completion!!.error)
@@ -843,216 +1349,98 @@ class GameCoordinatorTest {
             assertEquals(listOf(length), f.lengths)
             assertEquals(length, f.recorded.single().chain)
             assertEquals(listOf(mapOf("RU" to 2)), f.contributions)
-            assertEquals(1, f.scores.saves.size)
             assertEquals(1, f.factory.closes)
         } finally { f.close() }
     }
 
-    @Test fun completionMatrixOptionalNameAndQualification() = runTest {
-        for (kind in CompletionKind.entries) for (name in listOf("", "ACE"))
-            for (saved in listOf(true, false)) {
-                val f = Fixture(this, if (kind == CompletionKind.LevelWin) Difficulty.Easy else Difficulty.Hard)
-                try {
-                    f.scores.result = if (saved) SaveScoreResult.Saved else SaveScoreResult.NotQualified
-                    f.reach(kind)
-                    val modal = f.state.completion!!
-                    assertEquals("", modal.name); assertTrue(modal.canDecide)
-                    val session = f.state.session!!
-                    val expected = if (session.humanCorrectMoves > 0) listOf(session.history.moves.size) else emptyList()
-                    val score = f.state.session!!.humanScore
-                    f.coordinator.changeRecordName(modal.id, name); f.control()
-                    f.coordinator.confirmCompletion(modal.id); f.coordinator.confirmCompletion(modal.id); f.pump()
-                    assertEquals(expected, f.lengths)
-                    assertEquals(expected, f.recorded.map { it.chain })
-                    assertEquals(expected.map { score.takeIf { it > 0 } }, f.recorded.map { it.score })
-                    assertEquals(expected.map { mapOf("RU" to session.humanCorrectMoves) }, f.contributions)
-                    assertNull(f.state.session); assertNull(f.state.completion)
-                    assertEquals(if (name.isEmpty()) emptyList<HighScore>() else listOf(HighScore(name, score)), f.scores.saves)
-                    assertEquals(1, f.factory.closes)
-                    assertTrue(f.state.canStart)
-                } finally { f.close() }
-            }
+    @Test fun completionMatrixShowsResultsAndRecordsOnce() = runTest {
+        for (kind in CompletionKind.entries.filter { it != CompletionKind.Defeat }) {
+            val f = Fixture(this, if (kind == CompletionKind.LevelWin) Difficulty.Easy else Difficulty.Hard)
+            try {
+                f.reach(kind)
+                val modal = f.state.completion!!
+                assertTrue(modal.canDecide)
+                val session = f.state.session!!
+                val expected = if (session.humanCorrectMoves > 0) listOf(session.history.moves.size) else emptyList()
+                f.coordinator.confirmCompletion(modal.id)
+                f.coordinator.confirmCompletion(modal.id)
+                f.pump()
+                assertEquals(expected, f.lengths)
+                assertEquals(expected, f.recorded.map { it.chain })
+                assertEquals(expected.map { session.humanScore.takeIf { it > 0 } }, f.recorded.map { it.score })
+                assertEquals(expected.map { mapOf("RU" to session.humanCorrectMoves) }, f.contributions)
+                assertNull(f.state.session)
+                assertNull(f.state.completion)
+                assertEquals(1, f.factory.closes)
+                assertEquals(SessionRoute.Results, f.state.route)
+                assertFalse(f.state.canStart)
+                val context = f.state.menuContext
+                f.coordinator.backToMenu(context)
+                f.coordinator.backToMenu(context)
+                f.pump()
+                assertEquals(SessionRoute.Menu, f.state.route)
+                assertTrue(f.state.canStart)
+                assertEquals(expected, f.lengths)
+            } finally { f.close() }
+        }
     }
 
-    @Test fun dismissLevelContinuesHardAndFullWinDismissUsesName() = runTest {
+    @Test fun explicitFailureExitDoesNotRetryEngineOrBlockOnClose() = runTest {
+        val f = Fixture(this)
+        try {
+            f.reach(CompletionKind.Exit)
+            val id = f.state.completion!!.id
+            f.factory.before = { if (it is EngineCommand.Surrender) throw IOException("finish") }
+            f.coordinator.confirmCompletion(id)
+            f.pump()
+            assertEquals(CompletionPhase.FinalizeFailed, f.state.completion!!.phase)
+            val commands = f.factory.commands.size
+            f.factory.closeFailure = IOException("close")
+            f.coordinator.exitAfterCompletionFailure(id)
+            f.pump()
+            assertEquals(SessionRoute.Results, f.state.route)
+            assertEquals(commands, f.factory.commands.size)
+            assertNull(f.state.session)
+        } finally { f.factory.closeFailure = null; f.close() }
+    }
+
+    @Test fun failedFinalizationRetriesSameCommandOnly() = runTest {
+        val f = Fixture(this)
+        try {
+            f.reach(CompletionKind.Exit)
+            val id = f.state.completion!!.id
+            f.factory.before = { if (it is EngineCommand.Surrender) throw IOException("finish") }
+            f.coordinator.confirmCompletion(id); f.pump()
+            assertEquals(CompletionPhase.FinalizeFailed, f.state.completion!!.phase)
+            f.factory.before = {}
+            f.factory.closeFailure = IOException("cleanup")
+            f.coordinator.retryCompletion(id); f.pump()
+            assertEquals(CompletionPhase.FinalizeFailed, f.state.completion!!.phase)
+            f.factory.closeFailure = null
+            f.coordinator.retryCompletion(id); f.pump()
+            assertEquals(SessionRoute.Results, f.state.route)
+            val commands = f.factory.commands.filterIsInstance<EngineCommand.Surrender>()
+            assertEquals(2, commands.size)
+            assertEquals(commands[0].header, commands[1].header)
+        } finally { f.close() }
+    }
+
+    @Test fun dismissLevelContinuesHardAndFullWinDismissShowsResults() = runTest {
         val f = Fixture(this, Difficulty.Easy)
         try {
             f.reach(CompletionKind.LevelWin)
             val modal = f.state.completion!!
-            f.coordinator.changeRecordName(modal.id, "ACE"); f.control()
             f.coordinator.dismissCompletion(modal.id); f.coordinator.dismissCompletion(modal.id); f.pump()
             assertEquals(1, f.factory.commands.count { it is EngineCommand.Continue })
             assertTrue(f.lengths.isEmpty())
             assertEquals(Difficulty.Easy, f.state.selectedSettings!!.difficulty)
             assertEquals(Difficulty.Hard, f.state.session!!.effectiveAiDifficulty)
             assertEquals(CompletionKind.FullWin, f.state.completion!!.kind)
-            assertEquals("", f.state.completion!!.name)
-            assertTrue(f.scores.saves.isEmpty())
             val full = f.state.completion!!
-            f.coordinator.changeRecordName(full.id, "WIN"); f.control()
             f.coordinator.dismissCompletion(full.id); f.pump()
             assertEquals(listOf(mapOf("RU" to 2)), f.contributions)
             assertEquals(0L, f.recorded.single().fastestNanos)
-            assertEquals("WIN", f.scores.saves.single().playerName)
             assertNull(f.state.session)
-        } finally { f.close() }
-    }
-
-    @Test fun namesAreEditableAndCancelKeepsOrdinaryGameAndStaleEventsAreIgnored() = runTest {
-        val f = Fixture(this)
-        try {
-            f.start(); f.coordinator.changeDraft("draft"); f.control()
-            val snapshot = f.state.session; val staleInput = f.state.inputContext!!
-            f.coordinator.requestExit(); f.control()
-            val modal = f.state.completion!!
-            f.coordinator.changeRecordName(modal.id, "ÉABCDEFGHIJK"); f.control()
-            assertEquals(12, f.state.completion!!.name.codePointCount(0, f.state.completion!!.name.length))
-            for (draft in listOf("ABCDEFGHIJKLM", "Ася", "A B", "A1", "A!", "😀", "e\u0301")) {
-                f.coordinator.changeRecordName(modal.id, draft); f.control()
-                assertEquals(draft, f.state.completion!!.name)
-            }
-            f.coordinator.submit(staleInput); f.control(); assertSame(snapshot, f.state.session)
-            f.coordinator.changeRecordName(modal.id, ""); f.control(); assertEquals("", f.state.completion!!.name)
-            f.coordinator.dismissCompletion(modal.id); f.control()
-            assertSame(snapshot, f.state.session); assertEquals("draft", f.state.draft)
-            f.coordinator.requestExit(); f.control()
-            f.coordinator.confirmCompletion(modal.id); f.coordinator.changeRecordName(modal.id, "OLD"); f.pump()
-            assertEquals("", f.state.completion!!.name); assertTrue(f.scores.saves.isEmpty())
-        } finally { f.close() }
-    }
-
-    @Test fun explicitFailureExitSkipsSaveAndCommandsDespitePersistentCleanupFailure() = runTest {
-        for (kind in CompletionKind.entries) for (phase in listOf(CompletionPhase.SaveFailed, CompletionPhase.FinalizeFailed)) {
-                val f = Fixture(this, if (kind == CompletionKind.LevelWin) Difficulty.Easy else Difficulty.Hard)
-                try {
-                    f.reach(kind)
-                    val modal = f.state.completion!!
-                    f.coordinator.changeRecordName(modal.id, "Alex"); f.control()
-                    if (phase == CompletionPhase.SaveFailed) f.scores.failure = IOException("permanent save failure")
-                    else f.factory.closeFailure = IOException("permanent cleanup failure")
-                    f.coordinator.confirmCompletion(modal.id); f.pump()
-                    assertEquals(phase, f.state.completion!!.phase)
-                    assertEquals(phase == CompletionPhase.FinalizeFailed, f.state.completion!!.recordSaved)
-                    f.factory.closeFailure = IOException("permanent cleanup failure")
-                    val commands = f.factory.commands.size
-                    val saveCalls = f.scores.saves.size
-                    val closeAttempts = f.factory.closeAttempts
-                    f.coordinator.exitAfterCompletionFailure("stale"); f.control()
-                    assertNotNull(f.state.completion)
-                    f.coordinator.exitAfterCompletionFailure(modal.id)
-                    f.coordinator.exitAfterCompletionFailure(modal.id)
-                    f.coordinator.retryCompletion(modal.id)
-                    f.pump()
-                    assertNull(f.state.session); assertNull(f.state.completion)
-                    assertEquals(SessionRoute.Menu, f.state.route)
-                    assertEquals(saveCalls, f.scores.saves.size)
-                    assertEquals(if (kind == CompletionKind.Exit) emptyList() else listOf(mapOf("RU" to 2)), f.contributions)
-                    assertEquals(commands, f.factory.commands.size)
-                    assertEquals(closeAttempts + 1, f.factory.closeAttempts)
-                    assertEquals("", f.state.draft)
-                    f.factory.closeFailure = null
-                    f.coordinator.start(f.state.menuContext); f.pump()
-                    assertEquals(SessionRoute.Game, f.state.route)
-                    assertNotNull(f.state.session)
-                    f.coordinator.exitAfterCompletionFailure(modal.id); f.pump()
-                    assertNotNull(f.state.session)
-                } finally { f.factory.closeFailure = null; f.close() }
-            }
-    }
-
-    @Test fun failureExitCannotInterruptReadyOrAnInFlightSave() = runTest {
-        val f = Fixture(this)
-        try {
-            f.reach(CompletionKind.Exit)
-            val modal = f.state.completion!!
-            f.coordinator.exitAfterCompletionFailure(modal.id); f.pump()
-            assertEquals(CompletionPhase.Ready, f.state.completion!!.phase)
-            f.coordinator.changeRecordName(modal.id, "Alex"); f.control()
-            val gate = CompletableDeferred<Unit>(); f.scores.pause = gate
-            f.coordinator.confirmCompletion(modal.id); f.control()
-            f.coordinator.exitAfterCompletionFailure(modal.id); f.control()
-            assertEquals(CompletionPhase.Saving, f.state.completion!!.phase)
-            assertEquals(1, f.scores.saves.size)
-            gate.complete(Unit); f.pump()
-            assertNull(f.state.session)
-            assertEquals(1, f.scores.saves.size)
-        } finally { f.close() }
-    }
-    @Test fun saveBarrierFailureCancelAndFinalizationReceiptRetry() = runTest {
-        val f = Fixture(this)
-        try {
-            f.reach(CompletionKind.Exit)
-            val modal = f.state.completion!!
-            f.coordinator.changeRecordName(modal.id, "ACE"); f.control()
-            val gate = CompletableDeferred<Unit>(); f.scores.pause = gate
-            f.scores.failure = IOException("save")
-            f.coordinator.confirmCompletion(modal.id); f.control()
-            f.coordinator.dismissCompletion(modal.id); f.coordinator.confirmCompletion(modal.id)
-            f.coordinator.changeRecordName(modal.id, "OTHER"); f.control()
-            assertEquals(CompletionPhase.Saving, f.state.completion!!.phase)
-            assertEquals("ACE", f.state.completion!!.name)
-            gate.complete(Unit); f.pump()
-            assertEquals(CompletionPhase.SaveFailed, f.state.completion!!.phase)
-            assertFalse(f.state.session!!.status is GameStatus.Finished)
-            f.coordinator.dismissCompletion(modal.id); f.control(); assertNull(f.state.completion)
-            f.scores.failure = null; f.scores.pause = null; f.scores.saves.clear()
-            f.coordinator.requestExit(); f.control()
-            val next = f.state.completion!!
-            f.coordinator.changeRecordName(next.id, "ACE"); f.control()
-            f.factory.before = { if (it is EngineCommand.Surrender) throw IOException("finish") }
-            f.coordinator.confirmCompletion(next.id); f.pump()
-            assertTrue(f.state.completion!!.recordSaved)
-            assertEquals(CompletionPhase.FinalizeFailed, f.state.completion!!.phase)
-            f.coordinator.dismissCompletion(next.id); f.control(); assertNotNull(f.state.completion)
-            f.factory.before = {}; f.factory.closeFailure = IOException("cleanup")
-            f.coordinator.retryCompletion(next.id); f.pump()
-            assertEquals(CompletionPhase.FinalizeFailed, f.state.completion!!.phase)
-            f.factory.closeFailure = null
-            f.coordinator.retryCompletion(next.id); f.pump()
-            assertNull(f.state.session); assertEquals(1, f.scores.saves.size)
-            val commands = f.factory.commands.filterIsInstance<EngineCommand.Surrender>()
-            assertEquals(2, commands.size); assertEquals(commands[0].header, commands[1].header)
-        } finally { f.close() }
-    }
-
-    @Test fun invalidDraftCanBeCorrectedBeforeSingleSave() = runTest {
-        val f = Fixture(this)
-        try {
-            f.reach(CompletionKind.FullWin)
-            val id = f.state.completion!!.id
-            f.coordinator.changeRecordName(id, "   "); f.control()
-            f.coordinator.dismissCompletion(id); f.pump()
-            assertEquals(ScoreInputIssue.EmptyName, f.state.completion!!.nameIssue)
-            assertTrue(f.scores.saves.isEmpty())
-            f.coordinator.changeRecordName(id, "  E\u0301ля 🌻  "); f.control()
-            assertNull(f.state.completion!!.nameIssue)
-            f.coordinator.confirmCompletion(id); f.pump()
-            assertEquals("Éля 🌻", f.scores.saves.single().playerName)
-        } finally { f.close() }
-    }
-
-    @Test fun repositoryValidationFailureCanBeClearedAndOldSaveCannotNavigateNewGame() = runTest {
-        val f = Fixture(this)
-        try {
-            f.reach(CompletionKind.Exit)
-            val modal = f.state.completion!!
-            f.scores.result = SaveScoreResult.InvalidInput(ScoreInputIssue.InvalidName)
-            f.coordinator.changeRecordName(modal.id, "ACE"); f.control()
-            f.coordinator.confirmCompletion(modal.id); f.pump()
-            assertEquals(ScoreInputIssue.InvalidName, f.state.completion!!.nameIssue)
-            f.scores.values.value = Result.failure(IOException("board offline")); f.control()
-            f.coordinator.changeRecordName(modal.id, ""); f.control()
-            f.coordinator.confirmCompletion(modal.id); f.pump()
-            assertTrue(f.state.canStart); assertEquals(1, f.scores.saves.size)
-            f.start(); f.coordinator.requestExit(); f.control()
-            val next = f.state.completion!!
-            val gate = CompletableDeferred<Unit>(); f.scores.pause = gate; f.scores.result = SaveScoreResult.Saved
-            f.coordinator.changeRecordName(next.id, "ACE"); f.control()
-            f.coordinator.confirmCompletion(next.id); f.control()
-            f.coordinator.releaseSession(); f.pump(); f.start()
-            val fresh = f.state.session
-            gate.complete(Unit); f.pump()
-            assertSame(fresh, f.state.session); assertNull(f.state.completion)
         } finally { f.close() }
     }
 
@@ -1088,12 +1476,6 @@ class GameCoordinatorTest {
             f.coordinator.retrySettings(); f.start()
             val session = f.state.session
             val context = f.state.inputContext
-            f.scores.values.value = Result.failure(IOException("scores")); f.control()
-            assertTrue(f.state.highScores is SourceState.Error)
-            assertSame(session, f.state.session); assertEquals(context, f.state.inputContext)
-            f.scores.values.value = Result.success(listOf(HighScore("ACE", 3500)))
-            f.coordinator.retryScores(); f.control()
-            assertTrue(f.state.highScores is SourceState.Ready)
             val gate = CompletableDeferred<Unit>()
             f.settings.custom = flow {
                 withContext(NonCancellable) { gate.await() }

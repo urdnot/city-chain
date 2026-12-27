@@ -1,0 +1,23 @@
+<resources>
+    <string name="progress_title">Progress</string>
+    <string name="progress_level">Level %1$d</string>
+    <string name="progress_xp_fraction">%1$s / %2$s XP</string>
+    <string name="progress_maximum">Maximum</string>
+    <string name="progress_test_achievement">Test achievement</string>
+    <string name="progress_hidden">Hidden</string>
+    <string name="progress_started">In progress</string>
+    <string name="progress_earned">Earned</string>
+    <string name="progress_loading">Loading progress…</string>
+    <string name="progress_read_failed">Could not read progress</string>
+    <string name="progress_rank_0">Novice</string>
+    <string name="progress_rank_1">Apprentice</string>
+    <string name="progress_rank_2">Adept</string>
+    <string name="progress_rank_3">Initiate</string>
+    <string name="progress_rank_4">Guardian</string>
+    <string name="progress_rank_5">Mentor</string>
+    <string name="progress_rank_6">Master</string>
+    <string name="progress_rank_7">High Master</string>
+    <string name="progress_rank_8">Magister</string>
+    <string name="progress_rank_9">Grand Magister</string>
+    <string name="progress_rank_10">Ascended</string>
+</resources>

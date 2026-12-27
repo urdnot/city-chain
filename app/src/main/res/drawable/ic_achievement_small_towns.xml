@@ -1,0 +1,57 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="100"
+    android:viewportHeight="100">
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FF000000"
+        android:strokeWidth="4"
+        android:pathData="M24 5 H76 Q95 5 95 24 V76 Q95 95 76 95 H24 Q5 95 5 76 V24 Q5 5 24 5 Z" />
+    <group
+        android:scaleX="0.390625" android:scaleY="0.390625">
+        <path
+            android:name="hill"
+            android:strokeColor="#FF000000"
+            android:strokeWidth="7.3"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:pathData="M34 162 Q63 148 116 156 Q166 163 222 148" />
+        <path
+            android:name="road"
+            android:strokeColor="#FF000000"
+            android:strokeWidth="7.2"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:pathData="M85 154 C144 186 78 175 57 216 M106 155 C189 183 114 189 124 217" />
+        <path
+            android:name="house"
+            android:strokeColor="#FF000000"
+            android:strokeWidth="7.1"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:pathData="M48 118 L94 78 L140 118 M57 111 V154 M131 111 V157
+                M85 154 V131 H106 V155 M111 92 V72 H127 V106" />
+        <path
+            android:name="window"
+            android:fillColor="#FF000000"
+            android:pathData="M89.4 111 C89.4 107.9072 91.9072 105.4 95 105.4 C98.0928 105.4 100.6 107.9072 100.6 111
+                C100.6 114.0928 98.0928 116.6 95 116.6 C91.9072 116.6 89.4 114.0928 89.4 111 Z" />
+        <path
+            android:name="fir"
+            android:strokeColor="#FF000000"
+            android:strokeWidth="6.85"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:pathData="M186 61 L163.0222 102.7778 H174.5111 L155.7111 135.1556 H216.2889
+                L197.4889 102.7778 H208.9778 Z M186 135.1556 V155" />
+        <path
+            android:name="birds"
+            android:strokeColor="#FF000000"
+            android:strokeWidth="5.293"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:pathData="M41.88 37.47 Q52.15 37.47 56.89 46.95 Q60.84 37.47 71.9 37.47
+                M71.9 55.64 Q79.8 55.64 82.96 61.96 Q86.91 55.64 94.02 55.64" />
+    </group>
+</vector>

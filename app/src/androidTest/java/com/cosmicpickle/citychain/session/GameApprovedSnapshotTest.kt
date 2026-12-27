@@ -1,6 +1,5 @@
 package com.cosmicpickle.citychain.session
 
-import com.cosmicpickle.citychain.data.scores.configuredStarters
 import android.graphics.Bitmap
 import android.os.ParcelFileDescriptor
 import android.os.SystemClock
@@ -30,10 +29,6 @@ class GameApprovedSnapshotTest {
 
     @Test fun approvedPositionThroughProductionWiring() {
         val workers = mutableListOf<TrackedWorker>()
-        val scores = object : com.cosmicpickle.citychain.data.scores.HighScoresRepository by TestScores {
-            override val topTen = flowOf(configuredStarters)
-            override suspend fun readTopTen() = configuredStarters
-        }
         var starts = 0
         val runtime = GameRuntimeFactory { settings, _ -> object : GameRuntime {
             override val config = SessionConfig(settings.language, settings.difficulty, "snapshot-rules", "snapshot-catalog")
@@ -53,7 +48,7 @@ class GameApprovedSnapshotTest {
             override fun <T : ViewModel> create(modelClass: Class<T>): T {
                 val worker = TrackedWorker().also(workers::add)
                 @Suppress("UNCHECKED_CAST")
-                return GameViewModel { GameCoordinator(it, TestSettings, scores, runtime, worker) } as T
+                return GameViewModel { GameCoordinator(it, TestSettings, runtime, worker) } as T
             }
         }
         val previous = shell("settings get secure show_ime_with_hard_keyboard")
@@ -102,8 +97,8 @@ class GameApprovedSnapshotTest {
                 }
                 capture("menu-ready")
                 ui.onNodeWithText("Достижения").performClick()
-                ui.onNodeWithTag("scores-page-2").performClick()
-                ui.onNodeWithTag("scores-list").assertExists()
+                ui.onNodeWithTag("achievement-page-1").performClick()
+                ui.onNodeWithTag("statistics-page").assertExists()
                 capture("scores-ready")
                 ui.onNodeWithContentDescription("В главное меню").performClick()
                 ui.onNodeWithText("Новая игра").performClick()

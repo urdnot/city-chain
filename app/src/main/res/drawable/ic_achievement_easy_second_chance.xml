@@ -1,0 +1,62 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="100"
+    android:viewportHeight="100">
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FF000000"
+        android:strokeWidth="4"
+        android:pathData="M24 5 H76 Q95 5 95 24 V76 Q95 95 76 95 H24 Q5 95 5 76 V24 Q5 5 24 5 Z" />
+    <group android:scaleX="0.390625" android:scaleY="0.390625">
+        <group
+            android:name="crown"
+            android:scaleX="0.78"
+            android:scaleY="0.78"
+            android:translateX="28.66"
+            android:translateY="18.5">
+            <path
+                android:fillColor="#FF000000"
+                android:pathData="M97 43 C103 46 107 47 111 44 C117 38 122 22 128 11 C134 22 139 38 145 44 C149 47 153 46 159 43 L165 36 L155 69 H101 L91 36 Z M101 74 H155 V81 H101 Z" />
+            <path
+                android:fillColor="#FF000000"
+                android:pathData="M88.8 36 a3.2 3.2 0 1 1 6.4 0 a3.2 3.2 0 1 1 -6.4 0 Z M160.8 36 a3.2 3.2 0 1 1 6.4 0 a3.2 3.2 0 1 1 -6.4 0 Z" />
+        </group>
+        <path
+            android:name="bulb_and_rays"
+            android:strokeColor="#FF000000"
+            android:strokeWidth="6.8"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:pathData="M117.16 152.6 C114.94 140.76 101.62 136.32 101.62 123 C101.62 108.2 113.46 95.62 129 95.62 C144.54 95.62 156.38 108.2 156.38 123 C156.38 136.32 143.06 140.76 140.84 152.6 Z
+                M118.64 162.96 H139.36
+                M124.56 172.58 H133.44
+                M87.56 121.52 H77.2
+                M170.44 121.52 H180.8
+                M99.4 93.4 L92 86
+                M158.6 93.4 L166 86" />
+        <path
+            android:name="filament"
+            android:strokeColor="#FF000000"
+            android:strokeWidth="5.9"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:pathData="M118 125 L129 136 L140 125
+                M129 136 V152" />
+        <path
+            android:name="open_hand"
+            android:strokeColor="#FF000000"
+            android:strokeWidth="6.9"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:pathData="M74 188 C96 165 104 187 140 187 C152 187 152 200 142 201 L119 201
+                M148 196 L196 172 C211 165 222 177 212 187 L159 217 Q150 222 138 221 L75 213" />
+        <path
+            android:name="cuff"
+            android:strokeColor="#FF000000"
+            android:strokeWidth="7.2"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:pathData="M51 172 H68 A6 6 0 0 1 74 178 V215 A6 6 0 0 1 68 221 H51 A6 6 0 0 1 45 215 V178 A6 6 0 0 1 51 172 Z" />
+    </group>
+</vector>

@@ -28,7 +28,7 @@ class AndroidGameRuntimeTest {
         val targets = AndroidGameRuntimeFactory(instrumentation.targetContext).targets
         val expected = mapOf(
             Difficulty.Easy to if (alternate) 7000L else 3000L,
-            Difficulty.Medium to 5000L,
+            Difficulty.Medium to 4000L,
             Difficulty.Hard to 16500L,
         )
         for ((mode, target) in expected) {
@@ -57,9 +57,18 @@ class AndroidGameRuntimeTest {
     }
 
     @Test fun bundledCatalogRepliesBelowTargetOnEveryLanguageAndDifficulty() {
-        val factory = AndroidGameRuntimeFactory(instrumentation.targetContext) { RandomSource { .999999 } }
+        val frequentEndings = mapOf(
+            GameLanguage.English to "aneiorsgudyl",
+            GameLanguage.Russian to "аниоесрлктду",
+            GameLanguage.Ukrainian to "аноіскерлтду",
+        )
+        var battleGenerationDraws = 0
+        val factory = AndroidGameRuntimeFactory(instrumentation.targetContext) {
+            RandomSource { if (battleGenerationDraws > 0) { battleGenerationDraws--; 0.0 } else .999999 }
+        }
         for (language in listOf(GameLanguage.Russian, GameLanguage.English, GameLanguage.Ukrainian)) {
             for (mode in Difficulty.entries) {
+                battleGenerationDraws = if (mode == Difficulty.Hard) 7 else 0
                 val runtime = factory.open(LastGameSettings(mode, language), OperationCancellation())
                 try {
                     fun apply(command: EngineCommand): com.cosmicpickle.citychain.domain.model.GameSession {
@@ -68,6 +77,19 @@ class AndroidGameRuntimeTest {
                         return result.snapshot
                     }
                     val start = apply(EngineCommand.Start(CommandHeader("start", "s", 0), runtime.config))
+                    assertEquals(mode == Difficulty.Hard, start.config.battle)
+                    assertEquals(mode != Difficulty.Easy, start.survival != null)
+                    if (mode == Difficulty.Hard) {
+                        val battle = requireNotNull(start.battle)
+                        assertEquals(battle.maximumHealth, battle.health)
+                        assertEquals(2, battle.shields.size)
+                        assertEquals(5000, battle.maximumHealth)
+                        assertEquals(1000, battle.shieldValue)
+                        assertEquals(2000, battle.floor)
+                        val allowed = frequentEndings.getValue(language)
+                        assertEquals(allowed.take(2).toList(), battle.attackEndings)
+                        assertTrue(battle.shields.all { it == com.cosmicpickle.citychain.domain.model.BattleShield.Ending(allowed.first()) })
+                    } else assertNull(start.battle)
                     val hint = apply(EngineCommand.RequestCityHint(CommandHeader("hint", "s", start.revision)))
                     val city = requireNotNull(hint.paidHint) { "$language $mode" }
                     val submitted = apply(EngineCommand.Submit(CommandHeader("play", "s", hint.revision), city.name))
@@ -76,11 +98,22 @@ class AndroidGameRuntimeTest {
                         apply(EngineCommand.Confirm(CommandHeader("confirm", "s", submitted.revision),
                             choice.token, city.cityId))
                     } ?: submitted
+                    if (mode == Difficulty.Hard) {
+                        val initial = requireNotNull(start.battle)
+                        val battle = requireNotNull(move.battle)
+                        val allowed = frequentEndings.getValue(language)
+                        assertEquals(allowed.takeLast(2).reversed().toList(), battle.attackEndings)
+                        assertEquals(2, battle.attackEndings.distinct().size)
+                        assertNotEquals(initial.attackEndings, battle.attackEndings)
+                        assertEquals(initial.shields, battle.shields)
+                    }
                     val reply = apply(EngineCommand.MakeAiMove(CommandHeader("reply", "s", move.revision)))
                     assertNull("$language $mode", reply.humanVictory)
                     assertEquals(0L, reply.humanScore)
                     assertEquals(3, reply.usedCityIds.size)
                     assertEquals(mode, reply.effectiveAiDifficulty)
+                    assertEquals(start.battle?.health, reply.battle?.health)
+                    assertEquals(move.battle?.attackEndings, reply.battle?.attackEndings)
                     android.util.Log.i("CatalogReply", "$language $mode " +
                         reply.history.moves.joinToString { "${it.playedName} (${it.cityId})" })
                 } finally {
@@ -168,7 +201,7 @@ class AndroidGameRuntimeTest {
         val factory = AndroidGameRuntimeFactory(provider, testScoreTargets) {
             RandomSource { entered.countDown(); check(release.await(20, TimeUnit.SECONDS)); 0.9 }
         }
-        val coordinator = GameCoordinator(scope, TestSettings, TestScores, factory, worker)
+        val coordinator = GameCoordinator(scope, TestSettings, factory, worker)
         try {
             val state = runBlocking { withTimeout(20000) { coordinator.state.first { it.canStart } } }
             coordinator.start(state.menuContext)

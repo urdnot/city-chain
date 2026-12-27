@@ -15,6 +15,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
@@ -41,6 +42,85 @@ class ScoreGainPresentationTest {
     private val duration = object : MotionDurationScale { override var scaleFactor by mutableFloatStateOf(1f) }
     @get:Rule val ui = createEmptyComposeRule(effectContext = duration)
     private fun step(ms: Long) { ui.mainClock.advanceTimeBy(ms); ui.waitForIdle() }
+
+    @Test fun doubledPopupFitsNarrowWidthAndMovesAtTwiceTheSpeedAcrossThemes() {
+        val event = ScoreGainEvent("battle", 1, 600, before = 400, battleDoubled = true)
+        assertEquals("+300", event.label)
+        assertEquals(1000L, event.after)
+        val frames = mutableMapOf<String, ScorePopupFrame>()
+        val events = mutableStateListOf<ScoreGainEvent>()
+        val theme = mutableStateOf(AppThemeMode.Light)
+        val finished = mutableListOf<String>()
+        ActivityScenario.launch(GamePrototypeActivity::class.java).use { scenario ->
+            scenario.onActivity { it.setContent {
+                CityGameTheme(theme.value) {
+                    ScoreGainOverlay(events, { 200f }, {
+                        finished.add(it.id)
+                        events.remove(it)
+                    }, Modifier.size(156.dp, 156.dp).testTag("narrow-pair"), 156.dp,
+                        onFrame = { frame -> frames[frame.id] = frame })
+                }
+            } }
+            ui.waitForIdle()
+            ui.mainClock.autoAdvance = false
+            ui.runOnUiThread { events.add(event) }
+            step(150)
+            for (mode in AppThemeMode.entries) {
+                ui.runOnUiThread { theme.value = mode }
+                step(32)
+                val amount = frames.getValue(event.id)
+                val multiplier = frames.getValue("${event.id}:x2")
+                assertEquals(amount.fontSize, multiplier.fontSize)
+                assertEquals(amount.scale, multiplier.scale, .001f)
+                assertEquals(amount.progress * 2, multiplier.progress, .02f)
+                assertEquals(Color(0xFFFFD54F), amount.color)
+                assertEquals(Color(0xFFED5A00), multiplier.color)
+                val width = ui.onNodeWithTag("narrow-pair").fetchSemanticsNode().boundsInRoot.width
+                val amountLeft = amount.translationX + amount.spriteSize.width * (1 - amount.scale) / 2
+                val multiplierRight = multiplier.translationX + multiplier.spriteSize.width * (1 + multiplier.scale) / 2
+                assertTrue(amountLeft >= -.5f)
+                assertTrue(multiplierRight <= width + .5f)
+            }
+            step(1_100)
+            assertEquals(listOf(event.id), finished)
+        }
+    }
+
+    @Test fun doubledPopupOnGameplayBackgrounds() {
+        val mode = mutableStateOf(AppThemeMode.Light)
+        val events = mutableStateListOf<ScoreGainEvent>()
+        val frames = mutableMapOf<String, ScorePopupFrame>()
+        ActivityScenario.launch(GamePrototypeActivity::class.java).use { scenario ->
+            scenario.onActivity { it.setContent {
+                CityGameTheme(mode.value) {
+                    GameContent(GameFixtures.state("ready").copy(score = events.firstOrNull()?.after ?: 400),
+                        {}, {}, {}, {}, {}, imeOverride = false, scoreGains = events,
+                        onScoreGainFinished = { events.remove(it) },
+                        onScorePopupFrame = { frames[it.id] = it })
+                }
+            } }
+            ui.waitForIdle()
+            ui.mainClock.autoAdvance = false
+            for (theme in AppThemeMode.entries) {
+                val event = ScoreGainEvent("battle-color", theme.ordinal, 600, before = 400, battleDoubled = true)
+                ui.runOnUiThread {
+                    mode.value = theme
+                    events.add(event)
+                }
+                step(96)
+                val amount = frames.getValue(event.id)
+                val multiplier = frames.getValue("${event.id}:x2")
+                assertTrue(amount.alpha > .75f)
+                assertTrue(multiplier.alpha > .75f)
+                assertEquals(Color(0xFFFFD54F), amount.color)
+                assertEquals(Color(0xFFED5A00), multiplier.color)
+                capture("battle-x2-${theme.name.lowercase()}")
+                step(1_100)
+                assertTrue(events.isEmpty())
+            }
+        }
+    }
+
     private fun expectedFontWithKeyboardClosed(): Float {
         val viewport = ui.onNodeWithTag("game-viewport").fetchSemanticsNode()
         val side = minOf(viewport.size.width, viewport.size.height) / viewport.layoutInfo.density.density

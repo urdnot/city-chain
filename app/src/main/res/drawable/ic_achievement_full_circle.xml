@@ -1,0 +1,36 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="100"
+    android:viewportHeight="100">
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FF000000"
+        android:strokeWidth="4"
+        android:pathData="M24 5 H76 Q95 5 95 24 V76 Q95 95 76 95 H24 Q5 95 5 76 V24 Q5 5 24 5 Z" />
+    <group
+        android:scaleX="0.390625" android:scaleY="0.390625">
+        <path
+            android:name="arrows"
+            android:strokeColor="#FF000000"
+            android:strokeWidth="8"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:pathData="M53 89 C83 28 174 25 206 90 M170 81 L206 90 L211 54
+                M203 167 C173 228 82 231 50 166 M86 175 L50 166 L45 202" />
+        <path
+            android:name="letters"
+            android:strokeColor="#FF000000"
+            android:strokeWidth="8.2"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:pathData="M47.73 148.88 L64.26 108.86 Q66 105.38 67.74 108.86 L84.27 148.88 M53.82 134.96 H78.18
+                M171.73 148.88 L188.26 108.86 Q190 105.38 191.74 108.86 L208.27 148.88 M177.82 134.96 H202.18" />
+        <path
+            android:name="dots"
+            android:fillColor="#FF000000"
+            android:pathData="M100.7 139 A5.3 5.3 0 1 1 111.3 139 A5.3 5.3 0 1 1 100.7 139 Z
+                M122.7 139 A5.3 5.3 0 1 1 133.3 139 A5.3 5.3 0 1 1 122.7 139 Z
+                M144.7 139 A5.3 5.3 0 1 1 155.3 139 A5.3 5.3 0 1 1 144.7 139 Z" />
+    </group>
+</vector>

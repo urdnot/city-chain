@@ -1,7 +1,6 @@
 package com.cosmicpickle.citychain.session
 
 import com.cosmicpickle.citychain.domain.ai.testScoreTargets
-import com.cosmicpickle.citychain.data.scores.*
 import com.cosmicpickle.citychain.data.settings.*
 import com.cosmicpickle.citychain.domain.ai.RandomSource
 import com.cosmicpickle.citychain.domain.catalog.*
@@ -18,13 +17,6 @@ internal object TestSettings : LastGameSettingsRepository {
     override suspend fun read() = LastGameSettings(language = GameLanguage.Russian)
     override suspend fun setDifficulty(difficulty: Difficulty): Unit = error("No writes")
     override suspend fun setLanguage(language: GameLanguage): Unit = error("No writes")
-}
-internal object TestScores : HighScoresRepository {
-    override val personalTopTen = flowOf(emptyList<HighScore>())
-    override val topTen = flowOf(listOf(HighScore("ACE", 21000)))
-    override suspend fun readTopTen() = listOf(HighScore("ACE", 21000))
-    override suspend fun qualifies(score: Long): Boolean = error("No eligibility")
-    override suspend fun save(playerName: String, score: Long): SaveScoreResult = error("No writes")
 }
 internal class TrackedWorker : GameWorker {
     private val real = SerialGameWorker()

@@ -4,6 +4,7 @@ import androidx.datastore.core.DataMigration
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.*
 import com.cosmicpickle.citychain.data.settings.testSettingsStorage
+import com.cosmicpickle.citychain.domain.model.Difficulty
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.first
 import org.junit.Assert.*
@@ -12,7 +13,64 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 
 class StoredChainsTest {
-    @Test fun failedMarkerDoesNotTouchBoardsAndFailedFinalWriteCanResume() = runBlocking {
+    @Test fun modeTotalsFinalizeOnceByOriginalModeAndResetBlocksOldSessions() = runBlocking {
+        val job = SupervisorJob()
+        try {
+            val store = PreferenceDataStoreFactory.create(
+                storage = testSettingsStorage(folder.root.resolve("modes.preferences_pb")),
+                scope = CoroutineScope(job + Dispatchers.IO))
+            val repo = StoredChains(store, 500, sessionXpTestRules)
+            repo.writeProgress(PlayerProgress(123, mapOf(Difficulty.Hard to 20L)))
+            assertEquals(ModeStatistics(), repo.progress.first().statisticsFor(Difficulty.Hard))
+            val award = SessionReward(600, SessionOutcome.Victory, 0, emptyList(), null, 0)
+            val part = ModeSessionResult(Difficulty.Hard, 0, 100, 4, true, 500, 3, 2, 1, 1, 0, 50, 2)
+            repo.registerModeStart("battle", Difficulty.Hard, 0)
+            repo.registerModeStart("battle", Difficulty.Hard, 0)
+            repeat(2) { repo.complete("battle", 0, award, null, emptyMap(), Milestones(), part) }
+            val totals = repo.progress.first()
+            assertEquals(123L, totals.totalXp)
+            assertEquals(ModeStatistics(starts = 1, wins = 1, points = 600, activeNanos = 100, cities = 4,
+                damage = 500, attacks = 3, matches = 2, endingShields = 1, lengthShields = 1,
+                shieldRemovalNanos = 50, timedShieldCount = 2), totals.statisticsFor(Difficulty.Hard))
+            assertEquals(ModeStatistics(), totals.statisticsFor(Difficulty.Easy))
+            repo.reset(true)
+            repo.registerModeStart("battle", Difficulty.Hard, 0)
+            repo.complete("battle", 0, award, null, emptyMap(), Milestones(), part)
+            assertEquals(PlayerProgress(), repo.progress.first())
+            val nextGeneration = repo.rewardBaseline().first
+            repo.registerModeStart("fresh", Difficulty.Easy, nextGeneration)
+            assertEquals(1L, repo.progress.first().statisticsFor(Difficulty.Easy).starts)
+            store.edit {
+                it[stringPreferencesKey("mode_statistics_v1_Hard")] = "2,1,600,100,4,0,500,3,2,1,1,0,50,-1,-1"
+            }
+            val legacy = repo.progress.first().statisticsFor(Difficulty.Hard)
+            assertEquals(2L, legacy.starts)
+            assertEquals(1L, legacy.endingShields)
+            assertEquals(0L, legacy.timedShieldCount)
+            assertNull(legacy.averageShieldRemovalNanos)
+        } finally { job.cancelAndJoin() }
+    }
+
+    @Test fun shieldRemovalAverageWeightsEveryShieldAndSurvivalRequiresAnUnhurtWin() {
+        val result = ModeSessionResult(Difficulty.Hard, 0, 100, 4, true, 500, 3, 2, 1, 1, 0, 50, 2)
+        val win = SessionReward(600, SessionOutcome.Victory, 0, emptyList(), null, 0)
+        val defeat = win.copy(outcome = SessionOutcome.Defeat)
+        assertNull(ModeStatistics().averageShieldRemovalNanos)
+        val battle = ModeStatistics().addFinalized(result, win)
+            .addFinalized(result.copy(shieldRemovalNanos = 100, timedShieldCount = 1), defeat)
+            .addFinalized(result.copy(shieldRemovalNanos = 0, timedShieldCount = 0), defeat)
+        assertEquals(150L, battle.shieldRemovalNanos)
+        assertEquals(3L, battle.timedShieldCount)
+        assertEquals(50L, battle.averageShieldRemovalNanos)
+
+        val survival = ModeSessionResult(Difficulty.Medium, 0, 100, 0, true, 0, 0, 0, 0, 0, 0, 0, 0)
+        val timed = ModeStatistics().addFinalized(survival, win)
+            .addFinalized(survival.copy(noLifeLost = false), win).addFinalized(survival, defeat)
+        assertEquals(2L, timed.wins)
+        assertEquals(1L, timed.noLifeLossWins)
+    }
+
+    @Test fun failedAtomicResetPreservesDataAndCanRetry() = runBlocking {
         val job = SupervisorJob()
         try {
             val store = PreferenceDataStoreFactory.create(
@@ -28,19 +86,16 @@ class StoredChainsTest {
             val repo = StoredChains(failing, 500)
             val reopened = StoredChains(store, 500)
             reopened.append("old", 3, emptyMap())
-            var deletes = 0
-            assertTrue(runCatching { repo.reset(true) { deletes++ } }.exceptionOrNull() is java.io.IOException)
-            reopened.reset(false) { deletes++ }
-            assertEquals(0, deletes)
-            failWrite = false
-            assertTrue(runCatching {
-                repo.reset(true) { deletes++; failWrite = true }
-            }.exceptionOrNull() is java.io.IOException)
-            assertEquals(1, deletes)
+            val progress = PlayerProgress(1000, mapOf(Difficulty.Hard to 1L), mapOf("test_01" to AchievementProgress(2)))
+            reopened.writeProgress(progress)
+            assertTrue(runCatching { repo.reset(true) }.exceptionOrNull() is java.io.IOException)
+            reopened.reset(false)
             assertEquals(listOf(3), reopened.history().first())
-            reopened.reset(false) { deletes++ }
-            assertEquals(2, deletes)
+            assertEquals(progress, reopened.progress.first())
+            failWrite = false
+            repo.reset(true)
             assertTrue(reopened.history().first().isEmpty())
+            assertEquals(PlayerProgress(), reopened.progress.first())
         } finally { job.cancelAndJoin() }
     }
 
@@ -59,28 +114,99 @@ class StoredChainsTest {
             store.edit { it[keep] = "keep"; it[stringPreferencesKey("lengths_ru")] = "[1]" }
             repo.append("old", 9, mapOf("US" to 2),
                 Milestones(9, 100L, 1, LongestName("1","en","Rome",4), 12, 4.5))
-            repeat(2) { attempt ->
-                val result = runCatching { repo.reset(attempt == 0) { throw java.io.IOException() } }
-                assertTrue(result.exceptionOrNull() is java.io.IOException)
-                assertEquals(listOf(9), repo.history().first())
-            }
+            repo.writeProgress(PlayerProgress(3000, mapOf(Difficulty.Easy to 2L)))
+            store.edit { it[booleanPreferencesKey("achievements_reset_pending")] = true }
+            assertEquals(listOf(9), repo.history().first())
         }
         open { repo, store ->
-            repo.reset(false) {}
-            assertEquals(setOf(keep), store.data.first().asMap().keys)
+            repo.reset(false)
+            assertEquals(setOf(keep, longPreferencesKey("achievements_reset_generation")), store.data.first().asMap().keys)
             assertEquals("keep", store.data.first()[keep])
             assertEquals(Milestones(), repo.milestones.first())
             assertTrue(repo.countries.first().isEmpty())
             assertTrue(repo.history().first().isEmpty())
+            assertEquals(PlayerProgress(), repo.progress.first())
             repo.append("old", 2, emptyMap())
         }
         open { repo, _ ->
-            repo.reset(false) { error("Completed reset replayed") }
+            repo.reset(false)
             assertEquals(listOf(2), repo.history().first())
         }
     }
 
     @get:Rule val folder = TemporaryFolder()
+
+    @Test fun rewardAndStatisticsCommitTogetherAndSurviveRetryAndReset() = runBlocking {
+        val file = folder.root.resolve("reward.preferences_pb")
+        val award = SessionReward(5_000, SessionOutcome.Victory, 1000, emptyList(), 100, 1100)
+        val records = Milestones(chain = 11)
+        suspend fun open(block: suspend (StoredChains, DataStore<Preferences>) -> Unit) {
+            val job = SupervisorJob()
+            try {
+                val store = PreferenceDataStoreFactory.create(storage = testSettingsStorage(file),
+                    scope = CoroutineScope(job + Dispatchers.IO))
+                block(StoredChains(store, 500, sessionXpTestRules), store)
+            } finally { job.cancelAndJoin() }
+        }
+        open { repo, store ->
+            val failure = object : DataStore<Preferences> by store {
+                override suspend fun updateData(transform: suspend (Preferences) -> Preferences): Preferences =
+                    throw java.io.IOException("Simulated atomic write failure")
+            }
+            val faulty = StoredChains(failure, 500, sessionXpTestRules)
+            assertTrue(runCatching { faulty.complete("retry", 0, award, 11, mapOf("PL" to 4), records) }.isFailure)
+            assertNull(repo.completedReward("retry"))
+            assertEquals(0L, repo.progress.first().totalXp)
+            val result = repo.complete("retry", 0, award, 11, mapOf("PL" to 4), records)
+            assertEquals(SessionResults("retry", 5000, SessionOutcome.Victory, award, 0, 1100), result)
+        }
+        open { repo, _ ->
+            val saved = repo.completedReward("retry")
+            assertEquals(saved, repo.complete("retry", 0, award, 11, mapOf("PL" to 4), records))
+            assertEquals(1100L, repo.progress.first().totalXp)
+            assertEquals(listOf(11), repo.history().first())
+            assertEquals(mapOf("PL" to 4L), repo.countries.first())
+            repo.reset(true)
+            assertNull(repo.completedReward("retry"))
+            assertNull(repo.complete("retry", 0, award, 11, mapOf("PL" to 4), records).reward)
+            assertEquals(0L, repo.progress.first().totalXp)
+            val generation = repo.rewardBaseline().first
+            repo.complete("new", generation, award, null, emptyMap(), Milestones())
+            assertEquals(1100L, repo.progress.first().totalXp)
+            assertTrue(repo.history().first().isEmpty())
+        }
+    }
+
+    @Test fun progressIsSharedAndIndependentOfExistingSessionWrites() = runBlocking {
+        val file = folder.root.resolve("progress.preferences_pb")
+        val snapshot = PlayerProgress(1234, mapOf(Difficulty.Easy to 5L, Difficulty.Hard to 2L),
+            mapOf("test_01" to AchievementProgress(3), "test_02" to AchievementProgress(10, true)))
+        suspend fun open(block: suspend (StoredChains) -> Unit) {
+            val job = SupervisorJob()
+            try {
+                val store = PreferenceDataStoreFactory.create(storage = testSettingsStorage(file),
+                    scope = CoroutineScope(job + Dispatchers.IO))
+                block(StoredChains(store, 500))
+            } finally { job.cancelAndJoin() }
+        }
+        open { repo ->
+            repo.append("legacy", 7, mapOf("PL" to 2))
+            assertEquals(PlayerProgress(), repo.progress.first())
+            repo.writeProgress(snapshot)
+        }
+        open { repo ->
+            assertEquals(snapshot, repo.progress.first())
+            assertEquals(listOf(7), repo.history().first())
+            assertEquals(mapOf("PL" to 2L), repo.countries.first())
+            repo.append("next", 5, mapOf("GB" to 1))
+            assertEquals(snapshot, repo.progress.first())
+            repo.reset(true)
+        }
+        open { repo ->
+            assertEquals(PlayerProgress(), repo.progress.first())
+            assertTrue(repo.history().first().isEmpty())
+        }
+    }
 
     @Test fun migrationRetriesWithoutLosingOtherDataOrNewResults() = runBlocking {
         val file = folder.root.resolve("upgrade.preferences_pb")

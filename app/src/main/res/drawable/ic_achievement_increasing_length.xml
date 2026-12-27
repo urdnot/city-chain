@@ -1,0 +1,48 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="100"
+    android:viewportHeight="100">
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FF000000"
+        android:strokeWidth="4"
+        android:pathData="M24 5 H76 Q95 5 95 24 V76 Q95 95 76 95 H24 Q5 95 5 76 V24 Q5 5 24 5 Z" />
+    <group
+        android:scaleX="0.390625" android:scaleY="0.390625">
+        <path
+            android:name="downArrow"
+            android:strokeColor="#FF000000"
+            android:strokeWidth="7.2"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:pathData="M49 51 V206 M36 191 L49 207 L62 191" />
+        <path
+            android:name="rows"
+            android:strokeColor="#FF000000"
+            android:strokeWidth="7.3"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:pathData="M88 41 H135 C140.5228 41 145 45.4772 145 51 V79 C145 84.5228 140.5228 89 135 89
+                H88 C82.4772 89 78 84.5228 78 79 V51 C78 45.4772 82.4772 41 88 41 Z
+                M88 104 H171 C176.5228 104 181 108.4772 181 114 V142 C181 147.5228 176.5228 152 171 152
+                H88 C82.4772 152 78 147.5228 78 142 V114 C78 108.4772 82.4772 104 88 104 Z
+                M88 167 H207 C212.5228 167 217 171.4772 217 177 V205 C217 210.5228 212.5228 215 207 215
+                H88 C82.4772 215 78 210.5228 78 205 V177 C78 171.4772 82.4772 167 88 167 Z" />
+        <path
+            android:name="letters"
+            android:strokeColor="#FF000000"
+            android:strokeWidth="6.4"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:pathData="M99.66 77.96 L109.92 53.12 Q111 50.96 112.08 53.12 L122.34 77.96 M103.44 69.32 H118.56
+                M99.66 140.96 L109.92 116.12 Q111 113.96 112.08 116.12 L122.34 140.96 M103.44 132.32 H118.56
+                M99.66 203.96 L109.92 179.12 Q111 176.96 112.08 179.12 L122.34 203.96 M103.44 195.32 H118.56" />
+        <path
+            android:name="dots"
+            android:fillColor="#FF000000"
+            android:pathData="M147.7 128 A5.3 5.3 0 1 1 158.3 128 A5.3 5.3 0 1 1 147.7 128 Z
+                M147.7 191 A5.3 5.3 0 1 1 158.3 191 A5.3 5.3 0 1 1 147.7 191 Z
+                M178.7 191 A5.3 5.3 0 1 1 189.3 191 A5.3 5.3 0 1 1 178.7 191 Z" />
+    </group>
+</vector>

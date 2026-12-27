@@ -1,0 +1,23 @@
+<resources>
+    <string name="progress_title">Прогресс</string>
+    <string name="progress_level">Уровень %1$d</string>
+    <string name="progress_xp_fraction">%1$s / %2$s XP</string>
+    <string name="progress_maximum">Максимум</string>
+    <string name="progress_test_achievement">Тестовое достижение</string>
+    <string name="progress_hidden">Скрыто</string>
+    <string name="progress_started">В процессе</string>
+    <string name="progress_earned">Получено</string>
+    <string name="progress_loading">Загрузка прогресса…</string>
+    <string name="progress_read_failed">Не удалось прочитать прогресс</string>
+    <string name="progress_rank_0">Новичок</string>
+    <string name="progress_rank_1">Ученик</string>
+    <string name="progress_rank_2">Адепт</string>
+    <string name="progress_rank_3">Посвящённый</string>
+    <string name="progress_rank_4">Хранитель</string>
+    <string name="progress_rank_5">Наставник</string>
+    <string name="progress_rank_6">Мастер</string>
+    <string name="progress_rank_7">Высший мастер</string>
+    <string name="progress_rank_8">Магистр</string>
+    <string name="progress_rank_9">Великий магистр</string>
+    <string name="progress_rank_10">Вознесённый</string>
+</resources>

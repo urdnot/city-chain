@@ -1,0 +1,55 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="100"
+    android:viewportHeight="100">
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FF000000"
+        android:strokeWidth="4"
+        android:pathData="M24 5 H76 Q95 5 95 24 V76 Q95 95 76 95 H24 Q5 95 5 76 V24 Q5 5 24 5 Z" />
+    <group
+        android:scaleX="0.390625" android:scaleY="0.390625">
+        <path
+            android:name="book"
+            android:strokeColor="#FF000000"
+            android:strokeWidth="7.5"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:pathData="M128 134 Q100 114 58 120 V185 Q97 178 128 199 Q159 178 198 185 V120 Q156 114 128 134 Z
+                M58 140 L41 143 V205 Q88 196 128 216 Q168 196 215 205 V143 L198 140 M128 134 V199" />
+        <path
+            android:name="lines"
+            android:strokeColor="#FF000000"
+            android:strokeWidth="6.4"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:pathData="M77 141 Q92 139 108 146 M77 160 Q92 158 108 165
+                M179 141 Q164 139 148 146 M179 160 Q164 158 148 165" />
+        <group android:name="level"
+            android:scaleX="1.06" android:scaleY="1.06"
+            android:translateX="128" android:translateY="75">
+            <path
+                android:strokeColor="#FF000000"
+                android:strokeWidth="8.8"
+                android:strokeLineCap="round"
+                android:strokeLineJoin="round"
+                android:pathData="M-28 -12 L-17 -23 V23 M-24 23 H-9
+                    M16 -23 C25 -23 28 -15 28 0 C28 15 25 23 16 23 C7 23 4 15 4 0 C4 -15 7 -23 16 -23 Z" />
+        </group>
+        <group android:name="left_spark"
+            android:scaleX="17" android:scaleY="17"
+            android:translateX="65" android:translateY="80">
+            <path
+                android:fillColor="#FF000000"
+                android:pathData="M0 -1 C0.13 -0.31 0.28 -0.15 0.88 0 C0.28 0.15 0.13 0.31 0 1 C-0.13 0.31 -0.28 0.15 -0.88 0 C-0.28 -0.15 -0.13 -0.31 0 -1 Z" />
+        </group>
+        <group android:name="right_spark"
+            android:scaleX="13" android:scaleY="13"
+            android:translateX="191" android:translateY="65">
+            <path
+                android:fillColor="#FF000000"
+                android:pathData="M0 -1 C0.13 -0.31 0.28 -0.15 0.88 0 C0.28 0.15 0.13 0.31 0 1 C-0.13 0.31 -0.28 0.15 -0.88 0 C-0.28 -0.15 -0.13 -0.31 0 -1 Z" />
+        </group>
+    </group>
+</vector>

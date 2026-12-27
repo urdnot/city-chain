@@ -1,0 +1,57 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="100"
+    android:viewportHeight="100">
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FF000000"
+        android:strokeWidth="4"
+        android:pathData="M24 5 H76 Q95 5 95 24 V76 Q95 95 76 95 H24 Q5 95 5 76 V24 Q5 5 24 5 Z" />
+    <group android:scaleX="0.390625" android:scaleY="0.390625">
+        <path
+            android:name="star"
+            android:fillColor="#FF000000"
+            android:strokeColor="#FF000000"
+            android:strokeWidth="2.8"
+            android:strokeLineJoin="round"
+            android:pathData="M128 40 L135.194 54.098 L150.825 56.584 L139.641 67.782 L142.107 83.416 L128 76.24 L113.893 83.416 L116.359 67.782 L105.175 56.584 L120.806 54.098 Z" />
+        <path
+            android:name="stems"
+            android:strokeColor="#FF000000"
+            android:strokeWidth="5.8"
+            android:strokeLineCap="round"
+            android:pathData="M150 215 C135 205 119 201 104 194 C67 178 49 151 49 116 Q49 88 68 67
+                M106 215 C121 205 137 201 152 194 C189 178 207 151 207 116 Q207 88 188 67" />
+        <path
+            android:name="leaves"
+            android:fillColor="#FF000000"
+            android:pathData="M57 85 Q58 58 85 48 Q83 72 57 85 Z
+                M50 112 Q30 101 37 74 Q54 88 50 112 Z
+                M50 111 Q51 90 72 83 Q70 102 50 111 Z
+                M54 144 Q33 139 31 115 Q51 120 54 144 Z
+                M53 144 Q46 122 61 111 Q67 130 53 144 Z
+                M79 178 Q52 179 40 155 Q62 156 79 178 Z
+                M79 178 Q58 171 62 147 Q79 155 79 178 Z
+                M109 196 Q84 207 65 190 Q85 182 109 196 Z
+                M107 195 Q85 191 88 166 Q107 174 107 195 Z
+                M199 85 Q198 58 171 48 Q173 72 199 85 Z
+                M206 112 Q226 101 219 74 Q202 88 206 112 Z
+                M206 111 Q205 90 184 83 Q186 102 206 111 Z
+                M202 144 Q223 139 225 115 Q205 120 202 144 Z
+                M203 144 Q210 122 195 111 Q189 130 203 144 Z
+                M177 178 Q204 179 216 155 Q194 156 177 178 Z
+                M177 178 Q198 171 194 147 Q177 155 177 178 Z
+                M147 196 Q172 207 191 190 Q171 182 147 196 Z
+                M149 195 Q171 191 168 166 Q149 174 149 195 Z" />
+        <group android:name="wins" android:translateX="128" android:translateY="127">
+            <path
+                android:strokeColor="#FF000000"
+                android:strokeWidth="9.2"
+                android:strokeLineCap="round"
+                android:strokeLineJoin="round"
+                android:pathData="M-28 -12.32 L-17 -23.52 V23.52 M-24 23.52 H-9
+                    M16 -23.52 C25 -23.52 28 -15.68 28 0 C28 15.68 25 23.52 16 23.52 C7 23.52 4 15.68 4 0 C4 -15.68 7 -23.52 16 -23.52 Z" />
+        </group>
+    </group>
+</vector>

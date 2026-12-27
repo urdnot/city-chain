@@ -1,0 +1,49 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="100"
+    android:viewportHeight="100">
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FF000000"
+        android:strokeWidth="4"
+        android:pathData="M24 5 H76 Q95 5 95 24 V76 Q95 95 76 95 H24 Q5 95 5 76 V24 Q5 5 24 5 Z" />
+    <group
+        android:scaleX="0.390625" android:scaleY="0.390625">
+        <path
+            android:name="map"
+            android:strokeColor="#FF000000"
+            android:strokeWidth="7.7"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:pathData="M39 61 L98 39 L158 61 L217 39 V192 L158 215 L98 193 L39 215 Z" />
+        <path
+            android:name="folds"
+            android:fillColor="#FF000000"
+            android:pathData="M94.8 39 H101.2 V112.164 L94.8 107.534 Z
+                M94.8 193 H101.2 V135.615 L94.8 130.985 Z
+                M154.8 61 H161.2 V95.763 L154.8 102.59 Z
+                M154.8 215 H161.2 V123.543 L154.8 130.37 Z" />
+        <path
+            android:name="route"
+            android:strokeColor="#FF000000"
+            android:strokeWidth="7.2"
+            android:strokeLineCap="butt"
+            android:strokeLineJoin="round"
+            android:pathData="M66.92 159.44 L82 110 L129 144 L174 96 L189.014 141.878" />
+        <path
+            android:name="stops"
+            android:fillColor="#FF000000"
+            android:pathData="M72.5 110 C72.5 104.753 76.753 100.5 82 100.5 C87.247 100.5 91.5 104.753 91.5 110 C91.5 115.247 87.247 119.5 82 119.5 C76.753 119.5 72.5 115.247 72.5 110 Z
+                M119.5 144 C119.5 138.753 123.753 134.5 129 134.5 C134.247 134.5 138.5 138.753 138.5 144 C138.5 149.247 134.247 153.5 129 153.5 C123.753 153.5 119.5 149.247 119.5 144 Z
+                M164.5 96 C164.5 90.753 168.753 86.5 174 86.5 C179.247 86.5 183.5 90.753 183.5 96 C183.5 101.247 179.247 105.5 174 105.5 C168.753 105.5 164.5 101.247 164.5 96 Z" />
+        <path
+            android:name="terminals"
+            android:strokeColor="#FF000000"
+            android:strokeWidth="6.8"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:pathData="M54 169 C54 163.477 58.477 159 64 159 C69.523 159 74 163.477 74 169 C74 174.523 69.523 179 64 179 C58.477 179 54 174.523 54 169 Z
+                M182.4 151 C182.4 145.698 186.698 141.4 192 141.4 C197.302 141.4 201.6 145.698 201.6 151 C201.6 156.302 197.302 160.6 192 160.6 C186.698 160.6 182.4 156.302 182.4 151 Z" />
+    </group>
+</vector>

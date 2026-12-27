@@ -1,0 +1,37 @@
+Standard API 24
+com.cosmicpickle.citychain.session.AndroidGameRuntimeTest
+
+com.cosmicpickle.citychain.session.AndroidGameRuntimeTest:........
+
+Time: 5.599
+
+OK (8 tests)
+
+
+com.cosmicpickle.citychain.design.BattlePresentationTest#compactPortraitKeepsEveryShieldCenteredAndUsesSharedBandHeight
+
+com.cosmicpickle.citychain.design.BattlePresentationTest:.
+
+Time: 3.703
+
+OK (1 test)
+
+
+com.cosmicpickle.citychain.design.ShieldDestructionTest
+
+com.cosmicpickle.citychain.design.ShieldDestructionTest:..
+
+Time: 2.824
+
+OK (2 tests)
+
+
+com.cosmicpickle.citychain.design.LandscapeOverviewTest#battleToolbarKeepsHealthShieldsAndInputAvailableWithIme
+
+com.cosmicpickle.citychain.design.LandscapeOverviewTest:.
+
+Time: 8.55
+
+OK (1 test)
+
+

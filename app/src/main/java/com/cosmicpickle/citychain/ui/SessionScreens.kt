@@ -1,7 +1,6 @@
 package com.cosmicpickle.citychain.ui
 
 import com.cosmicpickle.citychain.R
-import com.cosmicpickle.citychain.data.scores.HighScore
 import com.cosmicpickle.citychain.ui.localization.gameStrings
 
 import android.content.res.Configuration
@@ -24,17 +23,13 @@ import com.cosmicpickle.citychain.ui.game.HistoryLinkHost
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.dp
 import com.cosmicpickle.citychain.domain.model.Difficulty
 import com.cosmicpickle.citychain.session.*
 import com.cosmicpickle.citychain.ui.menu.*
 import com.cosmicpickle.citychain.ui.completion.CompletionImeMonitor
 import com.cosmicpickle.citychain.ui.completion.dialogReadyAfterIme
 import com.cosmicpickle.citychain.ui.completion.CompletionImeObserver
-import com.cosmicpickle.citychain.ui.scores.HighScoresContent
-import com.cosmicpickle.citychain.ui.scores.HighScoresUiState
+import com.cosmicpickle.citychain.ui.scores.AchievementsContent
 import com.cosmicpickle.citychain.ui.scores.StatisticsReads
 import com.cosmicpickle.citychain.ui.about.AboutDocumentScreen
 
@@ -95,22 +90,14 @@ fun MenuScreen(
 }
 
 @Composable
-internal fun HighScoresScreen(
+internal fun AchievementsScreen(
     state: AppSessionState,
     onBack: () -> Unit,
-    onRetry: () -> Unit,
-    onRetryPersonal: () -> Unit = onRetry,
     statisticsReads: StatisticsReads? = null,
     onClear: (() -> Unit)? = null,
 ) {
-    fun scores(source: SourceState<List<HighScore>>) = when (source) {
-        SourceState.Loading -> HighScoresUiState.Loading
-        is SourceState.Error -> HighScoresUiState.Error
-        is SourceState.Ready -> HighScoresUiState.Ready(source.value)
-    }
     MenuDesignTheme {
-        HighScoresContent(scores(state.highScores), onBack, onRetry,
-            personal = scores(state.personalScores), onRetryPersonal = onRetryPersonal, retainedStatistics = statisticsReads,
+        AchievementsContent(onBack, retainedStatistics = statisticsReads,
             onClear = onClear, resetting = state.achievementReset != AchievementReset.Ready)
     }
 }
@@ -118,7 +105,7 @@ internal fun HighScoresScreen(
 @Composable
 fun ScoresBackHandler(state: AppSessionState, onBack: () -> Unit) {
     val imeVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
-    BackHandler(enabled = state.route in setOf(SessionRoute.Scores, SessionRoute.About) && !imeVisible, onBack = onBack)
+    BackHandler(enabled = state.route in setOf(SessionRoute.Scores, SessionRoute.About, SessionRoute.Results) && !imeVisible, onBack = onBack)
 }
 
 @Composable
@@ -130,7 +117,7 @@ fun AboutScreen(onBack: () -> Unit) {
 fun AppRoot(state: AppSessionState, coordinator: GameCoordinator,
     imeLayoutCache: ImeLayoutCachePort? = null,
     presentations: GamePresentationRegistry = GamePresentationProfiles.production) {
-    val language = state.session?.config?.language ?: state.displayedSettings?.language ?: state.availableLanguages.first()
+    val language = state.session?.config?.language ?: state.resultsLanguage ?: state.displayedSettings?.language ?: state.availableLanguages.first()
     CompositionLocalProvider(LocalGameLanguage provides language,
         LocalGamePresentation provides presentations.require(language)) {
     val reset = state.achievementReset
@@ -143,7 +130,9 @@ fun AppRoot(state: AppSessionState, coordinator: GameCoordinator,
     val completionIme = remember { CompletionImeMonitor() }
     Box(Modifier.fillMaxSize()) {
         CompletionImeObserver(completionIme, Modifier.matchParentSize())
-        val visibleDialog = state.completion?.takeIf { dialogReadyAfterIme(it.id, completionIme) }
+        val visibleDialog = state.completion?.takeIf {
+            it.kind != CompletionKind.Defeat || it.phase != CompletionPhase.Finalizing
+        }?.takeIf { dialogReadyAfterIme(it.id, completionIme) }
         val resize = remember(imeLayoutCache) { StableImeController(imeLayoutCache ?: MemoryImeLayoutCache()) }
         val portrait = LocalConfiguration.current.orientation != Configuration.ORIENTATION_LANDSCAPE
         SideEffect { resize.observationsEnabled = portrait && state.route == SessionRoute.Game && state.completion == null }
@@ -160,11 +149,14 @@ fun AppRoot(state: AppSessionState, coordinator: GameCoordinator,
                 onRetrySettings = coordinator::retrySettings,
                 onRetryStart = { state.operationId?.let(coordinator::retryOperation) },
                 onAbout = { coordinator.openAbout(state.menuContext) })
-            SessionRoute.Scores -> HighScoresScreen(state, { coordinator.backToMenu(state.menuContext) },
-                coordinator::retryScores, coordinator::retryPersonalScores,
+            SessionRoute.Scores -> AchievementsScreen(state, { coordinator.backToMenu(state.menuContext) },
                 coordinator.statisticsReads(LocalContext.current.applicationContext.assets),
                 if (coordinator.canResetAchievements) coordinator::clearAchievements else null)
             SessionRoute.About -> AboutScreen({ coordinator.backToMenu(state.menuContext) })
+            SessionRoute.Results -> state.results?.let { result ->
+                SessionRewardScreen(result, state.displayedSettings?.difficulty ?: Difficulty.Easy,
+                    onExit = { coordinator.backToMenu(state.menuContext) })
+            }
             SessionRoute.Game -> HistoryLinkHost(coordinator.historyLinks, completionIme) { pending, visible ->
                 GameScreen(state, coordinator::changeDraft,
                     { state.inputContext?.let { coordinator.submit(it, exactOnly = true) } }, coordinator::tapHint,
@@ -174,7 +166,7 @@ fun AppRoot(state: AppSessionState, coordinator: GameCoordinator,
             }
         }
         visibleDialog?.let { modal -> CompletionDialog(modal, state.session?.config?.difficulty,
-            { coordinator.changeRecordName(modal.id, it) }, { coordinator.confirmCompletion(modal.id) },
+            { coordinator.confirmCompletion(modal.id) },
             { coordinator.dismissCompletion(modal.id) }, { coordinator.retryCompletion(modal.id) },
             { coordinator.exitAfterCompletionFailure(modal.id) }) }
     }

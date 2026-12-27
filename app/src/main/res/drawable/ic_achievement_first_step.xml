@@ -1,0 +1,45 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="100"
+    android:viewportHeight="100">
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FF000000"
+        android:strokeWidth="4"
+        android:pathData="M24 5 H76 Q95 5 95 24 V76 Q95 95 76 95 H24 Q5 95 5 76 V24 Q5 5 24 5 Z" />
+    <group android:scaleX="0.390625" android:scaleY="0.390625">
+        <group
+            android:name="crown"
+            android:scaleX="0.78"
+            android:scaleY="0.78"
+            android:translateX="28.66"
+            android:translateY="18.5">
+            <path
+                android:fillColor="#FF000000"
+                android:pathData="M97 43 C103 46 107 47 111 44 C117 38 122 22 128 11 C134 22 139 38 145 44 C149 47 153 46 159 43 L165 36 L155 69 H101 L91 36 Z M101 74 H155 V81 H101 Z" />
+            <path
+                android:fillColor="#FF000000"
+                android:pathData="M88.8 36 a3.2 3.2 0 1 1 6.4 0 a3.2 3.2 0 1 1 -6.4 0 Z M160.8 36 a3.2 3.2 0 1 1 6.4 0 a3.2 3.2 0 1 1 -6.4 0 Z" />
+        </group>
+        <path
+            android:name="boot"
+            android:strokeColor="#FF000000"
+            android:strokeWidth="6.8"
+            android:strokeLineJoin="round"
+            android:strokeLineCap="round"
+            android:pathData="M78 208.4 C75.7 200.8 70.7 193.4 71.4 183.5 C72.3 172.6 79.1 162.8 74.3 147.1 C71.2 137 66.3 125.9 65.7 118.4 Q65.6 115 72 113.8 Q92.9 108.7 111.8 102.9 Q116.7 101.3 117.3 106 C119.7 128 133 159.1 161 159.3
+                M64.8 117.1 C59.5 110.3 53.75 101.3 61.5 99.1 C69.6 96.9 70.7 106.3 73.1 112.6
+                M106.3 123.2 L123.6 116.9 M110.3 137.9 L128.7 131 M116.2 151.7 L136.7 143.5" />
+        <path
+            android:name="toe_and_sole"
+            android:strokeColor="#FF000000"
+            android:strokeWidth="5.6"
+            android:strokeLineJoin="round"
+            android:strokeLineCap="round"
+            android:pathData="M161 159.3 C174.1 159.3 184 151.6 195.4 151.6 C207.3 151.6 213.9 160.7 213.9 169.6 C213.9 181.25 177 196.9 145 201.55 C119.3 205.3 100.6 213.9 80 217.1 L78 208.4
+                M169.2 186 C168.45 170.7 173.1 159.8 183.15 153.5
+                M78 208.4 C103.3 204 120.5 195.7 145 192.4 C166 189.4 193 181.2 212 162.8
+                M63 222.4 H100.4" />
+    </group>
+</vector>

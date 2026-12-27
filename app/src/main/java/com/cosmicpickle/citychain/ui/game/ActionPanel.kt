@@ -161,7 +161,9 @@ internal fun ActionHistoryRow(index: Int, event: PlayedAction, modifier: Modifie
     val strings = gameStrings()
     val old = event.letter.uppercaseChar().toString()
     val next = event.replacement?.uppercaseChar()?.toString() ?: "*"
-    val label = if (event.action == GameAction.Joker) strings.text(R.string.action_joker_history, old)
+    val lost = event.origin == com.cosmicpickle.citychain.domain.model.HistoryActionOrigin.LifeLost
+    val label = if (lost) strings.text(R.string.survival_lost_history, old)
+        else if (event.action == GameAction.Joker) strings.text(R.string.action_joker_history, old)
         else strings.text(R.string.action_letter_history, old, next)
     val tint = MaterialTheme.colorScheme.onSurfaceVariant
     val accent = if (compact) LocalCitiesSemanticColors.current.historyLetter else tint
@@ -173,7 +175,12 @@ internal fun ActionHistoryRow(index: Int, event: PlayedAction, modifier: Modifie
         horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically) {
         HorizontalDivider(Modifier.width(lineWidth), color = tint.copy(alpha = .55f))
-        Icon(painterResource(event.action.icon), null, Modifier.size(if (compact) 16.dp else 20.dp), tint = tint)
+        val iconSize = Modifier.size(if (compact) 16.dp else 20.dp)
+        if (lost) {
+            SurvivalHeart(iconSize, broken = true)
+        } else {
+            Icon(painterResource(event.action.icon), null, iconSize, tint = tint)
+        }
         CenteredHistoryGlyph(old, tint, compact)
         Icon(painterResource(R.drawable.ic_action_history_arrow), null, Modifier.size(if (compact) 18.dp else 28.dp), tint = tint)
         CenteredHistoryGlyph(next, accent, compact)

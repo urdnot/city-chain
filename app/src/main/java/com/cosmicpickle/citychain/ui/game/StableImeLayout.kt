@@ -37,6 +37,8 @@ internal class StableImeController(val cache: ImeLayoutCachePort) {
     var observationsEnabled by mutableStateOf(true)
     var displayedScale by mutableFloatStateOf(1f)
         internal set
+    var historyFadeCut by mutableIntStateOf(0)
+        internal set
     val placement get() = policy.placement
 }
 
@@ -107,7 +109,8 @@ internal fun StableImeLayout(controller: StableImeController, viewport: Int,
     modifier: Modifier = Modifier, motionOverride: ImeMotion? = null,
     referenceWidth: Int, sectionHeights: (Int, Density) -> List<Int>, fitsReference: (Float, Int) -> Boolean,
     rotationHeight: Int? = null,
-    saved: (Int, Density) -> Int = { _, _ -> 0 }, content: @Composable () -> Unit) {
+    saved: (Int, Density) -> Int = { _, _ -> 0 }, fadeHistoryUnderHeader: Boolean = false,
+    content: @Composable () -> Unit) {
     val density = LocalDensity.current
     val current = WindowInsets.ime
     val source = WindowInsets.imeAnimationSource
@@ -226,10 +229,14 @@ internal fun StableImeLayout(controller: StableImeController, viewport: Int,
         layout(constraints.maxWidth, height) {
             val pin = offsets[1] + placed[1].height + placed.last().height + 2 * minimum <= pinViewport
             val header = offsets[1] + if (pin) scroll.value else 0
+            val historyOverlap = if (fadeHistoryUnderHeader && pin) with(sectionDensity) { 2.dp.roundToPx() } else 0
+            val historyCut = if (fadeHistoryUnderHeader && pin) (header + placed[1].height - offsets[0] - historyOverlap)
+                .coerceAtLeast(0) else 0
+            controller.historyFadeCut = historyCut
             placed.forEachIndexed { index, child ->
                 if (index == 1) child.place(0, header, zIndex = 1f)
                 else child.placeWithLayer(0, offsets[index]) {
-                    val cut = header + placed[1].height - offsets[index]
+                    val cut = if (index == 0 && fadeHistoryUnderHeader) historyCut else header + placed[1].height - offsets[index]
                     clip = pin && cut > 0
                     shape = BelowHeader(cut)
                 }

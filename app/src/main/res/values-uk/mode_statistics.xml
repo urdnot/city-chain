@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mode_stats_card_percent">(%1$s%%)</string>
+    <string name="mode_stats_percent">%1$s%%</string>
+    <string name="mode_stats_empty">Немає зіграних ігор</string>
+    <string name="mode_stats_starts">Розпочато партій</string>
+    <string name="mode_stats_wins">Перемоги</string>
+    <string name="mode_stats_points">Усього очок</string>
+    <string name="mode_stats_time">Час у грі</string>
+    <string name="mode_stats_cities">Міста гравця</string>
+    <string name="mode_stats_no_life_loss">Перемоги без втрати життів</string>
+    <string name="mode_stats_damage">Завдана шкода</string>
+    <string name="mode_stats_accuracy">Точність атак</string>
+    <string name="mode_stats_ending_shields">Знято щитів на кінцеву літеру</string>
+    <string name="mode_stats_length_shields">Знято щитів на довжину назви</string>
+    <string name="mode_stats_country_shields">Знято щитів на країну</string>
+    <string name="mode_stats_average_shield_time">Середній час зняття щита</string>
+    <string name="mode_stats_hours">%1$s год</string>
+    <string name="mode_stats_minutes">%1$s хв</string>
+    <string name="mode_stats_seconds">%1$s с</string>
+</resources>

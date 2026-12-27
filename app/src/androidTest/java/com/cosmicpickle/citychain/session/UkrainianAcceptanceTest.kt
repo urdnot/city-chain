@@ -109,14 +109,13 @@ class UkrainianAcceptanceTest {
                 ui.openEditorIme("city-input", landscape = true)
                 ui.runOnIdle { model.coordinator.requestExit() }
                 ui.waitUntil(20000) { model.state.value.completion!=null }
-                ui.onNodeWithText("Вийти без збереження").assertExists()
-                ui.openEditorIme("record-name", landscape = true);ui.onNodeWithTag("record-name").performTextReplacement("UkTest")
-                ui.waitUntil(10000) { model.state.value.completion?.name=="UkTest" }
+                ui.onNodeWithText("Вийти").assertExists()
                 capture("uk-dialog-landscape-ime")
                 scenario.onActivity { it.requestedOrientation=ActivityInfo.SCREEN_ORIENTATION_PORTRAIT }
                 ui.waitUntil(15000) { var rotated=false;scenario.onActivity { rotated=it.resources.configuration.orientation==Configuration.ORIENTATION_PORTRAIT };rotated }
-                ui.openEditorIme("record-name", landscape = false);capture("uk-dialog-portrait-ime")
-                ui.onNodeWithText("Зберегти й вийти").performScrollTo().performClick()
+                ui.onNodeWithText("Вийти").performScrollTo().performClick()
+                ui.waitUntil(30000) { model.state.value.route == SessionRoute.Results }
+                ui.onNodeWithTag("results-exit").performClick()
                 ui.waitUntil(30000) { model.state.value.canStart && model.state.value.route==SessionRoute.Menu }
                 ui.onNodeWithTag("menu-scores").performClick()
                 ui.waitUntil(10000) { model.state.value.route==SessionRoute.Scores };capture("uk-scores")

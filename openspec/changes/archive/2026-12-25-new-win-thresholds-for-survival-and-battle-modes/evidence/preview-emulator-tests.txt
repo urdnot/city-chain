@@ -1,0 +1,11 @@
+
+com.cosmicpickle.citychain.session.AndroidGameRuntimeTest:........
+com.cosmicpickle.citychain.design.BattlePresentationTest:...
+com.cosmicpickle.citychain.design.LandscapeOverviewTest:.
+com.cosmicpickle.citychain.design.StableImePresentationTest:.
+
+Time: 34.873
+
+OK (13 tests)
+
+

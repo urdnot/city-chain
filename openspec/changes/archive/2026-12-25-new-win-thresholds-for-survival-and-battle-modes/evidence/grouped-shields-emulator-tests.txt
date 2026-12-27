@@ -1,0 +1,32 @@
+
+com.cosmicpickle.citychain.design.LandscapeOverviewTest:.
+com.cosmicpickle.citychain.design.BattlePresentationTest:
+Error in compactPortraitKeepsEveryShieldCenteredAndUsesSharedBandHeight(com.cosmicpickle.citychain.design.BattlePresentationTest):
+java.lang.IllegalStateException: No compose hierarchies found in the app. Possible reasons include: (1) the Activity that calls setContent did not launch; (2) setContent was not called; (3) setContent was called before the ComposeTestRule ran. If setContent is called by the Activity, make sure the Activity is launched after the ComposeTestRule runs
+	at androidx.compose.ui.test.TestOwnerKt.getAllSemanticsNodes(TestOwner.kt:106)
+	at androidx.compose.ui.test.SemanticsNodeInteraction.fetchSemanticsNodes$ui_test(SemanticsNodeInteraction.kt:64)
+	at androidx.compose.ui.test.SemanticsNodeInteraction.fetchOneOrThrow(SemanticsNodeInteraction.kt:157)
+	at androidx.compose.ui.test.SemanticsNodeInteraction.fetchOneOrThrow$default(SemanticsNodeInteraction.kt:150)
+	at androidx.compose.ui.test.SemanticsNodeInteraction.fetchSemanticsNode(SemanticsNodeInteraction.kt:84)
+	at androidx.compose.ui.test.BoundsAssertionsKt.withUnclippedBoundsInRoot(BoundsAssertions.kt:259)
+	at androidx.compose.ui.test.BoundsAssertionsKt.assertHeightIsEqualTo-3ABfNKs(BoundsAssertions.kt:54)
+	at com.cosmicpickle.citychain.design.BattlePresentationTest.compactPortraitKeepsEveryShieldCenteredAndUsesSharedBandHeight(BattlePresentationTest.kt:104)
+..
+
+Time: 12.701
+There was 1 failure:
+1) compactPortraitKeepsEveryShieldCenteredAndUsesSharedBandHeight(com.cosmicpickle.citychain.design.BattlePresentationTest)
+java.lang.IllegalStateException: No compose hierarchies found in the app. Possible reasons include: (1) the Activity that calls setContent did not launch; (2) setContent was not called; (3) setContent was called before the ComposeTestRule ran. If setContent is called by the Activity, make sure the Activity is launched after the ComposeTestRule runs
+	at androidx.compose.ui.test.TestOwnerKt.getAllSemanticsNodes(TestOwner.kt:106)
+	at androidx.compose.ui.test.SemanticsNodeInteraction.fetchSemanticsNodes$ui_test(SemanticsNodeInteraction.kt:64)
+	at androidx.compose.ui.test.SemanticsNodeInteraction.fetchOneOrThrow(SemanticsNodeInteraction.kt:157)
+	at androidx.compose.ui.test.SemanticsNodeInteraction.fetchOneOrThrow$default(SemanticsNodeInteraction.kt:150)
+	at androidx.compose.ui.test.SemanticsNodeInteraction.fetchSemanticsNode(SemanticsNodeInteraction.kt:84)
+	at androidx.compose.ui.test.BoundsAssertionsKt.withUnclippedBoundsInRoot(BoundsAssertions.kt:259)
+	at androidx.compose.ui.test.BoundsAssertionsKt.assertHeightIsEqualTo-3ABfNKs(BoundsAssertions.kt:54)
+	at com.cosmicpickle.citychain.design.BattlePresentationTest.compactPortraitKeepsEveryShieldCenteredAndUsesSharedBandHeight(BattlePresentationTest.kt:104)
+
+FAILURES!!!
+Tests run: 4,  Failures: 1
+
+
