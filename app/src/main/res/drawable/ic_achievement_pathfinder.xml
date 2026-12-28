@@ -46,8 +46,9 @@
                 android:strokeWidth="8.15"
                 android:strokeLineCap="round"
                 android:strokeLineJoin="round"
-                android:pathData="M-7 -23 H-29 L-31 -2 C-10 -10 -1 4 -8 16 Q-15 29 -33 20
-                    M18 -23 C27.5 -23 30 -15 30 0 C30 15 27.5 23 18 23 C8.5 23 6 15 6 0 C6 -15 8.5 -23 18 -23 Z" />
+                android:pathData="M-46 -12 L-35 -23 V23 M-44 23 H-26
+                M0 -23 C9 -23 12 -15 12 0 C12 15 9 23 0 23 C-9 23 -12 15 -12 0 C-12 -15 -9 -23 0 -23 Z
+                M36 -23 C45 -23 48 -15 48 0 C48 15 45 23 36 23 C27 23 24 15 24 0 C24 -15 27 -23 36 -23 Z" />
         </group>
     </group>
 </vector>

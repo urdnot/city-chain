@@ -48,7 +48,7 @@ class BattlePresentationTest {
         assertEquals(health.left + health.width * (1f - 1500f / 16500f), last.left, 1f)
         assertTrue(last.width > health.width * 1500f / 16500f)
         assertTrue(last.height > health.height)
-        assertEquals(1.1f, last.width / last.height, .06f)
+        assertEquals(1.3f, last.width / last.height, .06f)
         for (index in 0..1) {
             val bounds = ui.onNodeWithTag("battle-shield-$index").fetchSemanticsNode().boundsInRoot
             assertEquals(last.width, bounds.width, 1f)
@@ -82,40 +82,94 @@ class BattlePresentationTest {
     @Test fun largerOrdinaryShieldsKeepTheirGatesAndClearTheHearts() {
         val shields = listOf(BattleShield.Ending('а'), BattleShield.Length(13, 1),
             BattleShield.Country(), BattleShield.Length(7, 2))
-        val battle = BattleState(5000, 5000, shields, 0, 1, null, listOf('а', 'н'), shieldValue = 1000)
+        fun battle(count: Int, removed: Int) = BattleState(
+            5000, 5000 - 1000 * removed, shields.take(count), removed, 0, null,
+            "аниое".take(2 + removed).toList(), shieldValue = 1000,
+        )
+        var state by mutableStateOf(battle(4, 0))
         var metrics by mutableStateOf(BattleStatusMetrics.Portrait)
         ui.setContent {
             CityGameTheme(AppThemeMode.Notebook) {
                 Column(Modifier.width(320.dp)) {
-                    BattleStatus(battle, SurvivalState(5, 5, 5), 4370, { 1f },
-                        portrait = metrics == BattleStatusMetrics.Portrait, metrics = metrics)
+                    BattleStatus(state, SurvivalState(5, 5, 5), 4370, { state.health / 5000f }, metrics = metrics)
                 }
             }
         }
         fun bounds(tag: String) = ui.onNodeWithTag(tag).assertIsDisplayed().fetchSemanticsNode().boundsInRoot
         for (mode in BattleStatusMetrics.entries) {
-            ui.runOnIdle { metrics = mode }
+            ui.runOnIdle { metrics = mode; state = battle(4, 0) }
             val health = bounds("game-score")
             val lives = bounds("survival-lives")
-            val first = bounds("battle-shield-0")
-            val baseHeight = if (mode == BattleStatusMetrics.Portrait) 20.dp else 28.dp
-            with(ui.density) {
-                assertEquals((baseHeight * 1.1f * 1.4f).toPx(), first.width, 2f)
-                assertEquals((baseHeight * 1.4f).toPx(), first.height, 2f)
-            }
-            val badges = shields.indices.map { index ->
-                bounds("battle-shield-$index").also {
-                    assertEquals(health.right - health.width * (4 - index) / 5f, it.left, 1.5f)
-                    assertEquals(health.center.y, it.center.y, 1f)
-                    assertTrue(it.bottom < lives.top)
+            val status = bounds("battle-status")
+            val portrait = mode == BattleStatusMetrics.Portrait
+            val width = if (portrait) 36.4.dp else 50.96.dp
+            val height = if (portrait) 28.dp else 39.2.dp
+            val gates = (0..3).map { bounds("battle-shield-$it") }
+            gates.zipWithNext().forEach { (left, right) -> assertTrue(left.right < right.left) }
+            for (count in 2..4) for (removed in 0..count) {
+                ui.runOnIdle { state = battle(count, removed) }
+                assertEquals(health, bounds("game-score"))
+                assertEquals(status, bounds("battle-status"))
+                assertEquals(lives, bounds("survival-lives"))
+                for (index in 0..3) {
+                    if (index !in removed until count) {
+                        ui.onNodeWithTag("battle-shield-$index").assertDoesNotExist()
+                        continue
+                    }
+                    val shield = bounds("battle-shield-$index")
+                    assertEquals(gates[4 - count + index], shield)
+                    assertEquals(with(ui.density) { width.toPx() }, shield.width, 1f)
+                    assertEquals(with(ui.density) { height.toPx() }, shield.height, 1f)
+                    assertEquals(health.right - health.width * (count - index) / 5f, shield.left, 1f)
+                    assertEquals(health.center.y, shield.center.y, 1f)
+                    assertTrue(shield.top >= status.top && shield.bottom < lives.top && shield.right <= status.right)
                 }
             }
-            badges.zipWithNext().forEach { (left, right) -> assertTrue(left.right < right.left) }
         }
-        val legacy = BattleState(16500, 16500, shields, 0, 1, null, listOf('а', 'н'))
-        val narrow = ordinaryBattleBand(legacy, 160.dp, BattleStatusMetrics.Portrait)
-        assertTrue(narrow.contentScale in 1f..1.39f)
-        assertTrue(narrow.shieldWidth <= narrow.trackWidth * (1500f / 16500) + 3.dp)
+    }
+
+    @Test fun closeLegacyGatesFitTheTrackEvenWithOnlyOneShield() {
+        val shields = listOf(BattleShield.Ending('а'), BattleShield.Length(13, 1),
+            BattleShield.Country(), BattleShield.Length(7, 2))
+        val descriptions = listOf("с буквой А, 1 из 3", "13 букв, 0 из 1", "одной страны, 0 из 3", "7 букв, 0 из 2")
+        fun restored(count: Int) = BattleState(16500, 16500, shields.take(count),
+            0, 1, null, listOf('а', 'н'), shieldValue = 1500)
+        var battle by mutableStateOf(restored(4))
+        var metrics by mutableStateOf(BattleStatusMetrics.Portrait)
+        ui.setContent {
+            CompositionLocalProvider(LocalGameLanguage provides GameLanguage.Russian) {
+                CityGameTheme(AppThemeMode.Notebook) {
+                    Column(Modifier.width(160.dp)) {
+                        BattleStatus(battle, SurvivalState(5, 5, 5), 4370, { 1f }, metrics = metrics)
+                    }
+                }
+            }
+        }
+        for (mode in BattleStatusMetrics.entries) {
+            ui.runOnIdle { metrics = mode; battle = restored(4) }
+            val status = ui.onNodeWithTag("battle-status").fetchSemanticsNode().boundsInRoot
+            val track = ui.onNodeWithTag("game-score").fetchSemanticsNode().boundsInRoot
+            val slot = track.width * 1500f / 16500f
+            val badges = descriptions.mapIndexed { index, description ->
+                val node = ui.onNodeWithTag("battle-shield-$index").assertIsDisplayed()
+                    .assertContentDescriptionContains(description, substring = true).fetchSemanticsNode()
+                node.boundsInRoot.also { box ->
+                    assertEquals(node.size.width.toFloat(), box.width, 1f)
+                    assertEquals(node.size.height.toFloat(), box.height, 1f)
+                    assertEquals(track.right - slot * (4 - index), box.left, 1f)
+                    assertEquals(track.center.y, box.center.y, 1f)
+                    assertEquals(1.3f, box.width / box.height, .06f)
+                    assertTrue(box.right <= status.right + 1f)
+                }
+            }
+            badges.zipWithNext().forEach { (left, right) ->
+                val projectedEdge = left.right - mode.shieldSlant * left.width
+                assertTrue(right.left - projectedEdge >= with(ui.density) { 1.dp.toPx() })
+            }
+            ui.runOnIdle { battle = restored(1) }
+            assertEquals(badges.last(), ui.onNodeWithTag("battle-shield-0").fetchSemanticsNode().boundsInRoot)
+            ui.onNodeWithTag("battle-shield-1").assertDoesNotExist()
+        }
     }
 
     @Test fun compactPortraitKeepsEveryShieldCenteredAndUsesSharedBandHeight() {
@@ -155,7 +209,7 @@ class BattlePresentationTest {
                 assertEquals(health.right - spacing * (4 - index), shield.left, 1.5f)
                 assertEquals(shields.first().width, shield.width, 1f)
                 assertEquals(shields.first().height, shield.height, 1f)
-                assertEquals(1.1f, shield.width / shield.height, .06f)
+                assertEquals(1.3f, shield.width / shield.height, .06f)
                 assertTrue(spacing - shield.width * .78f >= spacing * .12f)
                 assertTrue(shield.top < health.top && shield.bottom > health.bottom)
                 assertTrue(shield.bottom <= lives.top + 1f)

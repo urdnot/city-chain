@@ -21,6 +21,8 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.espresso.Espresso
 import androidx.test.platform.app.InstrumentationRegistry
 import com.cosmicpickle.citychain.data.settings.*
+import com.cosmicpickle.citychain.data.statistics.AchievementProgress
+import com.cosmicpickle.citychain.data.statistics.PlayerProgress
 import com.cosmicpickle.citychain.data.statistics.SessionOutcome
 import com.cosmicpickle.citychain.data.statistics.SessionXpRules
 import com.cosmicpickle.citychain.data.statistics.StoredChains
@@ -66,6 +68,8 @@ class CompletionActivityTest {
         var before: (EngineCommand) -> Unit = {}
         var beforeClose: () -> Unit = {}
         var replyDelay: AiReplyDelay = RandomAiReplyDelay()
+        var actions: ActionRewards? = null
+        override fun actionRewards() = actions
         override fun open(settings: LastGameSettings, cancellation: OperationCancellation): GameRuntime {
             fun candidate(id: String, name: String, difficulty: Int) = AICandidate(
                 City(id, mapOf(GameLanguage.Russian to CityNames(name))), CityGameplayData(id, settings.language, difficulty, answerRanks[name] ?: 0.0))
@@ -85,7 +89,8 @@ class CompletionActivityTest {
                     }
                 }
             }
-            val engine = GameEngine(ScoreTargets(100, 5000, 16500), InMemoryPlayerCitiesLookup(entries.map { City(it.cityId, mapOf(settings.language to CityNames(it.canonicalName))) }, "completion"), memory, ai, RandomSource { if (battleRules == null) .99 else 0.0 }, "rules", com.cosmicpickle.citychain.domain.language.GameLanguageProfiles.russian.copy(rulesVersion = "rules"), battleRules = battleRules ?: BattleRules())
+            val engine = GameEngine(ScoreTargets(100, 5000, 16500), InMemoryPlayerCitiesLookup(entries.map { City(it.cityId, mapOf(settings.language to CityNames(it.canonicalName))) }, "completion"), memory, ai, RandomSource { if (battleRules == null) .99 else 0.0 }, "rules", com.cosmicpickle.citychain.domain.language.GameLanguageProfiles.russian.copy(rulesVersion = "rules"),
+                actionRewards = actions, battleRules = battleRules ?: BattleRules())
             return object : GameRuntime {
                 override val config = SessionConfig(settings.language, settings.difficulty, "rules", "completion", hintCostPoints = hintCost,
                     battle = battleRules != null && settings.difficulty == Difficulty.Hard)
@@ -165,6 +170,63 @@ class CompletionActivityTest {
                 ui.onNodeWithTag("results-exit").assertIsDisplayed().performClick()
                 waitState(model) { it.canStart }
                 assertProgressPage(model, 1_070, 2, 930)
+            }
+        }
+
+    @Test fun awardedResourcesMatchTheNextGamesAndReset() =
+        withExperienceStores { stats, party ->
+            val initial = PlayerProgress(totalXp = stats.xpRules!!.levels.thresholds[49] - 1, achievements = mapOf(
+                "survival_wins_10" to AchievementProgress(29),
+                "battle_wins_10" to AchievementProgress(10, true),
+                "no_borders" to AchievementProgress(50, true),
+                "easy_change_of_course" to AchievementProgress(1, true),
+            ))
+            runBlocking { stats.writeProgress(initial) }
+            fun engine(mode: Difficulty) = Runtime(battleRules = if (mode == Difficulty.Hard) BattleRules() else null)
+                .apply { actions = ActionRewards(); replyDelay = AiReplyDelay {} }
+            withGame(Difficulty.Medium, engine(Difficulty.Medium), savedGames = SavedPartyStore(party),
+                statistics = stats) { _, model, _ ->
+                assertEquals(4, model.state.value.session!!.survival!!.lives)
+                assertEquals(ActionStock(1, 1, 1, 0), model.state.value.session!!.actions.stock)
+                for (name in listOf("Аба", "Ана", "Аса", "Ата")) submit(model, name)
+                waitState(model) { it.completion?.kind == CompletionKind.FullWin }
+                ui.onNodeWithTag("completion-confirm").performScrollTo().performClick()
+                waitState(model) { it.route == SessionRoute.Results }
+                val ids = model.state.value.results!!.newAchievementIds
+                assertTrue(ids.toString(), ids.containsAll(listOf("level_50", "survival_wins_10")))
+                ui.onNodeWithTag("results-score").performClick()
+                ui.waitUntil(10000) { ui.onAllNodesWithTag("results-xp").fetchSemanticsNodes().isNotEmpty() }
+                val descriptions = listOf("level_50", "survival_wins_10").associateWith { id ->
+                    ui.onNodeWithTag("results-achievement-$id").performScrollTo().fetchSemanticsNode()
+                        .config[SemanticsProperties.StateDescription]
+                }
+                ui.onNodeWithTag("results-achievement-level_10").assertDoesNotExist()
+                ui.onNodeWithTag("results-exit").performClick()
+                waitState(model) { it.canStart }
+                ui.onNodeWithTag("menu-scores").performScrollTo().performClick()
+                waitState(model) { it.route == SessionRoute.Scores }
+                ui.waitUntil(10000) { ui.onAllNodesWithTag("achievement-level_50").fetchSemanticsNodes().isNotEmpty() }
+                for ((id, description) in descriptions) {
+                    ui.onNodeWithTag("achievement-$id").performScrollTo().assert(hasStateDescription(description))
+                }
+            }
+            for (mode in Difficulty.entries) withGame(mode, engine(mode), statistics = stats) { _, model, _ ->
+                val session = model.state.value.session!!
+                assertEquals(ActionStock(1, 1, 1, 1), session.actions.stock)
+                if (mode == Difficulty.Easy) assertNull(session.survival)
+                else assertEquals(SurvivalState(5, 5, 5), session.survival)
+                model.coordinator.useAction(model.state.value.inputContext!!, GameAction.Joker)
+                waitState(model) { it.session?.actions?.jokerActive == true && it.canSubmit }
+                model.coordinator.pauseGame()
+                waitState(model) { it.paused }
+                model.coordinator.resumeGame()
+                waitState(model) { it.canSubmit }
+                assertEquals(0, model.state.value.session!!.actions.stock.joker)
+            }
+            runBlocking { stats.reset(true) }
+            withGame(Difficulty.Medium, engine(Difficulty.Medium), statistics = stats) { _, model, _ ->
+                assertEquals(GameActions(), model.state.value.session!!.actions)
+                assertEquals(SurvivalState(3, 3, 5), model.state.value.session!!.survival)
             }
         }
 

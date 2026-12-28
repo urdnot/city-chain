@@ -181,9 +181,12 @@ class GameSession internal constructor(
 
     companion object {
         fun newGame(sessionId: String, config: SessionConfig, survivalRules: SurvivalRules = SurvivalRules(),
-            battle: BattleState? = null): GameSession =
+            battle: BattleState? = null, resources: StartingResources = StartingResources(),
+            actionRewards: ActionRewards? = null): GameSession =
             GameSession(sessionId, config, CitiesHistory.of(config.language, emptyList()), GameStatus.AppTurn,
-                survival = if (config.timed) survivalRules.start() else null, battle = battle)
+                actions = GameActions(stock = actionRewards?.capped(resources.stock) ?: ActionStock()),
+                survival = if (config.timed) survivalRules.start(resources.lives ?: survivalRules.initialLives) else null,
+                battle = battle)
 
         private fun activeStatus(history: CitiesHistory): GameStatus =
             if (history.nextPlayer == Player.App) GameStatus.AppTurn else GameStatus.HumanTurn

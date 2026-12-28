@@ -28,14 +28,8 @@ internal enum class AchievementState { Earned, Started, Hidden }
 internal data class AchievementCard(
     val definition: AchievementDefinition,
     val progress: AchievementProgress,
+    val state: AchievementState,
 ) {
-    val state: AchievementState
-        get() = when {
-            progress.earned -> AchievementState.Earned
-            definition.goal != null && progress.amount > 0 -> AchievementState.Started
-            else -> AchievementState.Hidden
-        }
-
     val visibleAmount: Long?
         get() = definition.goal?.takeUnless { state == AchievementState.Hidden }?.let {
             if (progress.earned) it else minOf(progress.amount, it)
@@ -54,9 +48,24 @@ internal fun AchievementDefinition.progressAt(
     return AchievementProgress(minOf(level.toLong(), target), level >= target)
 }
 
+internal fun startingRewards(achievements: Map<String, AchievementProgress>, level: Int): List<StartingReward> =
+    achievementCatalog.mapNotNull { item ->
+        item.reward?.takeIf { item.progressAt(achievements, level).earned }
+    }
+
 internal fun PlayerProgress.cards(level: Int): List<AchievementCard> {
-    val groups = achievementCatalog.map { AchievementCard(it, it.progressAt(achievements, level)) }
-        .groupBy { it.state }
+    // Each cumulative series is listed in ascending goal order in the catalog.
+    val pending = mutableSetOf<Metric>()
+    val groups = achievementCatalog.map { definition ->
+        val progress = definition.progressAt(achievements, level)
+        val state = when {
+            progress.earned -> AchievementState.Earned
+            definition.kind == AchievementKind.Cumulative && pending.add(definition.metric) &&
+                progress.amount > 0 -> AchievementState.Started
+            else -> AchievementState.Hidden
+        }
+        AchievementCard(definition, progress, state)
+    }.groupBy { it.state }
     // Both sorts are stable, so ties and awards without a known position retain catalog order.
     val started = groups[AchievementState.Started].orEmpty().sortedWith { a, b ->
         // Compare exact ratios. Both the visible amounts and the goals are bounded by the catalog.

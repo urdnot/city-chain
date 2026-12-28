@@ -6,6 +6,11 @@
     <string name="progress_hidden">Скрыто</string>
     <string name="progress_started">В процессе</string>
     <string name="progress_earned">Получено</string>
+    <string name="starting_reward_life">Одна дополнительная жизнь в начале каждой партии в Выживании и Сражении.</string>
+    <string name="starting_reward_skip">Один дополнительный пропуск хода в начале каждой партии во всех режимах.</string>
+    <string name="starting_reward_text_hint">Одна дополнительная текстовая подсказка в начале каждой партии во всех режимах.</string>
+    <string name="starting_reward_change_letter">Одна дополнительная смена буквы в начале каждой партии во всех режимах.</string>
+    <string name="starting_reward_joker">Один дополнительный Джокер в начале каждой партии во всех режимах.</string>
     <string name="progress_loading">Загрузка прогресса…</string>
     <string name="progress_read_failed">Не удалось прочитать прогресс</string>
     <string name="progress_rank_0">Новичок</string>

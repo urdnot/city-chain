@@ -1,0 +1,6 @@
+portrait-2 region=[52,242)x[247,276) textHeight=18 whitePixels=1463 mismatchesBefore=0 mismatchesAfter=0
+portrait-3 region=[52,242)x[247,276) textHeight=18 whitePixels=1463 mismatchesBefore=0 mismatchesAfter=0
+portrait-4 region=[52,178)x[247,276) textHeight=18 whitePixels=919 mismatchesBefore=1804 mismatchesAfter=0
+landscape-2 region=[684,920)x[260,301) textHeight=23 whitePixels=2357 mismatchesBefore=0 mismatchesAfter=0
+landscape-3 region=[684,920)x[260,301) textHeight=23 whitePixels=2357 mismatchesBefore=0 mismatchesAfter=0
+landscape-4 region=[684,845)x[260,301) textHeight=23 whitePixels=1486 mismatchesBefore=2719 mismatchesAfter=0

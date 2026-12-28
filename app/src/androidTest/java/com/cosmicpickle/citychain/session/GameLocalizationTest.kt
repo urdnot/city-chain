@@ -26,7 +26,7 @@ class GameLocalizationTest {
         assertEquals("Может, «Москва»?", strings.text(R.string.city_hint, "Москва"))
         assertEquals("Город на 'а'", strings.text(R.string.city_on_letter, "а"))
         assertEquals("Очки: 9223372036854775807", strings.text(R.string.score_description, Long.MAX_VALUE.toString()))
-        assertEquals("Легкая", strings.difficulty(com.cosmicpickle.citychain.domain.model.Difficulty.Easy))
+        assertEquals("Свободный", strings.difficulty(com.cosmicpickle.citychain.domain.model.Difficulty.Easy))
         assertEquals(original, Locale.getDefault())
         assertEquals(listOf(GameLanguage.English, GameLanguage.Russian, GameLanguage.Ukrainian), GamePresentationProfiles.production.languages)
     }

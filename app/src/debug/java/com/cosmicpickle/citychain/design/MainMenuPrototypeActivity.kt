@@ -10,6 +10,9 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.tooling.preview.Preview
+import com.cosmicpickle.citychain.R
+import com.cosmicpickle.citychain.domain.model.Difficulty
+import com.cosmicpickle.citychain.ui.localization.gameStrings
 import com.cosmicpickle.citychain.ui.menu.*
 
 /** No application ViewModel, catalog or repository is created by this host. */
@@ -51,8 +54,13 @@ private fun PrototypeMenu(fixture: String, difficulty: Int, change: (Int) -> Uni
         else -> emptyList()
     }
     MenuDesignTheme {
+        val strings = gameStrings()
         MainMenuContent(
-            difficulty = if (fixture == "long-values") "Очень длинное название уровня сложности" else if (initialUnavailable) "Недоступна" else listOf("Легкая", "Средняя", "Сражение")[difficulty],
+            difficulty = when {
+                fixture == "long-values" -> "Очень длинное название игрового режима"
+                initialUnavailable -> strings.text(R.string.difficulty_unavailable)
+                else -> strings.difficulty(Difficulty.entries[difficulty])
+            },
             canPrevious = !initialUnavailable && !starting && difficulty > 0,
             canNext = !initialUnavailable && !starting && difficulty < 2,
             canStart = !initialUnavailable && !starting, canOpenScores = !starting,

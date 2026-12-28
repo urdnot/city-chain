@@ -7,6 +7,7 @@ import com.cosmicpickle.citychain.data.statistics.AchievementResult
 import com.cosmicpickle.citychain.data.statistics.PartyAchievements
 import com.cosmicpickle.citychain.data.statistics.SessionOutcome
 import com.cosmicpickle.citychain.data.statistics.SessionResults
+import com.cosmicpickle.citychain.data.statistics.StartingReward
 import com.cosmicpickle.citychain.data.statistics.reward
 import com.cosmicpickle.citychain.data.statistics.milestonesFor
 import com.cosmicpickle.citychain.data.settings.LastGameSettings
@@ -33,6 +34,13 @@ import java.util.concurrent.atomic.AtomicReference
 
 // Also serialize writes across replacement coordinators during Activity teardown.
 private val achievementWrites = Mutex()
+
+private fun List<StartingReward>.openingResources(rules: SurvivalRules): StartingResources {
+    fun amount(action: GameAction) = count { it.action == action }
+    val stock = ActionStock(amount(GameAction.Skip), amount(GameAction.TextHint),
+        amount(GameAction.ChangeLetter), amount(GameAction.Joker))
+    return StartingResources(stock, rules.initialLives + count { it == StartingReward.Life })
+}
 
 class GameCoordinator(
     scope: CoroutineScope,
@@ -143,6 +151,7 @@ class GameCoordinator(
         val exactOnly: Boolean = false,
         val finishing: Boolean = false,
         val answerNanos: Long? = null,
+        val startingResources: StartingResources = StartingResources(),
     )
     private data class Outcome(val result: EngineResult? = null, val error: Exception? = null, val chosen: ValidatedCandidate? = null)
 
@@ -393,7 +402,9 @@ class GameCoordinator(
                 val checkpoint = party.engine.copy(config = config.copy(hintCostPoints = opened.config.hintCostPoints))
                 if (party.engine.revision == 0L && party.engine.moves.isEmpty()) {
                     check(opened.config == checkpoint.config)
-                    val opening = opened.execute(EngineCommand.Start(CommandHeader(newId(), party.engine.sessionId, 0), opened.config), signal)
+                    val resources = StartingResources(checkpoint.actions.stock, checkpoint.survival?.lives)
+                    val opening = opened.execute(EngineCommand.Start(CommandHeader(newId(), party.engine.sessionId, 0),
+                        opened.config, resources), signal)
                     requireNotNull((opening as? EngineResult.Applied)?.snapshot)
                 } else opened.restore(checkpoint, signal)
             }
@@ -627,10 +638,11 @@ class GameCoordinator(
         com.cosmicpickle.citychain.diagnostics.StartupProfiling.begin(selection.language.code)
         val generation = epoch.incrementAndGet()
         publish(before.copy(generation = generation, confirmingReplacement = false, menuContext = menuContext + 1, draft = "", draftVersion = 0, problem = null, game = GamePresentation()))
-        val work = Work(generation, ++sequence, CommandHeader(newId(), newId(), 0), selection)
+        val start = Work(generation, ++sequence, CommandHeader(newId(), newId(), 0), selection)
         persistOrRetry {
-            partyRewards = chains?.takeIf { it.xpRules != null }?.rewardBaseline()
-                ?.let { (version, baseline) -> PartyRewards(version, baseline) }
+            val baseline = chains?.takeIf { it.xpRules != null }?.rewardBaseline()
+            val work = start.copy(startingResources = baseline?.startingRewards.orEmpty().openingResources(survivalRules))
+            partyRewards = baseline?.let { PartyRewards(it.generation, it.milestones) }
             modeParty = partyRewards?.let { ModePartyStatistics(it.resetVersion, achievements = PartyAchievements()) }
             modeClock.restore(0)
             if (storage == null || saved != null || before.unreadableSavedGame) launch(work) else prepareOpening(work)
@@ -655,7 +667,8 @@ class GameCoordinator(
             return
         }
         persistOrRetry {
-            val initial = GameSession.newGame(requireNotNull(work.header).sessionId, config, survivalRules)
+            val initial = GameSession.newGame(requireNotNull(work.header).sessionId, config, survivalRules,
+                resources = work.startingResources, actionRewards = runtimeFactory.actionRewards())
             val reserve = ScoreBooster(boosterRules, initial.survival != null).remaining(eventTime)
             replaceSaved(SavedParty(SessionCheckpoint.from(initial), boosterUnits = reserve.units,
                 boosterCarry = reserve.carryNanos, rewards = partyRewards, modeStatistics = modeParty))
@@ -797,7 +810,7 @@ class GameCoordinator(
                     val result = if (work.selection != null) {
                         if (runtime == null) runtime = runtimeFactory.open(work.selection, signal)
                         val current = requireNotNull(runtime)
-                        current.execute(EngineCommand.Start(requireNotNull(work.header), current.config), signal)
+                        current.execute(EngineCommand.Start(requireNotNull(work.header), current.config, work.startingResources), signal)
                     } else requireNotNull(runtime).execute(requireNotNull(work.command), signal)
                     if (work.selection != null && result !is EngineResult.Applied && result !is EngineResult.AlreadyApplied) disposeRuntime()
                     Outcome(result = result)

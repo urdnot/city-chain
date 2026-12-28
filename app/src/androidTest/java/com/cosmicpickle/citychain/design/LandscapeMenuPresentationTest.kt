@@ -49,7 +49,7 @@ class LandscapeMenuPresentationTest {
                         val density = LocalDensity.current.density
                         CompositionLocalProvider(LocalDensity provides Density(density, 1.5f)) {
                             MenuDesignTheme {
-                                MainMenuContent("Легкая", false, true, true, true, {}, {}, {}, {}, {},
+                                MainMenuContent("Свободный", false, true, true, true, {}, {}, {}, {}, {},
                                     onResumeGame = {}, continueSubtitle = subtitle)
                             }
                         }
@@ -107,7 +107,7 @@ class LandscapeMenuPresentationTest {
         assertEquals(start.width, a.width, 1f); assertEquals(a.width, b.width, 1f); assertTrue(a.bottom < b.top)
         val portraitHeight = node("menu-about").fetchSemanticsNode().boundsInRoot.bottom - start.top
         capture("portrait-ready")
-        repeat(2) { ui.onNodeWithContentDescription("Следующая сложность").performClick() }
+        repeat(2) { ui.onNodeWithContentDescription("Следующий режим").performClick() }
         rotate(s, true)
         val left = node("menu-difficulty").fetchSemanticsNode().boundsInRoot
         val right = node("menu-language").fetchSemanticsNode().boundsInRoot
@@ -126,12 +126,12 @@ class LandscapeMenuPresentationTest {
         assertEquals(14 * density, landscapeAbout.left - landscapeScores.right, 1f)
         // Portrait loses one selector row (62+14) and one action row (56+14).
         assertEquals(146 * density, portraitHeight - (landscapeScores.bottom - landscapeStart.top), 2f)
-        assertEquals("Сражение", layout("menu-value-Сложность").layoutInput.text.text)
+        assertEquals("Сражение", layout("menu-value-Режим").layoutInput.text.text)
         node("menu-value-Язык").assertTextEquals("Русский")
-        for (description in listOf("Предыдущая сложность", "Следующая сложность", "Предыдущий язык", "Следующий язык")) {
+        for (description in listOf("Предыдущий режим", "Следующий режим", "Предыдущий язык", "Следующий язык")) {
             ui.onNodeWithContentDescription(description).assertWidthIsAtLeast(48.dp).assertHeightIsAtLeast(48.dp)
         }
-        ui.onNodeWithContentDescription("Следующая сложность").assertIsNotEnabled()
+        ui.onNodeWithContentDescription("Следующий режим").assertIsNotEnabled()
         ui.onNodeWithContentDescription("Предыдущий язык").assertIsNotEnabled()
         capture("landscape-ready")
         rotate(s, false)
@@ -140,17 +140,17 @@ class LandscapeMenuPresentationTest {
         ui.onNodeWithText("Новая игра").performClick(); s.onActivity { assertEquals("Start:2", it.lastEvent) }
     }
     @Test fun longOptionsUseThreeDotsWithFullSemanticsAndScaleRecalculation() = host("long-values", landscape = true) { s ->
-        val fullDifficulty = "Очень длинное название уровня сложности"
+        val fullDifficulty = "Очень длинное название игрового режима"
         val fullLanguage = "Очень длинное название языка"
-        for ((tag, full) in listOf("menu-value-Сложность" to fullDifficulty, "menu-value-Язык" to fullLanguage)) {
+        for ((tag, full) in listOf("menu-value-Режим" to fullDifficulty, "menu-value-Язык" to fullLanguage)) {
             node(tag).assertTextEquals(full)
             val result = layout(tag)
             assertTrue(result.layoutInput.text.text.endsWith("...")); assertFalse(result.layoutInput.text.text.contains('…'))
             assertEquals(1, result.lineCount); assertFalse(result.didOverflowWidth)
             assertEquals(1, node(tag).fetchSemanticsNode().config[SemanticsProperties.Text].size)
         }
-        val original = layout("menu-value-Сложность").layoutInput.text.text
-        val originalLayout = layout("menu-value-Сложность")
+        val original = layout("menu-value-Режим").layoutInput.text.text
+        val originalLayout = layout("menu-value-Режим")
         var nextWidth = 0
         capture("landscape-long-values")
         s.onActivity { activity -> activity.setContent {
@@ -165,9 +165,9 @@ class LandscapeMenuPresentationTest {
         ui.waitForIdle()
         assertTrue(nextWidth > originalLayout.size.width)
         node("menu-difficulty").performScrollTo()
-        val large = layout("menu-value-Сложность")
+        val large = layout("menu-value-Режим")
         assertTrue(large.layoutInput.text.text.endsWith("...")); assertTrue(large.layoutInput.text.text.length < original.length)
-        assertFalse(large.didOverflowWidth); node("menu-value-Сложность").assertTextEquals(fullDifficulty)
+        assertFalse(large.didOverflowWidth); node("menu-value-Режим").assertTextEquals(fullDifficulty)
         capture("landscape-long-values-font2", 2f)
     }
     @Test fun largeFontErrorKeepsEveryActionReachable() = host(landscape = true) { s ->

@@ -1,6 +1,8 @@
 package com.cosmicpickle.citychain.session
 
 import com.cosmicpickle.citychain.data.statistics.Milestones
+import com.cosmicpickle.citychain.data.statistics.AchievementProgress
+import com.cosmicpickle.citychain.data.statistics.PlayerProgress
 import com.cosmicpickle.citychain.data.statistics.SessionOutcome
 import com.cosmicpickle.citychain.data.statistics.StoredChains
 import com.cosmicpickle.citychain.data.statistics.XpBonus
@@ -37,6 +39,8 @@ class GameCoordinatorTest {
         fun next() { tasks.removeFirst()() }
     }
     private class RuntimeFactory(val threshold: Boolean = false) : GameRuntimeFactory {
+        var actions: ActionRewards? = null
+        override fun actionRewards() = actions
         var opens = 0
         var closes = 0
         var failOpen = false
@@ -77,7 +81,8 @@ class GameCoordinatorTest {
             }
             // Two ordinary moves reach the Easy target in the short completion fixture.
             val targets = if (threshold) testScoreTargets else com.cosmicpickle.citychain.domain.scoring.ScoreTargets(60, 5000, 16500)
-            val engine = GameEngine(targets, InMemoryPlayerCitiesLookup(cities, "fixture"), memory, ai, RandomSource { if (battleRules == null) .99999 else 0.0 }, "rules", com.cosmicpickle.citychain.domain.language.GameLanguageProfiles.russian.copy(rulesVersion = "rules"), battleRules = battleRules ?: BattleRules())
+            val engine = GameEngine(targets, InMemoryPlayerCitiesLookup(cities, "fixture"), memory, ai, RandomSource { if (battleRules == null) .99999 else 0.0 }, "rules", com.cosmicpickle.citychain.domain.language.GameLanguageProfiles.russian.copy(rulesVersion = "rules"),
+                actionRewards = actions, battleRules = battleRules ?: BattleRules())
             return object : GameRuntime {
                 override fun restore(saved: SessionCheckpoint, cancellation: OperationCancellation) = engine.restore(saved)
                 override val config = SessionConfig(settings.language, settings.difficulty, "rules", "fixture",
@@ -149,6 +154,113 @@ class GameCoordinatorTest {
             if (writesBeforeFailure >= 0 && writesBeforeFailure-- == 0) throw IOException("checkpoint unavailable")
             return transform(data.value).also { data.value = it }
         }
+    }
+
+    private fun rewardedProfile(hearts: Int = 3) = PlayerProgress(
+        totalXp = sessionXpTestRules.levels.thresholds[49],
+        achievements = buildMap {
+            put("no_borders", AchievementProgress(50, true))
+            put("easy_change_of_course", AchievementProgress(1, true))
+            if (hearts and 1 != 0) put("survival_wins_10", AchievementProgress(30, true))
+            if (hearts and 2 != 0) put("battle_wins_10", AchievementProgress(10, true))
+        },
+    )
+
+    @Test fun eachHeartAppliesToBothTimedModesAndActionsToEveryMode() = runTest {
+        for (mode in Difficulty.entries) for (mask in 0..3) {
+            val stats = StoredChains(Checkpoints(), 500, sessionXpTestRules)
+            stats.writeProgress(rewardedProfile(mask))
+            val f = Fixture(this, mode, statisticsOverride = stats)
+            f.factory.actions = ActionRewards()
+            f.factory.battleRules = BattleRules()
+            try {
+                f.start()
+                val game = requireNotNull(f.state.session)
+                assertEquals(GameActions(ActionStock(1, 1, 1, 1)), game.actions)
+                val lives = listOf(3, 4, 4, 5)[mask]
+                if (mode == Difficulty.Easy) assertNull(game.survival) else {
+                    assertEquals(SurvivalState(lives, lives, 5), game.survival)
+                    assertEquals(25, f.state.booster!!.seconds(f.now))
+                }
+            } finally { f.close() }
+        }
+    }
+
+    @Test fun replacementUsesNewRewardsOnlyAfterConfirmationAndSuccessfulStart() = runTest {
+        val stats = StoredChains(Checkpoints(), 500, sessionXpTestRules)
+        stats.writeProgress(rewardedProfile())
+        val disk = SavedPartyStore(Checkpoints())
+        val f = Fixture(this, Difficulty.Medium, statisticsOverride = stats)
+        f.factory.actions = ActionRewards()
+        try {
+            f.coordinator.attachSavedGames(disk)
+            f.factory.failOpen = true
+            f.start()
+            f.factory.failOpen = false
+            f.coordinator.retryOperation(f.state.operationId!!); f.pump()
+            f.coordinator.useAction(f.state.inputContext!!, GameAction.Joker); f.pump()
+            val spent = f.state.session!!.actions
+            assertTrue(spent.jokerActive)
+            assertEquals(0, spent.stock.joker)
+            f.coordinator.pauseGame(); f.pump()
+            f.coordinator.requestExit(); f.pump()
+            val original = disk.read().party!!
+            stats.reset(true)
+            f.start()
+            f.coordinator.cancelReplacement(); f.pump()
+            assertEquals(original, disk.read().party)
+            f.start()
+            f.factory.failOpen = true
+            f.coordinator.start(f.state.menuContext, replace = true); f.pump()
+            assertEquals(original, disk.read().party)
+            f.factory.failOpen = false
+            f.coordinator.resumeGame(); f.pump()
+            assertEquals(spent, f.state.session!!.actions)
+            assertEquals(5, f.state.session!!.survival!!.lives)
+            f.coordinator.pauseGame(); f.pump()
+            f.coordinator.requestExit(); f.pump()
+            f.start()
+            f.coordinator.start(f.state.menuContext, replace = true); f.pump()
+            assertEquals(GameActions(), f.state.session!!.actions)
+            assertEquals(3, f.state.session!!.survival!!.lives)
+        } finally { f.close() }
+    }
+
+    @Test fun losingOneOfFiveHeartsPreventsAnUnhurtWin() = runTest {
+        val stats = StoredChains(Checkpoints(), 500, sessionXpTestRules)
+        stats.writeProgress(rewardedProfile())
+        val f = Fixture(this, Difficulty.Medium, statisticsOverride = stats)
+        try {
+            f.start()
+            f.now += 25_000_000_000L
+            testScheduler.advanceTimeBy(25000)
+            f.pump()
+            assertEquals(4, f.state.session!!.survival!!.lives)
+            f.submit("Афины")
+            f.submit("Казань")
+            f.coordinator.confirmCompletion(f.state.completion!!.id); f.pump()
+            val saved = stats.progress.first()
+            assertEquals(1L, saved.statisticsFor(Difficulty.Medium).wins)
+            assertEquals(0L, saved.statisticsFor(Difficulty.Medium).noLifeLossWins)
+            assertEquals(0L, saved.achievements["survival_flawless"]?.amount ?: 0L)
+        } finally { f.close() }
+    }
+
+    @Test fun continuingAfterVictoryDoesNotRefillTheJoker() = runTest {
+        val stats = StoredChains(Checkpoints(), 500, sessionXpTestRules)
+        stats.writeProgress(rewardedProfile())
+        val f = Fixture(this, Difficulty.Easy, statisticsOverride = stats)
+        f.factory.actions = ActionRewards()
+        try {
+            f.start()
+            f.coordinator.useAction(f.state.inputContext!!, GameAction.Joker); f.pump()
+            f.submit("Афины")
+            f.submit("Казань")
+            assertEquals(CompletionKind.LevelWin, f.state.completion!!.kind)
+            f.coordinator.dismissCompletion(f.state.completion!!.id); f.pump()
+            assertTrue(f.state.session!!.continuedAfterVictory)
+            assertEquals(0, f.state.session!!.actions.stock.joker)
+        } finally { f.close() }
     }
 
     @Test fun modeStartsAreRegisteredOnlyOnSuccessAndReplacementKeepsTheOriginalStart() = runTest {
@@ -248,7 +360,10 @@ class GameCoordinatorTest {
             assertEquals(121L, totals.damage)
             val cards = stats.progress.first().achievements
             assertEquals(7L, cards.getValue("battle_hit_streak_50").amount)
-            assertTrue(cards.getValue("battle_hit_streak_6").earned)
+            assertTrue(cards.getValue("battle_hit_streak_3").earned)
+            assertFalse(cards.getValue("battle_hit_streak_6").earned)
+            assertEquals(7L, cards.getValue("battle_hit_streak_6").amount)
+            assertEquals(2L, cards.getValue("battle_shield_ending").amount)
             assertEquals(2L, cards.getValue("battle_shields_20").amount)
             assertFalse(cards.containsKey("battle_first_battle"))
             assertEquals(7L, totals.cities)
@@ -463,6 +578,16 @@ class GameCoordinatorTest {
             assertEquals(listOf(2), f.lengths)
             assertNull(disk.read().party)
         } finally { f.close() }
+    }
+
+    @Test fun bothLengthShieldVariantsContributeToTheSameCounter() {
+        val config = SessionConfig(GameLanguage.Russian, Difficulty.Hard, "rules", "fixture", battle = true)
+        val shields = listOf(BattleShield.Length(7, 2), BattleShield.Length(13, 1), BattleShield.Country())
+        val battle = BattleState(5000, 3000, shields, 2, 0, null, "аник".toList())
+        val session = GameSession.newGame("lengths", config, battle = battle)
+        val result = ModePartyStatistics(0).result(session)
+        assertEquals(2L, result.lengthShields)
+        assertEquals(0L, result.countryShields)
     }
 
     @Test fun historicalBattleScoreVictoryFinalizesOnce() = runTest {
@@ -738,7 +863,10 @@ class GameCoordinatorTest {
 
     @Test fun interruptionDuringOpeningRestoresExactlyOneFirstCity() = runTest {
         val disk = SavedPartyStore(Checkpoints())
-        val f = Fixture(this)
+        val stats = StoredChains(Checkpoints(), 500, sessionXpTestRules)
+        stats.writeProgress(rewardedProfile())
+        val f = Fixture(this, Difficulty.Medium, statisticsOverride = stats)
+        f.factory.actions = ActionRewards()
         try {
             f.factory.hintCostPoints = 500
             f.coordinator.attachSavedGames(disk); f.control()
@@ -746,15 +874,20 @@ class GameCoordinatorTest {
             f.worker.next(); f.control()
             val opening = disk.read().party!!
             assertTrue(opening.engine.moves.isEmpty())
+            assertEquals(GameActions(ActionStock(1, 1, 1, 1)), opening.engine.actions)
+            assertEquals(SurvivalState(5, 5, 5), opening.engine.survival)
             assertEquals(500, opening.engine.config.hintCostPoints)
             f.coordinator.background(); f.pump()
             assertEquals(SessionRoute.Menu, f.state.route)
             assertTrue(f.state.hasSavedGame)
             assertNull(f.state.savedGameSummary?.subtitle)
+            stats.reset(true)
             f.factory.hintCostPoints = 200
             f.coordinator.setForeground(true)
             f.coordinator.resumeGame(); f.pump()
             assertEquals(opening.engine.sessionId, f.state.session!!.sessionId)
+            assertEquals(opening.engine.actions, f.state.session!!.actions)
+            assertEquals(opening.engine.survival, f.state.session!!.survival)
             assertEquals(1, f.state.session!!.history.moves.size)
             assertEquals(1, f.factory.commands.count { it is EngineCommand.Start })
             assertEquals(200, f.state.session!!.config.hintCostPoints)

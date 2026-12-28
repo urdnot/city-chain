@@ -42,6 +42,65 @@ class AchievementSessionTest {
         assertEquals(15L, values[Endurance])
     }
 
+    @Test fun threeCitiesFromEachContinentWithBothAmericasInOneGroup() {
+        val groups = mapOf("PL" to XpContinent.Europe, "AU" to XpContinent.Oceania,
+            "JP" to XpContinent.Asia, "NG" to XpContinent.Africa,
+            "BR" to XpContinent.Americas, "CA" to XpContinent.Americas)
+        val cities = AchievementCities()
+        fun add(code: String) = cities.add(cities.count.toString(), answer.copy(country = code), groups)
+        repeat(3) { listOf("PL", "JP", "NG", "AU").forEach(::add) }
+        listOf("CA", "BR", "AU", "XX").forEach(::add)
+        assertEquals(4L, cities.records()[Continents])
+        add("BR")
+        assertEquals(5L, cities.records()[Continents])
+    }
+
+    @Test fun countryWindowsRetainOnlyTheLongestEligibleSuffix() {
+        var p = PartyAchievements()
+        "ABCBDEFGHIJ".forEach { p = p.accept(answer.copy(country = "$it$it")) }
+        assertEquals(9, p.best[DifferentCountries])
+        p = p.accept(answer.copy(country = "KK"))
+        assertEquals(10, p.best[DifferentCountries])
+        assertEquals("CBDEFGHIJK", p.countries.joinToString("") { it.take(1) })
+        repeat(8) { p = p.accept(answer.copy(country = "KK")) }
+        assertEquals(9, p.best[SameCountry])
+        p = p.accept(answer.copy(country = "KK"))
+        assertEquals(10, p.best[SameCountry])
+        assertEquals(1, p.runs[DifferentCountries])
+        assertEquals(10, p.best[DifferentCountries])
+    }
+
+    @Test fun letterSeriesAndLengthsUseIndependentBoundaries() {
+        val cities = AchievementCities()
+        fun add(i: Int, length: Int) = cities.add(cities.count.toString(),
+            answer.copy(firstLetter = 'a' + i, nameLetters = length), emptyMap())
+        repeat(14) { add(it, 4) }
+        repeat(9) { add(it, 10) }
+        add(0, 5)
+        add(0, 9)
+        assertEquals(14L, cities.records()[Alphabet])
+        assertEquals(14L, cities.records()[ShortNames])
+        assertEquals(9L, cities.records()[LongNames])
+        add(14, 4)
+        add(0, 10)
+        assertEquals(15L, cities.records()[Alphabet])
+        assertEquals(15L, cities.records()[ShortNames])
+        assertEquals(10L, cities.records()[LongNames])
+
+        var party = PartyAchievements()
+        for (len in listOf(5, 5, 6, 7, 8)) party = party.accept(answer.copy(nameLetters = len))
+        assertEquals(4, party.best[Growing])
+        assertEquals(5, party.best[SameEnding])
+        party = party.accept(answer.copy(firstLetter = 'b', lastLetter = 'c', nameLetters = 9))
+        assertEquals(5, party.best[Growing])
+        assertEquals(1, party.runs[SameEnding])
+        assertNull(party.runs[Loops])
+        party = party.interrupt()
+        for (letter in "xyz") party = party.accept(answer.copy(firstLetter = letter, lastLetter = letter))
+        assertEquals(3, party.runs[Loops])
+        assertEquals(1, party.runs[Growing])
+    }
+
     @Test fun windowsAndPersonalBests() {
         var p = PartyAchievements()
         "ABCBDEF".forEach { p = p.accept(answer.copy(country = "$it$it")) }
@@ -66,27 +125,37 @@ class AchievementSessionTest {
         assertEquals(1, text.runs[SameCountry])
         assertTrue(text.hint(true).paid)
         val changed = text.change('b').change('a').accept(answer)
-        assertTrue(changed.answeredChange)
-        assertFalse(text.change('a').interrupt().accept(answer).answeredChange)
+        assertEquals(1, changed.answeredChanges)
+        assertEquals(0, text.change('a').interrupt().accept(answer).answeredChanges)
+        assertEquals(1, changed.change('a').joker().accept(answer).answeredChanges)
+        assertEquals(1, changed.change('a').interrupt().accept(answer).answeredChanges)
+        assertEquals(1, changed.change('x').accept(answer).answeredChanges)
         assertNull(changed.runs[Unaided])
         var next = changed
-        repeat(30) { next = next.accept(answer) }
-        assertEquals(30, next.best[Unaided])
+        repeat(59) { next = next.accept(answer) }
+        assertEquals(59, next.best[Unaided])
+        assertEquals(60, next.accept(answer).best[Unaided])
+        assertEquals(1, next.answeredChanges)
+        assertNull(next.hint(true).accept(answer).runs[Unaided])
+        assertNull(next.change('a').accept(answer).runs[Unaided])
     }
 
     @Test fun survivalUsesStrictTimeAndConsecutiveAnswers() {
         var p = PartyAchievements()
-        repeat(4) { p = p.accept(answer) }
+        repeat(9) { p = p.accept(answer) }
         p = p.accept(answer.copy(answerNanos = 5_000_000_000L)).accept(answer)
-        assertEquals(4, p.best[Fast])
+        assertEquals(9, p.best[Fast])
         assertEquals(1, p.runs[Fast])
         p = p.hint(false).accept(answer)
         assertNull(p.runs[Fast])
-        repeat(12) { p = p.accept(answer) }
-        assertEquals(19, p.runs[Unbroken])
+        repeat(10) { p = p.accept(answer) }
+        assertEquals(10, p.best[Fast])
+        repeat(37) { p = p.accept(answer) }
+        assertEquals(59, p.runs[Unbroken])
+        assertEquals(60, p.accept(answer).best[Unbroken])
         p = p.interrupt().accept(answer)
         assertEquals(1, p.runs[Unbroken])
-        assertEquals(19, p.best[Unbroken])
+        assertEquals(59, p.best[Unbroken])
     }
 
     @Test fun matchingEndingsShareOneContinuousSeries() {

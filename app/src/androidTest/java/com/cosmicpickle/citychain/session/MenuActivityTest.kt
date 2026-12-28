@@ -203,7 +203,7 @@ class MenuActivityTest {
             withHost(factory) { scenario, original ->
                 scenario.recreate(); assertSame(original, model(scenario))
                 repeat(mode.ordinal) { index ->
-                    ui.onNodeWithContentDescription("Следующая сложность").performClick()
+                    ui.onNodeWithContentDescription("Следующий режим").performClick()
                     waitState(original) { it.canStart && it.displayedSettings?.difficulty?.ordinal == index + 1 }
                 }
                 ui.onNodeWithText("Достижения").performClick(); waitState(original) { it.route == SessionRoute.Scores }
@@ -236,7 +236,7 @@ class MenuActivityTest {
         val factory = Factory(settings, runtime = runtime)
         try {
             withHost(factory) { scenario, original ->
-                ui.onNodeWithContentDescription("Следующая сложность").performClick()
+                ui.onNodeWithContentDescription("Следующий режим").performClick()
                 waitState(original) { it.settingsChange is SettingsChange.Saving }
                 scenario.recreate(); assertSame(original, model(scenario))
                 ui.onNodeWithText("Новая игра").assertIsEnabled(); assertEquals(1, settings.writes.get())
@@ -304,19 +304,19 @@ class MenuActivityTest {
         val runtime = TinyRuntimeFactory()
         try {
             withHost(Factory(settings, runtime = runtime)) { scenario, model ->
-                val bounds = ui.onNodeWithContentDescription("Следующая сложность").fetchSemanticsNode().boundsInRoot
+                val bounds = ui.onNodeWithContentDescription("Следующий режим").fetchSemanticsNode().boundsInRoot
                 val startBounds = ui.onNodeWithText("Новая игра").fetchSemanticsNode().boundsInRoot
-                repeat(2) { ui.onNodeWithContentDescription("Следующая сложность").performClick() }
+                repeat(2) { ui.onNodeWithContentDescription("Следующий режим").performClick() }
                 waitState(model) { it.displayedSettings?.difficulty == Difficulty.Hard }
                 ui.onNodeWithText("Сражение").assertExists()
                 ui.onNodeWithText("Сохранение настроек…").assertDoesNotExist()
-                assertEquals(bounds, ui.onNodeWithContentDescription("Следующая сложность").fetchSemanticsNode().boundsInRoot)
+                assertEquals(bounds, ui.onNodeWithContentDescription("Следующий режим").fetchSemanticsNode().boundsInRoot)
                 assertEquals(startBounds, ui.onNodeWithText("Новая игра").fetchSemanticsNode().boundsInRoot)
                 ui.onNodeWithText("Новая игра").assertIsEnabled()
                 scenario.recreate(); assertSame(model, model(scenario)); assertEquals(1, settings.writes.get())
                 settings.pause!!.complete(Unit); waitState(model) { it.settingsChange is SettingsChange.Failed }
                 ui.onNodeWithText("Сражение").assertExists(); ui.onNodeWithText("Новая игра").assertIsEnabled()
-                ui.onNodeWithContentDescription("Предыдущая сложность").assertIsEnabled()
+                ui.onNodeWithContentDescription("Предыдущий режим").assertIsEnabled()
                 ui.onNodeWithText("Отменить изменение").assertDoesNotExist()
                 ui.onNodeWithText("Не удалось сохранить", substring = true).assertDoesNotExist()
                 ui.onNodeWithText("Повторить сохранение настроек").assertDoesNotExist()
@@ -336,7 +336,7 @@ class MenuActivityTest {
                 assertEquals(1, settings.subscriptions.get()); assertEquals(0, settings.reads.get())
                 assertEquals(2, settings.writes.get()); assertEquals(Difficulty.Easy, settings.values.value.difficulty)
                 settings.failure = null
-                ui.onNodeWithContentDescription("Предыдущая сложность").performClick()
+                ui.onNodeWithContentDescription("Предыдущий режим").performClick()
                 waitState(model) { it.settingsChange == SettingsChange.Idle && it.displayedSettings?.difficulty == Difficulty.Medium }
                 assertEquals(listOf(Difficulty.Medium, Difficulty.Hard, Difficulty.Medium), settings.history)
                 assertEquals(Difficulty.Medium, settings.values.value.difficulty)
@@ -350,7 +350,7 @@ class MenuActivityTest {
         try {
             withHost(Factory(settings, runtime = runtime)) { scenario, original ->
                 rotateMenu(scenario, false)
-                repeat(2) { ui.onNodeWithContentDescription("Следующая сложность").performClick() }
+                repeat(2) { ui.onNodeWithContentDescription("Следующий режим").performClick() }
                 waitState(original) { it.displayedSettings?.difficulty == Difficulty.Hard && settings.writes.get() == 1 }
                 val token = original.state.value.menuContext
                 rotateMenu(scenario, true)

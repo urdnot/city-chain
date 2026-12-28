@@ -18,7 +18,7 @@ import com.cosmicpickle.citychain.ui.theme.citiesScreenBackground
 internal fun ProgressIconGallery() {
     val icons = rankIcons + modeIcons + R.drawable.ic_achievement_locked
     val labels = listOf("1–9", "10", "20", "30", "40", "50", "60", "70", "80", "90", "100",
-        "Easy", "Medium", "Hard", "Locked")
+        "Free Play", "Survival", "Battle", "Locked")
     Column(Modifier.fillMaxSize().citiesScreenBackground().safeDrawingPadding()
         .verticalScroll(rememberScrollState()).padding(12.dp)) {
         icons.chunked(3).forEachIndexed { row, ids ->

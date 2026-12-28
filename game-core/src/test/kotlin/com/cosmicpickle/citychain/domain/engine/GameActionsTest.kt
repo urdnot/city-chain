@@ -25,6 +25,31 @@ class GameActionsTest {
         return fixture
     }
 
+    @Test fun openingStockIsIndependentOfScoreAnswersAndPaidHints() {
+        val rules = ActionRewards()
+        val stock = ActionStock(1, 1, 1, 1)
+        val f = EngineFixture(entries, actionRewards = rules)
+        val start = EngineCommand.Start(f.header(), f.config, StartingResources(stock, 5))
+        val session = (f.engine.execute(start) as EngineResult.Applied).snapshot
+        assertNull(session.survival)
+        assertEquals(0L, session.humanScore)
+        assertNull(session.paidHint)
+        assertEquals(GameActions(stock), session.actions)
+        assertEquals(ActionStock(5, 5, 3, 1), rules.capped(ActionStock(6, 6, 6, 6)))
+        val move = Move(Player.Human, entries[1].testCity(), GameLanguage.Russian, 'н', LetterRange(3, 4), points = 1000)
+        var actions = session.actions
+        assertEquals(actions, rules.afterMove(actions, move.copy(usedCityHint = true, points = 0)))
+        repeat(4) { actions = rules.afterMove(actions, move) }
+        assertEquals(1, actions.stock.textHint)
+        val spent = actions.copy(stock = actions.stock.spend(GameAction.Joker))
+        val full = rules.afterMove(actions, move)
+        assertEquals(2, full.stock.textHint)
+        assertEquals(1, full.stock.joker)
+        assertEquals(1, rules.afterMove(spent, move).stock.joker)
+        val after = full.copy(stock = full.stock.spend(GameAction.Joker))
+        assertEquals(0, rules.afterMove(after, move).stock.joker)
+    }
+
     @Test fun awardsCrossedThresholdsOnceAndDiscardsOverflow() {
         val rules = ActionRewards()
         val city = entries[1].testCity()

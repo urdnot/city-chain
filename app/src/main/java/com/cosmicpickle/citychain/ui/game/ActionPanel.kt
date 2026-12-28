@@ -118,7 +118,7 @@ internal fun ActionPanel(sessionId: String, stock: ActionStock, available: Set<G
                     .graphicsLayer {
                         scaleX = scale.getValue(action).value
                         scaleY = scaleX
-                    }.alpha(1f - .62f * dimming.getValue(action)))
+                    }.testTag("game-action-icon-${action.name}").alpha(1f - .62f * dimming.getValue(action)))
             }
             val counter: @Composable () -> Unit = {
                 Text(label, Modifier.clearAndSetSemantics {}, style = labelStyle,

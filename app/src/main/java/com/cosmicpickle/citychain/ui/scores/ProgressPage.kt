@@ -32,6 +32,8 @@ import com.cosmicpickle.citychain.data.statistics.*
 import com.cosmicpickle.citychain.domain.model.Difficulty
 import com.cosmicpickle.citychain.ui.awardCardColors
 import com.cosmicpickle.citychain.ui.awardCardFrame
+import com.cosmicpickle.citychain.ui.StartingRewardBadge
+import com.cosmicpickle.citychain.ui.achievementState
 import com.cosmicpickle.citychain.ui.localization.gameStrings
 import java.text.NumberFormat
 import java.util.Locale
@@ -229,6 +231,7 @@ private fun AchievementRow(card: AchievementCard, formatter: NumberFormat) {
     val strings = gameStrings()
     val hidden = card.state == AchievementState.Hidden
     val earned = card.state == AchievementState.Earned
+    val reward = card.definition.reward.takeIf { earned }
     val colors = awardCardColors()
     val ink = if (earned) colors.ink else MaterialTheme.colorScheme.onSurface
     val status = strings.text(when (card.state) {
@@ -238,7 +241,7 @@ private fun AchievementRow(card: AchievementCard, formatter: NumberFormat) {
     })
     Row(Modifier.fillMaxWidth().testTag("achievement-${card.definition.id}")
         .then(if (earned) Modifier.awardCardFrame(colors) else Modifier.achievementCardBorder(ink))
-        .semantics(mergeDescendants = true) { stateDescription = status }.padding(10.dp),
+        .semantics(mergeDescendants = true) { stateDescription = strings.achievementState(status, reward) }.padding(10.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Icon(painterResource(if (hidden) R.drawable.ic_achievement_locked else card.definition.icon),
             null, Modifier.size(57.2.dp).testTag("achievement-icon"), tint = ink)
@@ -253,13 +256,14 @@ private fun AchievementRow(card: AchievementCard, formatter: NumberFormat) {
             val args = definition.arguments().map { formatter.format(it) }.toTypedArray()
             Text(strings.text(definition.description, *args), style = MaterialTheme.typography.bodyMedium,
                 color = if (earned) colors.description else ink, fontSize = 12.sp, lineHeight = 16.sp)
-            card.fraction?.let { fraction ->
+            if (reward == null) card.fraction?.let { fraction ->
                 Text(strings.text(R.string.ach_progress, formatter.format(card.visibleAmount),
                     formatter.format(definition.goal)), style = MaterialTheme.typography.labelLarge, color = ink)
                 LinearProgressIndicator(progress = { fraction }, modifier = Modifier.fillMaxWidth(),
                     color = colors.fill, trackColor = colors.track)
             }
         }
+        if (reward != null) StartingRewardBadge(reward, Modifier.align(Alignment.Top))
     }
 }
 

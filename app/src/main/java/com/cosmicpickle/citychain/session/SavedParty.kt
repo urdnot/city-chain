@@ -261,7 +261,7 @@ private fun DataOutputStream.writeAchievements(state: PartyAchievements) {
     writeBoolean(state.hintThisTurn)
     writeBoolean(state.changeThisTurn)
     writeChar(state.replacement?.code ?: 0)
-    writeBoolean(state.answeredChange)
+    writeByte(state.answeredChanges)
 }
 
 private fun DataInputStream.readAchievements(engineRevision: Long): PartyAchievements {
@@ -278,7 +278,8 @@ private fun DataInputStream.readAchievements(engineRevision: Long): PartyAchieve
         lastLetter = letter(), lastLength = readInt().also { require(it >= 0) },
         peak = readLong().also { require(it >= 0) },
         paid = readBoolean(), assisted = readBoolean(), hintThisTurn = readBoolean(),
-        changeThisTurn = readBoolean(), replacement = letter(), answeredChange = readBoolean(),
+        changeThisTurn = readBoolean(), replacement = letter(),
+        answeredChanges = readUnsignedByte().also { require(it <= AchievementLimits.ANSWERED_CHANGES) },
     )
 }
 

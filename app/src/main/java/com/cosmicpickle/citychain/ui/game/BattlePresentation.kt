@@ -54,18 +54,17 @@ private const val ShieldDotsWeight = .52f
 private const val ShieldDotHeightRadius = .28f
 private const val ShieldDotSpacingRadius = .38f
 private val PortraitShieldOverhang = 3.dp
-private val PortraitShieldMaxWidth = 37.4.dp
-private val PortraitShieldMaxHeight = 34.dp
-private const val PortraitShieldAspect = 1.1f
-private const val PortraitShieldSlant = .22f
-private const val PortraitShieldWidthExtension = .08f
-private const val OrdinaryShieldEnlargement = 1.4f
+private const val OrdinaryShieldAspect = 1.3f
+private const val OrdinaryShieldContentScale = 1.4f
 
-internal enum class BattleStatusMetrics(val scoreHeight: Dp, val barHeight: Dp) {
-    Ordinary(20.dp, 24.dp),
-    Portrait(16.dp, 16.dp);
-
-    val bandHeight get() = maxOf(barHeight * 2, PortraitShieldMaxHeight)
+internal enum class BattleStatusMetrics(
+    val scoreHeight: Dp,
+    val barHeight: Dp,
+    val targetShieldHeight: Dp,
+    val shieldSlant: Float,
+) {
+    Ordinary(20.dp, 24.dp, 39.2.dp, .17f),
+    Portrait(11.dp, 16.dp, 28.dp, .22f),
 }
 
 internal data class OrdinaryBattleBand(
@@ -89,34 +88,18 @@ internal fun ordinaryBattleBand(
     val overhang = if (portrait) PortraitShieldOverhang else 0.dp
     val trackWidth = (width - overhang).coerceAtLeast(if (portrait) 1.dp else 0.dp)
     val slot = trackWidth * (battle.shieldValue.toFloat() / battle.maximumHealth)
-    val livesWidth = SurvivalHeartSize * 5 + SurvivalHeartSpacing * 4
-    val leftGate = trackWidth - slot * battle.shields.size
-    val aboveHearts = leftGate < livesWidth
-    val heightLimit = if (aboveHearts) metrics.barHeight + SurvivalHeartsGap * 2 else metrics.bandHeight
-    val widthLimit = heightLimit * PortraitShieldAspect
-    val originalWidth = if (portrait) {
-        minOf(slot + minOf(slot * PortraitShieldWidthExtension, PortraitShieldOverhang), PortraitShieldMaxWidth, widthLimit)
-    } else minOf(slot, widthLimit)
-    val originalHeight = if (portrait) {
-        (originalWidth / PortraitShieldAspect).coerceIn(metrics.barHeight + 2.dp, minOf(heightLimit, PortraitShieldMaxHeight))
-    } else heightLimit
-    val scale = if (originalWidth > 0.dp) {
-        val slant = if (portrait) PortraitShieldSlant else .17f
-        val gap = minOf(2.dp, slot * .12f)
-        val maximumWidth = minOf(slot + overhang, (slot - gap) / (1f - slant))
-        (maximumWidth / originalWidth).coerceIn(1f, OrdinaryShieldEnlargement)
-    } else 1f
-    val shieldHeight = originalHeight * scale
-    val bandHeight = maxOf(metrics.bandHeight, shieldHeight)
-    val protrusion = ((shieldHeight - metrics.barHeight) / 2).coerceAtLeast(0.dp)
-    val heartsGap = if (aboveHearts) maxOf(SurvivalHeartsGap, protrusion + 1.dp) else SurvivalHeartsGap
-    // Use vertical room above the track before growing the portrait status section.
-    val scoreHeight = when {
-        portrait -> maxOf(11.dp, protrusion, metrics.scoreHeight - (heartsGap - SurvivalHeartsGap))
-        else -> maxOf(metrics.scoreHeight, protrusion)
-    }
-    return OrdinaryBattleBand(trackWidth, originalWidth * scale, shieldHeight, bandHeight,
-        scoreHeight, scoreHeight + metrics.barHeight + heartsGap, scale)
+    val targetWidth = metrics.targetShieldHeight * OrdinaryShieldAspect
+    val gap = minOf(2.dp, slot * .12f)
+    val shieldWidth = minOf(targetWidth, slot + overhang, (slot - gap) / (1f - metrics.shieldSlant))
+    val fit = shieldWidth / targetWidth
+
+    // Reserve room for five hearts even when no shield currently sits above them.
+    val protrusion = (metrics.targetShieldHeight - metrics.barHeight) / 2
+    val heartsTop = metrics.scoreHeight + metrics.barHeight + protrusion + 1.dp
+    return OrdinaryBattleBand(
+        trackWidth, shieldWidth, metrics.targetShieldHeight * fit, metrics.targetShieldHeight,
+        metrics.scoreHeight, heartsTop, OrdinaryShieldContentScale * fit,
+    )
 }
 
 @Composable
@@ -214,7 +197,7 @@ internal fun BattleHealthBar(battle: BattleState, progress: () -> Float, modifie
         val slot = width * (battle.shieldValue.toFloat() / battle.maximumHealth)
         val shieldHeight = ordinaryBand?.shieldHeight ?: bandHeight
         val shieldTop = (bandHeight - shieldHeight) / 2
-        val slant = if (!compact && metrics == BattleStatusMetrics.Portrait) PortraitShieldSlant else .17f
+        val slant = metrics.shieldSlant
         val contentScale = ordinaryBand?.contentScale ?: 1f
         val activeShields = battle.shields.drop(battle.removed)
         val gap = minOf(CompactShieldGap, slot * .15f)
@@ -233,8 +216,9 @@ internal fun BattleHealthBar(battle: BattleState, progress: () -> Float, modifie
                 minOf(slot - gap, maxOf(contentWidth, dotsWidth) + (CompactShieldSlant + CompactShieldPadding) * 2)
             } else requireNotNull(ordinaryBand).shieldWidth
         }
-        val shieldsStart = width - slot * battle.remaining
-        val textWidth = with(density) { (shieldsStart - 12.dp).toPx().coerceAtLeast(1f) }
+        // Ordinary bars keep the two-shield font size. Extra shields paint over the label.
+        val reservedSlots = if (compact) battle.remaining else 2
+        val textWidth = with(density) { (width - slot * reservedSlots - 12.dp).toPx().coerceAtLeast(1f) }
         val textHeight = with(density) { (barHeight - 2.dp).toPx() }
         val measured = remember(amount, textWidth, textHeight, style, measurer) {
             val raw = measurer.measure(amount, style, maxLines = 1, softWrap = false)

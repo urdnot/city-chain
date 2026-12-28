@@ -18,7 +18,7 @@ internal data class PartyAchievements(
     val hintThisTurn: Boolean = false,
     val changeThisTurn: Boolean = false,
     val replacement: Char? = null,
-    val answeredChange: Boolean = false,
+    val answeredChanges: Int = 0,
 ) {
     fun advance(previous: GameSession?, next: GameSession, human: Move?, nanos: Long?): PartyAchievements {
         if (next.revision <= revision) return this
@@ -32,7 +32,7 @@ internal data class PartyAchievements(
                 human.xpAnswer(true, nanos, human.gameLetter in previous?.battle?.attackEndings.orEmpty()))
             action?.origin == HistoryActionOrigin.LifeLost || action?.action == GameAction.Skip -> current.interrupt()
             action?.action == GameAction.ChangeLetter -> current.change(requireNotNull(action.replacement))
-            action?.action == GameAction.Joker -> current.copy(replacement = null)
+            action?.action == GameAction.Joker -> current.joker()
             previous?.paidHint == null && next.paidHint != null -> current.hint(purchased = true)
             next.actions.textHint != null && next.actions.stock.textHint < (previous?.actions?.stock?.textHint ?: 0) ->
                 current.hint(purchased = false)
@@ -45,6 +45,8 @@ internal data class PartyAchievements(
 
     fun hint(purchased: Boolean) = copy(paid = paid || purchased, assisted = true, hintThisTurn = true,
         runs = runs - Unaided - Fast)
+
+    fun joker() = copy(replacement = null)
 
     fun change(letter: Char) = copy(assisted = true, changeThisTurn = true, replacement = letter,
         runs = runs - Unaided)
@@ -75,7 +77,9 @@ internal data class PartyAchievements(
         extend(Hits, answer.hit)
         return copy(runs = current, best = records, countries = window, lastLetter = answer.lastLetter,
             lastLength = answer.nameLetters, hintThisTurn = false, changeThisTurn = false, replacement = null,
-            answeredChange = answeredChange || (replacement != null && replacement == answer.firstLetter))
+            answeredChanges = if (replacement != null && replacement == answer.firstLetter) {
+                (answeredChanges + 1).coerceAtMost(AchievementLimits.ANSWERED_CHANGES)
+            } else answeredChanges)
     }
 }
 
@@ -85,7 +89,7 @@ internal class AchievementCities {
         private set
     val byCountry = mutableMapOf<String, MutableSet<String>>()
     val capitals = mutableSetOf<String>()
-    private val continents = mutableSetOf<XpContinent>()
+    private val continents = IntArray(XpContinent.entries.size)
     private val alphabet = mutableSetOf<Char>()
     private var metros = 0L
     private var small = 0L
@@ -96,7 +100,7 @@ internal class AchievementCities {
     fun add(id: String, city: XpAnswer, groups: Map<String, XpContinent>) {
         count++
         city.country?.let { code ->
-            groups[code]?.let(continents::add)
+            groups[code]?.let { continents[it.ordinal]++ }
             byCountry.getOrPut(code) { mutableSetOf() }.add(id)
         }
         if (city.capital) {
@@ -110,7 +114,9 @@ internal class AchievementCities {
         city.firstLetter?.let(alphabet::add)
     }
 
-    fun records() = mapOf(Continents to continents.size.toLong(), Alphabet to alphabet.size.toLong(),
+    fun records() = mapOf(
+        Continents to continents.count { it >= AchievementLimits.CITIES_PER_CONTINENT }.toLong(),
+        Alphabet to alphabet.size.toLong(),
         Capitals to capitalCount, Metros to metros, Small to small, LongNames to longNames,
         ShortNames to shortNames, Endurance to count)
 

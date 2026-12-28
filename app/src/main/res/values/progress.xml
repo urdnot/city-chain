@@ -6,6 +6,11 @@
     <string name="progress_hidden">Hidden</string>
     <string name="progress_started">In progress</string>
     <string name="progress_earned">Earned</string>
+    <string name="starting_reward_life">One extra life at the start of every Survival and Battle game.</string>
+    <string name="starting_reward_skip">One extra skip at the start of every game in all modes.</string>
+    <string name="starting_reward_text_hint">One extra text hint at the start of every game in all modes.</string>
+    <string name="starting_reward_change_letter">One extra letter change at the start of every game in all modes.</string>
+    <string name="starting_reward_joker">One extra Joker at the start of every game in all modes.</string>
     <string name="progress_loading">Loading progress…</string>
     <string name="progress_read_failed">Could not read progress</string>
     <string name="progress_rank_0">Novice</string>

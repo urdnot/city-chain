@@ -36,6 +36,7 @@ interface GameRuntime {
     fun close()
 }
 fun interface GameRuntimeFactory {
+    fun actionRewards(): com.cosmicpickle.citychain.domain.model.ActionRewards? = null
     fun boosterRules() = com.cosmicpickle.citychain.domain.scoring.BoosterRules()
     fun survivalRules() = com.cosmicpickle.citychain.domain.model.SurvivalRules()
     fun open(settings: LastGameSettings, cancellation: OperationCancellation): GameRuntime

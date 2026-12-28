@@ -33,7 +33,7 @@ class PaletteToggleTest {
             scenario.onActivity { activity -> activity.setContent {
                 var mode by remember { mutableStateOf(AppThemeMode.Light) }
                 CityGameTheme(mode, { mode = mode.next() }) {
-                    MainMenuContent("Легкая", false, true, true, true, {}, {}, {}, {}, {},
+                    MainMenuContent("Свободный", false, true, true, true, {}, {}, {}, {}, {},
                         onResumeGame = {}, continueSubtitle = subtitle)
                 }
             } }
@@ -65,7 +65,7 @@ class PaletteToggleTest {
             scenario.onActivity { activity -> activity.setContent {
                 var mode by remember { mutableStateOf(AppThemeMode.Light) }
                 CityGameTheme(mode, { mode = mode.next() }) {
-                    MainMenuContent("Легкая", false, true, true, true, {}, {}, {}, {}, {})
+                    MainMenuContent("Свободный", false, true, true, true, {}, {}, {}, {}, {})
                 }
             } }
             ui.waitForIdle()

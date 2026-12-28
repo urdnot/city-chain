@@ -76,12 +76,13 @@
             android:strokeLineJoin="round"
             android:pathData="M 87 216 C 48 201 43 165 58 133 C 61 149 71 158 81 158 C 68 123 106 120 114 97 C 127 107 133 119 126 135 C 151 132 166 113 165 96 C 189 112 192 138 179 158 C 192 157 202 146 202 132 C 218 168 208 201 169 216" />
         <path
-            android:name="hit_streak_6"
+            android:name="hit_streak_15"
             android:strokeColor="#FF000000"
             android:strokeWidth="8.7"
             android:strokeLineCap="round"
             android:strokeLineJoin="round"
-            android:pathData="M 137.5 163 C 124 164 114 178 114 193 C 114 202 120 208 128 208 C 136.5 208 142 202 142 194 C 142 186 136.5 181 129 181 Q 119 181 114 191" />
+            android:pathData="M99 173 L110 162 V208 M101 208 H119
+                M158 162 H137 L135 183 C151 176 162 184 160 197 C158 210 143 212 133 204" />
         <path
             android:name="stars"
             android:fillColor="#FF000000"

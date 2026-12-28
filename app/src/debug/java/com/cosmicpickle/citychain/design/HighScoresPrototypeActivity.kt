@@ -27,11 +27,16 @@ internal object HighScoresFixtures {
 
     fun progressFixture(xp: Long, largeCounts: Boolean = false) = fixture(listOf(14, 22, 30, 18), PlayerProgress(
         totalXp = xp,
-        achievements = mapOf("first_step" to AchievementProgress(1, true), "wins_10" to AchievementProgress(10, true),
-            "wins_100" to AchievementProgress(17), "cities_1000" to AchievementProgress(720),
-            "brevity" to AchievementProgress(3),
-            "easy_wins_10" to AchievementProgress(3)),
-        earnedOrder = listOf("wins_10", "first_step"),
+        achievements = mapOf(
+            "cities_1000" to AchievementProgress(720),
+            "no_borders" to AchievementProgress(30),
+            "easy_wins_10" to AchievementProgress(9),
+            "survival_wins_10" to AchievementProgress(3),
+            "brevity" to AchievementProgress(15, true),
+            "first_step" to AchievementProgress(1, true),
+            "country_expert" to AchievementProgress(9),
+        ),
+        earnedOrder = listOf("brevity", "first_step"),
         modeStatistics = mapOf(
             Difficulty.Easy to ModeStatistics(starts = if (largeCounts) Long.MAX_VALUE else 5, wins = 3,
                 points = 21_500, activeNanos = 4_908_000_000_000L, cities = 142),

@@ -19,11 +19,11 @@ internal object AchievementLedger {
     fun owns(key: Preferences.Key<*>) = key.name.startsWith(PREFIX)
 
     fun merge(prefs: MutablePreferences, previous: Map<String, AchievementProgress>,
-              result: AchievementResult, session: ModeSessionResult, outcome: SessionOutcome): Map<String, AchievementProgress> {
+              result: AchievementResult, session: ModeSessionResult, reward: SessionReward): Map<String, AchievementProgress> {
         val party = result.party
         val cities = result.cities
         val mode = session.mode
-        val won = outcome == SessionOutcome.Victory
+        val won = reward.outcome == SessionOutcome.Victory
         val values = mutableMapOf<Metric, Long>()
         fun record(metric: Metric, amount: Long) {
             if (metric.mode != null && metric.mode != mode) return
@@ -47,9 +47,9 @@ internal object AchievementLedger {
                 Difficulty.Hard -> BattleWins
             })
             record(Modes, listOf(EasyWins, SurvivalWins, BattleWins).count { (values[it] ?: 0) > 0 }.toLong())
-            if (!party.assisted) record(UnaidedWin, 1)
-            if (party.paid) record(PaidWin, 1)
-            if (session.noLifeLost) record(Flawless, 1)
+            if (!party.assisted) add(UnaidedWin)
+            if (party.paid && reward.score >= AchievementLimits.PAID_WIN_SCORE) record(PaidWin, 1)
+            if (session.noLifeLost) add(Flawless)
             if (result.remainingLives == 1) record(LastLife, 1)
         }
         if (mode == Difficulty.Easy) {
@@ -57,13 +57,13 @@ internal object AchievementLedger {
             prefs[currentWins] = streak
             record(WinningStreak, streak)
             record(Peak, party.peak)
-            if (party.answeredChange) record(Changed, 1)
+            if (party.answeredChanges >= AchievementLimits.ANSWERED_CHANGES) record(Changed, 1)
         }
         if (mode == Difficulty.Hard) {
             val shields = mapOf(EndingShield to session.endingShields, LengthShield to session.lengthShields,
                 CountryShield to session.countryShields)
-            shields.forEach(::record)
-            record(ShieldTypes, shields.values.count { it > 0 }.toLong())
+            shields.forEach(::add)
+            if (won) record(ShieldTypes, shields.values.count { it > 0 }.toLong())
             add(Shields, shields.values.sum())
         }
 

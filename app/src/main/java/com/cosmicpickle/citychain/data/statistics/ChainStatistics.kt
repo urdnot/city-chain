@@ -55,6 +55,12 @@ private fun Preferences.lastAwards(sessionId: String): List<AchievementDefinitio
     return achievementCatalog.filter { it.id in ids }
 }
 
+internal data class RewardBaseline(
+    val generation: Long,
+    val milestones: Milestones,
+    val startingRewards: List<StartingReward>,
+)
+
 internal class StoredChains(
     private val store: DataStore<Preferences>,
     private val capacity: Int,
@@ -66,9 +72,11 @@ internal class StoredChains(
     private val pending = booleanPreferencesKey("achievements_reset_pending")
     private val resetVersion = longPreferencesKey("achievements_reset_generation")
 
-    suspend fun rewardBaseline(): Pair<Long, Milestones> {
+    suspend fun rewardBaseline(): RewardBaseline {
         val prefs = store.data.first()
-        return (prefs[resetVersion] ?: 0L) to MilestoneKeys.read(prefs)
+        val level = xpRules?.levels?.at(ProgressKeys.xp(prefs))?.level ?: 1
+        return RewardBaseline(prefs[resetVersion] ?: 0L, MilestoneKeys.read(prefs),
+            startingRewards(ProgressKeys.readAchievements(prefs), level))
     }
 
     // Caller serializes this with session writes. Consume any pending reset from older versions.
@@ -156,7 +164,7 @@ internal class StoredChains(
                 val current = requireNotNull(ModeKeys.read(prefs, mode))
                 ModeKeys.write(prefs, mode, current.addFinalized(modeResult, reward))
                 if (achievements != null) {
-                    currentAchievements = AchievementLedger.merge(prefs, previous, achievements, modeResult, reward.outcome)
+                    currentAchievements = AchievementLedger.merge(prefs, previous, achievements, modeResult, reward)
                     ProgressKeys.writeAchievements(prefs, currentAchievements)
                 }
             }

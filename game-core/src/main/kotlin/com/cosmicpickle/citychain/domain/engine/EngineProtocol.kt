@@ -14,7 +14,8 @@ data class CommandHeader(val commandId: String, val sessionId: String, val expec
 
 sealed interface EngineCommand {
     val header: CommandHeader
-    data class Start(override val header: CommandHeader, val config: SessionConfig) : EngineCommand
+    data class Start(override val header: CommandHeader, val config: SessionConfig,
+        val resources: StartingResources = StartingResources()) : EngineCommand
     data class Submit(override val header: CommandHeader, val input: String, val multiplier: Int = 1,
                       val exactOnly: Boolean = false) : EngineCommand
     data class Confirm(override val header: CommandHeader, val token: ChoiceToken, val cityId: String, val multiplier: Int = 1) : EngineCommand

@@ -155,7 +155,8 @@ class GameEngine(
     private fun start(command: EngineCommand.Start): EngineResult.Applied {
         checkConfiguration(command.config)
         val battle = if (command.config.battle) battleRules.start(battleEndings, random) else null
-        val initial = GameSession.newGame(command.header.sessionId, command.config, survivalRules, battle)
+        val initial = GameSession.newGame(command.header.sessionId, command.config, survivalRules, battle,
+            command.resources, actionRewards)
         val move = selectAiMove(initial, initial.effectiveAiDifficulty, SelectionMode.APP_MOVE)
             ?: throw DataFailure(EngineFailure.InitialCatalogEmpty)
         return EngineResult.Applied(initial.transition(GameStatus.HumanTurn, listOf(move)), listOf(EngineEvent.MoveAccepted(move)))

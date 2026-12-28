@@ -105,15 +105,19 @@ class StoredChainsTest {
         }
         val expected = SessionResults(session, 400, SessionOutcome.Completed, reward,
             levels.thresholds[8], levels.thresholds[49], listOf("level_10", "level_50"))
+        val bonuses = listOf(StartingReward.TextHint, StartingReward.Joker)
         open { repo, _ ->
             repo.writeProgress(PlayerProgress(totalXp = expected.previousXp))
+            assertTrue(repo.rewardBaseline().startingRewards.isEmpty())
             assertEquals(expected, repo.complete(session, 0, reward, 3, emptyMap(), Milestones()))
+            assertEquals(bonuses, repo.rewardBaseline().startingRewards)
             assertEquals(expected.newAchievementIds, repo.progress.first().earnedOrder)
         }
         open { repo, store ->
             assertEquals(expected, repo.completedReward(session))
             assertNull(repo.completedReward("other"))
             assertEquals(expected, repo.complete(session, 0, reward.copy(totalXp = 0), 5, emptyMap(), Milestones()))
+            assertEquals(bonuses, repo.rewardBaseline().startingRewards)
             assertEquals(listOf(3), repo.history().first())
             assertEquals(expected.currentXp, repo.progress.first().totalXp)
             assertEquals(expected.newAchievementIds, repo.progress.first().earnedOrder)
@@ -137,6 +141,12 @@ class StoredChainsTest {
             val newestFirst = listOf("level_100", "level_10", "level_50")
             assertEquals(newestFirst, saved.earnedOrder)
             assertEquals(newestFirst, saved.cards(100).take(3).map { it.definition.id })
+            assertEquals(bonuses, repo.rewardBaseline().startingRewards)
+            repo.reset(true)
+            val clean = repo.rewardBaseline()
+            assertTrue(clean.startingRewards.isEmpty())
+            repo.complete("again", clean.generation, reward.copy(totalXp = levels.thresholds[49]), null, emptyMap(), Milestones())
+            assertEquals(bonuses, repo.rewardBaseline().startingRewards)
         }
     }
 
@@ -166,6 +176,47 @@ class StoredChainsTest {
             assertNull(repo.completedReward("one"))
             assertEquals(0L, repo.progress.first().totalXp)
             assertEquals(2L, repo.progress.first().statisticsFor(mode.mode).cities)
+        } finally { job.cancelAndJoin() }
+    }
+
+    @Test fun firstSurvivalVictoryRevealsOnlyTwoAwardsAndNineCumulativeGoals() = runBlocking {
+        val job = SupervisorJob()
+        try {
+            val store = PreferenceDataStoreFactory.create(
+                storage = testSettingsStorage(folder.root.resolve("survival.preferences_pb")),
+                scope = CoroutineScope(job + Dispatchers.IO))
+            val repo = StoredChains(store, 500, sessionXpTestRules)
+            val levels = sessionXpTestRules.levels
+            val xp = levels.thresholds[2]
+            val reward = SessionReward(10_000, SessionOutcome.Victory, xp, emptyList(), null, xp)
+            val mode = ModeSessionResult(Difficulty.Medium, 0, 170_000_000_000, 30, true, 0, 0, 0, 0, 0, 0, 0, 0)
+            val cities = AchievementCities()
+            var party = PartyAchievements(peak = reward.score)
+            repeat(30) { i ->
+                val answer = XpAnswer(if (i % 2 == 0) "PL" else "DE", i == 0, 100_000, 'a',
+                    if (i % 2 == 0) 'b' else 'c', 6, true, if (i < 5) 4_000_000_000 else 6_000_000_000, false)
+                party = party.accept(answer)
+                cities.add("city-$i", answer, emptyMap())
+            }
+            repo.registerModeStart("survival", mode.mode, 0)
+            val data = AchievementResult(party, cities, 3)
+            val result = repo.complete("survival", 0, reward, 60, emptyMap(), Milestones(), mode, data)
+            assertEquals(result, repo.complete("survival", 0, reward, 60, emptyMap(), Milestones(), mode, data))
+            assertEquals(listOf("first_step", "survival_survivor"), result.newAchievementIds)
+            assertEquals(reward, result.reward)
+            assertEquals(result, repo.completedReward("survival"))
+            val progress = repo.progress.first()
+            assertEquals(xp, progress.totalXp)
+            assertEquals(10_000L, progress.statisticsFor(mode.mode).points)
+            val cards = progress.cards(levels.at(progress.totalXp).level)
+            assertEquals(1L, progress.achievements.getValue("survival_flawless").amount)
+            assertEquals(2, cards.count { it.state == AchievementState.Earned })
+            assertEquals(listOf(2, 4, 5, 6, 10, 14, 18, 35, 36), cards.filter { it.state == AchievementState.Started }
+                .map { it.definition.number }.sorted())
+            assertEquals(46, cards.count { it.state == AchievementState.Hidden })
+            assertEquals(1f / 15, cards.single { it.definition.number == 36 }.fraction)
+            assertEquals(.3f, cards.single { it.definition.number == 6 }.fraction)
+            assertEquals(5L, progress.achievements.getValue("survival_faster_than_lightning").amount)
         } finally { job.cancelAndJoin() }
     }
 
@@ -216,6 +267,7 @@ class StoredChainsTest {
             assertEquals(11L, saved.statisticsFor(Difficulty.Easy).wins)
             assertEquals(1L, saved.achievements.getValue("wins_10").amount)
             assertEquals(1L, saved.achievements.getValue("diplomat").amount)
+            assertEquals(1L, saved.achievements.getValue("easy_on_my_own").amount)
             repo.registerModeStart("paused", mode.mode, 0)
             repo.reset(true)
             assertNull(repo.completedReward("new"))
@@ -234,6 +286,46 @@ class StoredChainsTest {
             assertEquals(fresh.newAchievementIds, repo.progress.first().earnedOrder)
             assertEquals(1L, repo.progress.first().achievements.getValue("diplomat").amount)
         } finally { job.cancelAndJoin() }
+    }
+
+    @Test fun geographicSetsSurviveReopenAndLocalizedDuplicates() = runBlocking {
+        val file = folder.root.resolve("geography.preferences_pb")
+        suspend fun play(id: String, cities: AchievementCities): PlayerProgress {
+            val job = SupervisorJob()
+            try {
+                val store = PreferenceDataStoreFactory.create(storage = testSettingsStorage(file),
+                    scope = CoroutineScope(job + Dispatchers.IO))
+                val repo = StoredChains(store, 500, sessionXpTestRules)
+                val mode = ModeSessionResult(Difficulty.Easy, 0, 100, cities.count, true, 0, 0, 0, 0, 0, 0, 0, 0)
+                repo.registerModeStart(id, mode.mode, 0)
+                repo.complete(id, 0, SessionReward(0, SessionOutcome.Completed, 0, emptyList(), null, 0),
+                    null, emptyMap(), Milestones(), mode, AchievementResult(PartyAchievements(), cities, null))
+                assertEquals(id != "en", StartingReward.Skip in repo.rewardBaseline().startingRewards)
+                return repo.progress.first()
+            } finally { job.cancelAndJoin() }
+        }
+        val warsaw = XpAnswer("PL", true, 1_800_000L, 'w', 'w', 6, true, null, false)
+        val first = play("en", AchievementCities().apply {
+            add("756135", warsaw, emptyMap())
+            repeat(99) { add("local$it", warsaw.copy(capital = false), emptyMap()) }
+            repeat(48) { add("capital$it", warsaw.copy(country = "c$it"), emptyMap()) }
+        })
+        assertTrue(first.achievements.getValue("pathfinder").earned)
+        assertEquals(49L, first.achievements.getValue("no_borders").amount)
+        val second = play("ru", AchievementCities().apply {
+            add("756135", warsaw.copy(firstLetter = 'в', lastLetter = 'а', nameLetters = 7), emptyMap())
+            repeat(99) { add("local${it + 99}", warsaw.copy(capital = false), emptyMap()) }
+            repeat(50) { add("capital${it + 48}", warsaw.copy(country = "c${it + 48}"), emptyMap()) }
+        })
+        assertEquals(199L, second.achievements.getValue("local_expert").amount)
+        assertEquals(99L, second.achievements.getValue("diplomat").amount)
+        assertTrue(second.achievements.getValue("no_borders").earned)
+        val last = play("third", AchievementCities().apply {
+            add("local199", warsaw.copy(capital = false), emptyMap())
+            add("capital98", warsaw.copy(country = "c98"), emptyMap())
+        })
+        assertTrue(last.achievements.getValue("diplomat").earned)
+        assertTrue(last.achievements.getValue("local_expert").earned)
     }
 
     @Test fun denseCountrySetsStayBounded() = runBlocking {
@@ -274,9 +366,13 @@ class StoredChainsTest {
             val part = ModeSessionResult(Difficulty.Hard, 0, 100, 4, true, 500, 3, 2, 1, 1, 0, 50, 2)
             repo.registerModeStart("battle", Difficulty.Hard, 0)
             repo.registerModeStart("battle", Difficulty.Hard, 0)
-            repeat(2) { repo.complete("battle", 0, award, null, emptyMap(), Milestones(), part) }
+            val achievements = AchievementResult(PartyAchievements(), AchievementCities(), 3)
+            repeat(2) { repo.complete("battle", 0, award, null, emptyMap(), Milestones(), part, achievements) }
             val totals = repo.progress.first()
             assertEquals(123L, totals.totalXp)
+            assertEquals(1L, totals.achievements.getValue("battle_shield_ending").amount)
+            assertEquals(1L, totals.achievements.getValue("battle_shield_length").amount)
+            assertEquals(2L, totals.achievements.getValue("battle_shields_20").amount)
             assertEquals(ModeStatistics(starts = 1, wins = 1, points = 600, activeNanos = 100, cities = 4,
                 damage = 500, attacks = 3, matches = 2, endingShields = 1, lengthShields = 1,
                 shieldRemovalNanos = 50, timedShieldCount = 2), totals.statisticsFor(Difficulty.Hard))
@@ -285,7 +381,7 @@ class StoredChainsTest {
             repo.registerModeStart("battle", Difficulty.Hard, 0)
             repo.complete("battle", 0, award, null, emptyMap(), Milestones(), part)
             assertEquals(PlayerProgress(), repo.progress.first())
-            val nextGeneration = repo.rewardBaseline().first
+            val nextGeneration = repo.rewardBaseline().generation
             repo.registerModeStart("fresh", Difficulty.Easy, nextGeneration)
             assertEquals(1L, repo.progress.first().statisticsFor(Difficulty.Easy).starts)
             store.edit {
@@ -418,7 +514,7 @@ class StoredChainsTest {
             assertNull(repo.completedReward("retry"))
             assertNull(repo.complete("retry", 0, award, 11, mapOf("PL" to 4), records).reward)
             assertEquals(0L, repo.progress.first().totalXp)
-            val generation = repo.rewardBaseline().first
+            val generation = repo.rewardBaseline().generation
             repo.complete("new", generation, award, null, emptyMap(), Milestones())
             assertEquals(1100L, repo.progress.first().totalXp)
             assertTrue(repo.history().first().isEmpty())

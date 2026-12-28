@@ -55,19 +55,27 @@ internal fun SessionAchievementCards(
             repeat(visibleCount) { index ->
                 val definition = achievements[index]
                 val args = definition.arguments().map { numbers.format(it) }.toTypedArray()
+                val (inset, gap) = when {
+                    !compact -> 10.dp to 12.dp
+                    definition.reward != null -> 6.dp to 4.dp
+                    else -> 7.dp to 6.dp
+                }
                 Row(Modifier.fillMaxWidth()
                     .then(if (index == visibleCount - 1) activeCard else Modifier)
                     .testTag("results-achievement-${definition.id}")
-                    .semantics(mergeDescendants = true) { stateDescription = earned }
-                    .frameStar().awardCardFrame(colors).padding(if (compact) 7.dp else 10.dp),
+                    .semantics(mergeDescendants = true) { stateDescription = strings.achievementState(earned, definition.reward) }
+                    .frameStar().awardCardFrame(colors).padding(inset),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 12.dp)) {
+                    horizontalArrangement = Arrangement.spacedBy(gap)) {
                     Icon(painterResource(definition.icon), null, Modifier.size(57.2.dp), tint = colors.ink)
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(strings.text(definition.title), style = MaterialTheme.typography.titleMedium,
                             color = colors.ink, fontSize = 16.sp, lineHeight = 20.sp)
                         Text(strings.text(definition.description, *args), style = MaterialTheme.typography.bodyMedium,
                             color = colors.description, fontSize = 12.sp, lineHeight = 16.sp)
+                    }
+                    definition.reward?.let {
+                        StartingRewardBadge(it, Modifier.align(Alignment.Top).padding(top = 12.dp - inset))
                     }
                 }
             }

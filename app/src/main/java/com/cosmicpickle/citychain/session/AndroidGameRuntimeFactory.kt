@@ -65,6 +65,7 @@ class AndroidGameRuntimeFactory internal constructor(
 
     override fun boosterRules() = rules
     override fun survivalRules() = survival
+    override fun actionRewards() = actionRewards
 
     override fun open(settings: LastGameSettings, cancellation: OperationCancellation): GameRuntime {
         val signal = cancellation.signal()

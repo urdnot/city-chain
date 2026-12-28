@@ -97,7 +97,7 @@ class SessionRewardPresentationTest {
             val title = ui.onNodeWithTag("results-achievements-title").assertTextEquals("Achievements")
                 .assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading)).getUnclippedBoundsInRoot()
             val first = ui.onNodeWithTag("results-achievement-wins_10")
-                .assertTextEquals("On the road to success", "Win 10 games in any mode.")
+                .assertTextEquals("On the road to success", "Win 50 games in any mode.")
                 .assert(hasStateDescription("Earned")).getUnclippedBoundsInRoot()
             val second = ui.onNodeWithTag("results-achievement-cities_1000")
                 .assertTextEquals("A thousand cities", "Name 1\u00A0000 cities in total.")
@@ -114,6 +114,21 @@ class SessionRewardPresentationTest {
             ui.onNodeWithTag("results-achievements-title").performScrollTo().assertIsDisplayed()
         }
 
+    @Test fun newStartingBenefitsAreAnnouncedOnceOnTheirOwnCards(): Unit =
+        launch("Victory", false, achievements = intArrayOf(4, 10, 35)).use {
+            ui.onAllNodesWithTag("results-reward-card").assertCountEquals(7)
+            ui.onNodeWithTag("results-achievement-level_10").assertDoesNotExist()
+            ui.onNodeWithTag("results-achievement-cities_1000").assert(hasStateDescription("Earned"))
+            for ((id, label) in mapOf("no_borders" to "One extra skip at the start of every game in all modes.",
+                "survival_wins_10" to "One extra life at the start of every Survival and Battle game.")) {
+                ui.onNodeWithTag("results-achievement-$id").performScrollTo().assertIsDisplayed()
+                    .assert(hasStateDescription("Earned. $label"))
+                ui.onAllNodes(hasStateDescription("Earned. $label")).assertCountEquals(1)
+            }
+            ui.onNodeWithText("+1").assertDoesNotExist()
+            ui.onNodeWithTag("results-exit").assertIsDisplayed()
+        }
+
     @Test fun singleAwardUsesTheGameLanguage() {
         fun check(language: String, bonuses: String, title: String, name: String, description: String, state: String) {
             launch("Victory", false, language = language, achievements = intArrayOf(2)).use {
@@ -124,8 +139,8 @@ class SessionRewardPresentationTest {
                 ui.onNodeWithTag("results-achievement-cities_1000").assertDoesNotExist()
             }
         }
-        check("ru", "Бонусы", "Достижения", "На пути к успеху", "Одержать 10 побед в любых режимах.", "Получено")
-        check("uk", "Бонуси", "Досягнення", "На шляху до успіху", "Здобути 10 перемог у будь-яких режимах.", "Отримано")
+        check("ru", "Бонусы", "Достижения", "На пути к успеху", "Одержать 50 побед в любых режимах.", "Получено")
+        check("uk", "Бонуси", "Досягнення", "На шляху до успіху", "Здобути 50 перемог у будь-яких режимах.", "Отримано")
     }
 
     @Test fun onlyKnownNewAwardsAreShownOnceEvenWithZeroExperience(): Unit = launch("Completed", false).use { scenario ->
@@ -158,7 +173,7 @@ class SessionRewardPresentationTest {
     @Test fun awardAndCountryBonusHaveSeparateCards(): Unit =
         launch("Victory", false, language = "ru", achievements = intArrayOf(12)).use {
             ui.onNodeWithTag("results-achievement-country_expert")
-                .assertTextEquals("Знаток страны", "Назвать 5 городов одной страны подряд.")
+                .assertTextEquals("Знаток страны", "Назвать 10 городов одной страны подряд.")
             ui.onNode(hasTestTag("results-reward-card") and hasText("Знаток страны ×2"))
                 .performScrollTo().assert(hasText("+150 XP"))
         }
@@ -250,12 +265,12 @@ class SessionRewardPresentationTest {
     @Test fun bonusesThenAwardsShareOnePulseAndOneDelay() {
         ui.mainClock.autoAdvance = false
         try {
-            for (ids in listOf(intArrayOf(2, 4), intArrayOf())) {
+            for (ids in listOf(intArrayOf(2, 10), intArrayOf())) {
                 launch("Completed", true, achievements = ids).use {
                     val heading = ui.onNodeWithTag("results-achievements-title")
                     val xp = ui.onNodeWithTag("progress-xp")
                     val tags = listOf("results-reward-card") + if (ids.isEmpty()) emptyList() else
-                        listOf("results-achievement-wins_10", "results-achievement-cities_1000")
+                        listOf("results-achievement-wins_10", "results-achievement-no_borders")
                     var previousStart = 0L
                     for ((index, tag) in tags.withIndex()) {
                         awaitCard(tag)
@@ -270,9 +285,15 @@ class SessionRewardPresentationTest {
                         }
                         if (index == 0) heading.assertDoesNotExist() else heading.assertExists()
                         checkWidth(tag, 1f)
+                        fun badgeWidth() = ui.onNodeWithTag("starting-reward-Skip", useUnmergedTree = true)
+                            .fetchSemanticsNode().layoutInfo.coordinates.let {
+                                it.localToRoot(Offset(it.size.width.toFloat(), 0f)).x - it.localToRoot(Offset.Zero).x
+                            }
+                        val initialBadge = if (index == 2) badgeWidth() else null
                         ui.mainClock.advanceTimeBy(120)
                         checkWidth(tag, 1.2f)
-                        if (index > 0) checkWidth(tags[index - 1], 1f)
+                        if (initialBadge != null) assertEquals(1.2f, badgeWidth() / initialBadge, .03f)
+                        if (index > 0) checkFinalCardWidth(tags[index - 1])
                         if (index < tags.lastIndex) ui.onNodeWithTag(tags[index + 1]).assertDoesNotExist()
                         xp.assertTextEquals("380 / 1\u00A0300 XP")
                     }
@@ -293,8 +314,12 @@ class SessionRewardPresentationTest {
     }
 
     private fun checkFinalCardWidth(tag: String) {
-        val width = ui.onNodeWithTag("results-level").fetchSemanticsNode().boundsInRoot.width
-        assertEquals(width, ui.onNodeWithTag(tag).fetchSemanticsNode().boundsInRoot.width, 1f)
+        // Auto-scroll can move the previous card outside the viewport. A centered pulse
+        // changes its left edge even when the clipped bounds are empty.
+        val level = ui.onNodeWithTag("results-level").fetchSemanticsNode()
+        val card = ui.onNodeWithTag(tag).fetchSemanticsNode()
+        assertEquals(tag, level.size.width, card.size.width)
+        assertEquals(tag, level.positionInRoot.x, card.positionInRoot.x, 1f)
     }
 
     @Test fun autoScrollFollowsAwardsUntilThePlayerDrags() {
@@ -349,7 +374,7 @@ class SessionRewardPresentationTest {
     @Test fun tapOnAchievementSkipsDealingAndRotationKeepsOneCopy() {
         ui.mainClock.autoAdvance = false
         try {
-            launch("Victory", true, achievements = intArrayOf(2, 4)).use { activity ->
+            launch("Victory", true, achievements = intArrayOf(2, 4, 10)).use { activity ->
                 ui.mainClock.advanceTimeBy(1_630)
                 awaitCard("results-achievement-wins_10")
                 ui.mainClock.advanceTimeBy(96)
@@ -364,6 +389,7 @@ class SessionRewardPresentationTest {
                 ui.onNodeWithText("Level 10").assertIsDisplayed()
                 ui.onAllNodesWithTag("results-achievement-wins_10").assertCountEquals(1)
                 ui.onAllNodesWithTag("results-achievement-cities_1000").assertCountEquals(1)
+                ui.onAllNodesWithTag("starting-reward-Skip", useUnmergedTree = true).assertCountEquals(1)
                 ui.onNodeWithTag("results-xp").assertExists()
             }
         } finally { ui.mainClock.autoAdvance = true }

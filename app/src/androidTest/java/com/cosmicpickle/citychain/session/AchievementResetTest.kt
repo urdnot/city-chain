@@ -5,6 +5,10 @@ import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.*
 import androidx.test.core.app.ActivityScenario
+import androidx.test.espresso.Espresso
+import androidx.test.espresso.action.ViewActions
+import androidx.test.espresso.matcher.RootMatchers
+import androidx.test.espresso.matcher.ViewMatchers
 import androidx.test.platform.app.InstrumentationRegistry
 import com.cosmicpickle.citychain.data.settings.*
 import com.cosmicpickle.citychain.data.statistics.*
@@ -63,10 +67,13 @@ class AchievementResetTest {
                     assertEquals(listOf(7), runBlocking { stats.history().first() })
                     assertEquals(progress, runBlocking { stats.progress.first() })
                     node("clear-achievements").performClick()
-                    androidx.test.espresso.Espresso.pressBack()
+                    ui.onNodeWithText(question).assertIsDisplayed()
+                    Espresso.onView(ViewMatchers.isRoot()).inRoot(RootMatchers.isDialog())
+                        .perform(ViewActions.pressBack())
                     ui.onNodeWithText(question).assertDoesNotExist()
                     assertEquals(progress, runBlocking { stats.progress.first() })
                     node("clear-achievements").performClick()
+                    ui.onNodeWithText(question).assertIsDisplayed()
                     activity.recreate()
                     node("achievement-reset-yes").performClick()
                     ui.waitUntil(10000) { runBlocking { stats.history().first().isEmpty() } }

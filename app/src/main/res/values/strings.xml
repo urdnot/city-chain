@@ -5,10 +5,10 @@
     <string name="game_title">City Chain</string>
     <string name="scores">Achievements</string>
     <string name="scores_statistics">Statistics</string>
-    <string name="difficulty">Difficulty</string>
+    <string name="difficulty">Mode</string>
     <string name="language">Language</string>
     <string name="language_russian">Russian</string>
-    <string name="difficulty_easy">Easy</string>
+    <string name="difficulty_easy">Free Play</string>
     <string name="difficulty_medium">Survival</string>
     <string name="difficulty_hard">Battle</string>
     <string name="battle_health">Opponent health: %1$s of %2$s</string>
@@ -17,8 +17,8 @@
     <string name="battle_length_shield">Shield: cities with at least %1$d letters, %2$d of %3$d</string>
     <string name="battle_country_shield">Shield: cities from one country, %1$d of %2$d</string>
     <string name="back_menu">Back to menu</string>
-    <string name="previous_difficulty">Previous difficulty</string>
-    <string name="next_difficulty">Next difficulty</string>
+    <string name="previous_difficulty">Previous mode</string>
+    <string name="next_difficulty">Next mode</string>
     <string name="previous_language">Previous language</string>
     <string name="next_language">Next language</string>
     <string name="retry">Retry</string>
@@ -29,7 +29,7 @@
     <string name="start_cancelled">Game start cancelled</string>
     <string name="start_failed">Could not start game</string>
     <string name="retry_start">Retry starting game</string>
-    <string name="difficulty_unavailable">Difficulty unavailable</string>
+    <string name="difficulty_unavailable">Mode unavailable</string>
     <string name="no_city">We couldn’t find that city</string>
     <string name="no_city_database">That city isn’t in our database</string>
     <string name="no_city_unknown">We don’t know that city</string>

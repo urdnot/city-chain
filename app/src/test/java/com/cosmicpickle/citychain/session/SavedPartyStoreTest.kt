@@ -31,6 +31,27 @@ class SavedPartyStoreTest {
         assertTrue(runCatching { PartyCodec.decode(encoded.dropLast(1).toByteArray()) }.isFailure)
     }
 
+    @Test fun resumeRetainsTwoSuccessfulChangesAndPendingThirdLetter() {
+        val answer = XpAnswer("PL", false, 5000L, 'a', 'b', 5, true, null, false)
+        val twice = PartyAchievements().change('a').accept(answer).change('a').accept(answer)
+        val game = SavedParty(snapshot, modeStatistics = ModePartyStatistics(2, achievements = twice.change('a')))
+        val restored = PartyCodec.decode(PartyCodec.encode(game)).modeStatistics!!.achievements!!
+        assertEquals(2, restored.answeredChanges)
+        assertEquals(3, restored.accept(answer).answeredChanges)
+        assertEquals(3, restored.accept(answer).change('a').accept(answer).answeredChanges)
+    }
+
+    @Test fun resumeKeepsTheDistinctCountryWindowAfterARepeat() {
+        val answer = XpAnswer(null, false, 5000L, 'a', 'b', 5, true, null, false)
+        val state = "ABCBDEFGHIJ".fold(PartyAchievements()) { party, code ->
+            party.accept(answer.copy(country = "$code$code"))
+        }
+        val game = SavedParty(snapshot, modeStatistics = ModePartyStatistics(2, achievements = state))
+        val restored = PartyCodec.decode(PartyCodec.encode(game)).modeStatistics!!.achievements!!
+        assertEquals(9, restored.countries.size)
+        assertEquals(10, restored.accept(answer.copy(country = "KK")).best[Metric.DifferentCountries])
+    }
+
     private fun versionFour(party: SavedParty): ByteArray {
         val bytes = PartyCodec.encode(party)
         require(!party.engine.config.battle)
@@ -155,6 +176,10 @@ class SavedPartyStoreTest {
     }
 
     @Test fun survivalCheckpointAndLegacyMediumAreDistinct() {
+        val awarded = GameSession.newGame("awarded", snapshot.config.copy(difficulty = Difficulty.Medium),
+            resources = StartingResources(ActionStock(1, 1, 1, 1), 5), actionRewards = ActionRewards())
+        val opening = SavedParty(SessionCheckpoint.from(awarded))
+        assertEquals(opening, PartyCodec.decode(PartyCodec.encode(opening)))
         val medium = SessionCheckpoint.from(GameSession.newGame("medium", snapshot.config.copy(difficulty = Difficulty.Medium)))
         val current = SavedParty(medium.copy(survival = SurvivalState(2, 3, 5), actions = GameActions(
             stock = ActionStock(joker = 1),

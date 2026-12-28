@@ -6,6 +6,21 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class SurvivalEngineTest {
+    @Test fun startingLifeRewardsIncreaseSlotsWithoutChangingTheClock() {
+        for (lives in listOf(3, 4, 5, 6)) {
+            val f = EngineFixture(actionRewards = ActionRewards())
+            val command = EngineCommand.Start(f.header(), f.config.copy(difficulty = Difficulty.Medium),
+                StartingResources(lives = lives))
+            val start = (f.engine.execute(command) as EngineResult.Applied).snapshot
+            val slots = lives.coerceAtMost(5)
+            assertEquals(SurvivalState(slots, slots, 5), start.survival)
+            assertEquals(25, com.cosmicpickle.citychain.domain.scoring.ScoreBooster(survival = start.survival != null).seconds(0))
+            repeat(slots) { f.engine.execute(EngineCommand.LoseLife(f.header())) }
+            assertEquals(SurvivalState(0, slots, 5), f.engine.snapshot()!!.survival)
+            assertEquals(CompletionReason.LivesExhausted, f.engine.snapshot()!!.completionReason)
+        }
+    }
+
     @Test fun threeTimeoutsApplyOnceAndDoNotCountAsMoves() {
         val f = EngineFixture(actionRewards = ActionRewards())
         f.start(f.config.copy(difficulty = Difficulty.Medium))

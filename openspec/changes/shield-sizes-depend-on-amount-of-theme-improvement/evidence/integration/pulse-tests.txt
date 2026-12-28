@@ -1,0 +1,66 @@
+INSTRUMENTATION_STATUS: numtests=4
+INSTRUMENTATION_STATUS: stream=
+com.cosmicpickle.citychain.design.ShieldDestructionTest:
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: test=pulseStartsAtTheOldBoundsGrowsAndPlaysOnlyOnce
+INSTRUMENTATION_STATUS: class=com.cosmicpickle.citychain.design.ShieldDestructionTest
+INSTRUMENTATION_STATUS: current=1
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: numtests=4
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: test=pulseStartsAtTheOldBoundsGrowsAndPlaysOnlyOnce
+INSTRUMENTATION_STATUS: class=com.cosmicpickle.citychain.design.ShieldDestructionTest
+INSTRUMENTATION_STATUS: current=1
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: numtests=4
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: test=disabledMotionDiscardsTheEffectImmediately
+INSTRUMENTATION_STATUS: class=com.cosmicpickle.citychain.design.ShieldDestructionTest
+INSTRUMENTATION_STATUS: current=2
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: numtests=4
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: test=disabledMotionDiscardsTheEffectImmediately
+INSTRUMENTATION_STATUS: class=com.cosmicpickle.citychain.design.ShieldDestructionTest
+INSTRUMENTATION_STATUS: current=2
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: numtests=4
+INSTRUMENTATION_STATUS: stream=
+com.cosmicpickle.citychain.session.CompletionActivityTest:
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: test=battleFinalDamageOffersContinuationWithoutAiReply
+INSTRUMENTATION_STATUS: class=com.cosmicpickle.citychain.session.CompletionActivityTest
+INSTRUMENTATION_STATUS: current=3
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: numtests=4
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: test=battleFinalDamageOffersContinuationWithoutAiReply
+INSTRUMENTATION_STATUS: class=com.cosmicpickle.citychain.session.CompletionActivityTest
+INSTRUMENTATION_STATUS: current=3
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: numtests=4
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: test=battleShieldPulseKeepsInputAvailableAndDoesNotReplayAfterRotation
+INSTRUMENTATION_STATUS: class=com.cosmicpickle.citychain.session.CompletionActivityTest
+INSTRUMENTATION_STATUS: current=4
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: numtests=4
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: test=battleShieldPulseKeepsInputAvailableAndDoesNotReplayAfterRotation
+INSTRUMENTATION_STATUS: class=com.cosmicpickle.citychain.session.CompletionActivityTest
+INSTRUMENTATION_STATUS: current=4
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_RESULT: stream=
+
+Time: 11.206
+
+OK (4 tests)
+
+
+INSTRUMENTATION_CODE: -1

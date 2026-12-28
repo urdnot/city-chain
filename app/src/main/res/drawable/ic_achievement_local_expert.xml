@@ -46,9 +46,9 @@
                 android:strokeWidth="8.15"
                 android:strokeLineCap="round"
                 android:strokeLineJoin="round"
-                android:pathData="M-46 -12 L-35 -23 V23 M-43 23 H-27
-                    M0 -23 C9.5 -23 12 -15 12 0 C12 15 9.5 23 0 23 C-9.5 23 -12 15 -12 0 C-12 -15 -9.5 -23 0 -23 Z
-                    M36 -23 C45.5 -23 48 -15 48 0 C48 15 45.5 23 36 23 C26.5 23 24 15 24 0 C24 -15 26.5 -23 36 -23 Z" />
+                android:pathData="M-48 -13 C-46 -28 -23 -26 -24 -12 C-24 -2 -37 5 -48 23 H-23
+                M0 -23 C9 -23 12 -15 12 0 C12 15 9 23 0 23 C-9 23 -12 15 -12 0 C-12 -15 -9 -23 0 -23 Z
+                M36 -23 C45 -23 48 -15 48 0 C48 15 45 23 36 23 C27 23 24 15 24 0 C24 -15 27 -23 36 -23 Z" />
         </group>
         <path
             android:name="sparkles"

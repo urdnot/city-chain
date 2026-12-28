@@ -49,10 +49,14 @@ class MainMenuPresentationTest {
     }
 
     @Test fun arrowsAreBoundedAndCallbacksAreLocal() = withHost { scenario ->
-        ui.onNodeWithContentDescription("Предыдущая сложность").assertIsNotEnabled()
-        repeat(2) { ui.onNodeWithContentDescription("Следующая сложность").performClick() }
+        ui.onNodeWithText("Режим").assertIsDisplayed()
+        ui.onNodeWithText("Свободный").assertIsDisplayed()
+        ui.onNodeWithContentDescription("Предыдущий режим").assertIsNotEnabled()
+        ui.onNodeWithContentDescription("Следующий режим").performClick()
+        ui.onNodeWithText("Выживание").assertIsDisplayed()
+        ui.onNodeWithContentDescription("Следующий режим").performClick()
         ui.onNodeWithText("Сражение").assertExists()
-        ui.onNodeWithContentDescription("Следующая сложность").assertIsNotEnabled()
+        ui.onNodeWithContentDescription("Следующий режим").assertIsNotEnabled()
         ui.onNodeWithContentDescription("Предыдущий язык").assertIsNotEnabled()
         ui.onNodeWithContentDescription("Следующий язык").assertIsNotEnabled()
         ui.onNodeWithText("Новая игра").performClick()
@@ -66,7 +70,7 @@ class MainMenuPresentationTest {
     }
 
     @Test fun minimumTouchTargetsAndHeading() = withHost { _ ->
-        listOf("Предыдущая сложность", "Следующая сложность", "Предыдущий язык", "Следующий язык").forEach {
+        listOf("Предыдущий режим", "Следующий режим", "Предыдущий язык", "Следующий язык").forEach {
             ui.onNodeWithContentDescription(it).assertWidthIsAtLeast(48.dp).assertHeightIsAtLeast(48.dp)
         }
         ui.onNodeWithTag("menu-start").assertHeightIsAtLeast(48.dp)
@@ -91,7 +95,7 @@ class MainMenuPresentationTest {
 
     @Test fun retryReturnsToReadyWithoutRealStorage() = withHost("read-error") { scenario ->
         ui.onNodeWithText("Повторить чтение настроек").performClick()
-        ui.onNodeWithText("Легкая").assertExists()
+        ui.onNodeWithText("Свободный").assertExists()
         ui.onNodeWithText("Новая игра").assertIsEnabled()
         scenario.onActivity { assertEquals("Retry:ReadSettings", it.lastEvent) }
     }
@@ -121,7 +125,7 @@ class MainMenuPresentationTest {
     @Test fun bundledFontHasCyrillicOffline() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val paint = Paint().apply { typeface = ResourcesCompat.getFont(context, R.font.russo_one_regular) }
-        "ГородаНовая играЛегкаяРусскийДостиженияёЁ".toSet().forEach { assertTrue("Missing glyph $it", paint.hasGlyph(it.toString())) }
+        "ГородаНовая играРежимСвободныйРусскийДостиженияёЁ".toSet().forEach { assertTrue("Missing glyph $it", paint.hasGlyph(it.toString())) }
         assertTrue(context.resources.openRawResource(R.raw.russo_one_license).bufferedReader().readText().contains("SIL OPEN FONT LICENSE"))
     }
 }

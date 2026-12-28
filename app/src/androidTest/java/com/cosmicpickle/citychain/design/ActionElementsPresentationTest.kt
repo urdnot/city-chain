@@ -3,6 +3,15 @@ package com.cosmicpickle.citychain.design
 import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.os.ParcelFileDescriptor
+import androidx.activity.compose.setContent
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.dp
+import com.cosmicpickle.citychain.domain.model.ActionStock
+import com.cosmicpickle.citychain.domain.model.GameAction
+import com.cosmicpickle.citychain.ui.game.ActionPanel
+import com.cosmicpickle.citychain.ui.game.ActionPanelGeometry
+import com.cosmicpickle.citychain.ui.theme.CityGameTheme
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
@@ -18,6 +27,39 @@ import org.junit.Test
 class ActionElementsPresentationTest {
     @get:Rule val ui = createEmptyComposeRule()
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
+
+    @Test fun earnedOpeningActionsDoNotPulseUntilTheCountIncreases() {
+        val intent = Intent(instrumentation.targetContext, SessionRewardPrototypeActivity::class.java)
+        ActivityScenario.launch<SessionRewardPrototypeActivity>(intent).use { scenario ->
+            val stock = mutableStateOf(ActionStock(textHint = 1))
+            ui.mainClock.autoAdvance = false
+            try {
+                scenario.onActivity { host ->
+                    host.setContent {
+                        CityGameTheme {
+                            val geometry = with(LocalDensity.current) {
+                                ActionPanelGeometry(160.dp.roundToPx(), 96.dp.roundToPx(), true)
+                            }
+                            ActionPanel("session", stock.value, GameAction.entries.toSet(), geometry,
+                                GameAction.entries.associateWith { 0f }, {}, fixedGrid = true)
+                        }
+                    }
+                }
+                fun iconWidth() = ui.onNodeWithTag("game-action-icon-TextHint", useUnmergedTree = true)
+                    .fetchSemanticsNode().boundsInRoot.width
+                ui.mainClock.advanceTimeByFrame()
+                val original = iconWidth()
+                assertTrue(original > 0f)
+                ui.mainClock.advanceTimeBy(96)
+                assertEquals(original, iconWidth(), 1f)
+                stock.value = ActionStock(textHint = 2)
+                ui.mainClock.advanceTimeBy(112)
+                assertTrue(iconWidth() > 1.2f * original)
+                ui.mainClock.advanceTimeBy(350)
+                assertEquals(original, iconWidth(), 1f)
+            } finally { ui.mainClock.autoAdvance = true }
+        }
+    }
 
     @Test fun panelKeepsItsGeometryWhenStockIncreases() = preview("action-elements") {
         val textHint = ui.onNodeWithTag("game-action-TextHint")

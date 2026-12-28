@@ -6,6 +6,11 @@
     <string name="progress_hidden">Приховано</string>
     <string name="progress_started">У процесі</string>
     <string name="progress_earned">Отримано</string>
+    <string name="starting_reward_life">Одне додаткове життя на початку кожної партії в режимах виживання та битви.</string>
+    <string name="starting_reward_skip">Один додатковий пропуск ходу на початку кожної партії в усіх режимах.</string>
+    <string name="starting_reward_text_hint">Одна додаткова текстова підказка на початку кожної партії в усіх режимах.</string>
+    <string name="starting_reward_change_letter">Одна додаткова зміна літери на початку кожної партії в усіх режимах.</string>
+    <string name="starting_reward_joker">Один додатковий Джокер на початку кожної партії в усіх режимах.</string>
     <string name="progress_loading">Завантаження прогресу…</string>
     <string name="progress_read_failed">Не вдалося прочитати прогрес</string>
     <string name="progress_rank_0">Новачок</string>

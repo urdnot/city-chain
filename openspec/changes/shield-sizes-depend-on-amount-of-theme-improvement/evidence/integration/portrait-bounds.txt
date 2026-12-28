@@ -1,0 +1,4 @@
+battle-1078-closed phase=Closed scenario=Baseline available=1954 scroll=0 bounds={"game-history":[56,450,1024,810],"city-input":[204,1148,843,1306],"city-submit":[866,1148,1024,1306]}
+battle-1078-open phase=Opened scenario=A available=1078 scroll=0 bounds={"game-history":[56,450,1024,810],"city-input":[204,1148,843,1306],"city-submit":[866,1148,1024,1306]}
+battle-native-hidden phase=Closed scenario=Baseline available=1954 scroll=0 bounds={"game-history":[56,450,1024,810],"city-input":[204,1148,843,1306],"city-submit":[866,1148,1024,1306]}
+battle-native-open phase=Opened scenario=A available=1171 scroll=0 bounds={"game-history":[56,450,1024,810],"city-input":[204,1148,843,1306],"city-submit":[866,1148,1024,1306]}

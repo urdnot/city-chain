@@ -30,18 +30,18 @@ class MenuScreensTest {
         for (mode in Difficulty.entries) {
             ui.runOnIdle { state = AppSessionState(settings = SourceState.Ready(LastGameSettings(mode))) }
             val expected = when (mode) {
-                Difficulty.Easy -> "Легкая"
+                Difficulty.Easy -> "Свободный"
                 Difficulty.Medium -> "Выживание"
                 Difficulty.Hard -> "Сражение"
             }
             ui.onNodeWithText(expected).assertExists()
-            if (mode == Difficulty.Easy) ui.onNodeWithContentDescription("Предыдущая сложность").assertIsNotEnabled()
-            else ui.onNodeWithContentDescription("Предыдущая сложность").performClick()
-            if (mode == Difficulty.Hard) ui.onNodeWithContentDescription("Следующая сложность").assertIsNotEnabled()
-            else ui.onNodeWithContentDescription("Следующая сложность").performClick()
+            if (mode == Difficulty.Easy) ui.onNodeWithContentDescription("Предыдущий режим").assertIsNotEnabled()
+            else ui.onNodeWithContentDescription("Предыдущий режим").performClick()
+            if (mode == Difficulty.Hard) ui.onNodeWithContentDescription("Следующий режим").assertIsNotEnabled()
+            else ui.onNodeWithContentDescription("Следующий режим").performClick()
             ui.onNodeWithText("Новая игра").performClick()
         }
-        val selectorBounds = ui.onNodeWithContentDescription("Следующая сложность").fetchSemanticsNode().boundsInRoot
+        val selectorBounds = ui.onNodeWithContentDescription("Следующий режим").fetchSemanticsNode().boundsInRoot
         val startBounds = ui.onNodeWithText("Новая игра").fetchSemanticsNode().boundsInRoot
         ui.runOnIdle {
             assertEquals(2, next); assertEquals(2, previous); assertEquals(3, starts)
@@ -49,10 +49,10 @@ class MenuScreensTest {
         }
         ui.onNodeWithText("Сохранение настроек…").assertDoesNotExist()
         ui.onNodeWithText("Новая игра").assertIsEnabled()
-        assertEquals(selectorBounds, ui.onNodeWithContentDescription("Следующая сложность").fetchSemanticsNode().boundsInRoot)
+        assertEquals(selectorBounds, ui.onNodeWithContentDescription("Следующий режим").fetchSemanticsNode().boundsInRoot)
         assertEquals(startBounds, ui.onNodeWithText("Новая игра").fetchSemanticsNode().boundsInRoot)
         ui.runOnIdle { state = state.copy(settingsChange = SettingsChange.Failed(1, LastGameSettings(Difficulty.Hard), IOException())) }
-        assertEquals(selectorBounds, ui.onNodeWithContentDescription("Следующая сложность").fetchSemanticsNode().boundsInRoot)
+        assertEquals(selectorBounds, ui.onNodeWithContentDescription("Следующий режим").fetchSemanticsNode().boundsInRoot)
         ui.onNodeWithText("Повторить сохранение настроек").assertDoesNotExist()
         ui.onNodeWithText("Не удалось сохранить", substring = true).assertDoesNotExist()
         ui.onNodeWithText("Новая игра").assertIsEnabled()

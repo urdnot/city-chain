@@ -64,8 +64,59 @@ class ProgressPageTest {
         return layouts.single()
     }
 
+    private fun assertTextFits(node: SemanticsNodeInteraction) {
+        val layout = textLayout(node)
+        // A short counter can have a paragraph as wide as the column. Check the visible lines.
+        assertTrue(!layout.didOverflowHeight)
+        assertEquals(layout.layoutInput.text.length, layout.getLineEnd(layout.lineCount - 1))
+        for (line in 0 until layout.lineCount) {
+            assertTrue(!layout.isLineEllipsized(line))
+            assertTrue(layout.getLineLeft(line) >= 0f && layout.getLineRight(line) <= layout.size.width + 1f)
+        }
+    }
+
     private fun inCard(id: String, matcher: SemanticsMatcher) = ui.onNode(
         hasAnyAncestor(hasTestTag("achievement-$id")) and matcher, useUnmergedTree = true)
+
+    @Test fun onlyEarnedBenefitsReplaceTheCounterAndTrack(): Unit = launch().use { scenario ->
+        val benefits = mapOf("level_10" to "TextHint", "level_50" to "Joker", "no_borders" to "Skip",
+            "easy_change_of_course" to "ChangeLetter", "survival_wins_10" to "Life", "battle_wins_10" to "Life")
+        val level = ExperienceRules.from(InstrumentationRegistry.getInstrumentation().targetContext.resources)
+        val updates = MutableStateFlow(PlayerProgress(level.thresholds[8], achievements = mapOf(
+            "no_borders" to AchievementProgress(49), "wins_10" to AchievementProgress(50, true))))
+        scenario.onActivity { activity ->
+            activity.setContent {
+                val scope = rememberCoroutineScope()
+                val read = remember(scope) { StatisticsRead(scope) { updates } }
+                LaunchedEffect(read) { read.retry() }
+                CityGameTheme { ProgressPage(read, rememberScrollState()) }
+            }
+        }
+        val range = SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo)
+        val badge = hasTestTag("starting-reward-Life") or hasTestTag("starting-reward-TextHint") or
+            hasTestTag("starting-reward-Skip") or hasTestTag("starting-reward-ChangeLetter") or hasTestTag("starting-reward-Joker")
+        ui.onAllNodes(badge, useUnmergedTree = true).assertCountEquals(0)
+        ui.onNodeWithTag("achievement-no_borders").assert(hasText("49/50")).assert(hasStateDescription("В процессе"))
+        ui.onNodeWithTag("achievement-easy_change_of_course").assertTextEquals("Скрытое достижение")
+        inCard("no_borders", range).assertExists()
+        val ordinary = inCard("wins_10", range).fetchSemanticsNode().size.width
+        assertEquals(ordinary, inCard("no_borders", range).fetchSemanticsNode().size.width)
+        updates.value = PlayerProgress(level.thresholds[49], achievements = achievementCatalog
+            .filter { it.id in benefits || it.id == "wins_10" }
+            .associate { it.id to AchievementProgress(it.goal ?: 1L, true) }, earnedOrder = benefits.keys.toList())
+        ui.waitUntil(5000) { ui.onAllNodes(badge, useUnmergedTree = true).fetchSemanticsNodes().size == 6 }
+        for ((id, type) in benefits) {
+            val label = ui.onNodeWithTag("achievement-$id").fetchSemanticsNode().config[SemanticsProperties.StateDescription]
+            assertTrue(label.startsWith("Получено. ") && label.contains("в начале каждой партии"))
+            inCard(id, range).assertDoesNotExist()
+            val card = node("achievement-$id").getUnclippedBoundsInRoot()
+            val reward = inCard(id, hasTestTag("starting-reward-$type")).getUnclippedBoundsInRoot()
+            assertEquals(10f, (reward.top - card.top).value, 1f)
+            assertEquals(10f, (card.right - reward.right).value, 1f)
+        }
+        ui.onNodeWithTag("achievement-wins_10").assert(hasText("50/50")).assert(hasStateDescription("Получено"))
+        assertEquals(ordinary, inCard("wins_10", range).fetchSemanticsNode().size.width)
+    }
 
     @Test fun achievementsUseCompactTextAndUniformIcons(): Unit = launch("mixed", 1).use {
         fun checkText(id: String, title: String, description: String, ink: Int, descriptionInk: Int) {
@@ -80,24 +131,25 @@ class ProgressPageTest {
         }
         val ordinaryInk = citiesColors(AppThemeMode.Notebook).onSurface.toArgb()
         checkText("first_step", "Первый шаг", "Назвать первый город.", 0xFF173F66.toInt(), 0xFF50647B.toInt())
-        checkText("wins_100", "Ветеран", "Одержать 100 побед в любых режимах.", ordinaryInk, ordinaryInk)
-        assertEquals(ordinaryInk, textLayout(inCard("wins_100", hasText("17/100"))).layoutInput.style.color.toArgb())
+        checkText("no_borders", "Без границ", "Назвать города из 50 разных стран.", ordinaryInk, ordinaryInk)
+        assertEquals(ordinaryInk, textLayout(inCard("no_borders", hasText("30/50"))).layoutInput.style.color.toArgb())
         val hidden = "battle_shields_1000"
         ui.onNodeWithTag("achievement-$hidden").assertTextEquals("Скрытое достижение")
-        for (id in listOf("first_step", "wins_100", hidden)) {
-            val icon = inCard(id, hasTestTag("achievement-icon")).getUnclippedBoundsInRoot()
-            assertEquals(57.2f, (icon.right - icon.left).value, .5f)
-            assertEquals(icon.right - icon.left, icon.bottom - icon.top)
+        for (id in listOf("first_step", "no_borders", hidden)) {
+            val size = inCard(id, hasTestTag("achievement-icon")).fetchSemanticsNode().size
+            val expected = with(ui.density) { 57.2.dp.roundToPx() }
+            assertEquals(expected, size.width)
+            assertEquals(expected, size.height)
         }
         fun checkGap(above: String, below: String) {
             val top = node("achievement-$below").getUnclippedBoundsInRoot().top
             val bottom = node("achievement-$above").getUnclippedBoundsInRoot().bottom
             assertEquals(8f, (top - bottom).value, .5f)
         }
-        checkGap("cities_1000", "brevity")
-        checkGap("wins_100", "wins_10")
-        checkGap("wins_10", "first_step")
-        checkGap("first_step", "all_modes")
+        checkGap("cities_1000", "no_borders")
+        checkGap("survival_wins_10", "brevity")
+        checkGap("brevity", "first_step")
+        checkGap("first_step", "wins_10")
         checkGap("all_modes", "level_10")
     }
 
@@ -144,8 +196,8 @@ class ProgressPageTest {
             // The notebook grid has no single background color.
             val ordinary = if (theme == AppThemeMode.Notebook) null else citiesColors(theme).background.toArgb()
             // Bring the whole row into view so the 4 dp bar is clear of the pager's bottom edge.
-            node("achievement-wins_10").performScrollTo()
-            checkTrack(bar("wins_10"), 1f, fill, fill, award)
+            node("achievement-brevity").performScrollTo()
+            checkTrack(bar("brevity"), 1f, fill, fill, award)
             node("achievement-easy_wins_10").performScrollTo()
             checkTrack(bar("easy_wins_10"), .3f, fill, track, ordinary)
             bar("first_step").assertDoesNotExist()
@@ -165,13 +217,14 @@ class ProgressPageTest {
     }
 
     @Test fun nearestGoalsComeBeforeRecentAwardsAndHiddenCards(): Unit = launch("mixed", 1).use {
-        checkOrder("cities_1000", "brevity", "easy_wins_10", "wins_100", "wins_10", "first_step")
+        checkOrder("cities_1000", "no_borders", "easy_wins_10", "survival_wins_10", "brevity", "first_step")
     }
 
     @Test fun completingAnAchievementMovesItsFullTrackAndResetHidesAllCards(): Unit = launch().use { scenario ->
         val initial = PlayerProgress(achievements = mapOf(
-            "wins_10" to AchievementProgress(3),
-            "brevity" to AchievementProgress(1),
+            "wins_10" to AchievementProgress(15),
+            "wins_100" to AchievementProgress(15),
+            "no_borders" to AchievementProgress(15),
             "first_step" to AchievementProgress(1, true),
             "cities_1000" to AchievementProgress(1000, true),
         ), earnedOrder = listOf("first_step", "cities_1000"))
@@ -190,19 +243,22 @@ class ProgressPageTest {
             val fill = 0xFF2E7856.toInt()
             checkTrack(bar, fraction, fill, if (fraction == 1f) fill else 0xFFD5E4D2.toInt(), background)
         }
-        checkOrder("wins_10", "brevity", "first_step", "cities_1000")
+        checkOrder("wins_10", "no_borders", "first_step", "cities_1000")
         val reordered = initial.copy(earnedOrder = initial.earnedOrder.reversed())
         ui.runOnIdle { updates.value = reordered }
-        checkOrder("wins_10", "brevity", "cities_1000", "first_step")
-        checkWins("3/10", "В процессе", .3f, citiesColors(AppThemeMode.Light).background.toArgb())
+        checkOrder("wins_10", "no_borders", "cities_1000", "first_step")
+        ui.onNodeWithTag("achievement-wins_100").assertTextEquals("Скрытое достижение")
+        checkWins("15/50", "В процессе", .3f, citiesColors(AppThemeMode.Light).background.toArgb())
         ui.runOnIdle {
             updates.value = reordered.copy(
-                achievements = reordered.achievements + ("wins_10" to AchievementProgress(10, true)),
+                achievements = reordered.achievements + mapOf(
+                    "wins_10" to AchievementProgress(50, true), "wins_100" to AchievementProgress(50)),
                 earnedOrder = listOf("wins_10") + reordered.earnedOrder,
             )
         }
-        checkOrder("brevity", "wins_10", "cities_1000", "first_step")
-        checkWins("10/10", "Получено", 1f, 0xFFFFF9E5.toInt())
+        checkOrder("wins_100", "no_borders", "wins_10", "cities_1000", "first_step")
+        ui.onNodeWithTag("achievement-wins_100").assert(hasText("50/100"))
+        checkWins("50/50", "Получено", 1f, 0xFFFFF9E5.toInt())
         ui.onNodeWithTag("results-achievements-title").assertDoesNotExist()
         ui.runOnIdle { updates.value = PlayerProgress() }
         checkOrder()
@@ -228,21 +284,12 @@ class ProgressPageTest {
             val row = node("achievement-brevity").performScrollTo().getUnclippedBoundsInRoot()
             val icon = inCard("brevity", hasTestTag("achievement-icon")).getUnclippedBoundsInRoot()
             val title = inCard("brevity", hasText("Краткость — сестра таланта"))
-            val description = inCard("brevity", hasText("Назвать за игру 5 городов с названиями из 4 и менее букв."))
-            val count = inCard("brevity", hasText("3/5"))
+            val description = inCard("brevity", hasText("Назвать за игру 15 городов с названиями из 4 и менее букв."))
+            val count = inCard("brevity", hasText("15/15"))
             val bar = inCard("brevity", SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo))
             assertTrue(textLayout(description).lineCount > 1)
             val texts = listOf(title, description, count)
-            for (item in texts) {
-                val layout = textLayout(item)
-                // A short counter can have a paragraph as wide as the column. Check the visible lines.
-                assertTrue(!layout.didOverflowHeight)
-                assertEquals(layout.layoutInput.text.length, layout.getLineEnd(layout.lineCount - 1))
-                for (line in 0 until layout.lineCount) {
-                    assertTrue(!layout.isLineEllipsized(line))
-                    assertTrue(layout.getLineLeft(line) >= 0f && layout.getLineRight(line) <= layout.size.width + 1f)
-                }
-            }
+            texts.forEach(::assertTextFits)
             val items = texts.map { it.getUnclippedBoundsInRoot() }
             assertTrue(items.all { it.left >= icon.right && it.right <= row.right &&
                 it.top >= row.top && it.bottom <= row.bottom })
@@ -315,7 +362,7 @@ class ProgressPageTest {
         node("progress-xp").assertTextEquals("Максимум")
         assertTrack(1f)
         node("achievement-first_step").assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Получено"))
-        node("achievement-wins_100").assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "В процессе"))
+        node("achievement-no_borders").assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "В процессе"))
         node("achievement-battle_shields_1000").performScrollTo().assertIsDisplayed()
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Скрыто"))
     }
@@ -323,11 +370,16 @@ class ProgressPageTest {
     @Test fun hiddenAndOpenAchievementsHaveDifferentAccessibleContent(): Unit = launch("mixed", 2).use {
         fun row(id: String) = ui.onNodeWithTag("achievement-$id")
         row("first_step").assert(hasText("Первый шаг"))
-        row("wins_10").assert(hasText("10/10"))
+        row("brevity").assert(hasText("15/15"))
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Получено"))
-        row("easy_wins_10").assert(hasText("3/10"))
+        row("easy_wins_10").assert(hasText("9/30"))
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "В процессе"))
         row("level_10").assert(hasText("2/10"))
+        for (id in listOf("country_expert", "level_50", "level_100")) {
+            row(id).assertTextEquals("Скрытое достижение").assert(hasStateDescription("Скрыто"))
+            inCard(id, hasTestTag("achievement-icon")).assertExists()
+            inCard(id, SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo)).assertDoesNotExist()
+        }
         row("battle_shields_1000").assertTextEquals("Скрытое достижение")
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Скрыто"))
         ui.onNodeWithText("Крушитель миров", useUnmergedTree = true).assertDoesNotExist()
@@ -350,11 +402,18 @@ class ProgressPageTest {
         val count = ui.onNode(hasTestTag("progress-mode-count") and hasAnyAncestor(hasTestTag("progress-mode-0")),
             useUnmergedTree = true)
         count.performScrollTo()
-        val layouts = mutableListOf<TextLayoutResult>()
-        count.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
-        org.junit.Assert.assertFalse(layouts.single().hasVisualOverflow)
-        org.junit.Assert.assertEquals("3/${Long.MAX_VALUE}",
-            layouts.single().layoutInput.text.text.filter { it.isDigit() || it == '/' })
+        val layout = textLayout(count)
+        assertEquals("3/${Long.MAX_VALUE}", layout.layoutInput.text.text.filter { it.isDigit() || it == '/' })
+        assertTrue(!layout.didOverflowHeight)
+        assertEquals(layout.layoutInput.text.length, layout.getLineEnd(layout.lineCount - 1))
+        // A centered line can have a nonzero offset within the wider measured paragraph.
+        for (line in 0 until layout.lineCount) {
+            val width = layout.getLineRight(line) - layout.getLineLeft(line)
+            assertTrue(!layout.isLineEllipsized(line) && width <= layout.size.width + 1f)
+        }
+        val card = node("progress-mode-0").getUnclippedBoundsInRoot()
+        val bounds = count.getUnclippedBoundsInRoot()
+        assertTrue(bounds.left >= card.left && bounds.right <= card.right)
         node("progress-mode-1").assertIsDisplayed()
         node("progress-mode-2").assertIsDisplayed()
     }
@@ -437,7 +496,7 @@ class ProgressPageTest {
         val easyBounds = easy.getUnclippedBoundsInRoot()
         val largeMedal = medal.getUnclippedBoundsInRoot()
         assertEquals(25.5f, (largeMedal.right - largeMedal.left).value, .5f)
-        assertEquals(1, textLayout(ui.onNodeWithText("Легкая", useUnmergedTree = true)).lineCount)
+        assertTextFits(ui.onNodeWithText("Свободный", useUnmergedTree = true))
         assertTrue(textLayout(ui.onNodeWithText("Выживание", useUnmergedTree = true)).lineCount > 1)
         val longCount = textLayout(child(2, "progress-mode-count"))
         assertTrue(longCount.lineCount > 1)
@@ -465,7 +524,7 @@ class ProgressPageTest {
         ui.onNode(hasTestTag("progress-mode-count") and card, useUnmergedTree = true).assertTextEquals("0/0")
         ui.onNode(hasTestTag("progress-mode-rate") and card, useUnmergedTree = true).assertTextEquals("")
         node("progress-mode-0").performClick()
-        ui.onNodeWithText("Нет сыгранных игр").assertIsDisplayed()
+        ui.onNodeWithText("Нет сыгранных игр").performScrollTo().assertIsDisplayed()
     }
 
     @Test fun modeSwitchResizesTheOpenPanelWithoutCollapsingIt(): Unit = launch("mixed").use {

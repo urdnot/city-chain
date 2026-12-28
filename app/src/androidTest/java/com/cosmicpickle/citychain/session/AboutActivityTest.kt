@@ -131,7 +131,7 @@ class AboutActivityTest {
             scenario.onActivity { it.setContent {
                 val density = LocalDensity.current
                 CompositionLocalProvider(LocalDensity provides Density(density.density, 1.5f)) {
-                    CityGameTheme { MainMenuContent("Легкая", false, true, true, true, {}, {}, {}, {}, {}) }
+                    CityGameTheme { MainMenuContent("Свободный", false, true, true, true, {}, {}, {}, {}, {}) }
                 }
             } }
             node("menu-about").performScrollTo().assertIsDisplayed().assertHeightIsAtLeast(48.dp)

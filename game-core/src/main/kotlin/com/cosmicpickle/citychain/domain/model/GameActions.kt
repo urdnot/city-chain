@@ -2,6 +2,11 @@ package com.cosmicpickle.citychain.domain.model
 
 enum class GameAction { Skip, TextHint, ChangeLetter, Joker }
 
+/** Absolute opening values, also used to replay a checkpoint before the first city. */
+data class StartingResources(val stock: ActionStock = ActionStock(), val lives: Int? = null) {
+    init { require(lives == null || lives > 0) }
+}
+
 data class ActionStock(val skip: Int = 0, val textHint: Int = 0, val changeLetter: Int = 0, val joker: Int = 0) {
     init { require(skip >= 0 && textHint >= 0 && changeLetter >= 0 && joker >= 0) }
 
@@ -35,6 +40,13 @@ data class ActionRewards(
     val changeLetter: ActionReward = ActionReward(3000, 3),
     val joker: ActionReward = ActionReward(5000, 1),
 ) {
+    internal fun capped(stock: ActionStock) = ActionStock(
+        stock.skip.coerceAtMost(skip.limit),
+        stock.textHint.coerceAtMost(textHint.limit),
+        stock.changeLetter.coerceAtMost(changeLetter.limit),
+        stock.joker.coerceAtMost(joker.limit),
+    )
+
     internal fun afterMove(actions: GameActions, move: Move): GameActions {
         if (!move.isIndependentAnswer) return actions
         val earned = Math.addExact(actions.earned, move.points)

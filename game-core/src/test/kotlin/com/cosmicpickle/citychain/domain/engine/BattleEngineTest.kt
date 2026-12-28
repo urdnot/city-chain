@@ -11,6 +11,21 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class BattleEngineTest {
+    @Test fun additionalPlayerLivesLeaveOpponentAndAttackLettersUnchanged() {
+        var opponent: BattleState? = null
+        for (lives in 3..5) {
+            val f = EngineFixture(actionRewards = ActionRewards())
+            val command = EngineCommand.Start(f.header(), f.config.copy(difficulty = Difficulty.Hard, battle = true),
+                StartingResources(lives = lives))
+            val start = (f.engine.execute(command) as EngineResult.Applied).snapshot
+            if (opponent == null) opponent = requireNotNull(start.battle)
+            assertEquals(opponent, start.battle)
+            assertEquals(SurvivalState(lives, lives, 5), start.survival)
+            repeat(lives) { f.engine.execute(EngineCommand.LoseLife(f.header())) }
+            assertEquals(CompletionReason.LivesExhausted, f.engine.snapshot()!!.completionReason)
+        }
+    }
+
     private val pool = GameLanguageProfiles.russian.battleEndings()
     private val random = RandomSource { 0.0 }
 

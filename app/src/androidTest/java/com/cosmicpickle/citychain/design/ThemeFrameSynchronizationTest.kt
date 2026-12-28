@@ -41,7 +41,7 @@ class ThemeFrameSynchronizationTest {
             scenario.onActivity { activity -> activity.setContent {
                 CityGameTheme(mode.value) {
                     when (screen) {
-                        "menu" -> MainMenuContent("Легкая", false, true, true, true, {}, {}, {}, {}, {})
+                        "menu" -> MainMenuContent("Свободный", false, true, true, true, {}, {}, {}, {}, {})
                         "scores" -> AchievementsContent({})
                         else -> GameContent(GameFixtures.state("ready"), {}, {}, {}, {}, {})
                     }
