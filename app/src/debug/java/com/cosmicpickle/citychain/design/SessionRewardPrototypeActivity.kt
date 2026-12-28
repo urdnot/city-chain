@@ -18,6 +18,8 @@ class SessionRewardPrototypeActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         val language = GameLanguage.fromCode(intent.getStringExtra("language").orEmpty()) ?: GameLanguage.Russian
+        val numbers = intent.getIntArrayExtra("achievements")?.toSet().orEmpty()
+        val ids = achievementCatalog.filter { it.number in numbers }.map { it.id }
         val outcome = SessionOutcome.entries.firstOrNull { it.name == intent.getStringExtra("outcome") }
             ?: SessionOutcome.Victory
         val score = when (outcome) {
@@ -42,7 +44,7 @@ class SessionRewardPrototypeActivity : ComponentActivity() {
             else -> rules.thresholds[9] - 920
         }
         val result = SessionResults("preview", score, outcome,
-            SessionReward(score, outcome, base, bonuses, victory, total), priorXp, priorXp + total)
+            SessionReward(score, outcome, base, bonuses, victory, total), priorXp, priorXp + total, ids)
         setContent {
             var theme by remember {
                 mutableStateOf(AppThemeMode.entries.firstOrNull { it.code == intent.getStringExtra("theme") }
@@ -51,7 +53,8 @@ class SessionRewardPrototypeActivity : ComponentActivity() {
             CompositionLocalProvider(LocalGameLanguage provides language,
                 LocalGamePresentation provides GamePresentationProfiles.production.require(language)) {
                 CityGameTheme(theme, { theme = theme.next() }) {
-                    SessionRewardScreen(result, Difficulty.Easy, ::finish, animate = intent.getBooleanExtra("animate", false))
+                    SessionRewardScreen(result, Difficulty.Easy, ::finish,
+                        animate = intent.getBooleanExtra("animate", false))
                 }
             }
         }

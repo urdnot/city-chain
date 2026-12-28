@@ -12,6 +12,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import com.cosmicpickle.citychain.R
 import com.cosmicpickle.citychain.data.statistics.ExperienceRules
 import com.cosmicpickle.citychain.data.statistics.SessionResults
+import com.cosmicpickle.citychain.data.statistics.SessionReward
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.coroutineScope
@@ -34,11 +35,15 @@ internal data class RewardFrame(
 
 internal const val REWARD_CARD_PULSE_AMPLITUDE = .2f
 
+internal val SessionReward.bonusRowCount: Int
+    get() = 1 + bonuses.size + if (victoryXp != null) 1 else 0
+
 internal fun rewardPulse(fraction: Float): Float = sin(PI * fraction).toFloat().coerceIn(0f, 1f)
 
 @Composable
 internal fun rememberRewardPresentation(
     result: SessionResults,
+    achievementCount: Int,
     levels: ExperienceRules,
     enabled: Boolean,
 ): Triple<RewardFrame, () -> Unit, () -> Unit> {
@@ -47,7 +52,8 @@ internal fun rememberRewardPresentation(
     val animationOn = enabled && reward != null && remember(context) {
         Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) > 0f
     }
-    val rows = reward?.let { 1 + it.bonuses.size + if (it.victoryXp != null) 1 else 0 } ?: 0
+    // Both sections share one reveal sequence, one skip action and one delay before the XP track.
+    val rows = reward?.let { it.bonusRowCount + achievementCount } ?: 0
     val end = remember(result) { RewardFrame(rows = rows, cumulativeXp = result.currentXp, complete = true) }
     var started by rememberSaveable(result.sessionId) { mutableStateOf(false) }
     var interrupted by rememberSaveable(result.sessionId) { mutableStateOf(false) }

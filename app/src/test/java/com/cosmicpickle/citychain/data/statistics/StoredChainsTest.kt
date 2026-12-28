@@ -13,6 +13,254 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 
 class StoredChainsTest {
+    private val lastAchievements = stringPreferencesKey("session_achievements_v1")
+    private val earnedOrder = stringPreferencesKey("progress_v1_earned_order")
+
+    @Test fun upgradeKeepsLastKnownAwardsEvenIfNextSessionPrecedesFirstVisit() = runBlocking {
+        val file = folder.root.resolve("order-upgrade.preferences_pb")
+        val levels = sessionXpTestRules.levels
+        val migration = RestoreEarnedOrder(levels)
+        val old = PlayerProgress(totalXp = levels.thresholds[9], achievements = mapOf(
+            "first_step" to AchievementProgress(1, true),
+            "wins_10" to AchievementProgress(10, true),
+            "wins_100" to AchievementProgress(10),
+            "cities_1000" to AchievementProgress(1000, true),
+        ), modeStatistics = mapOf(Difficulty.Easy to ModeStatistics(starts = 12, wins = 10)))
+        val expected = old.copy(earnedOrder = listOf("wins_10", "cities_1000"))
+        val reward = SessionReward(0, SessionOutcome.Completed, 0, emptyList(), null, 0)
+        suspend fun open(block: suspend (StoredChains, DataStore<Preferences>) -> Unit) {
+            val job = SupervisorJob()
+            try {
+                val store = PreferenceDataStoreFactory.create(storage = testSettingsStorage(file),
+                    migrations = listOf(RemoveTestAchievements, migration), scope = CoroutineScope(job + Dispatchers.IO))
+                block(StoredChains(store, 500, sessionXpTestRules), store)
+            } finally { job.cancelAndJoin() }
+        }
+        open { repo, store ->
+            repo.writeProgress(old)
+            repo.complete("old:1", 0, reward, 5, mapOf("PL" to 1), Milestones(chain = 5))
+            store.edit {
+                it.remove(earnedOrder)
+                it[lastAchievements] = "old:1:cities_1000,unknown,wins_100,wins_10,all_modes,wins_10"
+            }
+        }
+        open { repo, store ->
+            assertTrue(repo.complete("next", 0, reward, null, emptyMap(), Milestones()).newAchievementIds.isEmpty())
+            assertFalse(lastAchievements in store.data.first())
+            val actual = repo.progress.first()
+            assertEquals(expected, actual)
+            assertEquals(listOf(2, 4, 1, 6), actual.cards(10).filter { it.state == AchievementState.Earned }
+                .map { it.definition.number })
+            assertEquals(listOf(5), repo.history().first())
+            assertEquals(mapOf("PL" to 1L), repo.countries.first())
+            assertEquals(5, repo.milestones.first().chain)
+        }
+        open { repo, store ->
+            assertEquals(expected, repo.progress.first())
+            val reordered = expected.copy(earnedOrder = listOf("level_10", "wins_10", "cities_1000"))
+            repo.writeProgress(reordered)
+            assertEquals(reordered, repo.progress.first())
+            store.edit { it[lastAchievements] = "next:first_step" }
+            assertFalse(migration.shouldMigrate(store.data.first()))
+        }
+    }
+
+    @Test fun upgradeIgnoresMissingOrUnrelatedAwardsAndRecognizesLevelAwards() = runBlocking {
+        val levels = sessionXpTestRules.levels
+        val migration = RestoreEarnedOrder(levels)
+        val prefs = mutablePreferencesOf(
+            longPreferencesKey("progress_v1_xp") to levels.thresholds[9],
+            stringPreferencesKey("processed_session_v2") to "last",
+            lastAchievements to "last:level_10",
+        )
+        assertFalse(migration.shouldMigrate(prefs))
+        prefs[stringPreferencesKey("session_reward_v1")] = "0,0,Completed,0,-1,0"
+        prefs.remove(lastAchievements)
+        assertFalse(migration.shouldMigrate(prefs))
+        for (invalid in listOf("other:level_10", "last:", "last:unknown,level_50")) {
+            prefs[lastAchievements] = invalid
+            assertEquals("", migration.migrate(prefs)[earnedOrder])
+        }
+        prefs[lastAchievements] = "last:level_10,level_10"
+        assertTrue(migration.shouldMigrate(prefs))
+        val restored = migration.migrate(prefs)
+        assertEquals("level_10", restored[earnedOrder])
+        assertFalse(migration.shouldMigrate(restored))
+    }
+
+    @Test fun achievementsBelongToOneRewardAcrossReopenAndOlderFormats() = runBlocking {
+        val file = folder.root.resolve("session-awards.preferences_pb")
+        val levels = sessionXpTestRules.levels
+        val xp = levels.thresholds[49] - levels.thresholds[8]
+        val bonus = XpBonusAward(XpBonus.Country, 1, 75)
+        val reward = SessionReward(400, SessionOutcome.Completed, xp - 75, listOf(bonus), null, xp)
+        val session = "game:1"
+        suspend fun open(block: suspend (StoredChains, DataStore<Preferences>) -> Unit) {
+            val job = SupervisorJob()
+            try {
+                val store = PreferenceDataStoreFactory.create(storage = testSettingsStorage(file),
+                    scope = CoroutineScope(job + Dispatchers.IO))
+                block(StoredChains(store, 500, sessionXpTestRules), store)
+            } finally { job.cancelAndJoin() }
+        }
+        val expected = SessionResults(session, 400, SessionOutcome.Completed, reward,
+            levels.thresholds[8], levels.thresholds[49], listOf("level_10", "level_50"))
+        open { repo, _ ->
+            repo.writeProgress(PlayerProgress(totalXp = expected.previousXp))
+            assertEquals(expected, repo.complete(session, 0, reward, 3, emptyMap(), Milestones()))
+            assertEquals(expected.newAchievementIds, repo.progress.first().earnedOrder)
+        }
+        open { repo, store ->
+            assertEquals(expected, repo.completedReward(session))
+            assertNull(repo.completedReward("other"))
+            assertEquals(expected, repo.complete(session, 0, reward.copy(totalXp = 0), 5, emptyMap(), Milestones()))
+            assertEquals(listOf(3), repo.history().first())
+            assertEquals(expected.currentXp, repo.progress.first().totalXp)
+            assertEquals(expected.newAchievementIds, repo.progress.first().earnedOrder)
+            store.edit { it[lastAchievements] = "$session:level_50,unknown,level_10,level_50" }
+            assertEquals(expected, repo.completedReward(session))
+            val noAwards = expected.copy(newAchievementIds = emptyList())
+            store.edit { it[lastAchievements] = "other:first_step" }
+            assertEquals(noAwards, repo.completedReward(session))
+            store.edit { it.remove(lastAchievements) }
+            assertEquals(noAwards, repo.completedReward(session))
+            val remaining = levels.thresholds.last() - expected.currentXp
+            val last = repo.complete("last", 0, reward.copy(totalXp = remaining), null, emptyMap(), Milestones())
+            assertEquals(listOf("level_100"), last.newAchievementIds)
+            assertEquals(last, repo.completedReward("last"))
+            repo.append("next", 2, emptyMap())
+            assertNull(repo.completedReward("last"))
+            assertFalse(lastAchievements in store.data.first())
+        }
+        open { repo, _ ->
+            val saved = repo.progress.first()
+            val newestFirst = listOf("level_100", "level_10", "level_50")
+            assertEquals(newestFirst, saved.earnedOrder)
+            assertEquals(newestFirst, saved.cards(100).take(3).map { it.definition.id })
+        }
+    }
+
+    @Test fun aDefeatCanEarnAnAchievementWithZeroXpAndNextGameReplacesTheList() = runBlocking {
+        val job = SupervisorJob()
+        try {
+            val store = PreferenceDataStoreFactory.create(storage = testSettingsStorage(folder.root.resolve("zero.preferences_pb")),
+                scope = CoroutineScope(job + Dispatchers.IO))
+            val repo = StoredChains(store, 500, sessionXpTestRules)
+            val mode = ModeSessionResult(Difficulty.Medium, 0, 100, 1, false, 0, 0, 0, 0, 0, 0, 0, 0)
+            val data = AchievementResult(PartyAchievements(), AchievementCities().apply {
+                add("123", XpAnswer("PL", false, 100000L, 'a', 'b', 5, true, null, false), emptyMap())
+            }, 0)
+            val reward = SessionReward(0, SessionOutcome.Defeat, 0, emptyList(), null, 0)
+            suspend fun finish(id: String): SessionResults {
+                repo.registerModeStart(id, mode.mode, 0)
+                return repo.complete(id, 0, reward, 2, emptyMap(), Milestones(), mode, data)
+            }
+            val first = finish("one")
+            assertEquals(listOf("first_step"), first.newAchievementIds)
+            assertEquals(first, repo.completedReward("one"))
+            assertEquals(first, finish("one"))
+            assertEquals(listOf("first_step"), repo.progress.first().earnedOrder)
+            assertTrue(finish("two").newAchievementIds.isEmpty())
+            assertEquals(listOf("first_step"), repo.progress.first().earnedOrder)
+            assertFalse(lastAchievements in store.data.first())
+            assertNull(repo.completedReward("one"))
+            assertEquals(0L, repo.progress.first().totalXp)
+            assertEquals(2L, repo.progress.first().statisticsFor(mode.mode).cities)
+        } finally { job.cancelAndJoin() }
+    }
+
+    @Test fun achievementsCommitOnceAndCannotReturnAfterReset() = runBlocking {
+        val job = SupervisorJob()
+        val file = folder.root.resolve("achievements.preferences_pb")
+        try {
+            val store = PreferenceDataStoreFactory.create(storage = testSettingsStorage(file),
+                scope = CoroutineScope(job + Dispatchers.IO))
+            val repo = StoredChains(store, 500, sessionXpTestRules)
+            val mode = ModeSessionResult(Difficulty.Easy, 0, 100, 1, true, 0, 0, 0, 0, 0, 0, 0, 0)
+            val reward = SessionReward(600, SessionOutcome.Victory, 100, emptyList(), null, 100)
+            val data = AchievementResult(PartyAchievements(), AchievementCities().apply {
+                add("123", XpAnswer("PL", true, 100000L, 'a', 'b', 5, true, null, false), emptyMap())
+            }, null)
+            repo.writeProgress(PlayerProgress(1000, achievements = mapOf("test_01" to AchievementProgress(1, true)),
+                modeStatistics = mapOf(Difficulty.Easy to ModeStatistics(starts = 9, wins = 9))))
+            store.updateData { p ->
+                assertTrue(RemoveTestAchievements.shouldMigrate(p))
+                RemoveTestAchievements.migrate(p)
+            }
+            assertEquals(1000L, repo.progress.first().totalXp)
+            assertTrue(repo.progress.first().achievements.isEmpty())
+            repo.registerModeStart("legacy", mode.mode, 0)
+            repo.complete("legacy", 0, reward, 2, emptyMap(), Milestones(), mode)
+            assertTrue(repo.progress.first().achievements.isEmpty())
+            repo.registerModeStart("new", mode.mode, 0)
+            val failing = object : DataStore<Preferences> by store {
+                override suspend fun updateData(transform: suspend (Preferences) -> Preferences): Preferences {
+                    transform(store.data.first())
+                    throw java.io.IOException("Interrupted before commit")
+                }
+            }
+            assertTrue(runCatching {
+                StoredChains(failing, 500).complete("new", 0, reward, 2, emptyMap(), Milestones(), mode, data)
+            }.isFailure)
+            assertTrue(repo.progress.first().achievements.isEmpty())
+            assertNull(repo.completedReward("new"))
+            assertFalse(lastAchievements in store.data.first())
+            assertTrue(repo.progress.first().earnedOrder.isEmpty())
+            val result = repo.complete("new", 0, reward, 2, emptyMap(), Milestones(), mode, data)
+            assertTrue("first_step" in result.newAchievementIds)
+            assertEquals(result, repo.complete("new", 0, reward, 2, emptyMap(), Milestones(), mode, data))
+            assertEquals(result, repo.completedReward("new"))
+            val saved = repo.progress.first()
+            assertEquals(result.newAchievementIds, saved.earnedOrder)
+            assertEquals(1200L, saved.totalXp)
+            assertEquals(11L, saved.statisticsFor(Difficulty.Easy).wins)
+            assertEquals(1L, saved.achievements.getValue("wins_10").amount)
+            assertEquals(1L, saved.achievements.getValue("diplomat").amount)
+            repo.registerModeStart("paused", mode.mode, 0)
+            repo.reset(true)
+            assertNull(repo.completedReward("new"))
+            assertFalse(lastAchievements in store.data.first())
+            assertFalse(earnedOrder in store.data.first())
+            val stale = repo.complete("new", 0, reward, 2, emptyMap(), Milestones(), mode, data)
+            assertTrue(stale.newAchievementIds.isEmpty())
+            assertNull(stale.reward)
+            repo.complete("paused", 1, reward, 2, emptyMap(), Milestones(), mode, data)
+            assertTrue(repo.progress.first().achievements.isEmpty())
+            assertTrue(repo.progress.first().earnedOrder.isEmpty())
+            assertFalse(store.data.first().asMap().keys.any(AchievementLedger::owns))
+            repo.registerModeStart("fresh", mode.mode, 1)
+            val fresh = repo.complete("fresh", 1, reward, 2, emptyMap(), Milestones(), mode.copy(generation = 1), data)
+            assertEquals(result.newAchievementIds, fresh.newAchievementIds)
+            assertEquals(fresh.newAchievementIds, repo.progress.first().earnedOrder)
+            assertEquals(1L, repo.progress.first().achievements.getValue("diplomat").amount)
+        } finally { job.cancelAndJoin() }
+    }
+
+    @Test fun denseCountrySetsStayBounded() = runBlocking {
+        val job = SupervisorJob()
+        val file = folder.root.resolve("dense.preferences_pb")
+        try {
+            val store = PreferenceDataStoreFactory.create(storage = testSettingsStorage(file),
+                scope = CoroutineScope(job + Dispatchers.IO))
+            val repo = StoredChains(store, 500, sessionXpTestRules)
+            val cities = AchievementCities()
+            repeat(245) { i ->
+                val code = "${'A' + i / 26}${'A' + i % 26}"
+                repeat(48) { n -> cities.add((1000000 + i * 48 + n).toString(),
+                    XpAnswer(code, false, 50000, 'a', 'z', 8, true, null, false), emptyMap()) }
+            }
+            val mode = ModeSessionResult(Difficulty.Easy, 0, 100, cities.count, true, 0, 0, 0, 0, 0, 0, 0, 0)
+            repo.registerModeStart("dense", mode.mode, 0)
+            val elapsed = kotlin.system.measureTimeMillis {
+                repo.complete("dense", 0, SessionReward(0, SessionOutcome.Completed, 0, emptyList(), null, 0),
+                    null, emptyMap(), Milestones(), mode, AchievementResult(PartyAchievements(), cities, null))
+            }
+            assertEquals(48L, repo.progress.first().achievements.getValue("local_expert").amount)
+            println("11760 unique cities, ${file.length()} bytes, ${elapsed} ms")
+            assertTrue(file.length() in 1L..500000L)
+        } finally { job.cancelAndJoin() }
+    }
+
     @Test fun modeTotalsFinalizeOnceByOriginalModeAndResetBlocksOldSessions() = runBlocking {
         val job = SupervisorJob()
         try {

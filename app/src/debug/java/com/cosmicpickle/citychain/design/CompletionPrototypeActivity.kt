@@ -56,7 +56,14 @@ class CompletionPrototypeActivity : ComponentActivity() {
             }
             if (dialogVisible) CompletionDialogHost(modal.id, ime) {
             CompletionDialogPresentation(modal, Difficulty.Easy,
-                onConfirm = { if (modal.canDecide) { event("confirm"); dialogVisible = false } },
+                onConfirm = {
+                    if (modal.canDecide) {
+                        event("confirm")
+                        if (modal.kind == CompletionKind.Exit && intent.getBooleanExtra("holdFinalizing", false)) {
+                            snapshot = modal.copy(phase = CompletionPhase.Finalizing)
+                        } else dialogVisible = false
+                    }
+                },
                 onDismiss = { if (modal.canDecide) { event("dismiss"); dialogVisible = false } },
                 onRetry = { event("retry") },
                 onExitAfterFailure = {

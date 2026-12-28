@@ -23,6 +23,7 @@ data class SessionResults(
     val reward: SessionReward? = null,
     val previousXp: Long = 0,
     val currentXp: Long = previousXp,
+    val newAchievementIds: List<String> = emptyList(),
 )
 
 internal data class XpAnswer(

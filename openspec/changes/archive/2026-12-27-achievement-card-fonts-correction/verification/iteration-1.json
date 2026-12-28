@@ -1,0 +1,41 @@
+{
+  "avd": "CityGame_Manual_Standard_API24",
+  "api": 24,
+  "serial": "emulator-5580",
+  "source": "9bd098a + working tree",
+  "progressPageGitBlob": "e21efd90b6ed47363239f025b8e24b6ec573c8d3",
+  "debugFixtureGitBlob": "d14d9388f1fcd9d257948438b05c41ed7bd6820b",
+  "debugApkSha256": "75511B5B4674DF3A21C2BFA3C1208226EE6B51FAB3BE7E0F89796465B2A7C59D",
+  "devicePx": [
+    786,
+    1704
+  ],
+  "displayPx": [
+    768,
+    1704
+  ],
+  "dpi": 320,
+  "insetsPx": {
+    "top": 48,
+    "bottom": 96
+  },
+  "ime": false,
+  "orientation": "portrait",
+  "language": "ru",
+  "theme": "notebook",
+  "fontScale": 1,
+  "fixture": "mixed",
+  "level": 1,
+  "shots": [
+    "before",
+    "before-list"
+  ],
+  "heightsDp": {
+    "first_step": 66,
+    "wins_10": 120,
+    "wins_100": 120,
+    "brevity": 146,
+    "battle_shields_1000": 64
+  },
+  "scroll": "before-list: swipe 390 1370 390 450 650"
+}

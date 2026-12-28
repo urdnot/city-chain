@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusTarget
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.viewinterop.AndroidView
@@ -25,6 +26,11 @@ import kotlinx.coroutines.flow.asStateFlow
 /** Optional test/debug sink. Production does not retain frames or write logs. */
 internal object CompletionHandoffTrace {
     @Volatile var sink: ((String) -> Unit)? = null
+    @Volatile var dialogLayoutSink: ((String, Rect) -> Unit)? = null
+    fun dialogLayout(id: String, bounds: Rect) {
+        dialogLayoutSink?.invoke(id, bounds)
+        if (sink != null) emit("dialog-layout id=$id bounds=$bounds")
+    }
     fun emit(event: String) { sink?.invoke("${System.nanoTime()} $event") }
 }
 

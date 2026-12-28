@@ -3,7 +3,6 @@
     <string name="progress_level">Level %1$d</string>
     <string name="progress_xp_fraction">%1$s / %2$s XP</string>
     <string name="progress_maximum">Maximum</string>
-    <string name="progress_test_achievement">Test achievement</string>
     <string name="progress_hidden">Hidden</string>
     <string name="progress_started">In progress</string>
     <string name="progress_earned">Earned</string>

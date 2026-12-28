@@ -2,6 +2,9 @@ package com.cosmicpickle.citychain.session
 
 import android.content.res.AssetManager
 import com.cosmicpickle.citychain.data.statistics.Milestones
+import com.cosmicpickle.citychain.data.statistics.AchievementCities
+import com.cosmicpickle.citychain.data.statistics.AchievementResult
+import com.cosmicpickle.citychain.data.statistics.PartyAchievements
 import com.cosmicpickle.citychain.data.statistics.SessionOutcome
 import com.cosmicpickle.citychain.data.statistics.SessionResults
 import com.cosmicpickle.citychain.data.statistics.reward
@@ -296,8 +299,11 @@ class GameCoordinator(
         if (progress != null && outcome != null && rules != null) {
             val reward = rules.reward(session.humanScore, session.config.difficulty, outcome,
                 progress.bonuses, progress.baseline, records)
+            val achievements = mode?.achievements?.let {
+                AchievementResult(it, AchievementCities.from(session, rules.continents), session.survival?.lives)
+            }
             return chains.complete(session.sessionId, progress.resetVersion, reward, length, session.countryCounts, records,
-                mode?.result(session))
+                mode?.result(session), achievements)
         }
         if (length != null) statistics?.append(session.sessionId, length, session.countryCounts, records)
         return null
@@ -625,7 +631,7 @@ class GameCoordinator(
         persistOrRetry {
             partyRewards = chains?.takeIf { it.xpRules != null }?.rewardBaseline()
                 ?.let { (version, baseline) -> PartyRewards(version, baseline) }
-            modeParty = partyRewards?.let { ModePartyStatistics(it.resetVersion) }
+            modeParty = partyRewards?.let { ModePartyStatistics(it.resetVersion, achievements = PartyAchievements()) }
             modeClock.restore(0)
             if (storage == null || saved != null || before.unreadableSavedGame) launch(work) else prepareOpening(work)
         }
@@ -883,6 +889,11 @@ class GameCoordinator(
             modeParty = modeParty?.accept(previous, snapshot, humanMove, modeClock.duration(eventTime))
         }
         val lifeLost = work.command is EngineCommand.LoseLife && snapshot?.survival != previous?.survival
+        if (snapshot != null) {
+            modeParty = modeParty?.let { mode ->
+                mode.copy(achievements = mode.achievements?.advance(previous, snapshot, humanMove, work.answerNanos))
+            }
+        }
         val skipApplied = work.command is EngineCommand.SkipTurn && snapshot?.revision != previous?.revision
         val xpRules = chains?.xpRules
         if (snapshot != null && xpRules != null) {

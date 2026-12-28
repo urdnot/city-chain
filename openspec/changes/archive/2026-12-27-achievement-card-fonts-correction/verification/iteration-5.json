@@ -1,0 +1,33 @@
+{
+  "avd": "CityGame_Manual_Standard_API24",
+  "api": 24,
+  "serial": "emulator-5580",
+  "source": "9bd098a + working tree",
+  "progressPageGitBlob": "3fe2506be579f18d719fe3f5d493d779efa1b44a",
+  "debugFixtureGitBlob": "d14d9388f1fcd9d257948438b05c41ed7bd6820b",
+  "debugApkSha256": "439E349CA2BAEB4C7AE28537F73FFECAD38829F87E5B6CD1724494CB70E90691",
+  "devicePx": [
+    786,
+    1704
+  ],
+  "displayPx": [
+    1704,
+    786
+  ],
+  "dpi": 320,
+  "insetsPx": {
+    "top": 48,
+    "right": 96
+  },
+  "ime": false,
+  "orientation": "landscape",
+  "language": "uk",
+  "theme": "dark",
+  "fontScale": 2,
+  "fixture": "mixed",
+  "level": 1,
+  "shots": [
+    "uk-wide-card"
+  ],
+  "scroll": "swipe 700 595 700 322 520, swipe 700 653 700 343 855"
+}

@@ -25,6 +25,7 @@ internal val sessionXpTestRules = SessionXpRules(
     1_000_000, 10_000, 10, 4, 5,
     mapOf("PL" to XpContinent.Europe, "JP" to XpContinent.Asia, "EG" to XpContinent.Africa,
         "AU" to XpContinent.Oceania, "US" to XpContinent.Americas, "BR" to XpContinent.Americas),
+    ExperienceRules(1000, 1, 100, 1.03, 1.02, 50, 100),
 )
 
 class SessionRewardsTest {

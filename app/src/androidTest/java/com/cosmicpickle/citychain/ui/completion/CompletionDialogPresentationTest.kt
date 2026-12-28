@@ -9,16 +9,20 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.semantics.*
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.test.*
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.test.core.app.ActivityScenario
 import androidx.test.espresso.Espresso
 import androidx.test.platform.app.InstrumentationRegistry
+import com.cosmicpickle.citychain.R
 import com.cosmicpickle.citychain.design.CompletionPrototypeActivity
 import com.cosmicpickle.citychain.domain.model.Difficulty
 import com.cosmicpickle.citychain.domain.model.GameLanguage
 import com.cosmicpickle.citychain.ui.localization.LocalGameLanguage
+import com.cosmicpickle.citychain.ui.localization.GameStrings
+import com.cosmicpickle.citychain.ui.localization.GamePresentationProfiles
 import com.cosmicpickle.citychain.session.CompletionKind
 import com.cosmicpickle.citychain.session.CompletionPhase
 import org.junit.Assert.*
@@ -29,9 +33,11 @@ class CompletionDialogPresentationTest {
     @get:Rule val ui = createEmptyComposeRule()
     private val ins get() = InstrumentationRegistry.getInstrumentation()
     private fun node(tag: String) = ui.onNodeWithTag(tag, useUnmergedTree = true)
-    private fun host(fixture: String, block: (ActivityScenario<CompletionPrototypeActivity>) -> Unit) {
+    private fun host(fixture: String, language: GameLanguage = GameLanguage.Russian, holdFinalizing: Boolean = false,
+        block: (ActivityScenario<CompletionPrototypeActivity>) -> Unit) {
         ActivityScenario.launch<CompletionPrototypeActivity>(Intent(ins.targetContext, CompletionPrototypeActivity::class.java)
-            .putExtra("fixture", fixture)).use { s ->
+            .putExtra("fixture", fixture).putExtra("language", language.code)
+            .putExtra("holdFinalizing", holdFinalizing)).use { s ->
             ui.waitUntil(10000) { ui.onAllNodesWithTag("completion-dialog").fetchSemanticsNodes().size == 1 }
             ui.waitForIdle(); block(s)
         }
@@ -164,5 +170,45 @@ class CompletionDialogPresentationTest {
         node("completion-confirm").assertHeightIsAtLeast(48.dp)
         node("completion-dismiss").assertHeightIsAtLeast(48.dp)
         node("completion-crown").assertIsDisplayed()
+    }
+
+    @Test fun exitStatusKeepsLocalizedLayoutAndScroll() {
+        val tags = listOf("completion-dialog", "completion-score", "completion-confirm", "completion-dismiss")
+        fun geometry() = tags.associateWith { node(it).getUnclippedBoundsInRoot() }
+        fun scroll() = node("completion-scroll").fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange].value()
+        fun checkTitle(text: String, inactive: String): Int {
+            ui.onNodeWithText(inactive).assertDoesNotExist()
+            val title = ui.onNodeWithText(text).assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
+            title.performScrollTo().assertIsDisplayed()
+            val layouts = mutableListOf<TextLayoutResult>()
+            title.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+            assertFalse(text, layouts.single().hasVisualOverflow)
+            return layouts.single().lineCount
+        }
+        for (language in GamePresentationProfiles.production.languages) host("exit", language, holdFinalizing = true) { scenario ->
+            val strings = GameStrings(ins.targetContext, language)
+            val question = strings.text(R.string.finish_question)
+            val status = strings.text(R.string.finalizing_game)
+            val readyLines = checkTitle(question, status)
+            val confirm = node("completion-confirm")
+            val dismiss = node("completion-dismiss")
+            dismiss.performScrollTo().assertIsDisplayed().assertIsEnabled().assertHeightIsAtLeast(48.dp)
+            confirm.performScrollTo().assertIsDisplayed().assertIsEnabled().assertHeightIsAtLeast(48.dp)
+            val position = scroll()
+            val ready = geometry()
+            confirm.performClick()
+            confirm.assertIsNotEnabled()
+            dismiss.assertIsNotEnabled()
+            assertEquals(ready, geometry())
+            assertEquals(position, scroll(), 0f)
+            ui.onNodeWithText(status).assert(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite))
+            val busyLines = checkTitle(status, question)
+            scenario.onActivity {
+                assertEquals(1, it.eventCount)
+                val config = it.resources.configuration
+                android.util.Log.i("ExitHeader", "${language.code} ${config.screenWidthDp}x${config.screenHeightDp}dp " +
+                    "font=${config.fontScale} lines=$readyLines/$busyLines scroll=$position bounds=$ready")
+            }
+        }
     }
 }

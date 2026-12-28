@@ -46,6 +46,7 @@ internal data class SessionXpRules(
     val shortNameLetters: Int,
     val fastSecondsExclusive: Int,
     val continents: Map<String, XpContinent>,
+    val levels: ExperienceRules,
 ) {
     init {
         require(roundingStep > 0 && victoryBase >= 0)
@@ -96,6 +97,7 @@ internal data class SessionXpRules(
                 integer(R.integer.session_xp_short_name_letters),
                 integer(R.integer.session_xp_fast_seconds_exclusive),
                 continents,
+                ExperienceRules.from(resources),
             )
         }
     }

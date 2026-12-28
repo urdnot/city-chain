@@ -41,7 +41,7 @@ class AchievementResetTest {
             }
             MenuTestHost.factory = GameViewModelFactory(settings, { AndroidGameRuntimeFactory(context) }, statistics = stats)
             try {
-                val progress = PlayerProgress(1000, mapOf(Difficulty.Easy to 1L), mapOf("test_01" to AchievementProgress(1, true)))
+                val progress = PlayerProgress(1000, mapOf(Difficulty.Easy to 1L), mapOf("first_step" to AchievementProgress(1, true)))
                 runBlocking {
                     stats.append("game", 7, mapOf("PL" to 2), Milestones(chain = 7, score = 400))
                     stats.writeProgress(progress)

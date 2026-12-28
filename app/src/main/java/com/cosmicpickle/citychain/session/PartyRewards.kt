@@ -59,7 +59,7 @@ internal data class PartyRewards(
     }
 }
 
-private fun Move.xpAnswer(independent: Boolean?, answerNanos: Long?, hit: Boolean): XpAnswer {
+internal fun Move.xpAnswer(independent: Boolean?, answerNanos: Long?, hit: Boolean): XpAnswer {
     val rules = GameLanguageProfiles.production.find(language)?.letterRules
     val first = rules?.firstSymbol(playedName) as? CitySymbolResult.Found
     return XpAnswer(

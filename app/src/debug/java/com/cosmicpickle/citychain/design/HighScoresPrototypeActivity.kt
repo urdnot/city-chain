@@ -13,11 +13,8 @@ import com.cosmicpickle.citychain.data.statistics.Milestones
 import com.cosmicpickle.citychain.data.statistics.ModeStatistics
 import com.cosmicpickle.citychain.data.statistics.PlayerProgress
 import com.cosmicpickle.citychain.data.statistics.AchievementProgress
-import com.cosmicpickle.citychain.data.statistics.AchievementDefinition
 import com.cosmicpickle.citychain.data.statistics.ExperienceRules
-import com.cosmicpickle.citychain.data.statistics.placeholderAchievements
 import com.cosmicpickle.citychain.domain.model.Difficulty
-import com.cosmicpickle.citychain.R
 import com.cosmicpickle.citychain.domain.model.GameLanguage
 import com.cosmicpickle.citychain.ui.localization.*
 import com.cosmicpickle.citychain.ui.scores.AchievementsContent
@@ -27,16 +24,14 @@ import kotlinx.coroutines.flow.flowOf
 internal object HighScoresFixtures {
     val longHistory = fixture(List(500) { it + 1 })
     val populated = fixture(listOf(14, 21, 17, 32, 24, 58, 42, 69, 37, 51))
-    val mixedDefinitions = placeholderAchievements.mapIndexed { index, definition ->
-        if (index < 4) AchievementDefinition(definition.id, definition.description,
-            listOf(R.drawable.ic_mode_easy, R.drawable.ic_mode_medium, R.drawable.ic_mode_hard, R.drawable.ic_milestone_trophy)[index],
-            goal = 10) else definition
-    }
 
     fun progressFixture(xp: Long, largeCounts: Boolean = false) = fixture(listOf(14, 22, 30, 18), PlayerProgress(
         totalXp = xp,
-        achievements = mapOf("test_01" to AchievementProgress(10, true), "test_02" to AchievementProgress(6),
-            "test_03" to AchievementProgress(10, true), "test_04" to AchievementProgress(2)),
+        achievements = mapOf("first_step" to AchievementProgress(1, true), "wins_10" to AchievementProgress(10, true),
+            "wins_100" to AchievementProgress(17), "cities_1000" to AchievementProgress(720),
+            "brevity" to AchievementProgress(3),
+            "easy_wins_10" to AchievementProgress(3)),
+        earnedOrder = listOf("wins_10", "first_step"),
         modeStatistics = mapOf(
             Difficulty.Easy to ModeStatistics(starts = if (largeCounts) Long.MAX_VALUE else 5, wins = 3,
                 points = 21_500, activeNanos = 4_908_000_000_000L, cities = 142),
@@ -91,9 +86,7 @@ class HighScoresPrototypeActivity : ComponentActivity() {
                             "empty" -> null
                             "mixed", "large-progress" -> HighScoresFixtures.progressFixture(sampleXp, fixture == "large-progress")
                             else -> HighScoresFixtures.populated
-                        }, onClear = { event("Clear") }, initialPage = initialPage,
-                        progressDefinitions = if (fixture == "mixed" || fixture == "large-progress")
-                            HighScoresFixtures.mixedDefinitions else placeholderAchievements)
+                        }, onClear = { event("Clear") }, initialPage = initialPage)
                 }
             }
         }

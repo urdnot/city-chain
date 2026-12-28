@@ -1,5 +1,7 @@
 <resources>
     <string name="results_title">Session results</string>
+    <string name="results_bonuses">Bonuses</string>
+    <string name="results_achievements">Achievements</string>
     <string name="results_completed">Session complete</string>
     <string name="results_defeat">Defeat</string>
     <string name="results_score">Game score</string>

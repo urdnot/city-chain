@@ -1,5 +1,7 @@
 <resources>
     <string name="results_title">Итоги сессии</string>
+    <string name="results_bonuses">Бонусы</string>
+    <string name="results_achievements">Достижения</string>
     <string name="results_completed">Сессия завершена</string>
     <string name="results_defeat">Поражение</string>
     <string name="results_score">Игровые очки</string>

@@ -45,7 +45,8 @@ class AppTaskExitTest {
             val worker = TrackedWorker().also { workers.add(it) }
             @Suppress("UNCHECKED_CAST")
             return GameViewModel(settings as? ImeLayoutCachePort ?: MemoryImeLayoutCache()) {
-                GameCoordinator(it, settings, runtime, worker)
+                // Keep the booster on the same test clock as the other completion scenarios.
+                GameCoordinator(it, settings, runtime, worker, nanoTime = runtime.clock)
             } as T
         }
     }
@@ -159,7 +160,12 @@ class AppTaskExitTest {
         assertPresent(id)
         manager.appTasks.first { taskId(it) == id }.moveToFront()
         ui.waitUntil(10000) { scenario.state == Lifecycle.State.RESUMED }
+        ready(model) { it.paused }
         assertSame(snapshot, model.state.value.session); assertEquals("Черновик", model.state.value.draft)
+        // Leaving a paused game returns straight to the menu. Resume before requesting confirmation.
+        ui.onNodeWithTag("pause-toggle").performClick()
+        ready(model) { it.canSubmit }
+        assertEquals("Черновик", model.state.value.draft)
         model.coordinator.requestExit(); dialog(model)
         ui.onNodeWithTag("completion-confirm").performScrollTo().performClick()
         ready(model) { it.route == SessionRoute.Results }

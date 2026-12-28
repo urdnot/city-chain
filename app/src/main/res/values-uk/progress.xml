@@ -3,7 +3,6 @@
     <string name="progress_level">Рівень %1$d</string>
     <string name="progress_xp_fraction">%1$s / %2$s XP</string>
     <string name="progress_maximum">Максимум</string>
-    <string name="progress_test_achievement">Тестове досягнення</string>
     <string name="progress_hidden">Приховано</string>
     <string name="progress_started">У процесі</string>
     <string name="progress_earned">Отримано</string>

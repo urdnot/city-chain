@@ -175,6 +175,7 @@ class GameCoordinatorTest {
             f.coordinator.start(f.state.menuContext, replace = true); f.pump()
             val totals = stats.progress.first().statisticsFor(Difficulty.Easy)
             assertEquals(2L, totals.starts)
+            assertTrue(stats.progress.first().achievements.isEmpty())
             assertEquals(0L, totals.points)
             assertEquals(0L, totals.cities)
         } finally { f.close() }
@@ -212,6 +213,8 @@ class GameCoordinatorTest {
             assertEquals(score, totals.points)
             assertEquals(1L, totals.cities)
             assertEquals(50L, totals.activeNanos)
+            assertTrue(stats.progress.first().achievements.getValue("first_step").earned)
+            assertEquals(1L, stats.progress.first().achievements.getValue("cities_1000").amount)
         } finally { f.close() }
     }
 
@@ -243,6 +246,11 @@ class GameCoordinatorTest {
             val totals = stats.progress.first().statisticsFor(Difficulty.Hard)
             assertEquals(0L, totals.wins)
             assertEquals(121L, totals.damage)
+            val cards = stats.progress.first().achievements
+            assertEquals(7L, cards.getValue("battle_hit_streak_50").amount)
+            assertTrue(cards.getValue("battle_hit_streak_6").earned)
+            assertEquals(2L, cards.getValue("battle_shields_20").amount)
+            assertFalse(cards.containsKey("battle_first_battle"))
             assertEquals(7L, totals.cities)
             assertEquals(6L, totals.attacks)
             assertEquals(6L, totals.matches)

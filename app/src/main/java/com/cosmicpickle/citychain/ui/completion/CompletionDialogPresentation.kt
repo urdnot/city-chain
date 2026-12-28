@@ -19,6 +19,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusTarget
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.Alignment
@@ -70,7 +71,7 @@ internal fun CompletionDialogPresentation(
                     interactionSource = null, indication = null, onClickLabel = strings.text(R.string.close_dialog), onClick = onDismiss,
                 ))
                 GameDialogPanel("completion", modifier, Modifier.onGloballyPositioned {
-                    CompletionHandoffTrace.emit("dialog-layout id=${modal.id} bounds=${it.boundsInWindow()}")
+                    CompletionHandoffTrace.dialogLayout(modal.id, it.boundsInWindow())
                 }) {
                     if (modal.kind == CompletionKind.LevelWin || modal.kind == CompletionKind.FullWin) {
                         val availableHeight = LocalConfiguration.current.screenHeightDp.dp
@@ -84,13 +85,16 @@ internal fun CompletionDialogPresentation(
                             tint = MaterialTheme.colorScheme.onSurface,
                         )
                     }
-                    GameDialogTitle(when (modal.kind) {
-                        CompletionKind.Exit -> strings.text(R.string.finish_question)
-                        CompletionKind.LevelWin -> if (modal.battleVictory) strings.text(R.string.battle_level_win)
+                    val finalizing = modal.phase == CompletionPhase.Finalizing
+                    when (modal.kind) {
+                        CompletionKind.Exit -> ExitDialogTitle(finalizing)
+                        CompletionKind.LevelWin -> GameDialogTitle(
+                            if (modal.battleVictory) strings.text(R.string.battle_level_win)
                             else strings.text(R.string.level_win, difficulty?.let(strings::difficulty).orEmpty())
-                        CompletionKind.FullWin -> strings.text(R.string.full_win)
-                        CompletionKind.Defeat -> strings.text(R.string.game_finished)
-                    })
+                        )
+                        CompletionKind.FullWin -> GameDialogTitle(strings.text(R.string.full_win))
+                        CompletionKind.Defeat -> GameDialogTitle(strings.text(R.string.game_finished))
+                    }
                     CompletionScore(modal.score)
                     modal.error?.let { Feedback(strings.text(when (it) {
                         CompletionError.Finalize -> R.string.finalize_failed
@@ -99,15 +103,35 @@ internal fun CompletionDialogPresentation(
                         CompletionError.Statistics -> R.string.statistics_save_failed
                         CompletionError.FinalizeRetry -> R.string.finalize_failed_retry
                     }), error = true) }
-                    when (modal.phase) {
-                        CompletionPhase.Finalizing -> Feedback(strings.text(R.string.finalizing_game))
-                        else -> Unit
+                    if (modal.kind != CompletionKind.Exit && finalizing) {
+                        Feedback(strings.text(R.string.finalizing_game))
                     }
                     CompletionActions(modal, onConfirm, onDismiss, onRetry, onExitAfterFailure,
                         Modifier.align(Alignment.CenterHorizontally))
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun ExitDialogTitle(finalizing: Boolean) {
+    val strings = gameStrings()
+    val question = strings.text(R.string.finish_question)
+    val status = strings.text(R.string.finalizing_game)
+    val style = MaterialTheme.typography.titleLarge
+    // Measure both translations at the actual width. Only the current title is placed and announced.
+    Layout(content = {
+        Text(if (finalizing) status else question, Modifier.fillMaxWidth().semantics {
+            heading()
+            if (finalizing) liveRegion = LiveRegionMode.Polite
+        }, style = style, textAlign = TextAlign.Center)
+        Text(if (finalizing) question else status, Modifier.fillMaxWidth().clearAndSetSemantics {},
+            style = style, textAlign = TextAlign.Center)
+    }) { children, constraints ->
+        val title = children[0].measure(constraints)
+        val height = maxOf(title.height, children[1].measure(constraints).height)
+        layout(title.width, height) { title.placeRelative(0, (height - title.height) / 2) }
     }
 }
 

@@ -16,6 +16,21 @@ class SavedPartyStoreTest {
     private val snapshot = SessionCheckpoint.from(GameSession.newGame("first",
         SessionConfig(GameLanguage.Russian, Difficulty.Easy, "rules", "catalog")))
 
+    @Test fun achievementsRoundTripWithoutEnrollingLegacyGames() {
+        val old = SavedParty(snapshot, modeStatistics = ModePartyStatistics(2))
+        val legacy = PartyCodec.encode(old)
+        assertEquals(9, legacy[3].toInt())
+        assertEquals(old, PartyCodec.decode(legacy))
+        assertNull(PartyCodec.decode(PartyCodec.encode(PartyCodec.decode(legacy))).modeStatistics?.achievements)
+        val state = PartyAchievements(peak = 12000).accept(
+            XpAnswer("PL", true, 100000L, 'a', 'a', 5, true, 1100L, true)).change('x').hint(true)
+        val game = old.copy(modeStatistics = ModePartyStatistics(2, achievements = state))
+        val encoded = PartyCodec.encode(game)
+        assertEquals(10, encoded[3].toInt())
+        assertEquals(game, PartyCodec.decode(encoded))
+        assertTrue(runCatching { PartyCodec.decode(encoded.dropLast(1).toByteArray()) }.isFailure)
+    }
+
     private fun versionFour(party: SavedParty): ByteArray {
         val bytes = PartyCodec.encode(party)
         require(!party.engine.config.battle)
@@ -53,7 +68,7 @@ class SavedPartyStoreTest {
 
     @Test fun incompatiblePayloadIsDistinctFromMissingGame() {
         val bytes = PartyCodec.encode(SavedParty(snapshot))
-        bytes[3] = 10
+        bytes[3] = Byte.MAX_VALUE
         assertThrows(IllegalArgumentException::class.java) { PartyCodec.decode(bytes) }
     }
 

@@ -3,6 +3,7 @@ package com.cosmicpickle.citychain.ui
 import android.content.res.Configuration
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -13,8 +14,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.*
@@ -22,11 +25,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import com.cosmicpickle.citychain.R
 import com.cosmicpickle.citychain.data.statistics.*
 import com.cosmicpickle.citychain.domain.model.Difficulty
+import com.cosmicpickle.citychain.domain.model.GameLanguage
 import com.cosmicpickle.citychain.ui.completion.DialogAction
 import com.cosmicpickle.citychain.ui.localization.gameStrings
 import com.cosmicpickle.citychain.ui.menu.MainMenuContent
@@ -37,8 +42,11 @@ import com.cosmicpickle.citychain.ui.scores.achievementCardBorder
 import com.cosmicpickle.citychain.ui.scores.achievementCardShape
 import com.cosmicpickle.citychain.ui.scores.rankLabels
 import com.cosmicpickle.citychain.ui.theme.LocalThemeToggle
+import java.text.DecimalFormat
+import java.text.DecimalFormatSymbols
 import java.text.NumberFormat
 import java.util.Locale
+import kotlinx.coroutines.flow.first
 
 @Composable
 internal fun SessionRewardScreen(
@@ -50,9 +58,11 @@ internal fun SessionRewardScreen(
 ) {
     val strings = gameStrings()
     val resources = LocalContext.current.resources
-    val levels = remember(resources) { ExperienceRules.from(resources) }
     val rules = remember(resources) { SessionXpRules.from(resources) }
-    val (frame, skip, stop) = rememberRewardPresentation(result, levels, animate)
+    val newAchievements = remember(result.newAchievementIds) {
+        achievementCatalog.filter { it.id in result.newAchievementIds }
+    }
+    val (frame, skip, stop) = rememberRewardPresentation(result, newAchievements.size, rules.levels, animate)
     val themeToggle = LocalThemeToggle.current
     val skipLabel = strings.text(R.string.results_skip)
     val skipInteraction = if (!frame.dealingCards) Modifier else Modifier.semantics {
@@ -67,7 +77,7 @@ internal fun SessionRewardScreen(
             languageDisplay = strings.text(com.cosmicpickle.citychain.ui.localization.LocalGamePresentation.current.displayName),
             resultsTitle = strings.text(R.string.results_title),
             resultsContent = { anchor ->
-                RewardContent(result, frame, anchor, levels, rules) {
+                RewardContent(result, newAchievements, frame, anchor, rules) {
                     stop()
                     onExit()
                 }
@@ -80,17 +90,26 @@ internal fun SessionRewardScreen(
     }
 }
 
+internal fun resultsNumberFormat(language: GameLanguage): NumberFormat =
+    if (language == GameLanguage.English) {
+        DecimalFormat("#,##0", DecimalFormatSymbols.getInstance(Locale.ENGLISH).apply {
+            groupingSeparator = '\u00A0'
+        })
+    } else {
+        NumberFormat.getIntegerInstance(Locale.forLanguageTag(language.code))
+    }
+
 @Composable
 private fun RewardContent(
     result: SessionResults,
+    newAchievements: List<AchievementDefinition>,
     frame: RewardFrame,
     anchor: Dp,
-    levels: ExperienceRules,
     rules: SessionXpRules,
     onExit: () -> Unit,
 ) {
     val strings = gameStrings()
-    val numbers = remember(strings.language) { NumberFormat.getIntegerInstance(Locale.forLanguageTag(strings.language.code)) }
+    val numbers = remember(strings.language) { resultsNumberFormat(strings.language) }
     val reward = result.reward
     val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     Column(Modifier.fillMaxSize().testTag("results-screen"),
@@ -99,32 +118,63 @@ private fun RewardContent(
             contentAlignment = Alignment.Center) {
             val label = strings.text(R.string.results_score)
             val formattedScore = numbers.format(result.score)
-            Text(formattedScore, fontSize = if (landscape) 32.sp else 44.sp,
-                lineHeight = if (landscape) 38.sp else 50.sp, fontWeight = FontWeight.Bold,
+            Text(formattedScore, style = MaterialTheme.typography.titleLarge,
+                fontSize = if (landscape) 32.sp else 44.sp, lineHeight = if (landscape) 38.sp else 50.sp,
+                fontWeight = FontWeight.Bold, letterSpacing = 0.036.em,
                 textAlign = TextAlign.Center, modifier = Modifier.testTag("results-score").semantics {
                     contentDescription = "$label $formattedScore"
                 })
         }
         if (reward != null) {
             Column(Modifier.rewardBlockWidth()) {
-                RewardLevel(levels.at(frame.cumulativeXp), frame, numbers, landscape)
+                RewardLevel(rules.levels.at(frame.cumulativeXp), frame, numbers, landscape)
             }
         }
         val scroll = rememberScrollState()
-        LaunchedEffect(frame.rows, frame.dealingCards) {
-            if (frame.dealingCards && frame.rows > 1) {
-                withFrameNanos { }
-                scroll.scrollTo(scroll.maxValue)
+        var followCards by remember(result.sessionId) { mutableStateOf(true) }
+        LaunchedEffect(scroll, result.sessionId) {
+            scroll.interactionSource.interactions.first { it is DragInteraction.Start }
+            followCards = false
+        }
+        val visibleAwards = (frame.rows - (reward?.bonusRowCount ?: 0)).coerceAtLeast(0)
+        val padding = 12.dp
+        val awardSpacing = if (visibleAwards > 0) 4.dp else 0.dp
+        // The star sits 10 dp above the border and reaches 12 dp during the pulse.
+        val topInset = if (visibleAwards > 0) padding else 0.dp
+        val insets = with(LocalDensity.current) { (topInset + padding + awardSpacing).roundToPx() }
+        var cardHeight by remember(frame.rows) { mutableIntStateOf(0) }
+        val activeCard = if (!frame.dealingCards) Modifier else Modifier
+            .onSizeChanged { cardHeight = it.height }
+            .zIndex(1f)
+            .graphicsLayer {
+                val tight = cardHeight * (1f + REWARD_CARD_PULSE_AMPLITUDE / 2) + insets > scroll.viewportSize
+                transformOrigin = if (tight) TransformOrigin(.5f, 0f) else TransformOrigin.Center
+                scaleX = frame.cardScale
+                scaleY = frame.cardScale
+            }
+        LaunchedEffect(frame.rows, cardHeight, frame.dealingCards, followCards) {
+            if (followCards && frame.dealingCards && cardHeight > 0) {
+                // Keep the beginning readable even when a card is taller than the viewport.
+                val overflow = (cardHeight + insets - scroll.viewportSize).coerceAtLeast(0)
+                scroll.scrollTo((scroll.maxValue - overflow).coerceAtLeast(0))
             }
         }
         Column(Modifier.widthIn(max = 690.dp).fillMaxWidth().weight(1f)
-            .testTag("results-rewards").verticalScroll(scroll).padding(vertical = 12.dp),
+            .testTag("results-rewards").verticalScroll(scroll).padding(vertical = padding),
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (reward == null) {
                 Text(strings.text(R.string.results_unsaved), style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.padding(horizontal = 16.dp))
             } else {
-                RewardBreakdown(reward, frame, rules, numbers)
+                if (frame.rows > 0) {
+                    RewardSectionTitle(strings.text(R.string.results_bonuses), "results-bonuses-title",
+                        Modifier.rewardBlockWidth())
+                    RewardBreakdown(reward, frame.rows, rules, numbers, activeCard)
+                }
+                if (visibleAwards > 0) {
+                    SessionAchievementCards(newAchievements, visibleAwards, numbers, activeCard,
+                        Modifier.rewardBlockWidth().padding(bottom = awardSpacing))
+                }
                 if (!frame.dealingCards) {
                     val earned = strings.text(R.string.results_earned)
                     val amount = strings.text(R.string.results_xp_amount, numbers.format(reward.totalXp))
@@ -217,14 +267,13 @@ private val bonusArtwork = mapOf(
 )
 
 @Composable
-private fun RewardBreakdown(reward: SessionReward, frame: RewardFrame, rules: SessionXpRules, numbers: NumberFormat) {
+private fun RewardBreakdown(reward: SessionReward, rows: Int, rules: SessionXpRules, numbers: NumberFormat,
+    activeCard: Modifier) {
     val strings = gameStrings()
-    fun scale(row: Int) = if (frame.dealingCards && row == frame.rows) frame.cardScale else 1f
-    if (frame.rows >= 1) {
-        AwardLine(strings.text(R.string.results_base), strings.text(R.string.results_base_detail),
-            R.drawable.ic_milestone_chain, reward.baseXp, 1, scale(1), numbers)
-    }
-    reward.bonuses.take((frame.rows - 1).coerceAtLeast(0)).forEachIndexed { index, bonus ->
+    fun pulse(row: Int) = if (row == rows) activeCard else Modifier
+    AwardLine(strings.text(R.string.results_base), strings.text(R.string.results_base_detail),
+        R.drawable.ic_milestone_chain, reward.baseXp, 1, numbers, pulse(1))
+    reward.bonuses.take(rows - 1).forEachIndexed { index, bonus ->
         val art = bonusArtwork.getValue(bonus.type)
         val condition = rules.bonuses.getValue(bonus.type).count
         val detail = when (bonus.type) {
@@ -235,23 +284,21 @@ private fun RewardBreakdown(reward: SessionReward, frame: RewardFrame, rules: Se
             XpBonus.Lightning -> strings.text(art.description, condition, rules.fastSecondsExclusive)
             else -> strings.text(art.description, condition)
         }
-        AwardLine(strings.text(art.title), detail, art.icon, bonus.xp, bonus.count, scale(index + 2), numbers)
+        AwardLine(strings.text(art.title), detail, art.icon, bonus.xp, bonus.count, numbers, pulse(index + 2))
     }
-    val victoryRow = reward.bonuses.size + 2
-    if (reward.victoryXp != null && frame.rows >= victoryRow) {
+    if (reward.victoryXp != null && rows >= reward.bonusRowCount) {
         AwardLine(strings.text(R.string.results_win), strings.text(R.string.results_win_detail),
-            R.drawable.ic_milestone_trophy, reward.victoryXp, 1, scale(victoryRow), numbers)
+            R.drawable.ic_milestone_trophy, reward.victoryXp, 1, numbers, pulse(reward.bonusRowCount))
     }
 }
 
 @Composable
 private fun AwardLine(
-    title: String, description: String, icon: Int, xp: Long, count: Int, scale: Float, numbers: NumberFormat,
+    title: String, description: String, icon: Int, xp: Long, count: Int, numbers: NumberFormat, modifier: Modifier,
 ) {
     val strings = gameStrings()
     val ink = MaterialTheme.colorScheme.onSurface
-    Row(Modifier.rewardBlockWidth().testTag("results-reward-card").zIndex(if (scale > 1f) 1f else 0f)
-        .graphicsLayer { scaleX = scale; scaleY = scale }
+    Row(Modifier.rewardBlockWidth().then(modifier).testTag("results-reward-card")
         .background(MaterialTheme.colorScheme.surface, achievementCardShape)
         .achievementCardBorder(ink).semantics(mergeDescendants = true) {}.padding(8.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {

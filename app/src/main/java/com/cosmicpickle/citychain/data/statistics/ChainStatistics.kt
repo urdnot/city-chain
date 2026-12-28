@@ -35,13 +35,25 @@ internal object RemoveLanguageQueues : DataMigration<Preferences> {
 
 private val Context.chainStore by preferencesDataStore(
     name = "chain_statistics",
-    produceMigrations = { listOf(RemoveLanguageQueues) },
+    produceMigrations = { context ->
+        listOf(RemoveLanguageQueues, RemoveTestAchievements, RestoreEarnedOrder(ExperienceRules.from(context.resources)))
+    },
 )
 
 internal fun chainStatistics(context: Context): ChainStatistics = StoredChains(
     context.applicationContext.chainStore, context.resources.getInteger(R.integer.statistics_capacity),
     SessionXpRules.from(context.resources),
 )
+
+private val lastSession = stringPreferencesKey("processed_session_v2")
+private val lastReward = stringPreferencesKey("session_reward_v1")
+private val lastAchievements = stringPreferencesKey("session_achievements_v1")
+
+private fun Preferences.lastAwards(sessionId: String): List<AchievementDefinition> {
+    val ids = this[lastAchievements]?.takeIf { it.substringBeforeLast(':', "") == sessionId }
+        ?.substringAfterLast(':')?.split(',')?.toSet() ?: return emptyList()
+    return achievementCatalog.filter { it.id in ids }
+}
 
 internal class StoredChains(
     private val store: DataStore<Preferences>,
@@ -51,10 +63,8 @@ internal class StoredChains(
     init { require(capacity > 0) }
 
     private val key = stringPreferencesKey("results_history_v2")
-    private val last = stringPreferencesKey("processed_session_v2")
     private val pending = booleanPreferencesKey("achievements_reset_pending")
     private val resetVersion = longPreferencesKey("achievements_reset_generation")
-    private val lastReward = stringPreferencesKey("session_reward_v1")
 
     suspend fun rewardBaseline(): Pair<Long, Milestones> {
         val prefs = store.data.first()
@@ -65,8 +75,9 @@ internal class StoredChains(
     suspend fun reset(requested: Boolean) {
         store.edit { prefs ->
             if (!requested && prefs[pending] != true) return@edit
-            val keys = prefs.asMap().keys.filter { it == key || it == last || it == pending || it == lastReward ||
-                it in MilestoneKeys.all || it.name.startsWith(countryPrefix) || ProgressKeys.owns(it) || ModeKeys.owns(it) }
+            val keys = prefs.asMap().keys.filter { it == key || it == lastSession || it == pending || it == lastReward || it == lastAchievements ||
+                it in MilestoneKeys.all || it.name.startsWith(countryPrefix) || ProgressKeys.owns(it) ||
+                ModeKeys.owns(it) || AchievementLedger.owns(it) }
             keys.forEach { prefs.remove(it) }
             prefs[resetVersion] = Math.incrementExact(prefs[resetVersion] ?: 0L)
             RemoveLanguageQueues.removeFrom(prefs)
@@ -104,7 +115,7 @@ internal class StoredChains(
     suspend fun registerModeStart(sessionId: String, mode: Difficulty, generation: Long) {
         store.edit { prefs ->
             if ((prefs[resetVersion] ?: 0L) != generation || prefs[ModeKeys.started] == sessionId ||
-                prefs[last] == sessionId) return@edit
+                prefs[lastSession] == sessionId) return@edit
             val current = ModeKeys.read(prefs, mode) ?: ModeStatistics()
             ModeKeys.write(prefs, mode, current.copy(starts = Math.incrementExact(current.starts)))
             prefs[ModeKeys.started] = sessionId
@@ -114,10 +125,11 @@ internal class StoredChains(
     override suspend fun append(sessionId: String, length: Int, countries: Map<String, Int>, records: Milestones) {
         require(length >= 0)
         store.edit { prefs ->
-            if (prefs[last] == sessionId) return@edit
+            if (prefs[lastSession] == sessionId) return@edit
             appendStatistics(prefs, length, countries, records)
             prefs.remove(lastReward)
-            prefs[last] = sessionId
+            prefs.remove(lastAchievements)
+            prefs[lastSession] = sessionId
         }
     }
 
@@ -129,28 +141,49 @@ internal class StoredChains(
         countries: Map<String, Int>,
         records: Milestones,
         modeResult: ModeSessionResult? = null,
+        achievements: AchievementResult? = null,
     ): SessionResults {
         val saved = store.edit { prefs ->
-            if ((prefs[resetVersion] ?: 0L) != generation || prefs[last] == sessionId) return@edit
+            if ((prefs[resetVersion] ?: 0L) != generation || prefs[lastSession] == sessionId) return@edit
             val previousXp = ProgressKeys.xp(prefs)
             val currentXp = Math.addExact(previousXp, reward.totalXp)
+            val previous = ProgressKeys.readAchievements(prefs)
+            var currentAchievements = previous
             if (length != null) appendStatistics(prefs, length, countries, records)
             ProgressKeys.writeXp(prefs, currentXp)
             if (modeResult != null && modeResult.generation == generation && prefs[ModeKeys.started] == sessionId) {
                 val mode = modeResult.mode
                 val current = requireNotNull(ModeKeys.read(prefs, mode))
                 ModeKeys.write(prefs, mode, current.addFinalized(modeResult, reward))
+                if (achievements != null) {
+                    currentAchievements = AchievementLedger.merge(prefs, previous, achievements, modeResult, reward.outcome)
+                    ProgressKeys.writeAchievements(prefs, currentAchievements)
+                }
+            }
+            // Level milestones also apply to resumed games without per-move achievement data.
+            val levels = xpRules?.levels
+            val earned = newlyEarnedAchievementIds(
+                previous, levels?.at(previousXp)?.level ?: 1,
+                currentAchievements, levels?.at(currentXp)?.level ?: 1,
+            )
+            if (earned.isEmpty()) {
+                prefs.remove(lastAchievements)
+            } else {
+                prefs[lastAchievements] = earned.joinToString(",", prefix = "$sessionId:")
+                ProgressKeys.writeOrder(prefs, earned + ProgressKeys.readOrder(prefs))
             }
             prefs[lastReward] = encodeReward(reward, previousXp)
-            prefs[last] = sessionId
+            prefs[lastSession] = sessionId
         }
-        return saved[lastReward]?.takeIf { saved[last] == sessionId }?.let { decodeReward(sessionId, it) }
-            ?: SessionResults(sessionId, reward.score, reward.outcome)
+        return readResult(saved, sessionId) ?: SessionResults(sessionId, reward.score, reward.outcome)
     }
 
-    suspend fun completedReward(sessionId: String): SessionResults? {
-        val prefs = store.data.first()
-        return prefs[lastReward]?.takeIf { prefs[last] == sessionId }?.let { decodeReward(sessionId, it) }
+    suspend fun completedReward(sessionId: String): SessionResults? = readResult(store.data.first(), sessionId)
+
+    private fun readResult(prefs: Preferences, sessionId: String): SessionResults? {
+        if (prefs[lastSession] != sessionId) return null
+        val reward = prefs[lastReward] ?: return null
+        return decodeReward(sessionId, reward, prefs.lastAwards(sessionId).map { it.id })
     }
 
     private fun appendStatistics(prefs: MutablePreferences, length: Int, countries: Map<String, Int>, records: Milestones) {
@@ -172,7 +205,7 @@ private fun encodeReward(reward: SessionReward, previousXp: Long): String = buil
     }
 }
 
-private fun decodeReward(sessionId: String, raw: String): SessionResults {
+private fun decodeReward(sessionId: String, raw: String, ids: List<String>): SessionResults {
     val fields = raw.split(',')
     val previousXp = fields[0].toLong()
     val score = fields[1].toLong()
@@ -183,13 +216,44 @@ private fun decodeReward(sessionId: String, raw: String): SessionResults {
     }
     val total = fields[5].toLong()
     val reward = SessionReward(score, outcome, fields[3].toLong(), bonuses, fields[4].toLong().takeIf { it >= 0 }, total)
-    return SessionResults(sessionId, score, outcome, reward, previousXp, Math.addExact(previousXp, total))
+    return SessionResults(sessionId, score, outcome, reward, previousXp, Math.addExact(previousXp, total), ids)
+}
+
+internal object RemoveTestAchievements : DataMigration<Preferences> {
+    private val obsolete = (1..10).map { "test_" + it.toString().padStart(2, '0') }.toSet()
+    override suspend fun shouldMigrate(currentData: Preferences) =
+        ProgressKeys.readAchievements(currentData).keys.any { it in obsolete }
+
+    override suspend fun migrate(currentData: Preferences): Preferences = currentData.toMutablePreferences().apply {
+        ProgressKeys.writeAchievements(this, ProgressKeys.readAchievements(currentData) - obsolete)
+    }
+
+    override suspend fun cleanUp() = Unit
+}
+
+/** Preserve the only known batch before a new session can replace the last result. */
+internal class RestoreEarnedOrder(private val levels: ExperienceRules) : DataMigration<Preferences> {
+    override suspend fun shouldMigrate(currentData: Preferences) =
+        ProgressKeys.order !in currentData && !currentData[lastSession].isNullOrEmpty() &&
+            !currentData[lastReward].isNullOrEmpty() && lastAchievements in currentData
+
+    override suspend fun migrate(currentData: Preferences): Preferences = currentData.toMutablePreferences().apply {
+        val awards = lastAwards(requireNotNull(this[lastSession]))
+        val level = levels.at(ProgressKeys.xp(this)).level
+        val achievements = ProgressKeys.readAchievements(this)
+        val earned = awards.filter { it.progressAt(achievements, level).earned }
+        ProgressKeys.writeOrder(this, earned.map { it.id })
+    }
+
+    override suspend fun cleanUp() = Unit
 }
 
 private object ProgressKeys {
     private const val prefix = "progress_v1_"
     private val xp = longPreferencesKey(prefix + "xp")
     private val ids = stringSetPreferencesKey(prefix + "achievement_ids")
+    val order = stringPreferencesKey(prefix + "earned_order")
+    private val knownIds = achievementCatalog.mapTo(hashSetOf()) { it.id }
     private fun sessions(difficulty: Difficulty) = longPreferencesKey(prefix + "sessions_" + difficulty.name)
     private fun amount(id: String) = longPreferencesKey(prefix + "amount_" + id)
     private fun earned(id: String) = booleanPreferencesKey(prefix + "earned_" + id)
@@ -198,23 +262,41 @@ private object ProgressKeys {
     fun xp(prefs: Preferences) = prefs[xp] ?: 0L
     fun writeXp(prefs: MutablePreferences, value: Long) { prefs[xp] = value }
 
+    fun readOrder(prefs: Preferences) = prefs[order]?.split(',').orEmpty().filter { it in knownIds }.distinct()
+
+    fun writeOrder(prefs: MutablePreferences, ids: List<String>) {
+        prefs[order] = ids.filter { it in knownIds }.distinct().joinToString(",")
+    }
+
     fun read(prefs: Preferences) = PlayerProgress(
         totalXp = prefs[xp] ?: 0L,
         sessions = Difficulty.entries.mapNotNull { difficulty ->
             prefs[sessions(difficulty)]?.let { difficulty to it }
         }.toMap(),
-        achievements = prefs[ids].orEmpty().associateWith { id ->
-            AchievementProgress(prefs[amount(id)] ?: 0L, prefs[earned(id)] ?: false)
-        },
+        achievements = readAchievements(prefs),
         modeStatistics = Difficulty.entries.mapNotNull { mode -> ModeKeys.read(prefs, mode)?.let { mode to it } }.toMap(),
+        earnedOrder = readOrder(prefs),
     )
 
     fun write(prefs: MutablePreferences, progress: PlayerProgress) {
         prefs.asMap().keys.filter(::owns).forEach { prefs.remove(it) }
         prefs[xp] = progress.totalXp
         progress.sessions.forEach { (difficulty, count) -> prefs[sessions(difficulty)] = count }
-        prefs[ids] = progress.achievements.keys
-        progress.achievements.forEach { (id, value) ->
+        writeAchievements(prefs, progress.achievements)
+        writeOrder(prefs, progress.earnedOrder)
+    }
+
+    fun readAchievements(prefs: Preferences) = prefs[ids].orEmpty().associateWith { id ->
+        AchievementProgress(prefs[amount(id)] ?: 0L, prefs[earned(id)] ?: false)
+    }
+
+    fun writeAchievements(prefs: MutablePreferences, achievements: Map<String, AchievementProgress>) {
+        (prefs[ids].orEmpty() - achievements.keys).forEach { id ->
+            prefs.remove(amount(id))
+            prefs.remove(earned(id))
+        }
+        prefs[ids] = achievements.keys
+        achievements.forEach { (id, value) ->
             prefs[amount(id)] = value.amount
             prefs[earned(id)] = value.earned
         }

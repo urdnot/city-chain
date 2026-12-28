@@ -7,6 +7,7 @@ import android.os.SystemClock
 import android.view.MotionEvent
 import android.view.InputDevice
 import android.view.ViewTreeObserver
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.test.*
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
@@ -28,6 +29,7 @@ import com.cosmicpickle.citychain.domain.catalog.*
 import com.cosmicpickle.citychain.domain.engine.*
 import com.cosmicpickle.citychain.domain.model.*
 import com.cosmicpickle.citychain.domain.search.InMemoryPlayerCitiesLookup
+import com.cosmicpickle.citychain.ui.completion.CompletionHandoffTrace
 import kotlinx.coroutines.*
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.*
@@ -145,18 +147,86 @@ class CompletionActivityTest {
                     waitState(model) { it.route == SessionRoute.Results }
                     ui.mainClock.advanceTimeBy(120)
                     ui.onNodeWithTag("results-exit").assertIsDisplayed()
+                    ui.onNodeWithTag("results-bonuses-title").assertTextEquals("Бонусы")
+                    ui.onNodeWithTag("results-achievements-title").assertDoesNotExist()
+                    ui.onNodeWithTag("results-achievement-first_step").assertDoesNotExist()
                     ui.onNodeWithText("Награда за победу", useUnmergedTree = true).assertDoesNotExist()
                     scenario.moveToState(Lifecycle.State.CREATED)
                     scenario.moveToState(Lifecycle.State.RESUMED)
                     ui.mainClock.advanceTimeBy(60)
                     ui.onNodeWithText("Награда за победу", useUnmergedTree = true).assertExists()
+                    ui.onNodeWithTag("results-achievement-first_step").assertExists()
+                    ui.onNodeWithTag("results-xp").assertExists()
                 } finally { ui.mainClock.autoAdvance = true }
                 rotateAndAwaitDraw(scenario, true)
+                ui.onAllNodesWithTag("results-achievement-first_step").assertCountEquals(1)
                 assertRewards(model, stats, 120, 100, SessionOutcome.Victory)
                 ui.onNodeWithText("Награда за победу", useUnmergedTree = true).performScrollTo().assertIsDisplayed()
                 ui.onNodeWithTag("results-exit").assertIsDisplayed().performClick()
                 waitState(model) { it.canStart }
                 assertProgressPage(model, 1_070, 2, 930)
+            }
+        }
+
+    @Test fun ordinaryFinishShowsFirstStepOnResultsAndProgressOnlyOnce() =
+        withExperienceStores { stats, party ->
+            withGame(Difficulty.Medium, savedGames = SavedPartyStore(party), statistics = stats) { _, model, _ ->
+                repeat(2) { index ->
+                    if (index > 0) {
+                        ui.onNodeWithTag("menu-start").performScrollTo().performClick()
+                        waitState(model) { it.canSubmit }
+                    }
+                    submit(model, "Аба")
+                    waitState(model) { it.canSubmit && it.session?.humanScore == 100L }
+                    ui.runOnIdle { model.coordinator.requestExit() }
+                    waitState(model) { it.completion?.kind == CompletionKind.Exit }
+                    ui.mainClock.autoAdvance = false
+                    try {
+                        ui.onNodeWithTag("completion-confirm").performScrollTo().performClick()
+                        waitState(model) { it.route == SessionRoute.Results }
+                        ui.mainClock.advanceTimeBy(120)
+                        val result = requireNotNull(model.state.value.results)
+                        assertEquals(SessionOutcome.Completed, result.outcome)
+                        assertEquals(result, runBlocking { stats.completedReward(result.sessionId) })
+                        ui.onNodeWithTag("results-reward-card").assert(hasText("Базовый опыт"))
+                        ui.onNodeWithTag("results-achievements-title").assertDoesNotExist()
+                        ui.onNodeWithTag("results-xp").assertDoesNotExist()
+                        ui.mainClock.advanceTimeBy(300)
+                        if (index == 0) {
+                            assertEquals(listOf("first_step"), result.newAchievementIds)
+                            ui.onNodeWithTag("results-achievements-title").assertTextEquals("Достижения")
+                            ui.onNodeWithTag("results-achievement-first_step").assertIsDisplayed()
+                                .assertTextEquals("Первый шаг", "Назвать первый город.")
+                            Espresso.pressBack()
+                        } else {
+                            assertTrue(result.newAchievementIds.isEmpty())
+                            ui.onNodeWithTag("results-achievements-title").assertDoesNotExist()
+                            ui.onNodeWithTag("results-exit").performClick()
+                        }
+                    } finally { ui.mainClock.autoAdvance = true }
+                    waitState(model) { it.canStart }
+                    assertProgressPage(model, 970L + 20L * index, 1, 30 - 20 * index)
+                    ui.onNodeWithTag("achievement-first_step").performScrollTo().assert(hasStateDescription("Получено"))
+                    Espresso.pressBack()
+                    waitState(model) { it.canStart }
+                }
+            }
+        }
+
+    @Test fun exitAfterFailedCommitShowsNoUnconfirmedAwards() =
+        withExperienceStores(failFirstReward = true) { stats, party ->
+            withGame(Difficulty.Easy, savedGames = SavedPartyStore(party), statistics = stats) { _, model, _ ->
+                submit(model, "Аба")
+                waitState(model) { it.completion?.kind == CompletionKind.LevelWin }
+                ui.onNodeWithTag("completion-confirm").performScrollTo().performClick()
+                waitState(model) { it.completion?.phase == CompletionPhase.FinalizeFailed }
+                ui.onNodeWithTag("completion-exit-after-failure").performScrollTo().performClick()
+                waitState(model) { it.route == SessionRoute.Results }
+                ui.onNodeWithText("Не удалось сохранить опыт.").assertIsDisplayed()
+                ui.onNodeWithTag("results-bonuses-title").assertDoesNotExist()
+                ui.onNodeWithTag("results-achievements-title").assertDoesNotExist()
+                assertTrue(runBlocking { stats.progress.first().achievements.isEmpty() })
+                assertEquals(950L, runBlocking { stats.progress.first().totalXp })
             }
         }
 
@@ -344,14 +414,59 @@ class CompletionActivityTest {
             } finally { MenuTestHost.factory = null; factory.workers.forEach { it.awaitClosed() } }
         }
 
-    private fun withExperienceStores(action: (StoredChains, DataStore<Preferences>) -> Unit) {
+    @Test fun ordinaryExitSurvivesRotationAndRetriesOnlyFailedWrite() =
+        withExperienceStores(failFirstReward = true) { stats, party ->
+            val release = CountDownLatch(1)
+            val runtime = Runtime().apply { beforeClose = { check(release.await(40, TimeUnit.SECONDS)) } }
+            withGame(Difficulty.Medium, runtime, savedGames = SavedPartyStore(party), statistics = stats) { scenario, model, _ ->
+                try {
+                    rotateAndAwaitDraw(scenario, false)
+                    submit(model, "Аба")
+                    waitState(model) { it.canSubmit && it.session?.humanScore == 100L }
+                    ui.runOnIdle { model.coordinator.requestExit() }
+                    waitState(model) { it.completion?.kind == CompletionKind.Exit }
+                    val id = model.state.value.completion!!.id
+                    ui.onNodeWithTag("completion-confirm").performScrollTo().performClick()
+                    waitState(model) { it.operation == OperationPhase.Disposing }
+                    rotateAndAwaitDraw(scenario, true)
+                    waitState(model) { it.completion?.phase == CompletionPhase.Finalizing }
+                    assertEquals(id, model.state.value.completion?.id)
+                    ui.onNodeWithText("Завершение игры…").performScrollTo().assertIsDisplayed()
+                    ui.onNodeWithTag("completion-confirm").assertIsNotEnabled()
+                } finally { release.countDown() }
+                waitState(model) { it.completion?.error == CompletionError.Statistics }
+                ui.onNodeWithText("Завершение игры…").assertDoesNotExist()
+                ui.onNodeWithTag("completion-exit-after-failure").performScrollTo().assertIsDisplayed().assertIsEnabled()
+                assertEquals(950L, runBlocking { stats.progress.first().totalXp })
+                ui.onNodeWithTag("completion-retry").performScrollTo().assertIsDisplayed().performClick()
+                waitState(model) { it.route == SessionRoute.Results }
+                assertEquals(1, runtime.commands.count { it is EngineCommand.Surrender })
+                assertEquals(1, runtime.closes.get())
+                assertEquals(1, runBlocking { stats.history().first().size })
+                assertEquals(970L, runBlocking { stats.progress.first().totalXp })
+            }
+        }
+
+    private fun withExperienceStores(failFirstReward: Boolean = false, action: (StoredChains, DataStore<Preferences>) -> Unit) {
         val job = SupervisorJob()
         val scope = CoroutineScope(job + Dispatchers.IO)
         try {
             val statsFile = folder.newFolder().resolve("stats.preferences_pb")
             val partyFile = folder.newFolder().resolve("party.preferences_pb")
-            val stats = StoredChains(PreferenceDataStoreFactory.create(scope = scope, produceFile = { statsFile }), 500,
-                SessionXpRules.from(instrumentation.targetContext.resources))
+            val store = PreferenceDataStoreFactory.create(scope = scope, produceFile = { statsFile })
+            val transactions = if (!failFirstReward) store else object : DataStore<Preferences> by store {
+                private var failed = false
+                override suspend fun updateData(transform: suspend (Preferences) -> Preferences): Preferences =
+                    store.updateData { previous ->
+                        val next = transform(previous)
+                        if (!failed && next.asMap().keys.any { it.name == "session_reward_v1" }) {
+                            failed = true
+                            throw java.io.IOException("Test failure")
+                        }
+                        next
+                    }
+            }
+            val stats = StoredChains(transactions, 500, SessionXpRules.from(instrumentation.targetContext.resources))
             runBlocking { stats.writeProgress(com.cosmicpickle.citychain.data.statistics.PlayerProgress(totalXp = 950)) }
             action(stats, PreferenceDataStoreFactory.create(scope = scope, produceFile = { partyFile }))
         } finally { runBlocking { job.cancelAndJoin() } }
@@ -361,6 +476,8 @@ class CompletionActivityTest {
         val result = requireNotNull(model.state.value.results)
         val reward = requireNotNull(result.reward)
         assertEquals(outcome, result.outcome)
+        assertTrue("first_step" in result.newAchievementIds)
+        assertEquals(result, runBlocking { stats.completedReward(result.sessionId) })
         assertEquals(20L, reward.baseXp)
         assertEquals(victory, reward.victoryXp)
         assertEquals(xp, reward.totalXp)
@@ -369,6 +486,10 @@ class CompletionActivityTest {
         ui.waitUntil(10_000) {
             ui.onAllNodesWithTag("results-xp", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
         }
+        result.newAchievementIds.forEach { id ->
+            ui.onAllNodesWithTag("results-achievement-$id").assertCountEquals(1)
+        }
+        ui.onNodeWithTag("results-achievement-first_step").performScrollTo().assertIsDisplayed()
         ui.onNodeWithText("+20 XP", useUnmergedTree = true).performScrollTo().assertIsDisplayed()
         if (victory != null) {
             ui.onNodeWithText("+$victory XP", useUnmergedTree = true).performScrollTo().assertIsDisplayed()
@@ -1112,34 +1233,76 @@ class CompletionActivityTest {
         waitState(model) { it.canStart }
     }
 
-    @Test fun exitKeepsGameGeometryUntilResults() = softIme {
+    @Test fun exitKeepsGameGeometryUntilResults() = checkExitGeometry(holdClose = true)
+
+    @Test fun fastExitKeepsDialogGeometryUntilResults() = checkExitGeometry(holdClose = false)
+
+    private fun checkExitGeometry(holdClose: Boolean) = softIme {
+        val changes = mutableListOf<String>()
         for (landscape in listOf(false, true)) {
-            val release = CountDownLatch(1)
-            val runtime = Runtime().apply { beforeClose = { check(release.await(40, TimeUnit.SECONDS)) } }
+            val label = "landscape=$landscape held=$holdClose"
+            val release = CountDownLatch(if (holdClose) 1 else 0)
+            val runtime = Runtime().apply {
+                if (holdClose) beforeClose = { check(release.await(40, TimeUnit.SECONDS)) }
+            }
             withGame(runtime = runtime) { scenario, model, _ ->
+                val trace = CopyOnWriteArrayList<Pair<String, Rect>>()
+                val previous = CompletionHandoffTrace.dialogLayoutSink
                 try {
                     rotateAndAwaitDraw(scenario, landscape)
                     submit(model, "Аба")
                     waitState(model) { it.canSubmit && it.session!!.humanScore == 100L }
+                    CompletionHandoffTrace.dialogLayoutSink = { id, bounds -> trace.add(id to bounds) }
                     ui.onNodeWithContentDescription("В главное меню").performClick()
                     waitState(model) { it.completion != null }
-                    val tags = listOf("game-score", "game-history", "game-action-Skip", "score-booster", "city-submit")
-                    fun geometry() = tags.associateWith { ui.onNodeWithTag(it, true).fetchSemanticsNode().boundsInRoot }
+                    val confirm = ui.onNodeWithTag("completion-confirm").performScrollTo().assertIsDisplayed()
+                    val tags = listOf("game-score", "game-history", "game-action-Skip", "score-booster", "city-submit",
+                        "completion-dialog", "completion-score", "completion-confirm", "completion-dismiss")
+                    fun geometry() = tags.associateWith { ui.onNodeWithTag(it, true).fetchSemanticsNode().boundsInWindow }
                     val before = geometry()
-                    ui.onNodeWithTag("completion-confirm").performScrollTo().performClick()
-                    waitState(model) { it.session?.status is GameStatus.Finished && it.operation == OperationPhase.Disposing }
-                    geometry().forEach { (tag, actual) ->
+                    fun compare(tag: String, actual: Rect) {
                         val expected = before.getValue(tag)
-                        assertEquals(tag, expected.left, actual.left, 1f)
-                        assertEquals(tag, expected.top, actual.top, 1f)
-                        assertEquals(tag, expected.width, actual.width, 1f)
-                        assertEquals(tag, expected.height, actual.height, 1f)
+                        val differences = listOf(actual.left - expected.left, actual.top - expected.top,
+                            actual.width - expected.width, actual.height - expected.height)
+                        if (differences.any { kotlin.math.abs(it) > 1f })
+                            changes.add("$label $tag $expected -> $actual")
+                    }
+                    val id = model.state.value.completion!!.id
+                    assertTrue("No initial panel placement", trace.any { it.first == id })
+                    trace.clear()
+                    confirm.performClick()
+                    if (holdClose) {
+                        waitState(model) { it.session?.status is GameStatus.Finished && it.operation == OperationPhase.Disposing }
+                        val after = geometry()
+                        android.util.Log.i("ExitGeometry", "$label ready=$before finalizing=$after")
+                        after.forEach { (tag, bounds) -> compare(tag, bounds) }
+                        confirm.assertIsNotEnabled()
+                        ui.onNodeWithTag("completion-dismiss").assertIsNotEnabled()
+                        ui.onNodeWithText("Завершение игры…").assertExists()
+                        confirm.performTouchInput { click() }
+                        outside()
+                        Espresso.pressBack()
+                        ui.waitForIdle()
+                        assertEquals(id, model.state.value.completion?.id)
+                        assertEquals(CompletionPhase.Finalizing, model.state.value.completion?.phase)
+                        geometry().forEach { (tag, bounds) -> compare(tag, bounds) }
                     }
                     release.countDown()
                     waitState(model) { it.route == SessionRoute.Results }
+                    ui.onNodeWithTag("completion-dialog").assertDoesNotExist()
+                    ui.onNodeWithTag("results-exit").assertIsDisplayed()
                     assertEquals(1, runtime.closes.get())
-                } finally { release.countDown() }
+                    assertEquals(1, runtime.commands.count { it is EngineCommand.Surrender })
+                    // A fast exit may finish without another layout. Check every placement that did occur.
+                    val placements = trace.filter { it.first == id }.map { it.second }
+                    android.util.Log.i("ExitGeometry", "$label panel=${before["completion-dialog"]} placements=$placements")
+                    placements.forEach { compare("completion-dialog", it) }
+                } finally {
+                    release.countDown()
+                    CompletionHandoffTrace.dialogLayoutSink = previous
+                }
             }
         }
+        assertTrue(changes.joinToString("\n"), changes.isEmpty())
     }
 }

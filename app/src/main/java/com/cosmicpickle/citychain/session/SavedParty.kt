@@ -35,12 +35,16 @@ internal data class SavedParty(
 }
 
 internal object PartyCodec {
-    private const val VERSION = 9
+    private const val VERSION = 10
 
     fun encode(party: SavedParty): ByteArray = ByteArrayOutputStream().use { buffer ->
         DataOutputStream(buffer).use { out ->
             with(out) {
-                writeInt(if (party.modeStatistics == null) 7 else VERSION)
+                writeInt(when {
+                    party.modeStatistics == null -> 7
+                    party.modeStatistics.achievements == null -> 9
+                    else -> VERSION
+                })
                 val s = party.engine
                 writeUTF(s.sessionId)
                 with(s.config) {
@@ -140,6 +144,7 @@ internal object PartyCodec {
                     writeLong(it.attacks)
                     writeLong(it.matches)
                     writeLong(it.lastShieldRemovedAtNanos ?: -1)
+                    it.achievements?.let { state -> writeAchievements(state) }
                 }
             }
         }
@@ -229,7 +234,8 @@ internal object PartyCodec {
             val rewards = if (version >= 6 && readBoolean()) readPartyRewards(revision) else null
             // Version 8 only recorded the timestamp when the last shield was removed.
             val modeStatistics = if (version >= 8) ModePartyStatistics(
-                readLong(), readLong(), readLong(), readLong(), readLong().takeUnless { it == -1L }) else null
+                readLong(), readLong(), readLong(), readLong(), readLong().takeUnless { it == -1L },
+                if (version >= 10) readAchievements(revision) else null) else null
             require(available() == 0)
             require(if (config.battle) battle != null || revision == 0L && moves.isEmpty() else battle == null)
             party.copy(engine = engine.copy(actions = actions, survival = survival, battle = battle),
@@ -237,6 +243,43 @@ internal object PartyCodec {
                 rewards = rewards, modeStatistics = modeStatistics)
         }
     }
+}
+
+private fun DataOutputStream.writeAchievements(state: PartyAchievements) {
+    writeLong(state.revision)
+    for (counts in listOf(state.runs, state.best)) {
+        writeInt(counts.size)
+        counts.forEach { (key, value) -> writeUTF(key.name); writeInt(value) }
+    }
+    writeInt(state.countries.size)
+    state.countries.forEach(::writeUTF)
+    writeChar(state.lastLetter?.code ?: 0)
+    writeInt(state.lastLength)
+    writeLong(state.peak)
+    writeBoolean(state.paid)
+    writeBoolean(state.assisted)
+    writeBoolean(state.hintThisTurn)
+    writeBoolean(state.changeThisTurn)
+    writeChar(state.replacement?.code ?: 0)
+    writeBoolean(state.answeredChange)
+}
+
+private fun DataInputStream.readAchievements(engineRevision: Long): PartyAchievements {
+    fun counts() = buildMap {
+        repeat(readInt().also { require(it in 0..Metric.entries.size) }) {
+            put(Metric.valueOf(readUTF()), readInt().also { require(it > 0) })
+        }
+    }
+    fun letter() = readChar().takeIf { it.code != 0 }
+    return PartyAchievements(
+        revision = readLong().also { require(it in 0..engineRevision) },
+        runs = counts(), best = counts(),
+        countries = List(readInt().also { require(it in 0..676) }) { readUTF().also { require(it.length == 2) } },
+        lastLetter = letter(), lastLength = readInt().also { require(it >= 0) },
+        peak = readLong().also { require(it >= 0) },
+        paid = readBoolean(), assisted = readBoolean(), hintThisTurn = readBoolean(),
+        changeThisTurn = readBoolean(), replacement = letter(), answeredChange = readBoolean(),
+    )
 }
 
 private fun DataOutputStream.writePartyRewards(rewards: PartyRewards) {

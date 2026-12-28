@@ -26,9 +26,12 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.cosmicpickle.citychain.R
 import com.cosmicpickle.citychain.data.statistics.*
 import com.cosmicpickle.citychain.domain.model.Difficulty
+import com.cosmicpickle.citychain.ui.awardCardColors
+import com.cosmicpickle.citychain.ui.awardCardFrame
 import com.cosmicpickle.citychain.ui.localization.gameStrings
 import java.text.NumberFormat
 import java.util.Locale
@@ -44,7 +47,6 @@ internal fun ProgressPage(
     read: StatisticsRead<PlayerProgress>,
     scroll: ScrollState,
     modifier: Modifier = Modifier,
-    definitions: List<AchievementDefinition> = placeholderAchievements,
 ) {
     val state by read.state.collectAsState()
     val resources = LocalContext.current.resources
@@ -54,11 +56,14 @@ internal fun ProgressPage(
     val player = state.value
     var selectedMode by rememberSaveable { mutableStateOf<Difficulty?>(null) }
     var expanded by rememberSaveable { mutableStateOf(false) }
-    val cards = remember(player, definitions) { (player ?: PlayerProgress()).cards(definitions) }
+    val level = player?.let { rules.at(it.totalXp) }
+    val cards = remember(player?.achievements, player?.earnedOrder, level?.level) {
+        player?.cards(requireNotNull(level).level).orEmpty()
+    }
     Column(modifier.fillMaxSize().testTag("progress-page").verticalScroll(scroll).padding(horizontal = 16.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)) {
         ExperienceHeader(
-            player?.let { rules.at(it.totalXp) },
+            level,
             formatter,
             if (player == null && !state.failed) strings.text(R.string.progress_loading) else null,
         )
@@ -92,7 +97,7 @@ internal fun ProgressPage(
             TextButton(onClick = read::retry, modifier = Modifier.testTag("progress-retry")) { Text(strings.text(R.string.retry)) }
         }
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            cards.forEach { AchievementRow(it) }
+            cards.forEach { card -> key(card.definition.id) { AchievementRow(card, formatter) } }
         }
     }
 }
@@ -220,25 +225,39 @@ private fun ModeCard(text: ModeCardText, icon: Int, rows: ModeCardRows, enabled:
 }
 
 @Composable
-private fun AchievementRow(card: AchievementCard) {
+private fun AchievementRow(card: AchievementCard, formatter: NumberFormat) {
     val strings = gameStrings()
-    val ink = MaterialTheme.colorScheme.onSurface
+    val hidden = card.state == AchievementState.Hidden
+    val earned = card.state == AchievementState.Earned
+    val colors = awardCardColors()
+    val ink = if (earned) colors.ink else MaterialTheme.colorScheme.onSurface
     val status = strings.text(when (card.state) {
         AchievementState.Earned -> R.string.progress_earned
         AchievementState.Started -> R.string.progress_started
         AchievementState.Hidden -> R.string.progress_hidden
     })
     Row(Modifier.fillMaxWidth().testTag("achievement-${card.definition.id}")
-        .achievementCardBorder(ink)
+        .then(if (earned) Modifier.awardCardFrame(colors) else Modifier.achievementCardBorder(ink))
         .semantics(mergeDescendants = true) { stateDescription = status }.padding(10.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Icon(painterResource(if (card.state == AchievementState.Hidden) R.drawable.ic_achievement_locked else card.definition.icon),
-            null, Modifier.size(44.dp), tint = ink)
+        Icon(painterResource(if (hidden) R.drawable.ic_achievement_locked else card.definition.icon),
+            null, Modifier.size(57.2.dp).testTag("achievement-icon"), tint = ink)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-            Text(strings.text(card.definition.description), style = MaterialTheme.typography.bodyLarge)
-            card.fraction?.let {
-                LinearProgressIndicator(progress = { it }, modifier = Modifier.fillMaxWidth(),
-                    color = ink, trackColor = ink.copy(alpha = .25f))
+            val definition = card.definition
+            if (hidden) {
+                Text(strings.text(R.string.ach_hidden), style = MaterialTheme.typography.bodyLarge)
+                return@Column
+            }
+            Text(strings.text(definition.title), style = MaterialTheme.typography.titleMedium,
+                color = ink, fontSize = 14.sp, lineHeight = 18.sp)
+            val args = definition.arguments().map { formatter.format(it) }.toTypedArray()
+            Text(strings.text(definition.description, *args), style = MaterialTheme.typography.bodyMedium,
+                color = if (earned) colors.description else ink, fontSize = 12.sp, lineHeight = 16.sp)
+            card.fraction?.let { fraction ->
+                Text(strings.text(R.string.ach_progress, formatter.format(card.visibleAmount),
+                    formatter.format(definition.goal)), style = MaterialTheme.typography.labelLarge, color = ink)
+                LinearProgressIndicator(progress = { fraction }, modifier = Modifier.fillMaxWidth(),
+                    color = colors.fill, trackColor = colors.track)
             }
         }
     }

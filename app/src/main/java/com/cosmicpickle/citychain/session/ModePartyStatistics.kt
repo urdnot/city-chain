@@ -1,6 +1,7 @@
 package com.cosmicpickle.citychain.session
 
 import com.cosmicpickle.citychain.data.statistics.ModeSessionResult
+import com.cosmicpickle.citychain.data.statistics.PartyAchievements
 import com.cosmicpickle.citychain.domain.model.BattleShield
 import com.cosmicpickle.citychain.domain.model.GameSession
 import com.cosmicpickle.citychain.domain.model.HistoryActionOrigin
@@ -12,6 +13,7 @@ internal data class ModePartyStatistics(
     val attacks: Long = 0,
     val matches: Long = 0,
     val lastShieldRemovedAtNanos: Long? = null,
+    val achievements: PartyAchievements? = null,
 ) {
     init {
         require(generation >= 0 && activeNanos >= 0 && attacks >= 0 && matches in 0..attacks)

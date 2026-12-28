@@ -22,8 +22,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.cosmicpickle.citychain.R
 import com.cosmicpickle.citychain.data.statistics.ChainStatistics
-import com.cosmicpickle.citychain.data.statistics.AchievementDefinition
-import com.cosmicpickle.citychain.data.statistics.placeholderAchievements
 import com.cosmicpickle.citychain.ui.components.CitiesTopAppBar
 import com.cosmicpickle.citychain.ui.localization.gameStrings
 import com.cosmicpickle.citychain.ui.theme.citiesScreenBackground
@@ -37,7 +35,6 @@ internal fun AchievementsContent(
     onClear: (() -> Unit)? = null,
     resetting: Boolean = false,
     retainedStatistics: StatisticsReads? = null,
-    progressDefinitions: List<AchievementDefinition> = placeholderAchievements,
     initialPage: Int = 0,
 ) {
     val strings = gameStrings()
@@ -72,7 +69,7 @@ internal fun AchievementsContent(
                     PageHeading(labels[page], if (page == 0) "progress-title" else "scores-title-0")
                     if (!resetting) {
                         when (page) {
-                            0 -> ProgressPage(reads.progress, progressScroll, definitions = progressDefinitions)
+                            0 -> ProgressPage(reads.progress, progressScroll)
                             1 -> StatisticsPage(reads, chartPosition, statisticsScroll)
                         }
                     }

@@ -1,6 +1,8 @@
 package com.cosmicpickle.citychain.design
 
 import android.content.Intent
+import android.graphics.BitmapFactory
+import android.os.ParcelFileDescriptor
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
@@ -11,6 +13,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.SemanticsActions
@@ -20,14 +23,18 @@ import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
+import com.cosmicpickle.citychain.data.settings.AppThemeMode
 import com.cosmicpickle.citychain.data.statistics.*
 import com.cosmicpickle.citychain.domain.model.Difficulty
 import com.cosmicpickle.citychain.ui.menu.MenuDesignTheme
 import com.cosmicpickle.citychain.ui.scores.AchievementsContent
 import com.cosmicpickle.citychain.ui.scores.ProgressPage
 import com.cosmicpickle.citychain.ui.scores.StatisticsRead
+import com.cosmicpickle.citychain.ui.theme.CityGameTheme
+import com.cosmicpickle.citychain.ui.theme.citiesColors
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.*
 import org.junit.Assert.assertEquals
@@ -38,12 +45,248 @@ import org.junit.Test
 class ProgressPageTest {
     @get:Rule val ui = createEmptyComposeRule()
 
-    private fun launch(fixture: String = "empty", level: Int = 1, xp: Long = -1) =
-        ActivityScenario.launch<HighScoresPrototypeActivity>(
+    private fun launch(
+        fixture: String = "empty",
+        level: Int = 1,
+        xp: Long = -1,
+        theme: AppThemeMode = AppThemeMode.Notebook,
+        language: String = "ru",
+    ) = ActivityScenario.launch<HighScoresPrototypeActivity>(
             Intent(InstrumentationRegistry.getInstrumentation().targetContext, HighScoresPrototypeActivity::class.java)
-                .putExtra("fixture", fixture).putExtra("level", level).putExtra("xp", xp))
+                .putExtra("fixture", fixture).putExtra("level", level).putExtra("xp", xp)
+                .putExtra("theme", theme.code).putExtra("language", language))
 
     private fun node(tag: String) = ui.onNodeWithTag(tag, useUnmergedTree = true)
+
+    private fun textLayout(node: SemanticsNodeInteraction): TextLayoutResult {
+        val layouts = mutableListOf<TextLayoutResult>()
+        node.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+        return layouts.single()
+    }
+
+    private fun inCard(id: String, matcher: SemanticsMatcher) = ui.onNode(
+        hasAnyAncestor(hasTestTag("achievement-$id")) and matcher, useUnmergedTree = true)
+
+    @Test fun achievementsUseCompactTextAndUniformIcons(): Unit = launch("mixed", 1).use {
+        fun checkText(id: String, title: String, description: String, ink: Int, descriptionInk: Int) {
+            val heading = textLayout(inCard(id, hasText(title))).layoutInput.style
+            val body = textLayout(inCard(id, hasText(description))).layoutInput.style
+            assertEquals(14.sp, heading.fontSize)
+            assertEquals(18.sp, heading.lineHeight)
+            assertEquals(12.sp, body.fontSize)
+            assertEquals(16.sp, body.lineHeight)
+            assertEquals(ink, heading.color.toArgb())
+            assertEquals(descriptionInk, body.color.toArgb())
+        }
+        val ordinaryInk = citiesColors(AppThemeMode.Notebook).onSurface.toArgb()
+        checkText("first_step", "Первый шаг", "Назвать первый город.", 0xFF173F66.toInt(), 0xFF50647B.toInt())
+        checkText("wins_100", "Ветеран", "Одержать 100 побед в любых режимах.", ordinaryInk, ordinaryInk)
+        assertEquals(ordinaryInk, textLayout(inCard("wins_100", hasText("17/100"))).layoutInput.style.color.toArgb())
+        val hidden = "battle_shields_1000"
+        ui.onNodeWithTag("achievement-$hidden").assertTextEquals("Скрытое достижение")
+        for (id in listOf("first_step", "wins_100", hidden)) {
+            val icon = inCard(id, hasTestTag("achievement-icon")).getUnclippedBoundsInRoot()
+            assertEquals(57.2f, (icon.right - icon.left).value, .5f)
+            assertEquals(icon.right - icon.left, icon.bottom - icon.top)
+        }
+        fun checkGap(above: String, below: String) {
+            val top = node("achievement-$below").getUnclippedBoundsInRoot().top
+            val bottom = node("achievement-$above").getUnclippedBoundsInRoot().bottom
+            assertEquals(8f, (top - bottom).value, .5f)
+        }
+        checkGap("cities_1000", "brevity")
+        checkGap("wins_100", "wins_10")
+        checkGap("wins_10", "first_step")
+        checkGap("first_step", "all_modes")
+        checkGap("all_modes", "level_10")
+    }
+
+    private fun checkTrack(
+        track: SemanticsNodeInteraction,
+        fraction: Float,
+        fill: Int,
+        remainder: Int? = null,
+        cardBackground: Int? = null,
+    ) {
+        val range = SemanticsProperties.ProgressBarRangeInfo
+        track.performScrollTo().assertIsDisplayed()
+            .assert(SemanticsMatcher.expectValue(range, ProgressBarRangeInfo(fraction, 0f..1f)))
+        // API 24 lacks Compose pixel capture. screencap also preserves rotated window coordinates.
+        val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
+        // Compose can already be idle while Android is still fading in the activity.
+        automation.waitForIdle(300, 5_000)
+        val bounds = track.fetchSemanticsNode().boundsInWindow
+        val capture = automation.executeShellCommand("screencap -p")
+        val image = ParcelFileDescriptor.AutoCloseInputStream(capture).use {
+            requireNotNull(BitmapFactory.decodeStream(it))
+        }
+        try {
+            fun colorAt(x: Float) = image.getPixel((bounds.left + x * bounds.width).toInt(), bounds.center.y.toInt())
+            assertEquals(fill, colorAt(.05f))
+            if (remainder != null) assertEquals(remainder, colorAt(.85f))
+            if (cardBackground != null) {
+                // Sample halfway into the 10 dp padding to the right of the achievement bar.
+                val x = bounds.right + with(ui.density) { 5.dp.toPx() }
+                assertEquals(cardBackground, image.getPixel(x.toInt(), bounds.center.y.toInt()))
+            }
+        } finally { image.recycle() }
+    }
+
+    @Test fun achievementTracksUseGreenAndKeepTheXpThemeColor() {
+        val range = SemanticsProperties.ProgressBarRangeInfo
+        fun bar(id: String) = inCard(id, SemanticsMatcher.keyIsDefined(range))
+        for (theme in AppThemeMode.entries) launch("mixed", xp = 620, theme = theme).use {
+            val dark = theme == AppThemeMode.Dark
+            val fill = if (dark) 0xFF78C99A.toInt() else 0xFF2E7856.toInt()
+            val track = if (dark) 0xFF48584D.toInt() else 0xFFD5E4D2.toInt()
+            checkTrack(node("progress-track"), .62f, citiesColors(theme).onSurface.toArgb())
+            val award = if (dark) 0xFF38332A.toInt() else 0xFFFFF9E5.toInt()
+            // The notebook grid has no single background color.
+            val ordinary = if (theme == AppThemeMode.Notebook) null else citiesColors(theme).background.toArgb()
+            // Bring the whole row into view so the 4 dp bar is clear of the pager's bottom edge.
+            node("achievement-wins_10").performScrollTo()
+            checkTrack(bar("wins_10"), 1f, fill, fill, award)
+            node("achievement-easy_wins_10").performScrollTo()
+            checkTrack(bar("easy_wins_10"), .3f, fill, track, ordinary)
+            bar("first_step").assertDoesNotExist()
+            bar("all_modes").assertDoesNotExist()
+        }
+    }
+
+    private fun checkOrder(vararg leading: String) {
+        val tags = achievementCatalog.map { "achievement-${it.id}" }
+        val rows = ui.onAllNodes(SemanticsMatcher("achievement row") {
+            it.config.contains(SemanticsProperties.TestTag) && it.config[SemanticsProperties.TestTag] in tags
+        }, useUnmergedTree = true).fetchSemanticsNodes()
+        assertEquals(57, rows.size)
+        val first = leading.map { "achievement-$it" }
+        assertEquals(first + (tags - first.toSet()), rows.sortedBy { it.positionInRoot.y }
+            .map { it.config[SemanticsProperties.TestTag] })
+    }
+
+    @Test fun nearestGoalsComeBeforeRecentAwardsAndHiddenCards(): Unit = launch("mixed", 1).use {
+        checkOrder("cities_1000", "brevity", "easy_wins_10", "wins_100", "wins_10", "first_step")
+    }
+
+    @Test fun completingAnAchievementMovesItsFullTrackAndResetHidesAllCards(): Unit = launch().use { scenario ->
+        val initial = PlayerProgress(achievements = mapOf(
+            "wins_10" to AchievementProgress(3),
+            "brevity" to AchievementProgress(1),
+            "first_step" to AchievementProgress(1, true),
+            "cities_1000" to AchievementProgress(1000, true),
+        ), earnedOrder = listOf("first_step", "cities_1000"))
+        val updates = MutableStateFlow(initial)
+        scenario.onActivity { activity ->
+            activity.setContent {
+                val scope = rememberCoroutineScope()
+                val read = remember(scope) { StatisticsRead(scope) { updates } }
+                LaunchedEffect(read) { read.retry() }
+                CityGameTheme(AppThemeMode.Light) { ProgressPage(read, rememberScrollState()) }
+            }
+        }
+        fun checkWins(label: String, status: String, fraction: Float, background: Int) {
+            ui.onNodeWithTag("achievement-wins_10").assert(hasText(label)).assert(hasStateDescription(status))
+            val bar = inCard("wins_10", SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo))
+            val fill = 0xFF2E7856.toInt()
+            checkTrack(bar, fraction, fill, if (fraction == 1f) fill else 0xFFD5E4D2.toInt(), background)
+        }
+        checkOrder("wins_10", "brevity", "first_step", "cities_1000")
+        val reordered = initial.copy(earnedOrder = initial.earnedOrder.reversed())
+        ui.runOnIdle { updates.value = reordered }
+        checkOrder("wins_10", "brevity", "cities_1000", "first_step")
+        checkWins("3/10", "В процессе", .3f, citiesColors(AppThemeMode.Light).background.toArgb())
+        ui.runOnIdle {
+            updates.value = reordered.copy(
+                achievements = reordered.achievements + ("wins_10" to AchievementProgress(10, true)),
+                earnedOrder = listOf("wins_10") + reordered.earnedOrder,
+            )
+        }
+        checkOrder("brevity", "wins_10", "cities_1000", "first_step")
+        checkWins("10/10", "Получено", 1f, 0xFFFFF9E5.toInt())
+        ui.onNodeWithTag("results-achievements-title").assertDoesNotExist()
+        ui.runOnIdle { updates.value = PlayerProgress() }
+        checkOrder()
+        ui.onAllNodes(hasText("Скрытое достижение") and hasStateDescription("Скрыто")).assertCountEquals(57)
+        ui.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo),
+            useUnmergedTree = true).assertCountEquals(1)
+        assertTrack(0f)
+    }
+
+    @Test fun longAchievementWrapsWithoutClippingAtBothFontScales(): Unit = launch().use { scenario ->
+        val scale = mutableFloatStateOf(1f)
+        scenario.onActivity { activity ->
+            activity.setContent {
+                val scope = rememberCoroutineScope()
+                val read = remember(scope) { StatisticsRead(scope) { HighScoresFixtures.progressFixture(500).progress } }
+                LaunchedEffect(read) { read.retry() }
+                CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, scale.floatValue)) {
+                    MenuDesignTheme { ProgressPage(read, rememberScrollState(), Modifier.widthIn(max = 320.dp)) }
+                }
+            }
+        }
+        fun checkRow(): Float {
+            val row = node("achievement-brevity").performScrollTo().getUnclippedBoundsInRoot()
+            val icon = inCard("brevity", hasTestTag("achievement-icon")).getUnclippedBoundsInRoot()
+            val title = inCard("brevity", hasText("Краткость — сестра таланта"))
+            val description = inCard("brevity", hasText("Назвать за игру 5 городов с названиями из 4 и менее букв."))
+            val count = inCard("brevity", hasText("3/5"))
+            val bar = inCard("brevity", SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo))
+            assertTrue(textLayout(description).lineCount > 1)
+            val texts = listOf(title, description, count)
+            for (item in texts) {
+                val layout = textLayout(item)
+                // A short counter can have a paragraph as wide as the column. Check the visible lines.
+                assertTrue(!layout.didOverflowHeight)
+                assertEquals(layout.layoutInput.text.length, layout.getLineEnd(layout.lineCount - 1))
+                for (line in 0 until layout.lineCount) {
+                    assertTrue(!layout.isLineEllipsized(line))
+                    assertTrue(layout.getLineLeft(line) >= 0f && layout.getLineRight(line) <= layout.size.width + 1f)
+                }
+            }
+            val items = texts.map { it.getUnclippedBoundsInRoot() }
+            assertTrue(items.all { it.left >= icon.right && it.right <= row.right &&
+                it.top >= row.top && it.bottom <= row.bottom })
+            assertTrue(items.zipWithNext().all { (above, below) -> above.bottom <= below.top })
+            // Material expands the accessibility bounds around the centered 4 dp track.
+            val track = bar.getUnclippedBoundsInRoot()
+            val center = (track.top + track.bottom) / 2
+            assertTrue(track.left >= icon.right && track.right <= row.right)
+            assertTrue(center - 2.dp >= items.last().bottom && center + 2.dp <= row.bottom)
+            return (row.bottom - row.top).value
+        }
+        fun height(id: String) = node("achievement-$id").getUnclippedBoundsInRoot().let { it.bottom - it.top }
+        val density = textLayout(inCard("first_step", hasText("Первый шаг"))).layoutInput.density
+        assertEquals(height("battle_shields_1000").value, height("first_step").value, 3f + 1f / density.density)
+        val normal = checkRow()
+        ui.runOnIdle { scale.floatValue = 2f }
+        assertTrue(checkRow() > normal)
+    }
+
+    @Test fun localizedAchievementTextAndTracksRemainReachable() {
+        val cases = listOf(
+            Triple("en", AppThemeMode.Light, "Hidden achievement"),
+            Triple("ru", AppThemeMode.Notebook, "Скрытое достижение"),
+            Triple("uk", AppThemeMode.Dark, "Приховане досягнення"),
+        )
+        for ((language, theme, hidden) in cases) launch("mixed", theme = theme, language = language).use {
+            val labels = ui.onAllNodes(hasAnyAncestor(hasTestTag("achievement-brevity")) and
+                SemanticsMatcher.keyIsDefined(SemanticsActions.GetTextLayoutResult), useUnmergedTree = true)
+            labels.assertCountEquals(3)
+            repeat(3) { index ->
+                val layout = textLayout(labels[index].performScrollTo().assertIsDisplayed())
+                val last = layout.lineCount - 1
+                assertTrue("$language: ${layout.layoutInput.text}", !layout.didOverflowHeight &&
+                    !layout.isLineEllipsized(last) && layout.getLineEnd(last) == layout.layoutInput.text.length)
+                for (line in 0..last) {
+                    assertTrue(layout.getLineRight(line) - layout.getLineLeft(line) <= layout.size.width + 1)
+                }
+            }
+            inCard("brevity", SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo))
+                .performScrollTo().assertIsDisplayed()
+            ui.onNodeWithTag("achievement-battle_shields_1000").performScrollTo()
+                .assertIsDisplayed().assertTextEquals(hidden)
+        }
+    }
 
     @Test fun progressFirstAndBothPagesRemainReachable(): Unit = launch().use { scenario ->
         node("progress-title").assertTextEquals("Прогресс")
@@ -52,15 +295,15 @@ class ProgressPageTest {
         node("progress-xp").assertTextEquals("0 / 1 000 XP")
         assertTrack(0f)
         node("achievement-page-0").assertIsSelected()
-        node("achievement-test_10").performScrollTo().assertIsDisplayed()
+        node("achievement-battle_shields_1000").performScrollTo().assertIsDisplayed()
         node("achievement-page-1").performClick().assertIsSelected()
         node("statistics-page").assertExists()
         node("achievement-page-0").performClick().assertIsSelected()
-        node("achievement-test_10").assertIsDisplayed()
+        node("achievement-battle_shields_1000").assertIsDisplayed()
         scenario.recreate()
         node("achievement-page-0").assertIsSelected()
-        node("achievement-test_10").assertIsDisplayed()
-        node("achievement-test_10").performTouchInput { swipeLeft() }
+        node("achievement-battle_shields_1000").assertIsDisplayed()
+        node("achievement-battle_shields_1000").performTouchInput { swipeLeft() }
         node("achievement-page-1").assertIsSelected()
         node("statistics-page").performTouchInput { swipeRight() }
         node("achievement-page-0").assertIsSelected()
@@ -71,10 +314,24 @@ class ProgressPageTest {
         node("progress-level").assertTextEquals("Уровень 100")
         node("progress-xp").assertTextEquals("Максимум")
         assertTrack(1f)
-        node("achievement-test_01").assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Получено"))
-        node("achievement-test_02").assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "В процессе"))
-        node("achievement-test_10").performScrollTo().assertIsDisplayed()
+        node("achievement-first_step").assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Получено"))
+        node("achievement-wins_100").assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "В процессе"))
+        node("achievement-battle_shields_1000").performScrollTo().assertIsDisplayed()
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Скрыто"))
+    }
+
+    @Test fun hiddenAndOpenAchievementsHaveDifferentAccessibleContent(): Unit = launch("mixed", 2).use {
+        fun row(id: String) = ui.onNodeWithTag("achievement-$id")
+        row("first_step").assert(hasText("Первый шаг"))
+        row("wins_10").assert(hasText("10/10"))
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Получено"))
+        row("easy_wins_10").assert(hasText("3/10"))
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "В процессе"))
+        row("level_10").assert(hasText("2/10"))
+        row("battle_shields_1000").assertTextEquals("Скрытое достижение")
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Скрыто"))
+        ui.onNodeWithText("Крушитель миров", useUnmergedTree = true).assertDoesNotExist()
+        ui.onNodeWithText("0/1000", useUnmergedTree = true).assertDoesNotExist()
     }
 
     @Test fun intermediateXpUsesOneProgressIndicator(): Unit = launch("mixed", xp = 620).use {
@@ -111,7 +368,7 @@ class ProgressPageTest {
         val survival = node("progress-mode-1")
         val battle = node("progress-mode-2")
         val panel = node("mode-statistics-panel")
-        val achievement = node("achievement-test_01")
+        val achievement = node("achievement-cities_1000")
         val collapsedTop = achievement.fetchSemanticsNode().positionInRoot.y
         panel.assertDoesNotExist()
         easy.performClick().assertIsSelected()
@@ -165,12 +422,6 @@ class ProgressPageTest {
         fun child(mode: Int, tag: String) = ui.onNode(
             hasTestTag(tag) and hasAnyAncestor(hasTestTag("progress-mode-$mode")), useUnmergedTree = true)
 
-        fun textLayout(node: SemanticsNodeInteraction): TextLayoutResult {
-            val layouts = mutableListOf<TextLayoutResult>()
-            node.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
-            return layouts.single()
-        }
-
         fun baseline(node: SemanticsNodeInteraction): Float {
             val layout = textLayout(node)
             return node.getUnclippedBoundsInRoot().top.value +
@@ -220,7 +471,7 @@ class ProgressPageTest {
     @Test fun modeSwitchResizesTheOpenPanelWithoutCollapsingIt(): Unit = launch("mixed").use {
         val mode = node("progress-mode-0")
         val battle = node("progress-mode-2")
-        val firstAchievement = node("achievement-test_01")
+        val firstAchievement = node("achievement-cities_1000")
         fun achievementTop() = firstAchievement.fetchSemanticsNode().positionInRoot.y
         val closed = achievementTop()
         ui.mainClock.autoAdvance = false
